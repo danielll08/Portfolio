@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Liên hệ - Đặng Tuấn Kiệt</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+</head>
+<body>
+
+  <!-- Header nhỏ -->
+  <header class="header">
+    <div class="header-container">
+      <a href="index.html" class="btn-secondary">
+        <i class="fas fa-arrow-left"></i> Quay về
+      </a>
+      <h1><i class="fas fa-address-book"></i> Liên hệ với tôi</h1>
+    </div>
+  </header>
+
+  <!-- Form Liên hệ -->
+  <section class="section contact-page" id="contact-page">
+    <div class="container">
+      <form action="#" method="post" class="contact-form">
+        <div class="form-group">
+          <label for="name">Họ tên <span class="required">*</span></label>
+          <input type="text" id="name" name="name" required>
+        </div>
+
+        <div class="form-group">
+          <label for="phone">Điện thoại <span class="required">*</span></label>
+          <input type="tel" id="phone" name="phone" required>
+        </div>
+
+        <div class="form-group">
+          <label for="email">Email <span class="required">*</span></label>
+          <input type="email" id="email" name="email" required>
+        </div>
+
+        <div class="form-group">
+          <label for="city">Tỉnh / thành phố <span class="required">*</span></label>
+          <select id="city" name="city" required>
+            <option value="">Chọn tỉnh/thành phố</option>
+            <option value="Da Nang">Đà Nẵng</option>
+            <option value="Ha Noi">Hà Nội</option>
+            <option value="Ho Chi Minh">Hồ Chí Minh</option>
+            <!-- thêm các tỉnh khác ở đây -->
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="message">Nội dung</label>
+          <textarea id="message" name="message" rows="6" maxlength="10000"></textarea>
+          <div class="char-count"><span id="count">0</span> of 10000 ký tự</div>
+        </div>
+
+        <button type="submit" class="btn-main btn-submit">Gửi</button>
+      </form>
+    </div>
+  </section>
+
+  <script>
+    // Đếm ký tự textarea
+    const textarea = document.getElementById('message');
+    const countSpan = document.getElementById('count');
+    textarea.addEventListener('input', () => {
+      countSpan.textContent = textarea.value.length;
+    });
+  </script>
+
+</body>
+</html>
