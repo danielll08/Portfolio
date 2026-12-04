@@ -22,6 +22,12 @@ const postPositions: Array<[number, number]> = [
   [0.9, 0.9],
 ];
 
+function vitrineFacingCorrection(room: ProjectContent['room']) {
+  const radius = Math.hypot(room.x, room.z);
+  if (radius < 0.01) return -room.rotationY;
+  return Math.atan2(room.x / radius, room.z / radius) - room.rotationY;
+}
+
 export function Vitrine({
   project,
   active,
@@ -36,7 +42,8 @@ export function Vitrine({
   const stepCount = project.machine.length;
   const progress = stepCount <= 1 ? 0 : Math.min(Math.max(machineStep, 0), stepCount - 1) / (stepCount - 1);
   const flowX = -0.68 + progress * 1.36;
-  const frameColor = active ? atriumPalette.darkMetal : atriumPalette.metal;
+  const frameColor = atriumPalette.metal;
+  const facingCorrection = vitrineFacingCorrection(project.room);
 
   const handleClick = (event: ThreeEvent<MouseEvent>) => {
     event.stopPropagation();
@@ -44,7 +51,7 @@ export function Vitrine({
   };
 
   return (
-    <group onClick={handleClick}>
+    <group rotation={[0, facingCorrection, 0]} onClick={handleClick}>
       <mesh position={[0, 0.14, 0]} castShadow receiveShadow>
         <boxGeometry args={[2.04, 0.28, 2.04]} />
         <meshStandardMaterial color={atriumPalette.surface} roughness={0.58} metalness={0.04} />
@@ -78,20 +85,20 @@ export function Vitrine({
 
       {postPositions.map(([x, z]) => (
         <mesh key={`post-${x}-${z}`} position={[x, 1.27, z]} castShadow={active}>
-          <boxGeometry args={[0.034, 1.86, 0.034]} />
+          <boxGeometry args={[0.024, 1.86, 0.024]} />
           <meshStandardMaterial color={frameColor} roughness={0.3} metalness={0.08} />
         </mesh>
       ))}
 
       {[-0.9, 0.9].map((z) => (
         <mesh key={`rail-x-${z}`} position={[0, 2.18, z]}>
-          <boxGeometry args={[1.86, 0.034, 0.034]} />
+          <boxGeometry args={[1.86, 0.028, 0.028]} />
           <meshStandardMaterial color={frameColor} roughness={0.3} metalness={0.08} />
         </mesh>
       ))}
       {[-0.9, 0.9].map((x) => (
         <mesh key={`rail-z-${x}`} position={[x, 2.18, 0]}>
-          <boxGeometry args={[0.034, 0.034, 1.86]} />
+          <boxGeometry args={[0.028, 0.028, 1.86]} />
           <meshStandardMaterial color={frameColor} roughness={0.3} metalness={0.08} />
         </mesh>
       ))}
@@ -107,7 +114,9 @@ export function Vitrine({
         />
       </mesh>
 
-      <group position={[0, 0.39, 0]}>{children}</group>
+      <group position={[0, 0.39, 0]} rotation={[0, -facingCorrection, 0]}>
+        {children}
+      </group>
 
       {active && (
         <group position={[0, 1.88, 0.96]}>

@@ -1,4 +1,4 @@
-import { Canvas } from '@react-three/fiber';
+import { Canvas, type RootState } from '@react-three/fiber';
 import { projects } from '../content/projects';
 import type { ProjectId } from '../content/types';
 import { artifactRegistry } from '../projects/registry';
@@ -13,13 +13,20 @@ interface AtriumSceneProps {
   onSelectProject(projectId: ProjectId): void;
 }
 
+const atriumCanvasLabel = 'Phòng trưng bày 3D các dự án của Đặng Tuấn Kiệt';
+
+function applyCanvasAccessibility(state: RootState) {
+  state.gl.domElement.setAttribute('role', 'img');
+  state.gl.domElement.setAttribute('aria-label', atriumCanvasLabel);
+}
+
 export function AtriumScene({ sceneState, onSelectProject }: AtriumSceneProps) {
   const quality = qualitySettings[sceneState.quality];
   const activeProject = projects.find((project) => project.id === sceneState.activeProjectId) ?? projects[0];
 
   return (
     <Canvas
-      aria-label="Phòng trưng bày 3D các dự án của Đặng Tuấn Kiệt"
+      onCreated={applyCanvasAccessibility}
       camera={{ position: [-1.2, 3.9, 9.3], fov: 42, near: 0.1, far: 42 }}
       dpr={quality.dpr}
       shadows={quality.shadows}

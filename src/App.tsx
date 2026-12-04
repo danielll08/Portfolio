@@ -158,12 +158,18 @@ export default function App() {
       }
 
       const target = event.target instanceof HTMLElement ? event.target : null;
-      if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
+      if (target?.closest('input, textarea, select, [contenteditable]')) return;
 
-      if (event.key === 'ArrowRight') {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+
+      if (event.key.toLowerCase() === 'm') {
+        event.preventDefault();
+        if (sceneState.machineOpen) closeMachine();
+        else openMachine();
+      } else if (event.key === 'ArrowRight' || event.key === 'PageDown') {
         event.preventDefault();
         stepProject(1);
-      } else if (event.key === 'ArrowLeft') {
+      } else if (event.key === 'ArrowLeft' || event.key === 'PageUp') {
         event.preventDefault();
         stepProject(-1);
       } else if (target?.closest('button, a')) {
@@ -171,10 +177,6 @@ export default function App() {
       } else if (event.key === 'Enter' && !sceneState.machineOpen) {
         event.preventDefault();
         openMachine();
-      } else if (event.key.toLowerCase() === 'm') {
-        event.preventDefault();
-        if (sceneState.machineOpen) closeMachine();
-        else openMachine();
       }
     };
 
@@ -224,7 +226,7 @@ export default function App() {
                 onClose={closeMachine}
               />
             )}
-            <p className="scene-help">Phím mũi tên trái/phải đổi phòng, Enter xem máy, Esc đóng máy.</p>
+            <p className="scene-help">Mũi tên/PageUp/PageDown đổi phòng, M mở/đóng máy, Esc đóng máy.</p>
           </SceneErrorBoundary>
         )}
       </section>

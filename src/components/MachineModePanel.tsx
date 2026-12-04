@@ -69,27 +69,28 @@ export function MachineModePanel({ project, machineStep, onMachineStep, onClose 
             <strong>{step.output.vi}</strong>
           </div>
         </div>
-
-        <p className="visualization-note">{project.visualizationNote.vi}</p>
       </div>
 
-      <div className="machine-controls">
-        <button
-          type="button"
-          className="secondary-action"
-          disabled={currentStepIndex === 0}
-          onClick={() => onMachineStep(currentStepIndex - 1)}
-        >
-          Bước trước
-        </button>
-        <button
-          type="button"
-          className="primary-action"
-          disabled={currentStepIndex === maxStep}
-          onClick={() => onMachineStep(currentStepIndex + 1)}
-        >
-          Bước tiếp theo
-        </button>
+      <div className="machine-panel-footer">
+        <p className="visualization-note">{project.visualizationNote.vi}</p>
+        <div className="machine-controls">
+          <button
+            type="button"
+            className="secondary-action"
+            disabled={currentStepIndex === 0}
+            onClick={() => onMachineStep(currentStepIndex - 1)}
+          >
+            Bước trước
+          </button>
+          <button
+            type="button"
+            className="primary-action"
+            disabled={currentStepIndex === maxStep}
+            onClick={() => onMachineStep(currentStepIndex + 1)}
+          >
+            Bước tiếp theo
+          </button>
+        </div>
       </div>
     </aside>
   );

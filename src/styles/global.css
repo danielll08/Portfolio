@@ -479,6 +479,7 @@ svg {
 
 .machine-panel-body {
   flex: 1;
+  min-height: 0;
   padding: 0 22px 18px;
   overflow-y: auto;
 }
@@ -539,12 +540,20 @@ svg {
   color: var(--accent);
 }
 
+.machine-panel-footer {
+  padding: 10px 22px 20px;
+  background: var(--surface);
+  border-top: 1px solid color-mix(in srgb, var(--hairline) 58%, transparent);
+}
+
+.machine-panel-footer .visualization-note {
+  margin: 0 0 10px;
+}
+
 .machine-controls {
   display: flex;
   gap: 10px;
   justify-content: space-between;
-  padding: 14px 22px 20px;
-  background: var(--surface);
 }
 
 .scene-help {
@@ -962,28 +971,51 @@ svg {
     bottom: 12px;
     left: 12px;
     width: auto;
-    max-height: 72svh;
+    max-height: min(58svh, 520px);
     border-radius: 18px;
   }
 
   .machine-panel-header {
-    padding: 18px 18px 10px;
+    gap: 12px;
+    padding: 15px 18px 8px;
   }
 
   .machine-panel-header h2 {
-    font-size: 1.25rem;
+    font-size: 1.18rem;
+    line-height: 1.16;
   }
 
   .machine-step-list {
-    padding: 0 18px 12px;
+    gap: 6px;
+    padding: 0 18px 10px;
   }
 
   .machine-panel-body {
     padding: 0 18px 12px;
   }
 
-  .machine-controls {
-    padding: 12px 18px 16px;
+  .machine-panel-body h3 {
+    margin: 4px 0 6px;
+    font-size: 1.12rem;
+  }
+
+  .machine-panel-body p {
+    margin: 0;
+    line-height: 1.5;
+  }
+
+  .machine-flow {
+    margin-top: 12px;
+  }
+
+  .machine-panel-footer {
+    padding: 8px 18px 14px;
+  }
+
+  .machine-panel-footer .visualization-note {
+    margin-bottom: 8px;
+    font-size: 0.74rem;
+    line-height: 1.35;
   }
 
   .machine-controls .primary-action,
@@ -992,11 +1024,26 @@ svg {
   }
 
   .flow-card {
-    padding: 10px 12px;
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr);
+    column-gap: 10px;
+    align-items: center;
+    padding: 8px 11px;
+    border-radius: 12px;
+  }
+
+  .flow-card strong {
+    margin-top: 0;
+    line-height: 1.28;
   }
 
   .flow-arrow {
-    height: 23px;
+    height: 16px;
+  }
+
+  .flow-arrow svg {
+    width: 15px;
+    height: 15px;
   }
 
   .primary-action,
