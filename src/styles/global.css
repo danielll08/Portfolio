@@ -528,6 +528,10 @@ svg {
   background: color-mix(in srgb, var(--surface-muted) 72%, var(--accent));
 }
 
+.flow-card.is-process span {
+  color: var(--accent-deep);
+}
+
 .flow-card.is-output {
   background: color-mix(in srgb, var(--surface-muted) 82%, white);
 }
@@ -971,13 +975,13 @@ svg {
     bottom: 12px;
     left: 12px;
     width: auto;
-    max-height: min(48svh, 470px);
+    max-height: min(50svh, 470px);
     border-radius: 18px;
   }
 
   .machine-panel-header {
-    gap: 12px;
-    padding: 15px 18px 8px;
+    gap: 10px;
+    padding: 14px 16px 8px;
   }
 
   .machine-panel-header h2 {
@@ -987,11 +991,11 @@ svg {
 
   .machine-step-list {
     gap: 6px;
-    padding: 0 18px 10px;
+    padding: 0 16px 8px;
   }
 
   .machine-panel-body {
-    padding: 0 18px 12px;
+    padding: 0 16px 5px;
   }
 
   .machine-panel-body h3 {
@@ -1001,15 +1005,18 @@ svg {
 
   .machine-panel-body p {
     margin: 0;
-    line-height: 1.5;
+    font-size: 0.9rem;
+    line-height: 1.48;
   }
 
   .machine-flow {
-    margin-top: 12px;
+    grid-template-columns: minmax(0, 1fr) 12px minmax(0, 1fr) 12px minmax(0, 1fr);
+    gap: 4px;
+    margin-top: 9px;
   }
 
   .machine-panel-footer {
-    padding: 8px 18px 14px;
+    padding: 8px 16px 14px;
   }
 
   .machine-panel-footer .visualization-note {
@@ -1024,26 +1031,25 @@ svg {
   }
 
   .flow-card {
-    display: grid;
-    grid-template-columns: 64px minmax(0, 1fr);
-    column-gap: 10px;
-    align-items: center;
-    padding: 8px 11px;
+    padding: 8px;
     border-radius: 12px;
   }
 
   .flow-card strong {
-    margin-top: 0;
-    line-height: 1.28;
+    font-size: 0.82rem;
+    line-height: 1.32;
+    overflow-wrap: anywhere;
   }
 
   .flow-arrow {
-    height: 16px;
+    align-self: center;
+    height: 12px;
   }
 
   .flow-arrow svg {
-    width: 15px;
-    height: 15px;
+    width: 12px;
+    height: 12px;
+    transform: rotate(-90deg);
   }
 
   .primary-action,
