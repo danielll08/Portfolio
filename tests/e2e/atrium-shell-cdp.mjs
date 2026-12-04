@@ -617,7 +617,7 @@ async function closeMachineWithButton(cdp) {
   await waitFor(cdp, '!document.querySelector(".machine-panel")', 'machine panel closed', 3000);
 }
 
-async function auditAllMachines(cdp, results, prefix) {
+async function auditAllMachines(cdp, results, prefix, screenshots = []) {
   const projects = await evaluate(cdp, `[...document.querySelectorAll('.wayfinding-button')].map((button) => ({
     id: button.dataset.projectId,
     label: button.textContent.replace(/\\s+/g, ' ').trim(),
@@ -629,7 +629,8 @@ async function auditAllMachines(cdp, results, prefix) {
         await closeMachineWithButton(cdp).catch(() => {});
       }
       await clickSelector(cdp, `.wayfinding-button[data-project-id="${project.id}"]`);
-      await sleep(350);
+      await sleep(650);
+      screenshots.push(await screenshot(cdp, `${prefix}-room-${project.id}.png`));
       await clickText(cdp, 'Xem cách hoạt động');
       await waitFor(cdp, 'Boolean(document.querySelector(".machine-panel"))', `machine panel for ${project.id}`, 3500);
       const stepCount = await evaluate(cdp, 'document.querySelectorAll(".machine-step-button").length');
@@ -637,7 +638,8 @@ async function auditAllMachines(cdp, results, prefix) {
       const states = [];
       for (let index = 0; index < stepCount; index += 1) {
         await clickSelector(cdp, '.machine-step-button', index);
-        await sleep(140);
+        await sleep(260);
+        screenshots.push(await screenshot(cdp, `${prefix}-machine-${project.id}-step-${index + 1}.png`));
         const state = await machineStepState(cdp);
         states.push({ index, heading: state.heading, input: state.cards[0]?.value, output: state.cards[2]?.value });
         if (state.activeStep !== index) throw new Error(`${project.id} step ${index + 1} did not become active`);
@@ -653,7 +655,7 @@ async function auditAllMachines(cdp, results, prefix) {
   }
 }
 
-async function testKeyboard(cdp, results, prefix) {
+async function testKeyboard(cdp, results, prefix, screenshots = []) {
   await attempt(results, `${prefix}:keyboard:arrow-navigation`, async () => {
     await pressKey(cdp, 'ArrowRight');
     await sleep(250);
@@ -697,11 +699,14 @@ async function testKeyboard(cdp, results, prefix) {
 
       await pressKey(cdp, 'Escape');
       await waitFor(cdp, '!document.querySelector(".machine-panel")', 'Escape closes machine', 3000);
+      screenshots.push(await screenshot(cdp, `${prefix}-focus-after-escape.png`));
       const afterEscape = await evaluate(cdp, `(() => ({
         tag: document.activeElement?.tagName ?? null,
-        text: document.activeElement?.textContent?.replace(/\s+/g, ' ').trim() ?? null,
+        text: document.activeElement?.textContent?.replace(/\\s+/g, ' ').trim().slice(0, 160) ?? null,
         aria: document.activeElement?.getAttribute('aria-label') ?? null,
       }))()`);
+
+      const focusRestoredToTrigger = afterEscape.tag === 'BUTTON' && Boolean(afterEscape.text?.includes('Xem cách hoạt động'));
 
       await pressKey(cdp, 'Enter');
       const enterOpened = await evaluate(cdp, 'Boolean(document.querySelector(".machine-panel"))');
@@ -712,6 +717,11 @@ async function testKeyboard(cdp, results, prefix) {
       await pressKey(cdp, 'm');
       await waitFor(cdp, 'Boolean(document.querySelector(".machine-panel"))', 'M reopens machine', 3000);
       await closeMachineWithButton(cdp);
+      if (!focusRestoredToTrigger) {
+        throw new Error(
+          `focus did not return to “Xem cách hoạt động” after Escape; focus was ${afterEscape.tag} ${afterEscape.text ?? afterEscape.aria ?? ''}`,
+        );
+      }
       return { closeFocusAfterEscape: afterEscape };
     } finally {
       if (await evaluate(cdp, 'Boolean(document.querySelector(".machine-panel"))')) {
@@ -808,7 +818,7 @@ async function runInteractiveViewport({ label, width, height, mobile }) {
     screenshots.push(await screenshot(browser.cdp, `${label}-02-entered-control.png`));
 
     if (entered) {
-      await testKeyboard(browser.cdp, results, label);
+      await testKeyboard(browser.cdp, results, label, screenshots);
 
       await attempt(results, `${label}:wayfinding-click-navigation`, async () => {
         await clickSelector(browser.cdp, '.wayfinding-button[data-project-id="lexinote"]');
@@ -831,7 +841,7 @@ async function runInteractiveViewport({ label, width, height, mobile }) {
         return 'direct project buttons, previous/next and aria-current all work';
       });
 
-      await auditAllMachines(browser.cdp, results, label);
+      await auditAllMachines(browser.cdp, results, label, screenshots);
 
       await attempt(results, `${label}:machine-visual-state`, async () => {
         if (await evaluate(browser.cdp, 'Boolean(document.querySelector(".machine-panel"))')) {
@@ -986,6 +996,9 @@ async function runFallbackViewport({ label, width, height, mobile, mode }) {
           hasPrivateWords: /token|secret|api key|private customer/i.test(text),
           vietnameseSamples: [...document.querySelectorAll('.static-project .project-role')].slice(0, 3).map((element) => element.textContent.trim()),
           notes: [...document.querySelectorAll('.static-project .visualization-note')].map((element) => element.textContent.trim()),
+          invalidAnchors: [...document.querySelectorAll('.static-nav a')]
+            .map((element) => element.getAttribute('href'))
+            .filter((href) => !href || (href.startsWith('#') && !document.querySelector(href))),
         };
       })()`);
       const expected = ['Control Desk', 'DuoSync', 'Reel Desk', 'IELTS Tutor', 'LexiNote', 'Dynamic Taskbar'];
@@ -993,6 +1006,7 @@ async function runFallbackViewport({ label, width, height, mobile, mode }) {
       if (missing.length) throw new Error(`missing projects ${missing.join(', ')}`);
       if (content.hasPlaceholder) throw new Error('placeholder text found');
       if (content.hasPrivateWords) throw new Error('private/secret-like wording found');
+      if (content.invalidAnchors.length > 0) throw new Error(`broken static nav anchors: ${content.invalidAnchors.join(', ')}`);
       if (!content.notes.every((note) => note.includes('Mô phỏng') && note.includes('không phải dữ liệu vận hành thật'))) {
         throw new Error(`visualization notes are not explicit: ${JSON.stringify(content.notes)}`);
       }
