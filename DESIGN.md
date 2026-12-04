@@ -96,6 +96,7 @@ Seed reference: `seed:e3657bd797967147` (candidate 5, self-answered because the 
 ## Finish review ledger
 
 - Round 1, 05/12/2026: independent finish reviewer disposition **fix**. Matched: suspended-glass-atrium topology, first viewport, wayfinding, stepped machine narrative, Vietnamese typography, ivory/teal palette, negative space, truthful visualization notes. Material fixes required before ship: legible completed/current/waiting machine-state vocabulary in panel and vitrine; more credible brushed-aluminium material response; removal of the uppercase room eyebrow; mobile input → process → output chain. The mobile-chain item was already repaired in row 6 and verified by fresh harness/screenshots; the remaining items are assigned to row 7.
+- Verdict pass 1, 05/12/2026: disposition **fix**. Resolved: 390 px input → process → output chain and room metadata after the title. Still partial: vitrine state marks needed visible state labels, and rails still needed readable directional brushing. No regression attributable to the fix batch. Row 8 owns those two remaining items.
 
 ## Đã bị chê
 
