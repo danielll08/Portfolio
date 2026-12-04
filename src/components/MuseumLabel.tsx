@@ -13,7 +13,7 @@ export function MuseumLabel({ entered, activeProject, totalProjects, onEnter, on
   if (!entered) {
     return (
       <section className="museum-label is-entry" aria-labelledby="atrium-title">
-        <h1 id="atrium-title">Phòng trưng bày những cỗ máy phần mềm.</h1>
+        <h2 id="atrium-title" className="museum-entry-title">Phòng trưng bày những cỗ máy phần mềm.</h2>
         <p className="museum-owner">{profile.name}</p>
         <p className="museum-positioning">{profile.positioning.vi}</p>
         <div className="museum-actions">

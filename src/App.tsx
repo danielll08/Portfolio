@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AboutClosing } from './components/AboutClosing';
 import { GalleryWayfinding } from './components/GalleryWayfinding';
 import { MachineModePanel } from './components/MachineModePanel';
@@ -109,6 +109,14 @@ export default function App() {
     });
   }, []);
 
+  const stepMachine = useCallback((direction: -1 | 1) => {
+    setSceneState((current) => {
+      const project = projects.find((candidate) => candidate.id === current.activeProjectId) ?? projects[0];
+      const maxStep = project.machine.length - 1;
+      return { ...current, machineStep: Math.min(Math.max(current.machineStep + direction, 0), maxStep) };
+    });
+  }, []);
+
   const stepProject = useCallback(
     (direction: -1 | 1) => {
       const nextIndex = (activeIndex + direction + projects.length) % projects.length;
@@ -146,6 +154,20 @@ export default function App() {
   const webglAvailable = useMemo(canUseWebGL, []);
   const lowPower = useMemo(isLowPowerDevice, []);
   const useStaticExhibition = !webglAvailable || lowPower || sceneState.reducedMotion;
+  const machineWasOpenRef = useRef(false);
+
+  useEffect(() => {
+    const machineWasOpen = machineWasOpenRef.current;
+    machineWasOpenRef.current = sceneState.machineOpen;
+    if (!machineWasOpen || sceneState.machineOpen || useStaticExhibition) return undefined;
+
+    const frame = window.requestAnimationFrame(() => {
+      document
+        .querySelector<HTMLButtonElement>('.museum-label.is-room .museum-actions .primary-action')
+        ?.focus();
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [sceneState.machineOpen, useStaticExhibition]);
 
   useEffect(() => {
     if (useStaticExhibition) return undefined;
@@ -162,10 +184,23 @@ export default function App() {
 
       if (event.ctrlKey || event.metaKey || event.altKey) return;
 
+      if (sceneState.machineOpen) {
+        if (event.key.toLowerCase() === 'm') {
+          event.preventDefault();
+          closeMachine();
+        } else if (event.key === 'ArrowRight') {
+          event.preventDefault();
+          stepMachine(1);
+        } else if (event.key === 'ArrowLeft') {
+          event.preventDefault();
+          stepMachine(-1);
+        }
+        return;
+      }
+
       if (event.key.toLowerCase() === 'm') {
         event.preventDefault();
-        if (sceneState.machineOpen) closeMachine();
-        else openMachine();
+        openMachine();
       } else if (event.key === 'ArrowRight' || event.key === 'PageDown') {
         event.preventDefault();
         stepProject(1);
@@ -173,8 +208,12 @@ export default function App() {
         event.preventDefault();
         stepProject(-1);
       } else if (target?.closest('button, a')) {
+        if (event.key === 'Enter' && target.closest('.museum-label.is-room .museum-actions .primary-action')) {
+          event.preventDefault();
+          openMachine();
+        }
         return;
-      } else if (event.key === 'Enter' && !sceneState.machineOpen) {
+      } else if (event.key === 'Enter') {
         event.preventDefault();
         openMachine();
       }
@@ -182,7 +221,7 @@ export default function App() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [closeMachine, openMachine, sceneState.machineOpen, stepProject, useStaticExhibition]);
+  }, [closeMachine, openMachine, sceneState.machineOpen, stepMachine, stepProject, useStaticExhibition]);
 
   const staticExhibition = (
     <StaticExhibition projects={projects} activeProjectId={sceneState.activeProjectId} onSelectProject={selectProject} />
@@ -190,6 +229,7 @@ export default function App() {
 
   return (
     <main className="app-shell">
+      <h1 className="visually-hidden">Phòng trưng bày những cỗ máy phần mềm của Đặng Tuấn Kiệt</h1>
       <section
         className={`atrium-stage${useStaticExhibition ? ' is-static' : ''}`}
         aria-label="Phòng trưng bày dự án của Đặng Tuấn Kiệt"
@@ -226,7 +266,11 @@ export default function App() {
                 onClose={closeMachine}
               />
             )}
-            <p className="scene-help">Mũi tên/PageUp/PageDown đổi phòng, M mở/đóng máy, Esc đóng máy.</p>
+            <p className="scene-help">
+              {sceneState.machineOpen
+                ? '←/→ đổi bước máy, M hoặc Esc đóng máy.'
+                : 'Mũi tên/PageUp/PageDown đổi phòng, M mở máy.'}
+            </p>
           </SceneErrorBoundary>
         )}
       </section>
