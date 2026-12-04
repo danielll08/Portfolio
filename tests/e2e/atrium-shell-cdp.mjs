@@ -612,6 +612,30 @@ async function machineStepState(cdp) {
   })()`);
 }
 
+async function machineFlowVisibility(cdp) {
+  return evaluate(cdp, `(() => {
+    const body = document.querySelector('.machine-panel-body');
+    if (!body) return null;
+    const bodyRect = body.getBoundingClientRect();
+    const cards = [...document.querySelectorAll('.machine-flow .flow-card')].map((card) => {
+      const rect = card.getBoundingClientRect();
+      return {
+        label: card.querySelector('span')?.textContent?.trim() ?? '',
+        top: Math.round(rect.top),
+        bottom: Math.round(rect.bottom),
+      };
+    });
+    return {
+      bodyTop: Math.round(bodyRect.top),
+      bodyBottom: Math.round(bodyRect.bottom),
+      scrollHeight: body.scrollHeight,
+      clientHeight: body.clientHeight,
+      cards,
+      allCardsVisible: cards.length === 3 && cards.every((card) => card.top >= bodyRect.top - 1 && card.bottom <= bodyRect.bottom + 1),
+    };
+  })()`);
+}
+
 async function closeMachineWithButton(cdp) {
   await clickSelector(cdp, '.machine-panel .icon-button');
   await waitFor(cdp, '!document.querySelector(".machine-panel")', 'machine panel closed', 3000);
@@ -648,6 +672,12 @@ async function auditAllMachines(cdp, results, prefix, screenshots = []) {
           throw new Error(`${project.id} step ${index + 1} lacks input/process/output`);
         }
         if (!state.note?.includes('Mô phỏng')) throw new Error(`${project.id} step ${index + 1} lacks visualization note`);
+        if (prefix === 'mobile-390') {
+          const flowVisibility = await machineFlowVisibility(cdp);
+          if (!flowVisibility?.allCardsVisible) {
+            throw new Error(`${project.id} step ${index + 1} mobile flow cards are not all visible: ${JSON.stringify(flowVisibility)}`);
+          }
+        }
       }
       await closeMachineWithButton(cdp);
       return { project: project.id, steps: states };
