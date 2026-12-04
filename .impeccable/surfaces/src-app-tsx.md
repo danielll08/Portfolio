@@ -35,4 +35,4 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 
 ## Unresolved decisions
 
-Exact geometry and animation timing are builder-settled. GitHub profile URL and Pages deployment mechanism must be verified before shipping.
+Exact geometry and animation timing are builder-settled. GitHub profile URL is verified as `https://github.com/danielll08`; Pages is configured for GitHub Actions workflow deployment.

@@ -35,4 +35,4 @@ Không commit secrets, token, dữ liệu khách hàng, tin nhắn riêng tư ho
 
 ## Deploy
 
-`.github/workflows/pages.yml` build bằng Node 22, chạy typecheck/test/build rồi deploy `dist/` lên GitHub Pages. Repo trước đây dùng legacy root Pages; khi chuyển Pages sang workflow, push `main` là đường deploy chính.
+`.github/workflows/pages.yml` build bằng Node 22, chạy typecheck/test/build rồi deploy `dist/` lên GitHub Pages. GitHub Pages của repo đã được chuyển sang `build_type: workflow`; push `main` là đường deploy chính.

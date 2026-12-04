@@ -38,5 +38,5 @@
 - Launch audit (Codex read-only worker `ctx_da006892864d`) scored 31/40 and found no P0; its P1 is mobile machine copy/flow truncation at 390 px. P2s: PageUp/PageDown captured from About, process-label contrast about 3.70:1, and scene visual complexity. Row 6 owns the launch-blocking/mobile/contrast/keyboard fixes; deeper scene-material refinement stays under review/backlog.
 - Independent review helper found no additional P0/P1 beyond row 5. Narrow shell findings were forwarded to row 5; larger P2/P3 items (scroll route, fallback-specific artifacts, performance pass, public project links, drag/orbit) are deferred in `BACKLOG.md`. LexiNote storage copy corrected to Markdown/JSON.
 - GitHub profile resolved: `danielll08` exists at `https://github.com/danielll08`; legacy `dangkiell08` returns 404 and must not be linked.
-- GitHub Pages currently uses legacy root deployment. Prefer Actions static deployment if configuration can be updated safely; otherwise document and use a compatible static output flow.
+- GitHub Pages has been switched from legacy root deployment to `build_type: workflow`; `.github/workflows/pages.yml` must deploy `dist/` on the first push of the verified integration branch.
 - 3D performance on low-power devices must be checked early, not at the end.
