@@ -256,7 +256,7 @@ svg {
 
 .museum-label h1,
 .museum-label h2,
-.static-hero h1,
+.static-entry-title,
 .static-copy h2,
 .about-statement h2 {
   margin: 0;
@@ -265,7 +265,7 @@ svg {
   text-wrap: balance;
 }
 
-.museum-label h1 {
+.museum-entry-title {
   max-width: 9ch;
   font-size: clamp(2.25rem, 4vw, 4.25rem);
   font-weight: 700;
@@ -661,7 +661,7 @@ svg {
   margin-bottom: clamp(48px, 8vw, 86px);
 }
 
-.static-hero h1 {
+.static-entry-title {
   max-width: 10ch;
   font-size: clamp(2.45rem, 6vw, 5.6rem);
   font-weight: 700;
@@ -942,7 +942,7 @@ svg {
     border-radius: 16px;
   }
 
-  .museum-label h1 {
+  .museum-entry-title {
     font-size: clamp(1.95rem, 10.5vw, 2.65rem);
     line-height: 1;
   }
@@ -971,7 +971,7 @@ svg {
     bottom: 12px;
     left: 12px;
     width: auto;
-    max-height: min(58svh, 520px);
+    max-height: min(48svh, 470px);
     border-radius: 18px;
   }
 

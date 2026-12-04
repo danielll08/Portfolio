@@ -119,20 +119,20 @@ export function Vitrine({
       </group>
 
       {active && (
-        <group position={[0, 1.88, 0.96]}>
+        <group position={[0, 2.24, 0.96]}>
           <mesh position={[-0.73, 0, 0]}>
-            <boxGeometry args={[0.1, 0.12, 0.055]} />
+            <boxGeometry args={[0.072, 0.072, 0.04]} />
             <meshStandardMaterial color={accent} roughness={0.35} metalness={0.06} />
           </mesh>
           <mesh position={[0.73, 0, 0]}>
-            <boxGeometry args={[0.1, 0.12, 0.055]} />
+            <boxGeometry args={[0.072, 0.072, 0.04]} />
             <meshStandardMaterial color={atriumPalette.accent} roughness={0.35} metalness={0.06} />
           </mesh>
           <mesh position={[0, 0, 0]}>
-            <boxGeometry args={[1.36, 0.018, 0.024]} />
-            <meshStandardMaterial color={atriumPalette.darkMetal} roughness={0.32} metalness={0.08} />
+            <boxGeometry args={[1.36, 0.012, 0.016]} />
+            <meshStandardMaterial color={atriumPalette.metal} roughness={0.34} metalness={0.08} />
           </mesh>
-          <mesh position={[machineOpen ? flowX : -0.68, 0.055, 0]}>
+          <mesh position={[machineOpen ? flowX : -0.68, 0.038, 0]}>
             <sphereGeometry args={[machineOpen ? 0.055 : 0.038, Math.max(12, detail), Math.max(8, detail / 2)]} />
             <meshStandardMaterial
               color={machineOpen ? atriumPalette.accent : accent}

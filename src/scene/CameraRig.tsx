@@ -31,24 +31,27 @@ export function CameraRig({ activeProject, sceneState }: CameraRigProps) {
     const stepCount = Math.max(activeProject.machine.length - 1, 1);
     const centeredStep = sceneState.machineStep - stepCount / 2;
     const stepDrift = sceneState.machineOpen && !sceneState.reducedMotion ? centeredStep * 0.22 : 0;
+    const galleryOrbitDirection = x < -0.01 ? 1 : x > 0.01 ? -1 : 1;
+    const galleryOrbitBias = radius > 0.01 ? (isCompact ? 1.05 : 1.18) * galleryOrbitDirection : 0;
 
     if (!sceneState.entered) {
       desiredPosition.set(isCompact ? 1.8 : 2.9, isCompact ? 3.95 : 4.5, isCompact ? 9.2 : 10.2);
       desiredTarget.set(isCompact ? -0.2 : -0.45, isCompact ? 0.55 : 0.8, 0);
     } else {
-      const distance = sceneState.machineOpen ? (isCompact ? 5.15 : 3.85) : isCompact ? 5.8 : 4.35;
+      const distance = sceneState.machineOpen ? (isCompact ? 5.65 : 3.85) : isCompact ? 5.8 : 4.35;
       const height = sceneState.machineOpen ? (isCompact ? 2.85 : 2.15) : isCompact ? 3.05 : 2.55;
+      const lateralCameraShift = stepDrift + galleryOrbitBias;
 
       desiredPosition.set(
-        x + outwardX * distance + rightX * stepDrift,
+        x + outwardX * distance + rightX * lateralCameraShift,
         height,
-        z + outwardZ * distance + rightZ * stepDrift,
+        z + outwardZ * distance + rightZ * lateralCameraShift,
       );
 
       const lateralTargetShift = sceneState.machineOpen && !isCompact ? 0.58 : 0;
       desiredTarget.set(
         x + rightX * lateralTargetShift,
-        isCompact ? 0.42 : 0.88,
+        isCompact ? (sceneState.machineOpen ? -0.12 : 0.42) : 0.88,
         z + rightZ * lateralTargetShift,
       );
     }

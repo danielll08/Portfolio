@@ -14,7 +14,7 @@ export function StaticExhibition({ projects, activeProjectId, onSelectProject }:
     <div className="static-exhibition">
       <header className="static-hero">
         <div>
-          <h1>Phòng trưng bày những cỗ máy phần mềm.</h1>
+          <h2 className="static-entry-title">Phòng trưng bày những cỗ máy phần mềm.</h2>
           <p className="museum-owner">{profile.name}</p>
           <p>{profile.positioning.vi}</p>
           <p className="fallback-note">Phiên bản tĩnh của phòng trưng bày: đầy đủ dự án và chuỗi máy, không cần WebGL hoặc chuyển động liên tục.</p>
