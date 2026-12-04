@@ -243,7 +243,7 @@ export const projects: ProjectContent[] = [
       vi: 'LexiNote có cảm giác rất “cá nhân”: dữ liệu nằm trên máy người dùng, ghi chú là file Markdown thật, và việc học từ xuất hiện đúng lúc đang đọc thay vì bắt người dùng chuyển sang app khác.',
       en: 'LexiNote feels personal: data stays on the user’s machine, notes are real Markdown files, and vocabulary learning appears while reading instead of pushing the learner into another app.',
     },
-    technologies: ['Electron', 'React', 'TypeScript', 'SQLite/JSON', 'TTS'],
+    technologies: ['Electron', 'React', 'TypeScript', 'Markdown/JSON', 'TTS'],
     material: 'amber',
     room: { x: -3.6, z: 2.8, rotationY: 0.7, scale: 0.9 },
     machine: [
