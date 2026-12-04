@@ -712,6 +712,27 @@ async function testKeyboard(cdp, results, prefix, screenshots = []) {
       const enterOpened = await evaluate(cdp, 'Boolean(document.querySelector(".machine-panel"))');
       if (!enterOpened) throw new Error('Enter did not reopen machine mode');
 
+      await clickSelector(cdp, '.machine-step-button', 0);
+      await sleep(100);
+      const roomBeforeStepKeys = await evaluate(cdp, 'document.querySelector(".wayfinding-button.is-active")?.dataset.projectId');
+      const stepBeforeKeys = await machineStepState(cdp);
+      await pressKey(cdp, 'ArrowRight');
+      await sleep(160);
+      const stepAfterRight = await machineStepState(cdp);
+      if (stepAfterRight.activeStep !== stepBeforeKeys.activeStep + 1) {
+        throw new Error(`ArrowRight inside machine mode expected step ${stepBeforeKeys.activeStep + 1}, got ${stepAfterRight.activeStep}`);
+      }
+      await pressKey(cdp, 'ArrowLeft');
+      await sleep(160);
+      const stepAfterLeft = await machineStepState(cdp);
+      if (stepAfterLeft.activeStep !== stepBeforeKeys.activeStep) {
+        throw new Error(`ArrowLeft inside machine mode expected step ${stepBeforeKeys.activeStep}, got ${stepAfterLeft.activeStep}`);
+      }
+      const roomAfterStepKeys = await evaluate(cdp, 'document.querySelector(".wayfinding-button.is-active")?.dataset.projectId');
+      if (roomAfterStepKeys !== roomBeforeStepKeys) {
+        throw new Error(`machine step keys changed room from ${roomBeforeStepKeys} to ${roomAfterStepKeys}`);
+      }
+
       await pressKey(cdp, 'm');
       await waitFor(cdp, '!document.querySelector(".machine-panel")', 'M closes machine', 3000);
       await pressKey(cdp, 'm');
