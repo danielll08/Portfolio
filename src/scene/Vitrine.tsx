@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import type { ThreeEvent } from '@react-three/fiber';
 import { DoubleSide } from 'three';
 import type { ProjectContent, QualityTier } from '../content/types';
-import { atriumPalette, projectMaterialColors } from './materials';
+import { atriumPalette, brushedAluminium, machineStepStatus, projectMaterialColors } from './materials';
 import { qualitySettings } from './scene-contract';
 
 interface VitrineProps {
@@ -28,6 +28,36 @@ function vitrineFacingCorrection(room: ProjectContent['room']) {
   return Math.atan2(room.x / radius, room.z / radius) - room.rotationY;
 }
 
+function StepMark({ status }: { status: ReturnType<typeof machineStepStatus> }) {
+  const color = status === 'waiting' ? atriumPalette.secondaryText : atriumPalette.accent;
+
+  return (
+    <>
+      <mesh>
+        <circleGeometry args={[0.087, 24]} />
+        <meshBasicMaterial color={atriumPalette.porcelain} toneMapped={false} />
+      </mesh>
+      {status === 'completed' ? (
+        <group position={[0, 0, 0.006]}>
+          <mesh position={[-0.026, -0.012, 0]} rotation={[0, 0, -Math.PI / 4]}>
+            <planeGeometry args={[0.046, 0.019]} />
+            <meshBasicMaterial color={color} toneMapped={false} />
+          </mesh>
+          <mesh position={[0.013, 0, 0]} rotation={[0, 0, Math.PI / 4]}>
+            <planeGeometry args={[0.085, 0.019]} />
+            <meshBasicMaterial color={color} toneMapped={false} />
+          </mesh>
+        </group>
+      ) : (
+        <mesh position={[0, 0, 0.006]}>
+          {status === 'current' ? <circleGeometry args={[0.057, 24]} /> : <ringGeometry args={[0.036, 0.056, 24]} />}
+          <meshBasicMaterial color={color} toneMapped={false} />
+        </mesh>
+      )}
+    </>
+  );
+}
+
 export function Vitrine({
   project,
   active,
@@ -40,8 +70,8 @@ export function Vitrine({
   const detail = qualitySettings[quality].artifactDetail;
   const accent = projectMaterialColors[project.material];
   const stepCount = project.machine.length;
-  const progress = stepCount <= 1 ? 0 : Math.min(Math.max(machineStep, 0), stepCount - 1) / (stepCount - 1);
-  const flowX = -0.68 + progress * 1.36;
+  const currentStep = Math.min(Math.max(machineStep, 0), stepCount - 1);
+  const stepRailWidth = 0.78;
   const frameColor = atriumPalette.metal;
   const facingCorrection = vitrineFacingCorrection(project.room);
 
@@ -86,20 +116,20 @@ export function Vitrine({
       {postPositions.map(([x, z]) => (
         <mesh key={`post-${x}-${z}`} position={[x, 1.27, z]} castShadow={active}>
           <boxGeometry args={[0.024, 1.86, 0.024]} />
-          <meshStandardMaterial color={frameColor} roughness={0.3} metalness={0.08} />
+          <meshPhysicalMaterial color={frameColor} {...brushedAluminium} anisotropyRotation={Math.PI / 2} />
         </mesh>
       ))}
 
       {[-0.9, 0.9].map((z) => (
         <mesh key={`rail-x-${z}`} position={[0, 2.18, z]}>
           <boxGeometry args={[1.86, 0.028, 0.028]} />
-          <meshStandardMaterial color={frameColor} roughness={0.3} metalness={0.08} />
+          <meshPhysicalMaterial color={frameColor} {...brushedAluminium} />
         </mesh>
       ))}
       {[-0.9, 0.9].map((x) => (
         <mesh key={`rail-z-${x}`} position={[x, 2.18, 0]}>
           <boxGeometry args={[0.028, 0.028, 1.86]} />
-          <meshStandardMaterial color={frameColor} roughness={0.3} metalness={0.08} />
+          <meshPhysicalMaterial color={frameColor} {...brushedAluminium} />
         </mesh>
       ))}
 
@@ -118,7 +148,7 @@ export function Vitrine({
         {children}
       </group>
 
-      {active && (
+      {active && !machineOpen && (
         <group position={[0, 2.24, 0.96]}>
           <mesh position={[-0.73, 0, 0]}>
             <boxGeometry args={[0.072, 0.072, 0.04]} />
@@ -130,35 +160,29 @@ export function Vitrine({
           </mesh>
           <mesh position={[0, 0, 0]}>
             <boxGeometry args={[1.36, 0.012, 0.016]} />
-            <meshStandardMaterial color={atriumPalette.metal} roughness={0.34} metalness={0.08} />
+            <meshPhysicalMaterial color={frameColor} {...brushedAluminium} />
           </mesh>
-          <mesh position={[machineOpen ? flowX : -0.68, 0.038, 0]}>
-            <sphereGeometry args={[machineOpen ? 0.055 : 0.038, Math.max(12, detail), Math.max(8, detail / 2)]} />
-            <meshStandardMaterial
-              color={machineOpen ? atriumPalette.accent : accent}
-              roughness={0.27}
-              metalness={0.06}
-              emissive={machineOpen ? atriumPalette.accent : '#000000'}
-              emissiveIntensity={machineOpen ? 0.08 : 0}
-            />
+          <mesh position={[-0.68, 0.038, 0]}>
+            <sphereGeometry args={[0.038, Math.max(12, detail), Math.max(8, detail / 2)]} />
+            <meshStandardMaterial color={accent} roughness={0.27} metalness={0.06} />
           </mesh>
         </group>
       )}
 
-      {active && (
-        <group position={[0, 0.49, 0.98]}>
+      {active && machineOpen && (
+        <group position={[0, 0.65, 1.06]}>
+          {stepCount > 1 && (
+            <mesh>
+              <boxGeometry args={[stepRailWidth, 0.014, 0.016]} />
+              <meshPhysicalMaterial color={frameColor} {...brushedAluminium} />
+            </mesh>
+          )}
           {project.machine.map((step, index) => {
-            const x = stepCount === 1 ? 0 : -0.54 + (1.08 / (stepCount - 1)) * index;
-            const reached = machineOpen && index <= machineStep;
+            const x = stepCount === 1 ? 0 : stepRailWidth * (index / (stepCount - 1) - 0.5);
             return (
-              <mesh key={step.id} position={[x, 0, 0]}>
-                <boxGeometry args={[0.12, 0.026, 0.035]} />
-                <meshStandardMaterial
-                  color={reached ? atriumPalette.accent : atriumPalette.darkMetal}
-                  roughness={0.38}
-                  metalness={0.06}
-                />
-              </mesh>
+              <group key={step.id} position={[x, 0, 0.013]} rotation={[-0.29, 0, 0]}>
+                <StepMark status={machineStepStatus(index, currentStep)} />
+              </group>
             );
           })}
         </group>

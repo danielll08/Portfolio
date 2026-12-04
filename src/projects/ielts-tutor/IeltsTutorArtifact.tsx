@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { Line } from '@react-three/drei';
 import { MathUtils, type Group, type Mesh } from 'three';
 import type { ArtifactRenderProps, ProjectContent } from '../../content/types';
-import { atriumPalette, projectMaterialColors } from '../../scene/materials';
+import { atriumPalette, brushedAluminium, projectMaterialColors } from '../../scene/materials';
 
 type SkillKind = 'reading' | 'writing' | 'listening' | 'speaking';
 
@@ -276,7 +276,7 @@ export function IeltsTutorArtifact({
         <PassagePanel side="right" lineWidths={lineWidths} />
         <mesh position={[0, 0.72, 0.1]}>
           <boxGeometry args={[0.035, 0.66, 0.034]} />
-          <meshStandardMaterial color={atriumPalette.darkMetal} roughness={0.34} metalness={0.08} />
+          <meshPhysicalMaterial color={atriumPalette.darkMetal} {...brushedAluminium} />
         </mesh>
       </group>
 
@@ -318,7 +318,7 @@ export function IeltsTutorArtifact({
       {(low ? rhythmPoints.filter((_, index) => index % 2 === 0) : rhythmPoints).map((point, index) => (
         <mesh key={`rhythm-tick-${index}`} position={point}>
           <cylinderGeometry args={[0.015, 0.015, 0.028, 10]} />
-          <meshStandardMaterial color={atriumPalette.darkMetal} roughness={0.38} metalness={0.06} />
+          <meshPhysicalMaterial color={atriumPalette.darkMetal} {...brushedAluminium} />
         </mesh>
       ))}
       <mesh ref={beadRef} position={[0, 0.47, 0.45]}>
@@ -342,7 +342,7 @@ export function IeltsTutorArtifact({
         >
           <mesh position={[0, -0.13, 0]}>
             <cylinderGeometry args={[0.012, 0.012, 0.22, 8]} />
-            <meshStandardMaterial color={atriumPalette.metal} roughness={0.36} metalness={0.08} />
+            <meshPhysicalMaterial color={atriumPalette.metal} {...brushedAluminium} />
           </mesh>
           <mesh position={[0, -0.02, 0]}>
             <cylinderGeometry args={[0.09, 0.1, 0.035, low ? 18 : 28]} />
