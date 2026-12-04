@@ -154,6 +154,7 @@ export default function App() {
   const webglAvailable = useMemo(canUseWebGL, []);
   const lowPower = useMemo(isLowPowerDevice, []);
   const useStaticExhibition = !webglAvailable || lowPower || sceneState.reducedMotion;
+  const galleryRef = useRef<HTMLElement>(null);
   const machineWasOpenRef = useRef(false);
 
   useEffect(() => {
@@ -173,13 +174,22 @@ export default function App() {
     if (useStaticExhibition) return undefined;
 
     const handleKeyDown = (event: KeyboardEvent) => {
+      const gallery = galleryRef.current;
+      if (!gallery) return;
+
+      // Focus can stay on a gallery control after scrolling to the closing section.
+      const galleryBounds = gallery.getBoundingClientRect();
+      if (galleryBounds.bottom < Math.min(galleryBounds.height, window.innerHeight) - 1) return;
+
+      const target = event.target instanceof Element ? event.target : null;
+      if (target && target !== document.body && target !== document.documentElement && !gallery.contains(target)) return;
+
       if (event.key === 'Escape' && sceneState.machineOpen) {
         event.preventDefault();
         closeMachine();
         return;
       }
 
-      const target = event.target instanceof HTMLElement ? event.target : null;
       if (target?.closest('input, textarea, select, [contenteditable]')) return;
 
       if (event.ctrlKey || event.metaKey || event.altKey) return;
@@ -231,6 +241,7 @@ export default function App() {
     <main className="app-shell">
       <h1 className="visually-hidden">Phòng trưng bày những cỗ máy phần mềm của Đặng Tuấn Kiệt</h1>
       <section
+        ref={galleryRef}
         className={`atrium-stage${useStaticExhibition ? ' is-static' : ''}`}
         aria-label="Phòng trưng bày dự án của Đặng Tuấn Kiệt"
       >
