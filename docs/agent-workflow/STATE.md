@@ -26,8 +26,8 @@
 
 | # | Assignment | Owner (agent, worktree) | Owned files | Checklist items | Waits for | Branch | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 0 | Doctrine, shared contracts, scaffold, registry stubs, deployment architecture | Leader (Devin, root) | `AGENTS.md`, `PRD.md`, `PRODUCT.md`, `DESIGN.md`, `docs/**`, `package*`, config, `src/content/**`, `src/projects/registry.ts`, artifact stub files, `.github/**` | 1,2,3 | none | `main` | in progress |
-| 1 | UI owner: design tokens, shared scene shell, navigation, machine-mode framework, responsive/fallback, reference artifact integration | TBD after capacity check | `src/App.*`, `src/components/**`, `src/scene/**`, `src/styles/**` | 1,2 | row 0 | TBD | queued |
+| 0 | Doctrine, shared contracts, scaffold, registry stubs, deployment architecture | Leader (Devin, root) | `AGENTS.md`, `PRD.md`, `PRODUCT.md`, `DESIGN.md`, `docs/**`, `package*`, config, `src/content/**`, `src/projects/registry.ts`, artifact stub files, `.github/**` | 1,2,3 | none | `main` | merged local `eb68768`; typecheck/test/build passed; not pushed |
+| 1 | UI owner: design tokens, shared scene shell, navigation, machine-mode framework, responsive/fallback, reference artifact integration | TBD after capacity check | `src/App.*`, `src/components/**`, `src/scene/**`, `src/styles/**` | 1,2 | row 0 | `feat/ui-owner-atrium` | starting first because machine budget has one free slot; other rows queue |
 | 2 | Artifact developer A: Control Desk, DuoSync, Reel Desk artifacts and machine visuals | TBD after capacity check | `src/projects/control-desk/**`, `src/projects/duosync/**`, `src/projects/reel-desk/**` | 1,2 | row 0 | TBD | queued |
 | 3 | Artifact developer B: IELTS Tutor, LexiNote, Dynamic Taskbar artifacts and machine visuals | TBD after capacity check | `src/projects/ielts-tutor/**`, `src/projects/lexinote/**`, `src/projects/dynamic-taskbar/**` | 1,2 | row 0 | TBD | queued |
 | 4 | Tester: real build walkthrough, keyboard/reduced-motion/no-WebGL/mobile checks, screenshots and bugs | TBD after capacity check | `tests/e2e/**`, `.tmp/**` only | 1,2,3 | row 0, then rows 1–3 | TBD | queued |
