@@ -1,74 +1,97 @@
 # Design — Portfolio 3D Gallery
 
-> Initial direction recorded before feature code, required by the Orca UI workflow. Update this file at finish so it describes the shipped system exactly.
+> Finish documentation for the shipped suspended-glass-atrium direction. Update this file whenever the visual system, assets or interaction contract changes.
 
 ## Visual world
 
-**Suspended glass atrium.** The portfolio is a calm ivory exhibition space with precise glass, brushed metal and fine ink linework. Each project is a working machine displayed as a sharp 3D artifact, not a flat screenshot. The beauty comes from material clarity, reflections controlled at low intensity, measured motion and the feeling of walking through a small museum of systems.
+**Suspended glass atrium.** The portfolio is a calm ivory exhibition space with precise glass, brushed metal and fine ink linework. Each project is a working machine displayed as a sharp 3D artifact, not a flat screenshot. The beauty comes from material clarity, controlled reflections, measured motion and the feeling of walking through a small museum of systems.
 
-The base design's default ban on 3D is overridden here by the user's explicit request: “hiệu ứng đẹp … cực kì đẹp 3d sắc nét” and the selected direction “Phòng trưng bày 3D”. Calm colour remains the first rule.
+The base design's default caution around 3D is overridden here by the user's explicit request: “hiệu ứng đẹp … cực kì đẹp 3d sắc nét” and the selected direction “Phòng trưng bày 3D”. Calm colour remains the first rule.
 
 ## Scene and palette
 
-Physical scene: a quiet private gallery in daylight, ivory walls, glass vitrines, brushed aluminium rails, small museum labels. The light is crisp but never harsh; reflections are controlled and do not reduce text contrast.
+Physical scene: a quiet private gallery in daylight, ivory walls, porcelain plinths, glass vitrines, brushed aluminium rails and small museum labels. The light is crisp but never harsh; reflections stay restrained and never sit behind body copy.
 
 - Background: warm ivory `#f7f4ed` to porcelain `#fbfaf6`.
 - Main text: warm near-black `#171713`; secondary `#5e5d59`.
-- Primary accent: deep muted teal `#1f5f5b`, used sparingly for active states, the primary action, and small measurement marks.
+- Primary accent: deep muted teal `#1f5f5b`, used sparingly for active states, the primary action, flow progress and small measurement marks.
 - Secondary surfaces: pale green-grey `#e9efeb`, warm white `#fffdf7`, hairline `#d9d6cc`.
-- Materials: translucent glass with low opacity, frosted edges, brushed metal, ink-like linework. No neon glow, electric blue on black, halos behind titles or gradient text.
-- Status/project identity hues must remain muted and subordinate to the teal accent.
+- Materials: translucent glass with low opacity, frosted edges, brushed metal and ink-like linework. No neon glow, electric blue on black, halos behind titles or gradient text.
+- Project identity hues remain muted and subordinate to the teal accent.
 
 ## Type
 
-- One primary family with excellent Vietnamese rendering: **Be Vietnam Pro** for interface, body and display until a better verified display companion is chosen.
-- Display type is large, tight and medium-to-semibold rather than thin. Body text stays readable and never drops below normal weight.
-- Small uppercase labels use restrained tracking and are used like museum captions, not decorative noise.
+- One primary family with excellent Vietnamese rendering: self-hosted **Be Vietnam Pro** in 400/500/600/700.
+- Display type is large, tight and semibold rather than thin. Body text stays readable and never depends on low contrast.
+- Small uppercase labels use restrained tracking like museum captions; they are metadata, not decoration.
 
 ## Composition
 
-- The first viewport is the gallery itself: a full-screen 3D atrium with the featured project artifact already visible, a concise title, and one clear action to enter the exhibition.
-- Navigation behaves like gallery wayfinding: a slim top bar or side index, project numbers, active room state, keyboard-accessible controls.
-- Content sections are paced like a museum route: opening hall → project rooms → process/machine detail → about/contact. Dense scenes are followed by quiet reading panels.
-- Cards are not equal rectangles. Each project receives a custom 3D artifact, a short factual summary, and a “how it works” sequence.
+- The first viewport is the gallery itself: a full-screen 3D atrium with the featured machine already visible, a concise museum label, owner name, one-line premise and one primary action.
+- Navigation behaves like gallery wayfinding: a slim top index, project numbers, active room state and keyboard-accessible controls.
+- The route is opening hall → six project rooms → machine detail → about/contact. Dense scenes are followed by quiet reading panels.
+- Projects are not equal cards. Each one receives a distinct procedural 3D artifact, a short factual summary and a “how it works” sequence.
+- Mobile keeps the artifact visible above a compact sheet. The sheet must preserve the input → process → output chain rather than hiding the core explanation behind an undiscoverable scroll.
+
+## Shipped artifact language
+
+- **Control Desk:** central teal control cylinder, orbiting agents, scan pulses, queue rail and permission gate.
+- **DuoSync:** two workspace/human nodes linked by a contextual thread and reopenable milestone objects.
+- **Reel Desk:** script stack, vertical video frame/timeline, QA gate and approval/publish path.
+- **IELTS Tutor:** layered learning objects for passage, practice and review/vocabulary retention.
+- **LexiNote:** personal note/vocabulary machine built around Markdown cards, lookup/enrichment and spaced review.
+- **Dynamic Taskbar:** compact system-status machine with desktop/taskbar modules and contextual state flow.
+
+Artifacts are procedural geometry. They visualize the shape of each system; they do not claim to be live operational data.
 
 ## Motion
 
-- Motion is a material: camera glides, artifacts rotate or open only when the visitor scrolls, selects, drags or enters a room.
+- Motion is a material: camera glides, artifacts rotate, scan, open or advance only when the visitor selects, enters a room or changes a machine step.
 - No idle floating blobs, endless shimmer or decorative particle noise. Small ambient motion is allowed only when it communicates a working system.
-- Transitions are quick and precise: 180–420 ms UI feedback; longer camera moves only for scene transitions.
-- `prefers-reduced-motion` disables camera flights and continuous motion; the same content appears as crisp stills and readable panels.
+- UI feedback stays quick and precise: about 180–420 ms; longer camera moves only for scene transitions.
+- `prefers-reduced-motion` disables camera flights and continuous motion; the same content appears as a readable static exhibition.
 
 ## 3D rules
 
-- Sharpness over spectacle: high-contrast silhouettes, clean edges, restrained bloom or no bloom, no blurry depth-of-field that hides detail.
+- Sharpness over spectacle: clear silhouettes, clean edges, restrained reflections and no blurry depth-of-field that hides detail.
 - Geometry must carry meaning: pipelines look like pipelines, agent systems look like coordinated machines, learning tools look like layered knowledge objects.
-- Reflections and transparency must never sit behind body copy. Text lives on solid or nearly solid museum-label surfaces.
+- Reflections and transparency never sit behind body copy. Text lives on solid or nearly solid museum-label surfaces.
 - Mobile may simplify geometry and camera behavior but may not become a generic card list without a visual artifact.
+- Outer-room depth is welcome, but a background vitrine must not read as part of the active machine.
 
 ## Accessibility and fallback
 
-- Keyboard: project navigation, scene controls and detail overlays are operable without a pointer.
-- Every 3D scene has a text equivalent and a static/2D fallback when WebGL is unavailable or performance is poor.
-- Body contrast at least 4.5:1; focus is visible and uses the accent plus shape, not colour alone.
-- Touch targets at least 44 px.
+- Keyboard: room navigation, machine mode, machine-step controls, close behavior and focus restoration are operable without a pointer.
+- Gallery shortcuts are scoped to the gallery/machine UI so they do not hijack normal scrolling or links in About/contact.
+- Every 3D scene has a text equivalent and a static/2D fallback when WebGL is unavailable, reduced motion is requested or the device is low-power.
+- Body contrast is at least 4.5:1; focus is visible and uses the accent plus shape, not colour alone.
+- Touch targets are at least 44 px.
+- The machine dialog keeps one stable document `h1` outside visual state changes; visual entry/room titles are lower-level headings.
 
 ## Signature interactions
 
 1. **Enter the atrium:** the opening camera moves from the doorway toward the central artifact, then releases control to the visitor.
-2. **Machine mode:** selecting “Xem cách hoạt động” opens a layered sequence showing input → processing → output inside the project's 3D artifact.
-3. **Exploded evidence:** project detail can separate the artifact into labelled layers: interface, logic, data/automation, result.
-4. **Bilingual museum labels:** concise Vietnamese primary copy with English support where ready; labels remain short and factual.
+2. **Machine mode:** “Xem cách hoạt động” opens a stepped input → process → output sequence tied to emphasis or motion inside the artifact.
+3. **Keyboard machine control:** while machine mode is open, arrow keys move through steps; `M` or `Escape` closes and focus returns to the visible trigger.
+4. **Museum-label evidence:** concise Vietnamese primary copy, muted technology chips and a repeated note that the machines are visualizations, not live operational data.
 
 ## Raises from the concept roll
 
 Seed reference: `seed:e3657bd797967147` (candidate 5, self-answered because the user said “tiếp tục đi” and delegated creative development).
 
-- From orizuru: process must unfold as discrete, recoverable steps; every project machine gets an intelligible sequence rather than continuous decoration.
-- From jackfield: system states use precise link lines, labels and state vocabulary; a visitor can tell what is connected, active, waiting or complete.
-- From darkroom: reveal important output progressively at the moment it is produced, not all at once.
+- From orizuru: process unfolds as discrete, recoverable steps rather than continuous decoration.
+- From jackfield: system states use precise link lines, labels and state vocabulary.
+- From darkroom: important output emerges at the moment it is produced.
 - From ikebana: preserve charged negative space; not every viewport should be filled.
-- From deco cinema: project entrances are real thresholds, but without adopting its dark brass/velvet clothes.
+- From deco cinema: project entrances are thresholds, without dark brass/velvet styling.
+
+## Shipping asset provenance
+
+- `public/assets/dang-tuan-kiet.jpg` — owner portrait copied byte-identically from the legacy public portfolio asset `legacy/5.jpg`; owner-supplied legacy material, not generated imagery.
+- `public/assets/cv-dang-tuan-kiet.pdf` — owner CV copied byte-identically from `legacy/CV Professionnel Minimaliste Bleu.pdf`; owner-supplied legacy document.
+- `public/assets/og-cover.jpg` — 1200×630 JPEG derived from a local headless sRGB screenshot of this build's first viewport (`.ui-gate/desktop-1440-01-initial.png`), cropped/resized with ImageMagick; no external imagery.
+- `public/favicon.svg` — hand-authored vector vitrine mark using the shipped teal/ivory palette; not a raster.
+- No stock photography, AI-generated raster texture or third-party image asset ships in the React app. Scene imagery is procedural React Three Fiber geometry.
 
 ## Đã bị chê
 

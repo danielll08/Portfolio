@@ -41,7 +41,7 @@ Visitors may use reduced-motion settings, low-power mobile devices, or browsers 
 ## Brand Commitments
 
 - Owner name: Đặng Tuấn Kiệt.
-- Current public handle in the existing portfolio copy links to GitHub as `danielll08` (the visible text) although its URL is `https://github.com/dangkiell08`; resolve before shipping public links.
+- Public GitHub profile resolved and verified as `https://github.com/danielll08`; the legacy `dangkiell08` URL is not used.
 - The user explicitly asked for “hiệu ứng đẹp … cực kì đẹp 3d sắc nét” and chose “Phòng trưng bày 3D”.
 - The user's base taste still binds colour: harmonious, calm, easy on the eyes; rich interaction is welcome, decoration without cause is not. The base default against 3D is overridden for this project by the explicit 3D request.
 - Prefer English product names for project titles where they already exist; interface copy may be Vietnamese-first.
