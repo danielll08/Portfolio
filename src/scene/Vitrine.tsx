@@ -1,8 +1,9 @@
-import type { ReactNode } from 'react';
-import type { ThreeEvent } from '@react-three/fiber';
-import { DoubleSide } from 'three';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Billboard } from '@react-three/drei';
+import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
+import { CanvasTexture, DoubleSide, Group, SRGBColorSpace, Vector3 } from 'three';
 import type { ProjectContent, QualityTier } from '../content/types';
-import { atriumPalette, brushedAluminium, machineStepStatus, projectMaterialColors } from './materials';
+import { atriumPalette, brushedAluminium, machineStepStates, machineStepStatus, projectMaterialColors } from './materials';
 import { qualitySettings } from './scene-contract';
 
 interface VitrineProps {
@@ -28,33 +29,123 @@ function vitrineFacingCorrection(room: ProjectContent['room']) {
   return Math.atan2(room.x / radius, room.z / radius) - room.rotationY;
 }
 
-function StepMark({ status }: { status: ReturnType<typeof machineStepStatus> }) {
-  const color = status === 'waiting' ? atriumPalette.secondaryText : atriumPalette.accent;
+const plaqueRasterHeight = 100;
+const plaqueRasterCellWidth = 300;
+const plaqueFont = '600 44px "Be Vietnam Pro"';
+
+function drawStepMark(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  status: ReturnType<typeof machineStepStatus>,
+) {
+  ctx.beginPath();
+  if (status === 'completed') {
+    ctx.moveTo(x - 13, 50);
+    ctx.lineTo(x - 3, 60);
+    ctx.lineTo(x + 15, 40);
+  } else {
+    ctx.arc(x, 50, 10, 0, 2 * Math.PI);
+  }
+  ctx.lineWidth = 5;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  if (status === 'current') ctx.fill();
+  else ctx.stroke();
+}
+
+function MachineStepPlaque({ stepCount, currentStep }: {
+  stepCount: number;
+  currentStep: number;
+}) {
+  const compact = useThree((state) => state.size.width < 760);
+  const mount = useRef<Group>(null);
+  const [cameraInVitrine] = useState(() => new Vector3());
+  const [plaque, setPlaque] = useState<CanvasTexture>();
+  const width = compact ? 1.30 : 0.94;
+  const height = width * plaqueRasterHeight / (plaqueRasterCellWidth * stepCount);
+
+  useFrame(({ camera }) => {
+    const parent = mount.current?.parent;
+    if (!parent || !mount.current) return;
+
+    parent.worldToLocal(cameraInVitrine.copy(camera.position));
+    const distance = Math.hypot(cameraInVitrine.x, cameraInVitrine.z);
+    if (distance > 0) {
+      // Place the plaque on the visitor-facing rim as the camera circles the vitrine.
+      const rim = 1.23 / distance;
+      mount.current.position.set(cameraInVitrine.x * rim, 0.59, cameraInVitrine.z * rim);
+    }
+  });
+
+  useEffect(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = plaqueRasterCellWidth * stepCount;
+    canvas.height = plaqueRasterHeight;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const texture = new CanvasTexture(canvas);
+    texture.colorSpace = SRGBColorSpace;
+
+    const paint = () => {
+      ctx.font = plaqueFont;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = atriumPalette.porcelain;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      for (let index = 0; index < stepCount; index += 1) {
+        const x = index * plaqueRasterCellWidth;
+        const status = machineStepStatus(index, currentStep);
+        const color = status === 'waiting' ? atriumPalette.secondaryText : atriumPalette.accent;
+        if (status === 'current') {
+          ctx.fillStyle = atriumPalette.mutedSurface;
+          ctx.fillRect(x, 0, plaqueRasterCellWidth, canvas.height);
+          ctx.fillStyle = color;
+          ctx.fillRect(x, canvas.height - 6, plaqueRasterCellWidth, 6);
+        }
+        if (index > 0) {
+          ctx.fillStyle = atriumPalette.hairline;
+          ctx.fillRect(x, 20, 3, 60);
+        }
+        ctx.fillStyle = color;
+        ctx.strokeStyle = color;
+        drawStepMark(ctx, x + 39, status);
+        ctx.fillText(machineStepStates[status].label, x + 169, 64);
+      }
+      texture.needsUpdate = true;
+    };
+
+    // Use the same self-hosted face (including Vietnamese subsets) as the panel.
+    let mounted = true;
+    paint();
+    setPlaque(texture);
+    const labels = Object.values(machineStepStates).map(({ label }) => label).join(' ');
+    void document.fonts.load(plaqueFont, labels).then(() => {
+      if (mounted) paint();
+    }, () => {});
+
+    return () => {
+      mounted = false;
+      texture.dispose();
+    };
+  }, [stepCount, currentStep]);
 
   return (
-    <>
-      <mesh>
-        <circleGeometry args={[0.087, 24]} />
-        <meshBasicMaterial color={atriumPalette.porcelain} toneMapped={false} />
-      </mesh>
-      {status === 'completed' ? (
-        <group position={[0, 0, 0.006]}>
-          <mesh position={[-0.026, -0.012, 0]} rotation={[0, 0, -Math.PI / 4]}>
-            <planeGeometry args={[0.046, 0.019]} />
-            <meshBasicMaterial color={color} toneMapped={false} />
-          </mesh>
-          <mesh position={[0.013, 0, 0]} rotation={[0, 0, Math.PI / 4]}>
-            <planeGeometry args={[0.085, 0.019]} />
-            <meshBasicMaterial color={color} toneMapped={false} />
-          </mesh>
-        </group>
-      ) : (
-        <mesh position={[0, 0, 0.006]}>
-          {status === 'current' ? <circleGeometry args={[0.057, 24]} /> : <ringGeometry args={[0.036, 0.056, 24]} />}
-          <meshBasicMaterial color={color} toneMapped={false} />
+    <group ref={mount}>
+      <Billboard>
+        <mesh>
+          <boxGeometry args={[width + 0.014, height + 0.014, 0.022]} />
+          <meshPhysicalMaterial color={atriumPalette.metal} {...brushedAluminium} />
         </mesh>
-      )}
-    </>
+        {plaque && (
+          <mesh position={[0, 0, 0.012]} renderOrder={2}>
+            <planeGeometry args={[width, height]} />
+            <meshBasicMaterial map={plaque} toneMapped={false} transparent />
+          </mesh>
+        )}
+      </Billboard>
+    </group>
   );
 }
 
@@ -71,7 +162,6 @@ export function Vitrine({
   const accent = projectMaterialColors[project.material];
   const stepCount = project.machine.length;
   const currentStep = Math.min(Math.max(machineStep, 0), stepCount - 1);
-  const stepRailWidth = 0.78;
   const frameColor = atriumPalette.metal;
   const facingCorrection = vitrineFacingCorrection(project.room);
 
@@ -114,21 +204,21 @@ export function Vitrine({
       </mesh>
 
       {postPositions.map(([x, z]) => (
-        <mesh key={`post-${x}-${z}`} position={[x, 1.27, z]} castShadow={active}>
-          <boxGeometry args={[0.024, 1.86, 0.024]} />
-          <meshPhysicalMaterial color={frameColor} {...brushedAluminium} anisotropyRotation={Math.PI / 2} />
+        <mesh key={`post-${x}-${z}`} position={[x, 1.27, z]} rotation={[0, 0, Math.PI / 2]} castShadow={active}>
+          <boxGeometry args={[1.86, 0.038, 0.038]} />
+          <meshPhysicalMaterial color={frameColor} {...brushedAluminium} />
         </mesh>
       ))}
 
       {[-0.9, 0.9].map((z) => (
         <mesh key={`rail-x-${z}`} position={[0, 2.18, z]}>
-          <boxGeometry args={[1.86, 0.028, 0.028]} />
+          <boxGeometry args={[1.86, 0.042, 0.042]} />
           <meshPhysicalMaterial color={frameColor} {...brushedAluminium} />
         </mesh>
       ))}
       {[-0.9, 0.9].map((x) => (
-        <mesh key={`rail-z-${x}`} position={[x, 2.18, 0]}>
-          <boxGeometry args={[0.028, 0.028, 1.86]} />
+        <mesh key={`rail-z-${x}`} position={[x, 2.18, 0]} rotation={[0, Math.PI / 2, 0]}>
+          <boxGeometry args={[1.86, 0.042, 0.042]} />
           <meshPhysicalMaterial color={frameColor} {...brushedAluminium} />
         </mesh>
       ))}
@@ -170,22 +260,7 @@ export function Vitrine({
       )}
 
       {active && machineOpen && (
-        <group position={[0, 0.65, 1.06]}>
-          {stepCount > 1 && (
-            <mesh>
-              <boxGeometry args={[stepRailWidth, 0.014, 0.016]} />
-              <meshPhysicalMaterial color={frameColor} {...brushedAluminium} />
-            </mesh>
-          )}
-          {project.machine.map((step, index) => {
-            const x = stepCount === 1 ? 0 : stepRailWidth * (index / (stepCount - 1) - 0.5);
-            return (
-              <group key={step.id} position={[x, 0, 0.013]} rotation={[-0.29, 0, 0]}>
-                <StepMark status={machineStepStatus(index, currentStep)} />
-              </group>
-            );
-          })}
-        </group>
+        <MachineStepPlaque stepCount={stepCount} currentStep={currentStep} />
       )}
     </group>
   );
