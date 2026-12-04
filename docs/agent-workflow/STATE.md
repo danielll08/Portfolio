@@ -34,6 +34,7 @@
 | 5 | Wave-end shell fixes: mobile machine framing, focus restoration, background-vitrine composition | Devin worker `ctx_2a4ca90d622e`, `Dev-4-waveend-shell-fixes` | `src/App.*`, `src/components/**`, `src/scene/**`, `src/styles/**` | 1,2 | integrated rows 1–4 | `danielll08/Dev-4-waveend-shell-fixes` | working |
 
 ## Open questions / risks
+- Independent review helper found no additional P0/P1 beyond row 5. Narrow shell findings were forwarded to row 5; larger P2/P3 items (scroll route, fallback-specific artifacts, performance pass, public project links, drag/orbit) are deferred in `BACKLOG.md`. LexiNote storage copy corrected to Markdown/JSON.
 - GitHub profile resolved: `danielll08` exists at `https://github.com/danielll08`; legacy `dangkiell08` returns 404 and must not be linked.
 - GitHub Pages currently uses legacy root deployment. Prefer Actions static deployment if configuration can be updated safely; otherwise document and use a compatible static output flow.
 - 3D performance on low-power devices must be checked early, not at the end.
