@@ -1,0 +1,53 @@
+import type { ProjectId, QualityTier } from '../content/types';
+
+export interface SceneState {
+  activeProjectId: ProjectId;
+  machineOpen: boolean;
+  machineStep: number;
+  quality: QualityTier;
+  reducedMotion: boolean;
+}
+
+export interface SceneActions {
+  selectProject(projectId: ProjectId): void;
+  openMachine(projectId?: ProjectId): void;
+  closeMachine(): void;
+  setMachineStep(step: number): void;
+}
+
+export const defaultSceneState: SceneState = {
+  activeProjectId: 'control-desk',
+  machineOpen: false,
+  machineStep: 0,
+  quality: 'medium',
+  reducedMotion: false,
+};
+
+export const qualitySettings: Record<
+  QualityTier,
+  {
+    dpr: [number, number];
+    shadows: boolean;
+    artifactDetail: number;
+    environmentIntensity: number;
+  }
+> = {
+  low: {
+    dpr: [1, 1.25],
+    shadows: false,
+    artifactDetail: 12,
+    environmentIntensity: 0.55,
+  },
+  medium: {
+    dpr: [1, 1.75],
+    shadows: true,
+    artifactDetail: 24,
+    environmentIntensity: 0.75,
+  },
+  high: {
+    dpr: [1, 2],
+    shadows: true,
+    artifactDetail: 40,
+    environmentIntensity: 0.9,
+  },
+};

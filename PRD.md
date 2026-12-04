@@ -1,0 +1,122 @@
+# PRD — Đặng Tuấn Kiệt Portfolio 3D
+
+Tài liệu yêu cầu duy nhất cho portfolio mới. Quyết định giao diện khởi đầu: `DESIGN.md`; sự thật sản phẩm: `PRODUCT.md`; tiến độ agent: `docs/agent-workflow/STATE.md`.
+
+## 1. Yêu cầu người dùng
+
+Người dùng nói:
+
+1. “tôi muốn xây dựng 1 portfolio cho riêng mình để khoe ra những dự án đắt giá của tôi.”
+2. “nhưng mà nó phải hiệu ứng đẹp lên cực kì đẹp 3d sắc nét rồi chia sẻ ra những dự án tôi làm họat dộng như nào nói chung tôi gợi ý như vậy bạn dựa theo đó mà phát triển thêm nhiều nhiều thứ mới mẻ hơn”
+3. “tieeps tujc di”
+
+Các lựa chọn đã chốt trong hội thoại:
+
+- Mục tiêu chính: **Khoe dự án đẹp**.
+- Thế giới thị giác: **Phòng trưng bày 3D**.
+- Người dùng cho phép agent phát triển thêm ý tưởng mới dựa trên gợi ý đó.
+
+## 2. Mục tiêu sản phẩm
+
+Portfolio phải khiến người xem cảm nhận ngay các dự án của Kiệt là hệ thống thật, có chiều sâu kỹ thuật và cảm giác “đang sống”, thay vì một CV tĩnh. Trải nghiệm chính là đi qua một phòng trưng bày 3D, dừng ở từng cụm máy/dự án, xem nó hoạt động theo sơ đồ input → xử lý → kết quả.
+
+Thành công tối thiểu:
+
+1. Viewport đầu tiên đã có cảm giác 3D rõ, sắc nét, khác biệt; không giống template portfolio thường.
+2. Mỗi dự án chính có artifact 3D riêng, mô tả đúng sự thật, và một chuỗi “cách hoạt động” bằng chuyển động hoặc sơ đồ tương tác.
+3. Người xem không cần hiểu kỹ thuật vẫn nắm được dự án làm gì; người kỹ thuật thấy đủ chiều sâu để tò mò.
+4. Mobile 390 px không vỡ layout, không cuộn ngang, vẫn có artifact/visual riêng.
+5. Có fallback không WebGL và reduced-motion với đầy đủ nội dung.
+
+## 3. Phạm vi
+
+### Trong phạm vi đợt này
+
+- Thay thế trải nghiệm portfolio cũ trên repo public `danielll08/Portfolio` bằng static web app hiện đại.
+- Trang một cuộn chính/Exhibition home với các phòng dự án.
+- Tối thiểu 6 dự án nổi bật:
+  1. Control Desk — trung tâm điều phối agent, ca đêm, quota, review và hành động có kiểm soát.
+  2. DuoSync — không gian làm việc hai người, giao việc cho AI, theo dõi dự án từ yêu cầu đến bàn giao.
+  3. Reel Desk — xưởng sản xuất video ngắn và quản lý hai kênh TikTok/YouTube với các cổng duyệt.
+  4. IELTS Tutor — môi trường tự học Reading/Writing/Listening/Speaking và vocabulary.
+  5. LexiNote — app ghi chú Markdown kèm bắt từ vựng, SRS và popup học từ.
+  6. Dynamic Taskbar — thanh hệ thống Omarchy hiển thị hiệu năng và trạng thái theo ngữ cảnh.
+- Có thể thêm “Early foundations” nhỏ cho các website học kỳ cũ, nhưng không làm lu mờ 6 dự án chính.
+- Phần About/Contact ngắn dùng dữ liệu thật từ portfolio cũ: tên, vai trò, email, địa điểm, GitHub, CV nếu còn dùng.
+- Hỗ trợ tiếng Việt trước; cấu trúc nội dung cho phép tiếng Anh.
+- Build static và deploy lên GitHub Pages hiện có.
+
+### Không làm đợt này
+
+- Không backend, không CMS, không form liên hệ gửi thật.
+- Không hiển thị dữ liệu vận hành thật của Control Desk/DuoSync nếu có thể lộ thông tin riêng tư.
+- Không tự xưng số liệu khách hàng, hiệu năng hoặc thành tích chưa có bằng chứng.
+- Không sao chép template hoặc assets có bản quyền.
+
+## 4. Trải nghiệm và IA
+
+### 4.1 Exhibition home
+
+1. **Atrium opening**: canvas/scene 3D toàn màn hình, artifact trung tâm, tên “Đặng Tuấn Kiệt”, một câu positioning, CTA “Vào phòng trưng bày”.
+2. **Gallery route**: một đường dẫn trực quan qua 6 project rooms. Có thể cuộn dọc, chọn từ index, dùng phím mũi tên/trang.
+3. **Project room**: mỗi project có:
+   - artifact 3D riêng;
+   - museum label: tên, vai trò của Kiệt, mô tả 1–2 câu, công nghệ chính;
+   - nút “Xem cách hoạt động”;
+   - evidence/caption rõ là visualization khi mô phỏng.
+4. **Machine mode**: overlay hoặc scene state có 3–5 bước input → process → output, mỗi bước ngắn, liên kết với chuyển động artifact.
+5. **About/contact**: ngắn gọn, tin cậy, link email/GitHub/CV.
+
+### 4.2 Project artifact direction
+
+- Control Desk: mission-control machine — orbit/lanes của agents, job cards đi qua review gate, quota rings.
+- DuoSync: hai bàn làm việc/nodes nối bằng các luồng PRD, demo, báo giá, bàn giao; AI office như tòa nhà mô phỏng.
+- Reel Desk: conveyor/pipeline dọc — idea, script, verification, voice, render, approval, publish gates.
+- IELTS Tutor: layered open book/reading prism — passage, vocabulary, writing feedback, speaking/listening stations.
+- LexiNote: notebook và floating word particles — capture, dictionary, SRS cards, notes.
+- Dynamic Taskbar: precision horizontal instrument — CPU/GPU/RAM/SSD gauges và một “dynamic island” trung tâm.
+
+## 5. Kiến trúc kỹ thuật
+
+- Vite + React + TypeScript.
+- Three.js qua React Three Fiber; drei chỉ dùng khi thật cần.
+- Styling bằng CSS custom properties và CSS modules/plain CSS, không dùng CDN font/runtime.
+- Font tự host hoặc package font, phải render tốt tiếng Việt.
+- Nội dung dự án nằm trong một contract typed (`src/content`), tách khỏi scene components.
+- Scene graph tách thành:
+  - `src/scene/` renderer, camera, controls, shared materials;
+  - `src/components/` UI overlay, labels, navigation, fallback;
+  - `src/projects/` artifact components cho từng project;
+  - `src/content/` project data và copy.
+- GitHub Pages: ưu tiên GitHub Actions deploy static `dist`; nếu không đổi được Pages config, dùng cơ chế copy build phù hợp nhưng phải ghi rõ trong README.
+- Không dùng asset nặng không cần thiết; geometry procedural trước, texture tự tạo sau.
+
+## 6. Hiệu năng và truy cập
+
+- Tối ưu cho laptop yếu: giới hạn device pixel ratio, render on demand khi có thể, instancing/merged geometry cho vật lặp, không post-processing nặng mặc định.
+- Mobile: giảm geometry, giảm pixel ratio, giữ artifact chính; không bắt người dùng xoay camera phức tạp.
+- Fallback: `prefers-reduced-motion`, không WebGL, hoặc hiệu năng thấp → static project panels với cùng facts.
+- Keyboard/screen reader: canvas có label, overlay điều hướng được, project facts nằm trong DOM thật.
+- Contrast body ≥ 4.5:1; focus visible; touch target ≥ 44 px.
+
+## 7. Nội dung và an toàn
+
+- Copy phải đúng sự thật từ PRODUCT.md và các README/PRODUCT của dự án nguồn.
+- Không lộ token, customer message, private data, email người khác hoặc hệ thống nội bộ nhạy cảm.
+- Khi artifact mô phỏng hoạt động nội bộ, caption phải nói “Visualization” hoặc “Mô phỏng cách hoạt động”.
+- Link GitHub cá nhân phải kiểm chứng trước khi public; portfolio cũ có mâu thuẫn `dangkiell08` trong URL và `danielll08` trong text.
+
+## 8. Acceptance criteria
+
+1. `npm run typecheck`, `npm test` (nếu có tests), `npm run build` pass.
+2. Headless screenshots 1440×900 và 390×844 không tràn ngang, không che text chính, màu thật khớp DESIGN.md.
+3. Home hiển thị được 6 projects và machine mode ít nhất cho từng project chính.
+4. Không dùng CDN runtime; không secrets; không placeholder text.
+5. UI gate evidence `.ui-gate/evidence.json` mới sau khi UI xong.
+6. Deploy lên GitHub `danielll08/Portfolio`; URL user xem được là `https://danielll08.github.io/Portfolio/` hoặc preview nội bộ nếu chưa deploy.
+
+## 9. Quyết định mở đã tự chốt
+
+- Repo đích: dùng repo public hiện có `danielll08/Portfolio` vì user muốn “chia sẻ” và repo đó đang là portfolio cũ.
+- Visual direction: theo concept seed candidate 5, “Suspended glass atrium”; xem raises trong DESIGN.md.
+- Người dùng đã nói “tiếp tục đi”, nên agent tự quyết các chi tiết chưa chốt và ghi assumption thay vì hỏi thêm.
