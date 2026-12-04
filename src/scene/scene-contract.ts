@@ -6,10 +6,12 @@ export interface SceneState {
   machineStep: number;
   quality: QualityTier;
   reducedMotion: boolean;
+  entered: boolean;
 }
 
 export interface SceneActions {
   selectProject(projectId: ProjectId): void;
+  enterGallery(): void;
   openMachine(projectId?: ProjectId): void;
   closeMachine(): void;
   setMachineStep(step: number): void;
@@ -21,6 +23,7 @@ export const defaultSceneState: SceneState = {
   machineStep: 0,
   quality: 'medium',
   reducedMotion: false,
+  entered: false,
 };
 
 export const qualitySettings: Record<
@@ -30,6 +33,7 @@ export const qualitySettings: Record<
     shadows: boolean;
     artifactDetail: number;
     environmentIntensity: number;
+    architectureDetail: number;
   }
 > = {
   low: {
@@ -37,17 +41,20 @@ export const qualitySettings: Record<
     shadows: false,
     artifactDetail: 12,
     environmentIntensity: 0.55,
+    architectureDetail: 8,
   },
   medium: {
     dpr: [1, 1.75],
     shadows: true,
     artifactDetail: 24,
     environmentIntensity: 0.75,
+    architectureDetail: 14,
   },
   high: {
     dpr: [1, 2],
     shadows: true,
     artifactDetail: 40,
     environmentIntensity: 0.9,
+    architectureDetail: 20,
   },
 };

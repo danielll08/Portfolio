@@ -1,32 +1,60 @@
 import { Canvas } from '@react-three/fiber';
 import { projects } from '../content/projects';
-import type { SceneState } from './scene-contract';
-import { qualitySettings } from './scene-contract';
+import type { ProjectId } from '../content/types';
 import { artifactRegistry } from '../projects/registry';
+import { AtriumArchitecture } from './AtriumArchitecture';
+import { CameraRig } from './CameraRig';
+import { atriumPalette } from './materials';
+import { qualitySettings, type SceneState } from './scene-contract';
+import { Vitrine } from './Vitrine';
 
 interface AtriumSceneProps {
   sceneState: SceneState;
+  onSelectProject(projectId: ProjectId): void;
 }
 
-export function AtriumScene({ sceneState }: AtriumSceneProps) {
+export function AtriumScene({ sceneState, onSelectProject }: AtriumSceneProps) {
   const quality = qualitySettings[sceneState.quality];
+  const activeProject = projects.find((project) => project.id === sceneState.activeProjectId) ?? projects[0];
 
   return (
     <Canvas
       aria-label="Phòng trưng bày 3D các dự án của Đặng Tuấn Kiệt"
-      camera={{ position: [0, 4.2, 8.5], fov: 44 }}
+      camera={{ position: [-1.2, 3.9, 9.3], fov: 42, near: 0.1, far: 42 }}
       dpr={quality.dpr}
       shadows={quality.shadows}
+      gl={{ antialias: true, alpha: false, powerPreference: 'high-performance' }}
     >
-      <color attach="background" args={['#f7f4ed']} />
-      <ambientLight intensity={0.72} />
-      <directionalLight position={[3, 7, 4]} intensity={1.6} castShadow />
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]} receiveShadow>
-        <planeGeometry args={[18, 18]} />
-        <meshStandardMaterial color="#eee9de" roughness={0.78} metalness={0.02} />
-      </mesh>
+      <color attach="background" args={[atriumPalette.background]} />
+      <fog attach="fog" args={[atriumPalette.background, 12, 28]} />
+      <CameraRig activeProject={activeProject} sceneState={sceneState} />
+
+      <hemisphereLight args={['#fffaf0', '#d8ded8', 0.78 * quality.environmentIntensity]} />
+      <directionalLight
+        position={[3.8, 7.4, 4.8]}
+        intensity={1.55 * quality.environmentIntensity}
+        castShadow={quality.shadows}
+        shadow-mapSize={[1024, 1024]}
+        shadow-camera-left={-8}
+        shadow-camera-right={8}
+        shadow-camera-top={8}
+        shadow-camera-bottom={-8}
+      />
+      <spotLight
+        position={[-3.8, 4.9, 5.5]}
+        angle={0.48}
+        penumbra={0.72}
+        intensity={0.72 * quality.environmentIntensity}
+        color="#fff5df"
+        castShadow={quality.shadows}
+      />
+
+      <AtriumArchitecture sceneState={sceneState} />
+
       {projects.map((project) => {
         const Artifact = artifactRegistry[project.id].component;
+        const active = sceneState.activeProjectId === project.id;
+        const machineOpen = active && sceneState.machineOpen;
         return (
           <group
             key={project.id}
@@ -34,14 +62,23 @@ export function AtriumScene({ sceneState }: AtriumSceneProps) {
             rotation={[0, project.room.rotationY, 0]}
             scale={project.room.scale}
           >
-            <Artifact
+            <Vitrine
               project={project}
-              active={sceneState.activeProjectId === project.id}
-              machineOpen={sceneState.machineOpen && sceneState.activeProjectId === project.id}
+              active={active}
+              machineOpen={machineOpen}
               machineStep={sceneState.machineStep}
               quality={sceneState.quality}
-              reducedMotion={sceneState.reducedMotion}
-            />
+              onSelect={() => onSelectProject(project.id)}
+            >
+              <Artifact
+                project={project}
+                active={active}
+                machineOpen={machineOpen}
+                machineStep={sceneState.machineStep}
+                quality={sceneState.quality}
+                reducedMotion={sceneState.reducedMotion}
+              />
+            </Vitrine>
           </group>
         );
       })}
