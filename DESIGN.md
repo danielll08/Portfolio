@@ -93,6 +93,10 @@ Seed reference: `seed:e3657bd797967147` (candidate 5, self-answered because the 
 - `public/favicon.svg` — hand-authored vector vitrine mark using the shipped teal/ivory palette; not a raster.
 - No stock photography, AI-generated raster texture or third-party image asset ships in the React app. Scene imagery is procedural React Three Fiber geometry.
 
+## Finish review ledger
+
+- Round 1, 05/12/2026: independent finish reviewer disposition **fix**. Matched: suspended-glass-atrium topology, first viewport, wayfinding, stepped machine narrative, Vietnamese typography, ivory/teal palette, negative space, truthful visualization notes. Material fixes required before ship: legible completed/current/waiting machine-state vocabulary in panel and vitrine; more credible brushed-aluminium material response; removal of the uppercase room eyebrow; mobile input → process → output chain. The mobile-chain item was already repaired in row 6 and verified by fresh harness/screenshots; the remaining items are assigned to row 7.
+
 ## Đã bị chê
 
 - 04/12/2026: user asked the portfolio to be “cực kì đẹp 3d sắc nét”; do not dilute the exhibition into a flat template, but keep colour harmonious and easy on the eyes.
