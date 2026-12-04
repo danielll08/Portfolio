@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { ProjectContent } from '../content/types';
+import { machineStepStates, machineStepStatus } from '../scene/materials';
 import { ArrowIcon, CloseIcon } from './icons';
 
 interface MachineModePanelProps {
@@ -31,18 +32,24 @@ export function MachineModePanel({ project, machineStep, onMachineStep, onClose 
       </div>
 
       <div className="machine-step-list" aria-label="Các bước vận hành">
-        {project.machine.map((machineStepItem, index) => (
-          <button
-            key={machineStepItem.id}
-            type="button"
-            className={`machine-step-button${index === currentStepIndex ? ' is-active' : ''}`}
-            aria-current={index === currentStepIndex ? 'step' : undefined}
-            aria-label={`Bước ${index + 1}: ${machineStepItem.title.vi}`}
-            onClick={() => onMachineStep(index)}
-          >
-            {String(index + 1).padStart(2, '0')}
-          </button>
-        ))}
+        {project.machine.map((machineStepItem, index) => {
+          const status = machineStepStatus(index, currentStepIndex);
+          const { label, mark } = machineStepStates[status];
+          return (
+            <button
+              key={machineStepItem.id}
+              type="button"
+              className={`machine-step-button${status === 'current' ? ' is-active' : ''}`}
+              data-status={status}
+              aria-current={status === 'current' ? 'step' : undefined}
+              aria-label={`Bước ${index + 1}: ${machineStepItem.title.vi}, ${label.toLocaleLowerCase('vi')}`}
+              onClick={() => onMachineStep(index)}
+            >
+              <span aria-hidden="true">{String(index + 1).padStart(2, '0')} <span className="machine-step-mark">{mark}</span></span>
+              <span>{label}</span>
+            </button>
+          );
+        })}
       </div>
 
       <div className="machine-panel-body" aria-live="polite">

@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { Environment, Lightformer } from '@react-three/drei';
 import { projects } from '../content/projects';
 import { qualitySettings, type SceneState } from './scene-contract';
 import { atriumPalette } from './materials';
@@ -27,6 +28,11 @@ export function AtriumArchitecture({ sceneState }: AtriumArchitectureProps) {
 
   return (
     <group>
+      <Environment resolution={64} environmentIntensity={0.4}>
+        <Lightformer form="rect" position={[0, 4, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[6, 3]} intensity={2} />
+        <Lightformer form="rect" position={[-4, 1, 2]} target={[0, 0, 0]} scale={[1.3, 7]} intensity={2.2} />
+        <Lightformer form="rect" position={[3, 2, -4]} target={[0, 0, 0]} scale={[4, 2]} intensity={1.5} />
+      </Environment>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.035, 0]} receiveShadow>
         <planeGeometry args={[18, 18]} />
         <meshStandardMaterial color={atriumPalette.floor} roughness={0.82} metalness={0.02} />

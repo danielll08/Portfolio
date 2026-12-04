@@ -2,7 +2,7 @@ import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import type { Group, Mesh, MeshStandardMaterial } from 'three';
 import type { ArtifactRenderProps } from '../../content/types';
-import { atriumPalette, projectMaterialColors } from '../../scene/materials';
+import { atriumPalette, brushedAluminium, projectMaterialColors } from '../../scene/materials';
 
 const detailByQuality = {
   low: { orbitNodes: 4, queueCards: 3, consoleKeys: 5, pulseCount: 2, radialSegments: 32, sphereSegments: 12 },
@@ -154,7 +154,7 @@ export function ControlDeskArtifact({ project, active, machineOpen, machineStep,
       <group position={[0, 0.31, -0.07]} rotation={[-0.22, 0, 0]}>
         <mesh castShadow>
           <boxGeometry args={[1.18, 0.045, 0.5]} />
-          <meshStandardMaterial color={atriumPalette.darkMetal} roughness={0.34} metalness={0.12} />
+          <meshPhysicalMaterial color={atriumPalette.darkMetal} {...brushedAluminium} />
         </mesh>
         {consoleKeys.map((key) => (
           <mesh key={key.key} position={[key.x, 0.037, key.z]}>
@@ -184,16 +184,16 @@ export function ControlDeskArtifact({ project, active, machineOpen, machineStep,
       </mesh>
       <mesh position={[0, 0.71, -0.1]}>
         <cylinderGeometry args={[0.055, 0.055, 0.82, 12, 1]} />
-        <meshStandardMaterial color={atriumPalette.darkMetal} roughness={0.28} metalness={0.16} />
+        <meshPhysicalMaterial color={atriumPalette.darkMetal} {...brushedAluminium} />
       </mesh>
       <mesh position={[0, 1.04, -0.1]} rotation={[Math.PI / 2, 0, 0]}>
         <torusGeometry args={[0.17, 0.012, 8, detail.radialSegments]} />
-        <meshStandardMaterial color={atriumPalette.metal} roughness={0.3} metalness={0.14} />
+        <meshPhysicalMaterial color={atriumPalette.metal} {...brushedAluminium} />
       </mesh>
 
       <mesh position={[0, 0.78, -0.1]} rotation={[Math.PI / 2, 0, 0]}>
         <torusGeometry args={[0.5, 0.008, 8, detail.radialSegments]} />
-        <meshStandardMaterial color={atriumPalette.metal} roughness={0.34} metalness={0.12} />
+        <meshPhysicalMaterial color={atriumPalette.metal} {...brushedAluminium} />
       </mesh>
       <mesh position={[0, 0.78, -0.1]} rotation={[Math.PI / 2, 0, 0]}>
         <torusGeometry args={[0.36, 0.004, 6, detail.radialSegments]} />
@@ -244,7 +244,7 @@ export function ControlDeskArtifact({ project, active, machineOpen, machineStep,
             {quality !== 'low' && (
               <mesh position={[0, 0.07, 0]}>
                 <boxGeometry args={[0.01, 0.065, 0.01]} />
-                <meshStandardMaterial color={atriumPalette.metal} roughness={0.34} metalness={0.1} />
+                <meshPhysicalMaterial color={atriumPalette.metal} {...brushedAluminium} />
               </mesh>
             )}
           </group>
@@ -253,17 +253,16 @@ export function ControlDeskArtifact({ project, active, machineOpen, machineStep,
 
       <mesh position={[-0.04, 0.275, 0.375]}>
         <boxGeometry args={[1.18, 0.022, 0.018]} />
-        <meshStandardMaterial
+        <meshPhysicalMaterial
           color={queueActive ? accent : atriumPalette.darkMetal}
-          roughness={0.32}
-          metalness={0.1}
+          {...brushedAluminium}
           emissive={queueActive ? accent : '#000000'}
           emissiveIntensity={queueActive ? 0.08 : 0}
         />
       </mesh>
       <mesh position={[-0.04, 0.275, 0.465]}>
         <boxGeometry args={[1.18, 0.022, 0.018]} />
-        <meshStandardMaterial color={atriumPalette.darkMetal} roughness={0.32} metalness={0.1} />
+        <meshPhysicalMaterial color={atriumPalette.darkMetal} {...brushedAluminium} />
       </mesh>
 
       {queueCards.map((card, index) => (
@@ -286,7 +285,7 @@ export function ControlDeskArtifact({ project, active, machineOpen, machineStep,
           </mesh>
           <mesh position={[0, 0.037, 0]}>
             <boxGeometry args={[0.07, 0.012, 0.055]} />
-            <meshStandardMaterial color={atriumPalette.darkMetal} roughness={0.36} metalness={0.08} />
+            <meshPhysicalMaterial color={atriumPalette.darkMetal} {...brushedAluminium} />
           </mesh>
         </group>
       ))}
@@ -294,21 +293,20 @@ export function ControlDeskArtifact({ project, active, machineOpen, machineStep,
       <group position={[0.43, 0.54, 0.42]}>
         <mesh rotation={[0, Math.PI / 2, 0]} castShadow>
           <torusGeometry args={[0.21, 0.014, 8, detail.radialSegments]} />
-          <meshStandardMaterial
+          <meshPhysicalMaterial
             color={gateActive ? accent : atriumPalette.darkMetal}
-            roughness={0.3}
-            metalness={0.14}
+            {...brushedAluminium}
             emissive={gateActive ? accent : '#000000'}
             emissiveIntensity={gateActive ? 0.1 : 0}
           />
         </mesh>
         <mesh ref={gateLeftRef} position={[0, 0, -0.045]}>
           <boxGeometry args={[0.028, 0.25, 0.024]} />
-          <meshStandardMaterial color={atriumPalette.metal} roughness={0.32} metalness={0.12} />
+          <meshPhysicalMaterial color={atriumPalette.metal} {...brushedAluminium} />
         </mesh>
         <mesh ref={gateRightRef} position={[0, 0, 0.045]}>
           <boxGeometry args={[0.028, 0.25, 0.024]} />
-          <meshStandardMaterial color={atriumPalette.metal} roughness={0.32} metalness={0.12} />
+          <meshPhysicalMaterial color={atriumPalette.metal} {...brushedAluminium} />
         </mesh>
       </group>
 

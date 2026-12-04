@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { CatmullRomCurve3, Vector3 } from 'three';
 import type { Group, Mesh } from 'three';
 import type { ArtifactRenderProps } from '../../content/types';
-import { atriumPalette, projectMaterialColors } from '../../scene/materials';
+import { atriumPalette, brushedAluminium, projectMaterialColors } from '../../scene/materials';
 
 const detailByQuality = {
   low: { threadSegments: 32, radialSegments: 8, panelLines: 2, sphereSegments: 12 },
@@ -145,7 +145,7 @@ export function DuoSyncArtifact({ project, active, machineOpen, machineStep, qua
 
             <mesh position={[0, 0.39, 0.2]} castShadow>
               <cylinderGeometry args={[0.052, 0.068, 0.2, detail.sphereSegments, 1]} />
-              <meshStandardMaterial color={atriumPalette.darkMetal} roughness={0.36} metalness={0.08} />
+              <meshPhysicalMaterial color={atriumPalette.darkMetal} {...brushedAluminium} />
             </mesh>
             <mesh position={[0, 0.54, 0.2]} castShadow>
               <sphereGeometry args={[0.071, detail.sphereSegments, Math.max(8, detail.sphereSegments / 2)]} />
@@ -220,11 +220,11 @@ export function DuoSyncArtifact({ project, active, machineOpen, machineStep, qua
                 </mesh>
                 <mesh position={[0, 0.018, 0.014]}>
                   <boxGeometry args={[0.075, 0.008, 0.006]} />
-                  <meshStandardMaterial color={atriumPalette.darkMetal} roughness={0.34} metalness={0.06} />
+                  <meshPhysicalMaterial color={atriumPalette.darkMetal} {...brushedAluminium} />
                 </mesh>
                 <mesh position={[-0.012, -0.012, 0.014]}>
                   <boxGeometry args={[0.052, 0.007, 0.006]} />
-                  <meshStandardMaterial color={atriumPalette.metal} roughness={0.34} metalness={0.06} />
+                  <meshPhysicalMaterial color={atriumPalette.metal} {...brushedAluminium} />
                 </mesh>
               </>
             )}
@@ -245,7 +245,7 @@ export function DuoSyncArtifact({ project, active, machineOpen, machineStep, qua
                 ))}
                 <mesh position={[0, 0.013, 0.024]}>
                   <boxGeometry args={[0.072, 0.007, 0.006]} />
-                  <meshStandardMaterial color={atriumPalette.darkMetal} roughness={0.34} metalness={0.06} />
+                  <meshPhysicalMaterial color={atriumPalette.darkMetal} {...brushedAluminium} />
                 </mesh>
               </>
             )}
@@ -283,11 +283,11 @@ export function DuoSyncArtifact({ project, active, machineOpen, machineStep, qua
                 </mesh>
                 <mesh position={[0, 0, 0.029]}>
                   <boxGeometry args={[0.018, 0.096, 0.008]} />
-                  <meshStandardMaterial color={atriumPalette.darkMetal} roughness={0.34} metalness={0.08} />
+                  <meshPhysicalMaterial color={atriumPalette.darkMetal} {...brushedAluminium} />
                 </mesh>
                 <mesh position={[0, 0, 0.03]}>
                   <boxGeometry args={[0.112, 0.014, 0.008]} />
-                  <meshStandardMaterial color={atriumPalette.darkMetal} roughness={0.34} metalness={0.08} />
+                  <meshPhysicalMaterial color={atriumPalette.darkMetal} {...brushedAluminium} />
                 </mesh>
               </>
             )}
@@ -336,11 +336,11 @@ export function DuoSyncArtifact({ project, active, machineOpen, machineStep, qua
         </mesh>
         <mesh position={[0, 0.018, 0.015]}>
           <boxGeometry args={[0.09, 0.008, 0.006]} />
-          <meshStandardMaterial color={atriumPalette.darkMetal} roughness={0.34} metalness={0.06} />
+          <meshPhysicalMaterial color={atriumPalette.darkMetal} {...brushedAluminium} />
         </mesh>
         <mesh position={[-0.012, -0.014, 0.015]}>
           <boxGeometry args={[0.064, 0.007, 0.006]} />
-          <meshStandardMaterial color={atriumPalette.metal} roughness={0.34} metalness={0.06} />
+          <meshPhysicalMaterial color={atriumPalette.metal} {...brushedAluminium} />
         </mesh>
       </group>
 
@@ -357,7 +357,7 @@ export function DuoSyncArtifact({ project, active, machineOpen, machineStep, qua
         </mesh>
         <mesh position={[0, 0, 0.033]}>
           <torusGeometry args={[0.042, 0.006, 6, detail.threadSegments / 2]} />
-          <meshStandardMaterial color={atriumPalette.darkMetal} roughness={0.32} metalness={0.1} />
+          <meshPhysicalMaterial color={atriumPalette.darkMetal} {...brushedAluminium} />
         </mesh>
       </group>
     </group>

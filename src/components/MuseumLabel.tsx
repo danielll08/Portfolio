@@ -27,10 +27,10 @@ export function MuseumLabel({ entered, activeProject, totalProjects, onEnter, on
 
   return (
     <section className="museum-label is-room" aria-live="polite" aria-labelledby="room-title">
+      <h2 id="room-title">{activeProject.name}</h2>
       <p className="room-meta">
         Phòng {String(activeProject.order).padStart(2, '0')} / {String(totalProjects).padStart(2, '0')}
       </p>
-      <h2 id="room-title">{activeProject.name}</h2>
       <p className="project-role">{activeProject.role.vi}</p>
       <p className="project-summary">{activeProject.summary.vi}</p>
       <ul className="project-technologies" aria-label="Công nghệ chính">

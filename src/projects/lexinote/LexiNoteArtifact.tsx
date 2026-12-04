@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { Line } from '@react-three/drei';
 import { MathUtils, type Group, type Mesh } from 'three';
 import type { ArtifactRenderProps, ProjectContent } from '../../content/types';
-import { atriumPalette, projectMaterialColors } from '../../scene/materials';
+import { atriumPalette, brushedAluminium, projectMaterialColors } from '../../scene/materials';
 
 const PAPER = '#fffdf7';
 const INK = '#3d3830';
@@ -246,7 +246,7 @@ export function LexiNoteArtifact({
         {[0, 1, 2, 3, 4].map((index) => (
           <mesh key={`notebook-ring-${index}`} position={[0, 0.35 + index * 0.105, 0.12]} rotation={[0, 0, Math.PI / 2]}>
             <torusGeometry args={[0.026, 0.006, 6, 18]} />
-            <meshStandardMaterial color={atriumPalette.darkMetal} roughness={0.32} metalness={0.1} />
+            <meshPhysicalMaterial color={atriumPalette.darkMetal} {...brushedAluminium} />
           </mesh>
         ))}
       </group>

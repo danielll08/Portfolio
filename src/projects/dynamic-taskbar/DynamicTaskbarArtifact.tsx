@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { Line, RoundedBox } from '@react-three/drei';
 import { MathUtils, type Group, type Mesh } from 'three';
 import type { ArtifactRenderProps, ProjectContent } from '../../content/types';
-import { atriumPalette, projectMaterialColors } from '../../scene/materials';
+import { atriumPalette, brushedAluminium, projectMaterialColors } from '../../scene/materials';
 
 const GRAPHITE = '#4e5250';
 const DARK_GRAPHITE = '#343a38';
@@ -181,11 +181,11 @@ export function DynamicTaskbarArtifact({
       </mesh>
       <mesh position={[-0.48, 0.37, -0.02]}>
         <boxGeometry args={[0.035, 0.62, 0.035]} />
-        <meshStandardMaterial color={atriumPalette.metal} roughness={0.34} metalness={0.08} />
+        <meshPhysicalMaterial color={atriumPalette.metal} {...brushedAluminium} />
       </mesh>
       <mesh position={[0.48, 0.37, -0.02]}>
         <boxGeometry args={[0.035, 0.62, 0.035]} />
-        <meshStandardMaterial color={atriumPalette.metal} roughness={0.34} metalness={0.08} />
+        <meshPhysicalMaterial color={atriumPalette.metal} {...brushedAluminium} />
       </mesh>
 
       <Line points={railPoints} color={machineOpen && machineStep === 2 ? accent : SOFT_GRAPHITE} lineWidth={1.5} transparent opacity={0.72} />

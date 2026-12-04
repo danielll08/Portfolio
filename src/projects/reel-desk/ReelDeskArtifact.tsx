@@ -2,7 +2,7 @@ import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import type { Group, Mesh, MeshStandardMaterial } from 'three';
 import type { ArtifactRenderProps } from '../../content/types';
-import { atriumPalette, projectMaterialColors } from '../../scene/materials';
+import { atriumPalette, brushedAluminium, projectMaterialColors } from '../../scene/materials';
 
 const detailByQuality = {
   low: { scriptSheets: 2, lineRows: 2, timelineClips: 4, qaTicks: 3, radialSegments: 32, sphereSegments: 12 },
@@ -132,13 +132,13 @@ export function ReelDeskArtifact({ project, active, machineOpen, machineStep, qu
       <group position={[-0.28, 0, 0]}>
       <mesh position={[0, 0.61, -0.09]} castShadow>
         <boxGeometry args={[0.08, 0.92, 0.08]} />
-        <meshStandardMaterial color={atriumPalette.darkMetal} roughness={0.32} metalness={0.12} />
+        <meshPhysicalMaterial color={atriumPalette.darkMetal} {...brushedAluminium} />
       </mesh>
 
       <group position={[0, 0.76, 0]}>
         <mesh castShadow>
           <boxGeometry args={[0.5, 0.88, 0.06]} />
-          <meshStandardMaterial color={atriumPalette.darkMetal} roughness={0.31} metalness={0.13} />
+          <meshPhysicalMaterial color={atriumPalette.darkMetal} {...brushedAluminium} />
         </mesh>
         <mesh position={[0, 0, 0.034]}>
           <planeGeometry args={[0.4, 0.74]} />
@@ -156,7 +156,7 @@ export function ReelDeskArtifact({ project, active, machineOpen, machineStep, qu
         </mesh>
         <mesh position={[0.005, 0.15, 0.049]} rotation={[Math.PI / 2, 0, -Math.PI / 2]}>
           <coneGeometry args={[0.047, 0.018, 3, 1]} />
-          <meshStandardMaterial color={atriumPalette.darkMetal} roughness={0.34} metalness={0.06} />
+          <meshPhysicalMaterial color={atriumPalette.darkMetal} {...brushedAluminium} />
         </mesh>
         {[-0.15, -0.2, -0.25].map((lineY, index) => (
           <mesh key={`subtitle-line-${index}`} position={[-0.015 + index * 0.012, lineY, 0.041]}>
@@ -234,7 +234,7 @@ export function ReelDeskArtifact({ project, active, machineOpen, machineStep, qu
 
       <mesh position={[0, 0.235, 0.39]}>
         <boxGeometry args={[0.84, 0.026, 0.022]} />
-        <meshStandardMaterial color={atriumPalette.darkMetal} roughness={0.32} metalness={0.1} />
+        <meshPhysicalMaterial color={atriumPalette.darkMetal} {...brushedAluminium} />
       </mesh>
       {timelineClips.map((clip, index) => (
         <mesh key={clip.key} position={[clip.x, 0.275, 0.39]}>
