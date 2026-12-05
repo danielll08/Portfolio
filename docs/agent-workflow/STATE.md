@@ -7,7 +7,7 @@
 - Mode: **Team**. Reason: new visual world + multi-project interactive content; too large for a small edit. Pattern: new look/redesign — UI owner first establishes tokens/shared components/reference scene, then project artifact developers parallelize.
 - Direction check skipped: the user already chose “Khoe dự án đẹp” and “Phòng trưng bày 3D”, then said “tiếp tục đi”. Assumptions recorded here instead of another question round.
 - Policy: `~/.claude/CLAUDE.md` 2026-12-02 revision 12. Project rules: `AGENTS.md`.
-- Wave-only exception: none.
+- Wave-only exception: user approved one constrained Chromium evidence pass for the black-console wave despite low RAM (05/12/2026).
 
 ## User checklist (quoted verbatim)
 1. “tôi muốn xây dựng 1 portfolio cho riêng mình để khoe ra những dự án đắt giá của tôi.”
@@ -24,7 +24,7 @@
 - Featured lineup: Control Desk, DuoSync, Reel Desk, IELTS Tutor, LexiNote, Dynamic Taskbar. Older student projects may appear only as a compact foundations note.
 - Vietnamese-first; structure copy for English support.
 - Use public-safe descriptions and stylized visualizations; never expose private operational details.
-- Visual direction: suspended glass atrium, bright ivory gallery, deep muted teal accent, crisp 3D rather than neon.
+- Visual direction superseded: black console/cinematic system walkthrough, true-black background, controlled signal-green accent, mono HUD, project-first scroll scenes; no heavy museum vitrines.
 - Technical direction delegated: Vite + React + TypeScript + Three.js/React Three Fiber, static deployment to GitHub Pages.
 
 ## Assignment board
@@ -47,9 +47,10 @@
 
 | 12 | Redesign P1/P2 fixes: machine focus containment/restoration, archive destination focus, fallback archive actions | Devin worker, `Dev-10-redesign-focus-fixes` | `src/App.tsx`, `src/components/MachineModePanel.tsx`, `src/components/SystemArchive.tsx`, `src/styles/global.css` if needed | 1,2,4,5 | row 11 merged harness | `danielll08/Dev-10-redesign-focus-fixes` | merged locally from `2976003`; typecheck/unit/build pass; aggregate 60/1 then targeted P1 retests reported pass, full aggregate blocked by Chromium/memory |
 
-| 13 | Black-console cinematic rebuild: boot intro, true-black console world, mono HUD, project-first scroll scenes, simplified artifact presentation, console archive restyle | Devin worker, `Dev-11-black-console-rebuild` | `src/App.tsx`, `src/components/**`, `src/scene/**`, `src/styles/**`, `package*.json` for font dependency only | 1,2,4,5,6 | user confirmed closer Phong direction | `danielll08/Dev-11-black-console-rebuild` | working |
+| 13 | Black-console cinematic rebuild: boot intro, true-black console world, mono HUD, project-first scroll scenes, simplified artifact presentation, console archive restyle | Devin worker, `Dev-11-black-console-rebuild` (released) | `src/App.tsx`, `src/components/**`, `src/scene/**`, `src/styles/**`, `package*.json` for font dependency only | 1,2,4,5,6 | user confirmed closer Phong direction | `danielll08/Dev-11-black-console-rebuild` | merged locally; worker typecheck/unit/build and constrained UI evidence passed; leader visual review passed with degraded finish-review disclosure |
 
 ## Verification ledger
+- Black-console integration verification, 05/12/2026: merged worker commits `1b6420f`/`7e15071`. Leader typecheck passed and 4/4 unit tests passed after merge. Worker production build passed before merge; local full build/browser aggregate deferred because laptop memory remained below the heavy-check floor after the single approved constrained pass was consumed by worker evidence. Harness labels/selectors updated for new black-console semantics.
 - Deployment verification, 05/12/2026: pushed `main` at `36ff4df`; GitHub Actions run `47484422151` build+deploy succeeded. Live `https://danielll08.github.io/Portfolio/` returned the redesigned title, no legacy Font Awesome/style.css, and 200 responses for redesigned OG cover, portrait, CV and favicon.
 - Leader wave-end redesign verification after focus-fix merge: typecheck passed, 4/4 unit tests passed; production build previously passed on the same integrated implementation and worker harness reached 60/1 with zero console/exception/HTTP/network errors. The sole failure was archive focus on mobile; worker reported final targeted desktop/mobile retests passed after fixing it, but a fresh aggregate run stalled in Chromium and laptop memory remained below the heavy-check floor. Degraded leader finish review verdict: ship with disclosure. OG cover regenerated from the redesigned opening viewport.
 - Leader integration verification for cinematic redesign merge `755faaf`: typecheck passed, 4/4 unit tests passed, production build passed. Existing large Three.js chunk warning remains known/non-blocking. Worker evidence showed 46/0 CDP pass; independent redesign tester is running against integrated main.

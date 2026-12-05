@@ -350,13 +350,13 @@ async function testInitialViewport(cdp, results, info, screenshots, label) {
   await attempt(results, `${label}:initial-opening`, async () => {
     if (initial.staticMode) throw new Error('normal viewport rendered the static fallback instead of the 3D atrium');
     if (initial.canvasCount !== 1) throw new Error(`expected one WebGL canvas, got ${initial.canvasCount}`);
-    if (initial.canvasAriaLabel !== 'Phòng trưng bày 3D các dự án của Đặng Tuấn Kiệt') {
+    if (initial.canvasAriaLabel !== 'Bản đồ console 3D các hệ thống phần mềm của Đặng Tuấn Kiệt') {
       throw new Error(`canvas accessible name mismatch: ${initial.canvasAriaLabel}`);
     }
-    if (initial.h1Count !== 1 || initial.h1 !== 'Phòng trưng bày những cỗ máy phần mềm của Đặng Tuấn Kiệt') {
+    if (initial.h1Count !== 1 || initial.h1 !== 'Đặng Tuấn Kiệt — sáu hệ thống phần mềm đang vận hành') {
       throw new Error(`expected one stable document h1, got ${initial.h1Count}: ${initial.h1}`);
     }
-    if (!initial.entryTitle?.includes('Phòng trưng bày những cỗ máy phần mềm')) {
+    if (!initial.entryTitle?.includes('Kiệt xây những cỗ máy phần mềm')) {
       throw new Error(`opening title missing: ${initial.entryTitle}`);
     }
     if (initial.navCount !== 6) throw new Error(`expected 6 wayfinding rooms, got ${initial.navCount}`);
@@ -436,7 +436,7 @@ async function testScrollJourney(cdp, results, info, screenshots, label, mobile)
     await scrollToY(cdp, archiveTarget, 900);
     const archiveSnap = await snapshot(cdp);
     if (!archiveSnap.archiveVisibleInViewport) throw new Error(`archive not visible after runway end at y=${archiveSnap.scroll.y}`);
-    if (!archiveSnap.archiveTitle?.includes('Hồ sơ')) throw new Error(`archive title missing: ${archiveSnap.archiveTitle}`);
+    if (!archiveSnap.archiveTitle?.includes('Chỉ mục')) throw new Error(`archive title missing: ${archiveSnap.archiveTitle}`);
     const settledAtArchive = await scrollSettled(cdp, 550);
     if (!settledAtArchive.settled) throw new Error(`archive transition kept drifting/scroll-back by ${settledAtArchive.delta}px`);
     await capture(screenshots, cdp, `${label}-05-archive-transition`);
@@ -690,7 +690,7 @@ async function testArchive(cdp, results, info, screenshots, label) {
     await scrollArchiveIntoView(cdp);
     await clickSelector(cdp, '.archive-row', 3, { scrollIntoView: true });
     await sleep(300);
-    await clickArchiveAction(cdp, 'Xem trong atrium', info.width);
+    await clickArchiveAction(cdp, 'Xem trong hành trình', info.width);
     await waitFor(cdp, 'document.querySelector(".wayfinding-button.is-active")?.dataset.projectId === "ielts-tutor"', 'archive inspect activates IELTS room', 5000);
     await sleep(650);
     const snap = await snapshot(cdp);
@@ -1008,7 +1008,7 @@ async function runFallbackViewport({ label, width, height, mobile, mode }) {
         return { text, beforeY: before.scroll.y, effect };
       };
 
-      const inspect = await exercise('Xem trong atrium', `${label}-04-static-inspect-action`);
+      const inspect = await exercise('Xem trong hành trình', `${label}-04-static-inspect-action`);
       const machine = await exercise('Mở cách hoạt động', `${label}-05-static-machine-action`);
       return { inspect, machine };
     });
