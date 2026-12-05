@@ -22,7 +22,7 @@
   --hairline-strong: rgb(82 255 154 / 0.46);
   --hairline-quiet: rgb(233 240 230 / 0.12);
   --shadow: 0 24px 90px rgb(0 0 0 / 0.58);
-  --film-bar: clamp(62px, 10.5svh, 96px);
+  --film-bar: clamp(58px, 7.2svh, 74px);
   --film-focus-gap: clamp(10px, 1.8svh, 18px);
   --font-display: 'Be Vietnam Pro', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
