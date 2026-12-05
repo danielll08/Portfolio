@@ -37,3 +37,7 @@ Viewports: 1440×900 desktop and 390×844 mobile. Browser evidence uses headless
 ## Negative/control use
 
 Against the pre-rebuild baseline this harness is expected to fail at the missing `[data-cinematic-shell]`/chapter contract. That is a control result only; acceptance requires a branch or production preview containing the close-reference implementation.
+
+## Daniel-primary refinement notes
+
+Portrait assertions must expect `profile.portraitUrl` to be absent because the user no longer wants the photo used. Before the integrated Daniel refinement is accepted, update harness identity expectations currently hardcoded at `cinematic-redesign-cdp.mjs` lines asserting `Đặng Tuấn Kiệt` in the document hero/body, contact chapter, and fallback copy; HUD/brand assertions must be reviewed for any `D.T. KIỆT` or old Vietnamese-name hero copy introduced by the final content contract. Do not weaken the DOM, project-fact, fallback, responsive, or runtime-cleanliness assertions while making that branding update.
