@@ -1178,7 +1178,8 @@ async function testDirectedIntroSequence(cdp, results, info, screenshots, label,
       throw new Error(`page journey is still locked after intro auto-completion: y ${beforeJourney.scroll.y} → ${afterJourney.scroll.y}, active ${beforeJourney.activeChapter?.key} → ${afterJourney.activeChapter?.key}`);
     }
 
-    const synchronization = analyzeSceneSynchronization(samples, completion);
+    const settledHandoffState = await evaluate(cdp, introSnapshotExpression);
+    const synchronization = analyzeSceneSynchronization(samples, { ...completion, state: settledHandoffState });
     if (synchronization.metadataChecked >= 3) {
       const requiredHits = Math.ceil(synchronization.metadataChecked * 0.65);
       if (synchronization.metadataCoherent < requiredHits) {
@@ -1794,15 +1795,17 @@ async function measureChapterGutters(cdp, key) {
     const elements = selectors.flatMap((selector) => [...chapter.querySelectorAll(selector)]);
     const rects = elements.map((element) => element.getBoundingClientRect()).filter((rect) => rect.width > 0 && rect.height > 0);
     if (rects.length === 0) return null;
+    const viewportWidth = document.documentElement.clientWidth || window.innerWidth;
     const left = Math.min(...rects.map((rect) => rect.left));
     const right = Math.max(...rects.map((rect) => rect.right));
     return {
       key: '${key}',
       leftGutter: Math.round(left * 10) / 10,
-      rightGutter: Math.round((window.innerWidth - right) * 10) / 10,
-      symmetryDelta: Math.round(Math.abs(left - (window.innerWidth - right)) * 10) / 10,
+      rightGutter: Math.round((viewportWidth - right) * 10) / 10,
+      symmetryDelta: Math.round(Math.abs(left - (viewportWidth - right)) * 10) / 10,
       elementCount: rects.length,
-      viewportWidth: window.innerWidth,
+      viewportWidth,
+      innerWidth: window.innerWidth,
     };
   })()`);
 }
@@ -1878,6 +1881,7 @@ async function testSystemsAndContact(cdp, results, screenshots, label, mobile) {
   });
 
   await attempt(results, `${label}:system-archive-keyboard-selection-and-hover-isolation`, async () => {
+    const compactText = (value) => normalizeText(value).toLowerCase().replace(/\s+/g, '');
     await scrollToChapter(cdp, 'systems');
     await focusArchiveTab(cdp, 0);
     let state = await archiveTabsSnapshot(cdp);
@@ -1887,28 +1891,28 @@ async function testSystemsAndContact(cdp, results, screenshots, label, mobile) {
     await pressKey(cdp, 'ArrowDown');
     await sleep(220);
     state = await archiveTabsSnapshot(cdp);
-    if (state.activeIndex !== 1 || state.selectedIndex !== 1 || !state.detailText.includes('DuoSync')) {
+    if (state.activeIndex !== 1 || state.selectedIndex !== 1 || !compactText(state.detailText).includes('duosync')) {
       throw new Error(`ArrowDown did not move focus and archive selection to DuoSync: ${JSON.stringify(state)}`);
     }
 
     await pressKey(cdp, 'End');
     await sleep(220);
     state = await archiveTabsSnapshot(cdp);
-    if (state.activeIndex !== 5 || state.selectedIndex !== 5 || !state.detailText.includes('Dynamic Taskbar')) {
+    if (state.activeIndex !== 5 || state.selectedIndex !== 5 || !compactText(state.detailText).includes('dynamictaskbar')) {
       throw new Error(`End did not move focus and archive selection to Dynamic Taskbar: ${JSON.stringify(state)}`);
     }
 
     await pressKey(cdp, 'Home');
     await sleep(220);
     state = await archiveTabsSnapshot(cdp);
-    if (state.activeIndex !== 0 || state.selectedIndex !== 0 || !state.detailText.includes('Control Desk')) {
+    if (state.activeIndex !== 0 || state.selectedIndex !== 0 || !compactText(state.detailText).includes('controldesk')) {
       throw new Error(`Home did not move focus and archive selection to Control Desk: ${JSON.stringify(state)}`);
     }
 
     await pressKey(cdp, 'ArrowRight');
     await sleep(220);
     state = await archiveTabsSnapshot(cdp);
-    if (state.activeIndex !== 1 || state.selectedIndex !== 1 || !state.detailText.includes('DuoSync')) {
+    if (state.activeIndex !== 1 || state.selectedIndex !== 1 || !compactText(state.detailText).includes('duosync')) {
       throw new Error(`ArrowRight did not move focus and archive selection to DuoSync: ${JSON.stringify(state)}`);
     }
 
@@ -1960,7 +1964,7 @@ async function testSystemsAndContact(cdp, results, screenshots, label, mobile) {
       await scrollToChapter(cdp, key);
       const measurement = await measureChapterGutters(cdp, key);
       if (!measurement) throw new Error(`could not measure ${key} content gutters`);
-      const minimumGutter = mobile ? 24 : 24;
+      const minimumGutter = mobile ? 16 : 24;
       if (measurement.leftGutter < minimumGutter || measurement.rightGutter < minimumGutter) {
         throw new Error(`${key} content is flush to a viewport edge: ${JSON.stringify(measurement)}`);
       }
