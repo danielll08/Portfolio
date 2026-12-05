@@ -13,8 +13,11 @@
 1. “tôi muốn xây dựng 1 portfolio cho riêng mình để khoe ra những dự án đắt giá của tôi.”
 2. “nhưng mà nó phải hiệu ứng đẹp lên cực kì đẹp 3d sắc nét rồi chia sẻ ra những dự án tôi làm họat dộng như nào nói chung tôi gợi ý như vậy bạn dựa theo đó mà phát triển thêm nhiều nhiều thứ mới mẻ hơn”
 3. “tieeps tujc di” — continue without another question round; user delegated unsettled implementation details.
+4. “https://phonh.io.vn/ không đẹp làm như này nè.”
+5. “Bạn học theo cái đó nhưng đừng làm giống làm cái kiểu của mình”
 
 ## Assumptions and settled choices
+- New redesign request: learn from `https://phonh.io.vn/` as reference/anti-copy inspiration, but keep an own visual language. Direction check is required before replacing the shipped atrium world.
 - Replace/redesign the existing public portfolio in `danielll08/Portfolio`; preserve factual identity, contact and CV assets where useful.
 - Featured lineup: Control Desk, DuoSync, Reel Desk, IELTS Tutor, LexiNote, Dynamic Taskbar. Older student projects may appear only as a compact foundations note.
 - Vietnamese-first; structure copy for English support.

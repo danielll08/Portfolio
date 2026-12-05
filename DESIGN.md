@@ -101,4 +101,5 @@ Seed reference: `seed:e3657bd797967147` (candidate 5, self-answered because the 
 
 ## Đã bị chê
 
+- 05/12/2026: “https://phonh.io.vn/ không đẹp làm như này nè.” / “Bạn học theo cái đó nhưng đừng làm giống làm cái kiểu của mình” — học tinh thần/thủ pháp từ tham chiếu nhưng giữ ngôn ngữ riêng, không sao chép.
 - 04/12/2026: user asked the portfolio to be “cực kì đẹp 3d sắc nét”; do not dilute the exhibition into a flat template, but keep colour harmonious and easy on the eyes.
