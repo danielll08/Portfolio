@@ -18,6 +18,7 @@
 6. “xấu quá học cách làm như phong ấy website portfolio nó phải như vậy”
 
 ## Assumptions and settled choices
+- User lifted the heavy-check memory floor for this black-console wave only on 05/12/2026: approved one constrained Chromium evidence pass despite low RAM.
 - Redirected again after user rejected midnight control-atrium: “đúng” confirmed Q1 black console/cinematic near-Phong yes, Q2 remove heavy vitrine museum yes, Q3 closely learn reference but no copied text/assets/layout yes. Replacement direction: black console/cinematic system walkthrough using Kiệt content.
 - Replace/redesign the existing public portfolio in `danielll08/Portfolio`; preserve factual identity, contact and CV assets where useful.
 - Featured lineup: Control Desk, DuoSync, Reel Desk, IELTS Tutor, LexiNote, Dynamic Taskbar. Older student projects may appear only as a compact foundations note.
