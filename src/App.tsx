@@ -1,5 +1,5 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import type { CSSProperties, ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { CSSProperties, MouseEvent, ReactNode } from 'react';
 import OrbitalIntroCanvas, { auroraColors, AutomationSteps } from './components/OrbitalIntroCanvas';
 import { FilmIcon } from './components/FilmIcon';
 import { AboutClosing } from './components/AboutClosing';
@@ -40,15 +40,24 @@ function DanielMark() {
   );
 }
 
-function FilmHud({ chapter, booting, progress, onSkip }: {
+function FilmHud({ chapter, booting, progress, onSkip, onNavigate }: {
   chapter: typeof cinematicChapters[number];
   booting: boolean;
   progress: number;
   onSkip(): void;
+  onNavigate(id: CinematicChapterId): void;
 }) {
   const [elapsed, setElapsed] = useState(0);
   const [sound, setSound] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+
+  function followMenuLink(event: MouseEvent<HTMLAnchorElement>, id: CinematicChapterId) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    setMenuOpen(false);
+    onNavigate(id);
+  }
   const audio = useRef<AudioContext | null>(null);
   const lastSoundChapter = useRef(chapter.order);
 
@@ -111,14 +120,19 @@ function FilmHud({ chapter, booting, progress, onSkip }: {
           <a href="#systems">Hệ thống</a>
           <a href="#contact">Liên hệ</a>
         </nav>
-        <div className="film-hud-menu">
-          <button type="button" className="film-hud-menu-button" aria-expanded={menuOpen} aria-controls="film-mobile-nav"
+        <div className="film-hud-menu" onKeyDown={(event) => {
+          if (!menuOpen || event.key !== 'Escape' || event.defaultPrevented) return;
+          event.preventDefault();
+          setMenuOpen(false);
+          menuButton.current?.focus();
+        }}>
+          <button ref={menuButton} type="button" className="film-hud-menu-button" aria-expanded={menuOpen} aria-controls="film-mobile-nav"
             aria-label={menuOpen ? 'Đóng menu điều hướng' : 'Mở menu điều hướng'} disabled={booting}
             onClick={() => setMenuOpen((open) => !open)}>Menu</button>
           <nav id="film-mobile-nav" className="film-hud-mobile-menu" aria-label="Điều hướng portfolio di động" hidden={!menuOpen} inert={booting}>
-            <a href="#project-index" onClick={() => setMenuOpen(false)}>Dự án</a>
-            <a href="#systems" onClick={() => setMenuOpen(false)}>Hệ thống</a>
-            <a href="#contact" onClick={() => setMenuOpen(false)}>Liên hệ</a>
+            <a href="#project-index" onClick={(event) => followMenuLink(event, 'project-index')}>Dự án</a>
+            <a href="#systems" onClick={(event) => followMenuLink(event, 'systems')}>Hệ thống</a>
+            <a href="#contact" onClick={(event) => followMenuLink(event, 'contact')}>Liên hệ</a>
           </nav>
         </div>
         <div className="film-hud-counter">
@@ -212,10 +226,22 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
   const afterBoot = useRef<{ id: CinematicChapterId; headingId?: string }>({ id: 'hero' });
   const project = projects.find((item) => item.id === projectId)!;
 
-  function goToChapter(id: CinematicChapterId, headingId?: string) {
+  const goToChapter = useCallback((id: CinematicChapterId, headingId?: string) => {
     const target = document.getElementById(id);
+    setCurrentChapter(cinematicChapters.findIndex((chapter) => chapter.id === id));
     target?.scrollIntoView({ behavior: 'instant' });
     if (headingId) document.getElementById(headingId)?.focus({ preventScroll: true });
+  }, []);
+
+  function navigateFromMenu(id: CinematicChapterId) {
+    const hash = `#${id}`;
+    if (window.location.hash !== hash) window.history.pushState(null, '', hash);
+    goToChapter(id);
+    const heading = document.getElementById(id)?.querySelector<HTMLElement>('h2:not(.visually-hidden)');
+    if (heading) {
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+    }
   }
 
   const skipIntro = useCallback(() => {
@@ -244,19 +270,16 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
     setShowBoot(false);
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (showBoot) return;
-    const frame = requestAnimationFrame(() => {
-      const hash = window.location.hash.slice(1);
-      const requested = cinematicChapters.find(({ id }) => id === hash && id !== 'boot');
-      if (requested && !afterBoot.current.headingId) {
-        goToChapter(requested.id);
-        return;
-      }
-      goToChapter(afterBoot.current.id, afterBoot.current.headingId);
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [showBoot]);
+    const hash = window.location.hash.slice(1);
+    const requested = cinematicChapters.find(({ id }) => id === hash && id !== 'boot');
+    if (requested && !afterBoot.current.headingId) {
+      goToChapter(requested.id);
+      return;
+    }
+    goToChapter(afterBoot.current.id, afterBoot.current.headingId);
+  }, [goToChapter, showBoot]);
 
   useEffect(() => {
     const nodes = cinematicChapters.map(({ id }) => document.getElementById(id));
@@ -314,7 +337,7 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
   return (
     <div data-cinematic-shell data-booting={showBoot ? '' : undefined} className="cinematic-shell" style={auroraColors}>
       <div className="film-cut" aria-hidden="true" />
-      <FilmHud chapter={cinematicChapters[currentChapter]} progress={progress} booting={showBoot} onSkip={skipIntro} />
+      <FilmHud chapter={cinematicChapters[currentChapter]} progress={progress} booting={showBoot} onSkip={skipIntro} onNavigate={navigateFromMenu} />
       <main>
         <Chapter id="boot" title="boot-title">
           <h2 id="boot-title" className="visually-hidden">Mở đầu quỹ đạo</h2>
