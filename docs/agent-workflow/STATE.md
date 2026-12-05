@@ -18,6 +18,7 @@
 6. “xấu quá học cách làm như phong ấy website portfolio nó phải như vậy”
 
 ## Assumptions and settled choices
+- User renewed approval on 05/12/2026 for one constrained headless layout-diagnostic pass after reporting “Layout vỡ/lệch”; applies to this repair wave only.
 - User lifted the heavy-check memory floor for this black-console wave only on 05/12/2026: approved one constrained Chromium evidence pass despite low RAM.
 - Redirected again after user rejected midnight control-atrium: “đúng” confirmed Q1 black console/cinematic near-Phong yes, Q2 remove heavy vitrine museum yes, Q3 closely learn reference but no copied text/assets/layout yes. Replacement direction: black console/cinematic system walkthrough using Kiệt content.
 - Replace/redesign the existing public portfolio in `danielll08/Portfolio`; preserve factual identity, contact and CV assets where useful.
@@ -49,7 +50,10 @@
 
 | 13 | Black-console cinematic rebuild: boot intro, true-black console world, mono HUD, project-first scroll scenes, simplified artifact presentation, console archive restyle | Devin worker, `Dev-11-black-console-rebuild` (released) | `src/App.tsx`, `src/components/**`, `src/scene/**`, `src/styles/**`, `package*.json` for font dependency only | 1,2,4,5,6 | user confirmed closer Phong direction | `danielll08/Dev-11-black-console-rebuild` | merged and deployed; worker typecheck/unit/build and constrained UI evidence passed; leader visual review passed with degraded finish-review disclosure |
 
+| 14 | Black-console layout/craft repair after user-reported layout breakage: boot replacement, project composition, mobile wayfinding, scene pacing, archive rhythm | Devin worker, `Dev-12b-layout-craft-repair` | `src/App.tsx`, `src/components/**`, `src/scene/**`, `src/styles/**`, `tests/e2e/cinematic-redesign-cdp.mjs` only for intentional selector changes | 2,4,5,6 | diagnostic evidence captured | `danielll08/Dev-12b-layout-craft-repair` | working |
+
 ## Verification ledger
+- Layout diagnostic, 05/12/2026: one approved constrained live-site Chromium pass completed across 1366x768, 1440x900, 1920x1080, 768x1024 and 390x844; zero console errors/page exceptions/HTTP errors. Visual evidence showed crude dominant boot panel, messy project composition/cropping, broken-looking mobile wayfinding, transition ambiguity and dead end-of-page space. Evidence in `.tmp/layout-diagnostic/`; row 14 started.
 - Black-console deployment verification, 05/12/2026: pushed `main` at `3cf60b9`; GitHub Actions run `47490027841` build+deploy succeeded. Live `https://danielll08.github.io/Portfolio/` returns title `Đặng Tuấn Kiệt — Hành trình hệ thống`; old `Phòng trưng bày dự án`, `style.css` and Font Awesome are absent; OG cover, portrait, CV and favicon all return 200.
 - Black-console integration verification, 05/12/2026: merged worker commits `1b6420f`/`7e15071`. Leader typecheck passed and 4/4 unit tests passed after merge. Worker production build passed before merge; local full build/browser aggregate deferred because laptop memory remained below the heavy-check floor after the single approved constrained pass was consumed by worker evidence. Harness labels/selectors updated for new black-console semantics.
 - Deployment verification, 05/12/2026: pushed `main` at `36ff4df`; GitHub Actions run `47484422151` build+deploy succeeded. Live `https://danielll08.github.io/Portfolio/` returned the redesigned title, no legacy Font Awesome/style.css, and 200 responses for redesigned OG cover, portrait, CV and favicon.
