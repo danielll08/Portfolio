@@ -13,7 +13,7 @@ import type { CinematicChapterId, ProjectId } from './content/types';
 
 const CinematicSignal = lazy(() => import('./scene/CinematicSignal'));
 const motionQuery = '(prefers-reduced-motion: reduce)';
-const bootDuration = 1900;
+const bootDuration = 3300;
 
 function Chapter({ id, title, children }: { id: CinematicChapterId; title: string; children: ReactNode }) {
   return (
@@ -120,9 +120,10 @@ function FilmHud({ chapter, booting, progress, onSkip }: {
         <span className="film-clock" aria-hidden="true">{orderLabel(Math.floor(elapsed / 60))}:{orderLabel(elapsed % 60)}</span>
         <span className="film-status"><i aria-hidden="true" />3D<span className="film-status-word"> đang chạy</span></span>
         <button type="button" className="film-sound" aria-label="Âm thanh chuyển cảnh" aria-pressed={sound}
-          onClick={toggleSound}><FilmIcon name={sound ? 'sound' : 'muted'} /> Âm thanh</button>
+          onClick={toggleSound}><FilmIcon name={sound ? 'sound' : 'muted'} /> <span className="film-sound-label">Âm thanh</span></button>
         {booting || chapter.order < 3 ? (
-          <button type="button" className="film-hud-action" data-skip-intro onClick={onSkip}>Bỏ qua intro <FilmIcon name="downRight" /></button>
+          <button type="button" className="film-hud-action" data-skip-intro onClick={onSkip}
+            onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); onSkip(); } }}>Bỏ qua intro <FilmIcon name="downRight" /></button>
         ) : (
           <a className="film-hud-action" href="#project-index">Hồ sơ dự án <FilmIcon name="downRight" /></a>
         )}
@@ -255,6 +256,11 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
         node && node.getBoundingClientRect().top <= center ? order : active, 0);
       setCurrentChapter(showBoot ? 0 : Math.max(0, index));
       setProgress(scrollRange > 0 ? Math.min(1, Math.max(0, window.scrollY / scrollRange)) : 0);
+      const active = document.activeElement;
+      if (active instanceof HTMLElement && /^(?:hero|blueprint|project-feature)-title$/.test(active.id)) {
+        const rect = active.getBoundingClientRect();
+        if (rect.bottom < 0 || rect.top > window.innerHeight) active.blur();
+      }
     }
     function schedule() {
       if (!frame) frame = requestAnimationFrame(update);
@@ -297,8 +303,21 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
       <FilmHud chapter={cinematicChapters[currentChapter]} progress={progress} booting={showBoot} onSkip={skipIntro} />
       <main>
         <Chapter id="boot" title="boot-title">
-          <div className="film-scope" aria-hidden="true"><i /><i /><i /><b /></div>
-          <h2 id="boot-title" className="film-mono">{showBoot ? 'Đang khởi tạo quỹ đạo' : 'Quỹ đạo sẵn sàng'}</h2>
+          <div className="orbital-intro" aria-hidden="true">
+            <div className="orbital-intro-rings"><i /><i /><i /><i /></div>
+            <div className="orbital-scan-arc" />
+            <div className="orbital-diagonal" />
+            <ol className="orbital-nodes">
+              {projects.map((item) => <li key={item.id}><span>{orderLabel(item.order)}</span><small>{item.name}</small></li>)}
+            </ol>
+            <div className="orbital-assembly">
+              <DanielMark large />
+              <strong>DANIEL</strong>
+              <span>Orbital Observatory</span>
+            </div>
+            <div className="orbital-readout film-mono"><span>CAL 06</span><span>ORBIT SYNC</span><span>DNL-01</span></div>
+          </div>
+          <h2 id="boot-title" className="film-mono">{showBoot ? 'Đang khởi tạo đài quan sát quỹ đạo' : 'Quỹ đạo sẵn sàng'}</h2>
           <span className="film-boot-progress" aria-hidden="true" />
         </Chapter>
         <div inert={showBoot}>
