@@ -1780,3 +1780,6 @@
     animation: none;
   }
 }
+
+/* Aurora ledger redesign. */
+.system-archive{background:radial-gradient(ellipse at 18% 12%,#15213d78,transparent 42%),radial-gradient(ellipse at 82% 80%,#2d174c66,transparent 40%),#040712}.archive-row{border-bottom-color:#55d7ff2d;background:linear-gradient(90deg,transparent,#55d7ff08 48%,#b58cff0c)}.archive-row:hover,.archive-row.is-active{background:linear-gradient(90deg,#55d7ff12,#b58cff16);box-shadow:inset 3px 0 0 #55d7ff}.archive-row__signal{color:#55d7ff;filter:drop-shadow(0 0 7px #55d7ff88)}.archive-row__tech{border-color:#b58cff45;color:#d8c8ff;background:#b58cff0c}
