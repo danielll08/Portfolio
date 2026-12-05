@@ -365,7 +365,7 @@ const keyMap = {
   ArrowLeft: { key: 'ArrowLeft', code: 'ArrowLeft', windowsVirtualKeyCode: 37, nativeVirtualKeyCode: 37 },
   ArrowDown: { key: 'ArrowDown', code: 'ArrowDown', windowsVirtualKeyCode: 40, nativeVirtualKeyCode: 40 },
   ArrowUp: { key: 'ArrowUp', code: 'ArrowUp', windowsVirtualKeyCode: 38, nativeVirtualKeyCode: 38 },
-  Enter: { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13 },
+  Enter: { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13, text: '\r' },
   Escape: { key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27 },
   Tab: { key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, nativeVirtualKeyCode: 9 },
   Home: { key: 'Home', code: 'Home', windowsVirtualKeyCode: 36, nativeVirtualKeyCode: 36 },
@@ -379,8 +379,9 @@ const keyMap = {
 export async function pressKey(cdp, keyName, modifiers = 0) {
   const key = keyMap[keyName];
   if (!key) throw new Error(`No key mapping for ${keyName}`);
-  await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', modifiers, ...key });
-  await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', modifiers, ...key });
+  const { text, ...keyWithoutText } = key;
+  await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', modifiers, ...keyWithoutText, ...(text ? { text } : {}) });
+  await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', modifiers, ...keyWithoutText });
 }
 
 export async function dispatchWheel(cdp, { x = 320, y = 320, deltaX = 0, deltaY = 240 }) {

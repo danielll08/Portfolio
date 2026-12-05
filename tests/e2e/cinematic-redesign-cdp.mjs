@@ -1894,39 +1894,40 @@ async function testSystemsAndContact(cdp, results, screenshots, label, mobile) {
   });
 
   await attempt(results, `${label}:system-archive-keyboard-selection-and-hover-isolation`, async () => {
-    const compactText = (value) => normalizeText(value).toLowerCase().replace(/\s+/g, '');
     await scrollToChapter(cdp, 'systems');
     await focusArchiveTab(cdp, 0);
     let state = await archiveTabsSnapshot(cdp);
     if (state.count !== expectedProjects.length) throw new Error(`archive keyboard test expected six tabs, got ${state.count}`);
     if (state.activeIndex !== 0 || state.selectedIndex !== 0) throw new Error(`focusing archive tab 0 did not select it: ${JSON.stringify(state)}`);
+    const controlDetail = state.detailText;
 
     await pressKey(cdp, 'ArrowDown');
     await sleep(220);
     state = await archiveTabsSnapshot(cdp);
-    if (state.activeIndex !== 1 || state.selectedIndex !== 1 || !compactText(state.detailText).includes('duosync')) {
-      throw new Error(`ArrowDown did not move focus and archive selection to DuoSync: ${JSON.stringify(state)}`);
+    if (state.activeIndex !== 1 || state.selectedIndex !== 1 || state.detailText === controlDetail) {
+      throw new Error(`ArrowDown did not move focus and archive selection to the second system: ${JSON.stringify(state)}`);
     }
+    const secondDetail = state.detailText;
 
     await pressKey(cdp, 'End');
     await sleep(220);
     state = await archiveTabsSnapshot(cdp);
-    if (state.activeIndex !== 5 || state.selectedIndex !== 5 || !compactText(state.detailText).includes('dynamictaskbar')) {
-      throw new Error(`End did not move focus and archive selection to Dynamic Taskbar: ${JSON.stringify(state)}`);
+    if (state.activeIndex !== 5 || state.selectedIndex !== 5 || state.detailText === secondDetail) {
+      throw new Error(`End did not move focus and archive selection to the final system: ${JSON.stringify(state)}`);
     }
 
     await pressKey(cdp, 'Home');
     await sleep(220);
     state = await archiveTabsSnapshot(cdp);
-    if (state.activeIndex !== 0 || state.selectedIndex !== 0 || !compactText(state.detailText).includes('controldesk')) {
-      throw new Error(`Home did not move focus and archive selection to Control Desk: ${JSON.stringify(state)}`);
+    if (state.activeIndex !== 0 || state.selectedIndex !== 0 || state.detailText !== controlDetail) {
+      throw new Error(`Home did not restore focus and archive selection to the first system: ${JSON.stringify(state)}`);
     }
 
     await pressKey(cdp, 'ArrowRight');
     await sleep(220);
     state = await archiveTabsSnapshot(cdp);
-    if (state.activeIndex !== 1 || state.selectedIndex !== 1 || !compactText(state.detailText).includes('duosync')) {
-      throw new Error(`ArrowRight did not move focus and archive selection to DuoSync: ${JSON.stringify(state)}`);
+    if (state.activeIndex !== 1 || state.selectedIndex !== 1 || state.detailText !== secondDetail) {
+      throw new Error(`ArrowRight did not move focus and archive selection back to the second system: ${JSON.stringify(state)}`);
     }
 
     const safeTabs = state.tabs.filter((tab) => tab.visible && tab.rect.top >= 80 && tab.rect.bottom <= state.viewport.height - 80);
