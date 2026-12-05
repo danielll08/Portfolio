@@ -21,6 +21,7 @@
 
 ## Assumptions and settled choices
 
+- 05/12/2026 memory lift for the Daniel/orbital refinement wave only: user again chose “Cho phép 1.2GB wave này”; heavy checks remain serialized through the machine-wide lock.
 - 05/12/2026 memory lift for this Portfolio wave only: user chose “Cho phép 1.2GB wave này” when asked how to handle the blocked heavy-check floor. Heavy checks remain one at a time through the machine-wide lock; no killing user processes or other projects’ agents.
 - Replace the current black-console portfolio again; do not preserve the old visual structure merely because it is recent.
 - Match the reference's recognizable experience: true-black noisy cinematic space, green mono HUD top/bottom, short boot/scan sequence, scroll-driven chapters, oversized white Vietnamese typography, project-first layered visual cards, system/automation ledger, compact contact close.
