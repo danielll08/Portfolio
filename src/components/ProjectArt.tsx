@@ -5,9 +5,9 @@ import type { ProjectContent, ProjectId } from '../content/types';
 const colors: Record<ProjectId, string> = {
   'control-desk': '#75e4ff',
   duosync: '#55d7ff',
-  'reel-desk': '#b58cff',
+  'reel-desk': '#7aa7ff',
   'ielts-tutor': '#a8c8ff',
-  lexinote: '#d3b7ff',
+  lexinote: '#a9c4ff',
   'dynamic-taskbar': '#67e3d8',
 };
 

@@ -4,7 +4,7 @@ import type { MaterialKey } from '../content/types';
 export const projectMaterialColors: Record<MaterialKey, string> = {
   teal: '#55d7ff',
   moss: '#78e69c',
-  clay: '#b58cff',
+  clay: '#7aa7ff',
   blue: '#55d8b3',
   amber: '#d3f56d',
   graphite: '#91ecc0',
@@ -20,7 +20,7 @@ export const atriumPalette = {
   secondaryText: '#aebcd0',
   accent: '#55d7ff',
   accentInk: '#02111a',
-  amber: '#b58cff',
+  amber: '#7aa7ff',
   hairline: '#173326',
   metal: '#6f8577',
   darkMetal: '#223329',
