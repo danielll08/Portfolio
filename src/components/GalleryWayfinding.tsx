@@ -16,6 +16,7 @@ export function GalleryWayfinding({
   onStepProject,
 }: GalleryWayfindingProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const activeProject = projects.find((project) => project.id === activeProjectId) ?? projects[0];
 
   useEffect(() => {
     const container = scrollRef.current;
@@ -30,23 +31,29 @@ export function GalleryWayfinding({
       <button type="button" className="wayfinding-step" aria-label="Hệ thống trước" onClick={() => onStepProject(-1)}>
         <ArrowIcon direction="left" />
       </button>
-      <div ref={scrollRef} className="wayfinding-scroll">
-        {projects.map((project) => {
-          const active = project.id === activeProjectId;
-          return (
-            <button
-              key={project.id}
-              type="button"
-              className={`wayfinding-button${active ? ' is-active' : ''}`}
-              data-project-id={project.id}
-              aria-current={active ? 'page' : undefined}
-              onClick={() => onSelectProject(project.id)}
-            >
-              <span className="wayfinding-number">{String(project.order).padStart(2, '0')}</span>
-              <span>{project.shortName}</span>
-            </button>
-          );
-        })}
+      <div className="wayfinding-core">
+        <div ref={scrollRef} className="wayfinding-scroll">
+          {projects.map((project) => {
+            const active = project.id === activeProjectId;
+            return (
+              <button
+                key={project.id}
+                type="button"
+                className={`wayfinding-button${active ? ' is-active' : ''}`}
+                data-project-id={project.id}
+                aria-current={active ? 'page' : undefined}
+                onClick={() => onSelectProject(project.id)}
+              >
+                <span className="wayfinding-number">{String(project.order).padStart(2, '0')}</span>
+                <span className="wayfinding-name">{project.shortName}</span>
+              </button>
+            );
+          })}
+        </div>
+        <p className="wayfinding-current" aria-live="polite">
+          <span>{String(activeProject.order).padStart(2, '0')} / {String(projects.length).padStart(2, '0')}</span>
+          <strong>{activeProject.shortName}</strong>
+        </p>
       </div>
       <button type="button" className="wayfinding-step" aria-label="Hệ thống tiếp theo" onClick={() => onStepProject(1)}>
         <ArrowIcon direction="right" />

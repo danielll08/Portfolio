@@ -8,6 +8,7 @@ export interface SceneState {
   reducedMotion: boolean;
   entered: boolean;
   journeyProgress: number;
+  scrollProgress: number;
 }
 
 export interface SceneActions {
@@ -26,6 +27,7 @@ export const defaultSceneState: SceneState = {
   reducedMotion: false,
   entered: false,
   journeyProgress: 0,
+  scrollProgress: 0,
 };
 
 export const qualitySettings: Record<

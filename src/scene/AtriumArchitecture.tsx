@@ -1,10 +1,10 @@
 import { useMemo, useRef } from 'react';
 import { Environment, Lightformer } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
-import type { Group, MeshStandardMaterial } from 'three';
-import { projects } from '../content/projects';
+import type { Group } from 'three';
 import { qualitySettings, type SceneState } from './scene-contract';
 import { atriumPalette } from './materials';
+import { stageFocus, stageRight } from './stage-layout';
 
 interface AtriumArchitectureProps {
   sceneState: SceneState;
@@ -12,21 +12,19 @@ interface AtriumArchitectureProps {
 
 export function AtriumArchitecture({ sceneState }: AtriumArchitectureProps) {
   const detail = qualitySettings[sceneState.quality].architectureDetail;
-  const activeProject = projects.find((project) => project.id === sceneState.activeProjectId) ?? projects[0];
   const scanRef = useRef<Group>(null);
-
   const gridExtent = 7;
   const gridLines = useMemo(() => {
     const count = Math.max(9, detail + 1);
     const step = (gridExtent * 2) / (count - 1);
     return Array.from({ length: count }, (_, index) => -gridExtent + index * step);
   }, [detail]);
-
-  const activeTicks = useMemo(() => Array.from({ length: 24 }, (_, index) => (index / 24) * Math.PI * 2), []);
+  const railTicks = useMemo(() => Array.from({ length: 25 }, (_, index) => -4.8 + index * 0.4), []);
+  const runwayRotation = Math.atan2(stageRight.x, stageRight.z);
 
   useFrame((_, delta) => {
     if (!scanRef.current || sceneState.reducedMotion) return;
-    scanRef.current.rotation.y += delta * (sceneState.machineOpen ? 0.5 : 0.22);
+    scanRef.current.position.z = ((scanRef.current.position.z + delta * 1.15 + 5.2) % 10.4) - 5.2;
   });
 
   return (
@@ -45,65 +43,46 @@ export function AtriumArchitecture({ sceneState }: AtriumArchitectureProps) {
       {gridLines.map((x, index) => (
         <mesh key={`console-grid-x-${index}`} position={[x, 0.001, 0]}>
           <boxGeometry args={[index === Math.floor(gridLines.length / 2) ? 0.012 : 0.005, 0.003, gridExtent * 2]} />
-          <meshBasicMaterial color={atriumPalette.accent} transparent opacity={index === Math.floor(gridLines.length / 2) ? 0.13 : 0.045} depthWrite={false} />
+          <meshBasicMaterial color={atriumPalette.accent} transparent opacity={index === Math.floor(gridLines.length / 2) ? 0.1 : 0.034} depthWrite={false} />
         </mesh>
       ))}
       {gridLines.map((z, index) => (
         <mesh key={`console-grid-z-${index}`} position={[0, 0.002, z]}>
           <boxGeometry args={[gridExtent * 2, 0.003, index === Math.floor(gridLines.length / 2) ? 0.012 : 0.005]} />
-          <meshBasicMaterial color={atriumPalette.accent} transparent opacity={index === Math.floor(gridLines.length / 2) ? 0.13 : 0.045} depthWrite={false} />
+          <meshBasicMaterial color={atriumPalette.accent} transparent opacity={index === Math.floor(gridLines.length / 2) ? 0.1 : 0.034} depthWrite={false} />
         </mesh>
       ))}
 
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.004, 0]}>
-        <ringGeometry args={[2.03, 2.045, 112]} />
-        <meshBasicMaterial color={atriumPalette.accent} transparent opacity={0.11} depthWrite={false} />
-      </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.004, 0]}>
-        <ringGeometry args={[4.78, 4.795, 144]} />
-        <meshBasicMaterial color={atriumPalette.hairline} transparent opacity={0.55} depthWrite={false} />
-      </mesh>
-
-      {projects.map((project) => {
-        const length = Math.hypot(project.room.x, project.room.z);
-        if (length < 0.1) return null;
-        return (
-          <mesh
-            key={project.id}
-            position={[project.room.x / 2, 0.007, project.room.z / 2]}
-            rotation={[0, Math.atan2(project.room.x, project.room.z), 0]}
-          >
-            <boxGeometry args={[0.012, 0.005, length]} />
-            <meshBasicMaterial color={atriumPalette.accent} transparent opacity={project.id === sceneState.activeProjectId ? 0.22 : 0.055} depthWrite={false} />
-          </mesh>
-        );
-      })}
-
-      <group position={[activeProject.room.x, 0.012, activeProject.room.z]}>
-        <mesh rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[1.28, 1.3, 112]} />
-          <meshBasicMaterial color={atriumPalette.accent} transparent opacity={0.52} depthWrite={false} />
-        </mesh>
-        <mesh rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[1.48, 1.49, 112, 1, Math.PI * 0.12, Math.PI * 1.28]} />
-          <meshBasicMaterial color={atriumPalette.accent} transparent opacity={0.24} depthWrite={false} />
-        </mesh>
-        {activeTicks.map((angle, index) => (
-          <mesh
-            key={`active-tick-${index}`}
-            position={[Math.cos(angle) * 1.48, 0, Math.sin(angle) * 1.48]}
-            rotation={[0, -angle, 0]}
-          >
-            <boxGeometry args={[0.01, 0.006, index % 4 === 0 ? 0.14 : 0.065]} />
-            <meshBasicMaterial color={atriumPalette.accent} transparent opacity={index % 4 === 0 ? 0.52 : 0.22} depthWrite={false} />
+      <group position={[stageFocus.x, 0.012, stageFocus.z]} rotation={[0, runwayRotation, 0]}>
+        {[-0.78, 0.78].map((x) => (
+          <mesh key={`runway-rail-${x}`} position={[x, 0, 0]}>
+            <boxGeometry args={[0.012, 0.005, 10.4]} />
+            <meshBasicMaterial color={atriumPalette.accent} transparent opacity={0.13} depthWrite={false} />
           </mesh>
         ))}
-        <group ref={scanRef}>
-          <mesh position={[0.78, 0.002, 0]}>
-            <boxGeometry args={[1.56, 0.004, 0.018]} />
-            <meshBasicMaterial color={atriumPalette.accent} transparent opacity={0.32} depthWrite={false} />
+        {railTicks.map((z, index) => (
+          <mesh key={`runway-tick-${index}`} position={[0, 0.001, z]}>
+            <boxGeometry args={[index % 6 === 0 ? 1.72 : 1.1, 0.004, index % 6 === 0 ? 0.014 : 0.008]} />
+            <meshBasicMaterial color={atriumPalette.accent} transparent opacity={index % 6 === 0 ? 0.18 : 0.075} depthWrite={false} />
+          </mesh>
+        ))}
+        <group ref={scanRef} position={[0, 0.004, -5.2]}>
+          <mesh>
+            <boxGeometry args={[1.64, 0.004, 0.018]} />
+            <meshBasicMaterial color={atriumPalette.accent} transparent opacity={sceneState.machineOpen ? 0.34 : 0.18} depthWrite={false} />
           </mesh>
         </group>
+      </group>
+
+      <group position={[stageFocus.x, 0.014, stageFocus.z]}>
+        <mesh rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[1.28, 1.3, 112]} />
+          <meshBasicMaterial color={atriumPalette.accent} transparent opacity={0.46} depthWrite={false} />
+        </mesh>
+        <mesh rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[1.52, 1.53, 112, 1, Math.PI * 0.12, Math.PI * 1.28]} />
+          <meshBasicMaterial color={atriumPalette.accent} transparent opacity={0.2} depthWrite={false} />
+        </mesh>
       </group>
     </group>
   );

@@ -377,7 +377,7 @@ async function testInitialViewport(cdp, results, info, screenshots, label) {
   await capture(screenshots, cdp, `${label}-01-opening`);
 
   await attempt(results, `${label}:enter-button-opens-first-room`, async () => {
-    await clickText(cdp, 'Vào phòng trưng bày', 'button', { scrollIntoView: false });
+    await clickText(cdp, 'Bắt đầu đi qua hệ thống', 'button', { scrollIntoView: false });
     await waitFor(cdp, 'document.querySelector(".museum-label.is-room h2")?.textContent === "Control Desk"', 'entered Control Desk room', 4000);
     await sleep(500);
     const snap = await snapshot(cdp);

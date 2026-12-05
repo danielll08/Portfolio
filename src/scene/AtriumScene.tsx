@@ -6,6 +6,7 @@ import { AtriumArchitecture } from './AtriumArchitecture';
 import { CameraRig } from './CameraRig';
 import { atriumPalette } from './materials';
 import { qualitySettings, type SceneState } from './scene-contract';
+import { carouselFocus, projectCarouselPosition, stageCenter } from './stage-layout';
 import { Vitrine } from './Vitrine';
 
 interface AtriumSceneProps {
@@ -15,6 +16,15 @@ interface AtriumSceneProps {
 
 const consoleCanvasLabel = 'Bản đồ console 3D các hệ thống phần mềm của Đặng Tuấn Kiệt';
 
+const preferredStageRotations: Record<string, number> = {
+  'control-desk': 0,
+  duosync: -1.72,
+  'reel-desk': 2.82,
+  'ielts-tutor': -1.06,
+  lexinote: 2.16,
+  'dynamic-taskbar': Math.PI + 0.58,
+};
+
 function applyCanvasAccessibility(state: RootState) {
   state.gl.domElement.setAttribute('role', 'img');
   state.gl.domElement.setAttribute('aria-label', consoleCanvasLabel);
@@ -22,7 +32,7 @@ function applyCanvasAccessibility(state: RootState) {
 
 export function AtriumScene({ sceneState, onSelectProject }: AtriumSceneProps) {
   const quality = qualitySettings[sceneState.quality];
-  const activeProject = projects.find((project) => project.id === sceneState.activeProjectId) ?? projects[0];
+  const lightCenter = stageCenter(sceneState.machineOpen, sceneState.quality === 'low');
 
   return (
     <Canvas
@@ -34,12 +44,12 @@ export function AtriumScene({ sceneState, onSelectProject }: AtriumSceneProps) {
     >
       <color attach="background" args={[atriumPalette.background]} />
       <fog attach="fog" args={[atriumPalette.background, 10, 27]} />
-      <CameraRig activeProject={activeProject} sceneState={sceneState} />
+      <CameraRig sceneState={sceneState} />
 
       <hemisphereLight args={['#6eeaae', '#000201', 0.28 * quality.environmentIntensity]} />
       <directionalLight
         position={[3.8, 7.4, 4.8]}
-        intensity={0.48 * quality.environmentIntensity}
+        intensity={0.56 * quality.environmentIntensity}
         color="#d8eadf"
         castShadow={quality.shadows}
         shadow-mapSize={[1024, 1024]}
@@ -57,15 +67,15 @@ export function AtriumScene({ sceneState, onSelectProject }: AtriumSceneProps) {
         castShadow={quality.shadows}
       />
       <pointLight
-        position={[activeProject.room.x, 2.6, activeProject.room.z + 0.25]}
-        intensity={1.6 * quality.environmentIntensity}
+        position={[lightCenter.x, 2.6, lightCenter.z + 0.25]}
+        intensity={2.35 * quality.environmentIntensity}
         color="#52ff9a"
-        distance={4.4}
+        distance={5.2}
         decay={1.8}
       />
       <pointLight
-        position={[activeProject.room.x - 0.9, 1.35, activeProject.room.z - 0.75]}
-        intensity={0.28 * quality.environmentIntensity}
+        position={[lightCenter.x - 0.9, 1.35, lightCenter.z - 0.75]}
+        intensity={0.42 * quality.environmentIntensity}
         color="#e9f0e6"
         distance={2.8}
         decay={2}
@@ -73,16 +83,20 @@ export function AtriumScene({ sceneState, onSelectProject }: AtriumSceneProps) {
 
       <AtriumArchitecture sceneState={sceneState} />
 
-      {projects.map((project) => {
+      {projects.map((project, projectIndex) => {
         const Artifact = artifactRegistry[project.id].component;
         const active = sceneState.activeProjectId === project.id;
         const machineOpen = active && sceneState.machineOpen;
+        const compact = sceneState.quality === 'low';
+        const position = projectCarouselPosition(projectIndex, sceneState.journeyProgress, sceneState.machineOpen, compact);
+        const focus = carouselFocus(projectIndex, sceneState.journeyProgress);
+        const scale = project.room.scale * (0.74 + focus * 0.34);
         return (
           <group
             key={project.id}
-            position={[project.room.x, 0, project.room.z]}
-            rotation={[0, project.room.rotationY, 0]}
-            scale={project.room.scale}
+            position={[position.x, position.y, position.z]}
+            rotation={[0, preferredStageRotations[project.id] ?? project.room.rotationY, 0]}
+            scale={scale}
           >
             <Vitrine
               project={project}
