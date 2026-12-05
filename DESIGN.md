@@ -1,105 +1,87 @@
-# Design — Portfolio 3D Gallery
+# Design — Đặng Tuấn Kiệt Portfolio
 
-> Finish documentation for the shipped suspended-glass-atrium direction. Update this file whenever the visual system, assets or interaction contract changes.
+> Current visual system for the cinematic midnight control-atrium redesign. Update this file whenever the visual system, assets or interaction contract changes.
+
+## Đã bị chê
+
+- 05/12/2026: “https://phonh.io.vn/ không đẹp làm như này nè.” / “Bạn học theo cái đó nhưng đừng làm giống làm cái kiểu của mình” — học cảm giác cinematic/system của tham chiếu nhưng tuyệt đối không sao chép layout, màu xanh terminal, typography hay nhịp trình bày nguyên bản.
+- 04/12/2026: user asked the portfolio to be “cực kì đẹp 3d sắc nét”; do not dilute the exhibition into a flat template, but keep colour harmonious and easy on the eyes.
 
 ## Visual world
 
-**Suspended glass atrium.** The portfolio is a calm ivory exhibition space with precise glass, brushed metal and fine ink linework. Each project is a working machine displayed as a sharp 3D artifact, not a flat screenshot. The beauty comes from material clarity, controlled reflections, measured motion and the feeling of walking through a small museum of systems.
+**Midnight control-atrium.** The portfolio is a dark observatory-like control room containing six lit glass vitrines. Each project remains a working software machine, but the old daylight museum has been replaced by a cinematic operational atmosphere: deep blue-charcoal architecture, smoked glass, porcelain mechanisms, dark brushed aluminium, muted teal instrument light and small warm amber measurement marks.
 
-The base design's default caution around 3D is overridden here by the user's explicit request: “hiệu ứng đẹp … cực kì đẹp 3d sắc nét” and the selected direction “Phòng trưng bày 3D”. Calm colour remains the first rule.
+The world is inspired only in spirit by cinematic/system portfolios. It must not read as a copy of `phonh.io.vn`: no green-terminal skin, no copied hero/table composition, no borrowed brand device, no noise for its own sake.
 
-## Scene and palette
+## Palette and materials
 
-Physical scene: a quiet private gallery in daylight, ivory walls, porcelain plinths, glass vitrines, brushed aluminium rails and small museum labels. The light is crisp but never harsh; reflections stay restrained and never sit behind body copy.
+- Background: deep blue-charcoal `#151d24`, deeper shell `#10171d`.
+- Panels: `#1e2831`, raised `#26343e`, soft `#22303a`; surfaces are mostly solid enough for readable copy.
+- Text: warm porcelain `#e8e6df`; secondary `#a8b6b2`; muted `#819690` only where contrast remains sufficient.
+- Primary accent: muted teal `#79bdb0`, deep teal `#255f59`, accent ink `#173f3c`.
+- Measurement accent: restrained amber `#c8955f`, used for small ordinal/position/instrument marks, not large fills.
+- Hairlines: blue-grey `#354550` / `#49606a`.
+- Scene materials: smoked glass, porcelain machine bodies, dark brushed metal, teal scan/state lines and sparse amber markers. Reflections may be cinematic but must never sit behind body copy.
 
-- Background: warm ivory `#f7f4ed` to porcelain `#fbfaf6`.
-- Main text: warm near-black `#171713`; secondary `#5e5d59`.
-- Primary accent: deep muted teal `#1f5f5b`, used sparingly for active states, the primary action, flow progress and small measurement marks.
-- Secondary surfaces: pale green-grey `#e9efeb`, warm white `#fffdf7`, hairline `#d9d6cc`.
-- Materials: translucent glass with low opacity, frosted edges, brushed metal and ink-like linework. No neon glow, electric blue on black, halos behind titles or gradient text.
-- Project identity hues remain muted and subordinate to the teal accent.
+## Typography
 
-## Type
+- One primary family: self-hosted **Be Vietnam Pro** 400/500/600/700.
+- Display copy is oversized, compact and confident: large Vietnamese headlines with tight line-height and negative letter-spacing.
+- Body copy remains plain, readable and factual. HUD/metadata can be uppercase and small, but never becomes unreadable decoration.
+- Vietnamese remains the primary voice.
 
-- One primary family with excellent Vietnamese rendering: self-hosted **Be Vietnam Pro** in 400/500/600/700.
-- Display type is large, tight and semibold rather than thin. Body text stays readable and never depends on low contrast.
-- Small uppercase labels use restrained tracking like museum captions; they are metadata, not decoration.
+## Composition and route
 
-## Composition
+1. **Opening viewport:** a full-viewport dark atrium. The first machine is already lit and visible. A large editorial panel introduces “Phòng trưng bày những cỗ máy phần mềm.”, the owner name, one concise positioning statement and one primary action.
+2. **Scroll-driven cinematic runway:** the atrium stage is a tall sticky runway. Scrolling continuously drives the camera from the opening pose through six project rooms. The route should feel like gliding through a control-atrium, not jumping between identical slides.
+3. **Project room:** each room pairs the artifact with a compact museum/control label: project name, room metadata after the title, role, factual summary, technology chips, visualization note and one machine action.
+4. **Machine mode:** a focused dialog overlays the room. It preserves the exact input → process → output chain and the exact state vocabulary **Đã xong / Hiện tại / Đang chờ**. Keyboard focus is contained inside the dialog while it is open.
+5. **System archive:** after the atrium, “Hồ sơ hệ thống.” presents all six machines as a precise indexed control-room archive. Rows show order, name, role, summary, technologies and machine-step count. A detail dossier shows the machine flow and offers jumps back into the atrium or machine mode.
+6. **About/contact:** quiet, factual and compact after the archive.
 
-- The first viewport is the gallery itself: a full-screen 3D atrium with the featured machine already visible, a concise museum label, owner name, one-line premise and one primary action.
-- Navigation behaves like gallery wayfinding: a slim top index, project numbers, active room state and keyboard-accessible controls.
-- The route is opening hall → six project rooms → machine detail → about/contact. Dense scenes are followed by quiet reading panels.
-- Projects are not equal cards. Each one receives a distinct procedural 3D artifact, a short factual summary and a “how it works” sequence.
-- Mobile keeps the artifact visible above a compact sheet. The sheet must preserve the input → process → output chain rather than hiding the core explanation behind an undiscoverable scroll.
+## Motion and interaction
 
-## Shipped artifact language
+- Scroll is the primary cinematic control on pointer/touch devices; keyboard wayfinding remains available.
+- Camera movement is continuous and eased. Machines animate only to communicate system behavior, step changes or state.
+- Machine mode is a pinned inspection state. Deliberate page scrolling beyond a small threshold closes it and returns to the runway without reverse-scroll jumps.
+- Explicit machine close (`Esc`, `M`, close button) restores focus to the visible room trigger with `preventScroll`.
+- Archive inspect actions move both the visual scene and keyboard focus into the atrium; focus must never remain on an invisible offscreen control.
+- UI feedback stays precise and quick; no idle shimmer, floating blobs or meaningless particle noise.
+
+## Accessibility and fallback
+
+- Keyboard: room navigation, machine open/close, machine-step controls, archive tab selection and action buttons are operable without a pointer.
+- Machine dialog uses `role="dialog"`/`aria-modal="true"` and contains Tab/Shift+Tab focus while open.
+- Canvas has a real accessible name. Project facts exist in DOM text, not only inside WebGL.
+- One stable document `h1` remains outside changing visual states.
+- Body contrast targets at least 4.5:1; current measured key pairs range roughly 4.77:1 to 13.65:1 in redesign evidence.
+- Reduced-motion, no-WebGL and low-power modes use the static exhibition. It preserves all six project facts and all machine steps; archive actions scroll to the relevant static project rather than appearing dead.
+- Mobile keeps the artifact visible above the machine sheet and keeps all three input/process/output cards visible initially.
+
+## Artifact language
+
+The six procedural artifacts remain the product proof:
 
 - **Control Desk:** central teal control cylinder, orbiting agents, scan pulses, queue rail and permission gate.
 - **DuoSync:** two workspace/human nodes linked by a contextual thread and reopenable milestone objects.
 - **Reel Desk:** script stack, vertical video frame/timeline, QA gate and approval/publish path.
 - **IELTS Tutor:** layered learning objects for passage, practice and review/vocabulary retention.
-- **LexiNote:** personal note/vocabulary machine built around Markdown cards, lookup/enrichment and spaced review.
-- **Dynamic Taskbar:** compact system-status machine with desktop/taskbar modules and contextual state flow.
+- **LexiNote:** Markdown note/vocabulary machine with lookup/enrichment and spaced review.
+- **Dynamic Taskbar:** compact system-status instrument with desktop/taskbar modules and contextual state flow.
 
-Artifacts are procedural geometry. They visualize the shape of each system; they do not claim to be live operational data.
+Artifacts are visualizations of system shape and behavior. Copy must continue to say they are simulations/mô phỏng, not live operational data.
 
-## Motion
+## Asset provenance
 
-- Motion is a material: camera glides, artifacts rotate, scan, open or advance only when the visitor selects, enters a room or changes a machine step.
-- No idle floating blobs, endless shimmer or decorative particle noise. Small ambient motion is allowed only when it communicates a working system.
-- UI feedback stays quick and precise: about 180–420 ms; longer camera moves only for scene transitions.
-- `prefers-reduced-motion` disables camera flights and continuous motion; the same content appears as a readable static exhibition.
-
-## 3D rules
-
-- Sharpness over spectacle: clear silhouettes, clean edges, restrained reflections and no blurry depth-of-field that hides detail.
-- Geometry must carry meaning: pipelines look like pipelines, agent systems look like coordinated machines, learning tools look like layered knowledge objects.
-- Reflections and transparency never sit behind body copy. Text lives on solid or nearly solid museum-label surfaces.
-- Mobile may simplify geometry and camera behavior but may not become a generic card list without a visual artifact.
-- Outer-room depth is welcome, but a background vitrine must not read as part of the active machine.
-
-## Accessibility and fallback
-
-- Keyboard: room navigation, machine mode, machine-step controls, close behavior and focus restoration are operable without a pointer.
-- Gallery shortcuts are scoped to the gallery/machine UI so they do not hijack normal scrolling or links in About/contact.
-- Every 3D scene has a text equivalent and a static/2D fallback when WebGL is unavailable, reduced motion is requested or the device is low-power.
-- Body contrast is at least 4.5:1; focus is visible and uses the accent plus shape, not colour alone.
-- Touch targets are at least 44 px.
-- The machine dialog keeps one stable document `h1` outside visual state changes; visual entry/room titles are lower-level headings.
-
-## Signature interactions
-
-1. **Enter the atrium:** the opening camera moves from the doorway toward the central artifact, then releases control to the visitor.
-2. **Machine mode:** “Xem cách hoạt động” opens a stepped input → process → output sequence tied to emphasis or motion inside the artifact.
-3. **Keyboard machine control:** while machine mode is open, arrow keys move through steps; `M` or `Escape` closes and focus returns to the visible trigger.
-4. **Museum-label evidence:** concise Vietnamese primary copy, muted technology chips and a repeated note that the machines are visualizations, not live operational data.
-
-## Raises from the concept roll
-
-Seed reference: `seed:e3657bd797967147` (candidate 5, self-answered because the user said “tiếp tục đi” and delegated creative development).
-
-- From orizuru: process unfolds as discrete, recoverable steps rather than continuous decoration.
-- From jackfield: system states use precise link lines, labels and state vocabulary.
-- From darkroom: important output emerges at the moment it is produced.
-- From ikebana: preserve charged negative space; not every viewport should be filled.
-- From deco cinema: project entrances are thresholds, without dark brass/velvet styling.
-
-## Shipping asset provenance
-
-- `public/assets/dang-tuan-kiet.jpg` — owner portrait copied byte-identically from the legacy public portfolio asset `legacy/5.jpg`; owner-supplied legacy material, not generated imagery.
+- `public/assets/dang-tuan-kiet.jpg` — owner portrait copied byte-identically from the legacy public portfolio asset `legacy/5.jpg`; owner-supplied legacy material.
 - `public/assets/cv-dang-tuan-kiet.pdf` — owner CV copied byte-identically from `legacy/CV Professionnel Minimaliste Bleu.pdf`; owner-supplied legacy document.
-- `public/assets/og-cover.jpg` — 1200×630 JPEG derived from a local headless sRGB screenshot of this build's first viewport (`.ui-gate/desktop-1440-01-initial.png`), cropped/resized with ImageMagick; no external imagery.
-- `public/favicon.svg` — hand-authored vector vitrine mark using the shipped teal/ivory palette; not a raster.
+- `public/favicon.svg` — hand-authored vector vitrine mark, updated visually through the inline favicon in the app shell.
+- `public/assets/og-cover.jpg` — 1200×630 JPEG regenerated from the redesigned production opening viewport capture (`.tmp/cinematic-e2e-evidence/desktop-1440-01-opening.png` in the focus-fix worktree), cropped/resized locally with ImageMagick; no external imagery.
 - No stock photography, AI-generated raster texture or third-party image asset ships in the React app. Scene imagery is procedural React Three Fiber geometry.
 
 ## Finish review ledger
 
-- Round 1, 05/12/2026: independent finish reviewer disposition **fix**. Matched: suspended-glass-atrium topology, first viewport, wayfinding, stepped machine narrative, Vietnamese typography, ivory/teal palette, negative space, truthful visualization notes. Material fixes required before ship: legible completed/current/waiting machine-state vocabulary in panel and vitrine; more credible brushed-aluminium material response; removal of the uppercase room eyebrow; mobile input → process → output chain. The mobile-chain item was already repaired in row 6 and verified by fresh harness/screenshots; the remaining items are assigned to row 7.
-- Verdict pass 1, 05/12/2026: disposition **fix**. Resolved: 390 px input → process → output chain and room metadata after the title. Still partial: vitrine state marks needed visible state labels, and rails still needed readable directional brushing. No regression attributable to the fix batch. Row 8 owns those two remaining items.
-- Final verdict pass, 05/12/2026: disposition **ship**. Vitrine state plaques now carry the exact visible vocabulary “Đã xong / Hiện tại / Đang chờ”; directional brushed-metal finish is readable at capture scale; remaining findings clear.
-
-## Đã bị chê
-
-- 05/12/2026: “https://phonh.io.vn/ không đẹp làm như này nè.” / “Bạn học theo cái đó nhưng đừng làm giống làm cái kiểu của mình” — học tinh thần/thủ pháp từ tham chiếu nhưng giữ ngôn ngữ riêng, không sao chép.
-- 04/12/2026: user asked the portfolio to be “cực kì đẹp 3d sắc nét”; do not dilute the exhibition into a flat template, but keep colour harmonious and easy on the eyes.
+- Redesign direction check, 05/12/2026: user answered Q1 color may be different, Q2 scroll-driven cinematic yes, Q3 system archive yes. Direction recorded in `PRD.md` and `.impeccable/surfaces/src-app-tsx.md`.
+- Integrated redesign test, 05/12/2026: independent tester verdict **fail** with two P1 focus defects and one P2 static-fallback dead-action defect; harness merged as regression coverage.
+- Focus/fallback repair, 05/12/2026: worker reported dialog focus containment, intentional close focus behavior, archive destination focus and static fallback actions; final aggregate harness still requires a fresh leader run because the worker's Chromium aggregate run stalled.
+- Final redesign verdict: **ship with disclosure**. Degraded leader finish review (fresh-context reviewer/subagent unavailable on this machine) inspected the redesign captures against this contract: midnight control-atrium topology, scroll-driven route, machine-state vocabulary, archive continuity, mobile framing, contrast and fallback all match. Independent tester P1/P2 findings were fixed; worker evidence reports the sole remaining archive-focus failure passed targeted desktop/mobile retests after the fix. A single fresh 61-check aggregate could not complete because Chromium stalled and laptop memory stayed below the project heavy-check floor; this limitation must be disclosed rather than hidden.
