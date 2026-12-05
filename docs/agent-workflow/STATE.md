@@ -17,7 +17,7 @@
 5. “Bạn học theo cái đó nhưng đừng làm giống làm cái kiểu của mình”
 6. “xấu quá học cách làm như phong ấy website portfolio nó phải như vậy”
 7. “https://phonh.io.vn/ Xây dựng cho tôi 1 portfolio giống như này bỏ portfolio cũ lại làm giống như đường link có thể đổi lại xíu nhưng giống gốc.” — close-reference instruction; deployed in the prior wave.
-8. “Nâng cấp thêm đi nhưng mà đừng dùng ảnh tôi trong đó với đổi thành Daniel với lại bạn đã làm tốt rồi làm thiết kế riêng biệt với phong 1 xíu” — newest refinement request; exact naming scope and visual-divergence flavor are pending user confirmation.
+8. “Nâng cấp thêm đi nhưng mà đừng dùng ảnh tôi trong đó với đổi thành Daniel với lại bạn đã làm tốt rồi làm thiết kế riêng biệt với phong 1 xíu” — newest refinement request; user chose “Daniel làm brand chính” and “Orbital console riêng”: hero/HUD/meta/OG use Daniel, contact keeps factual email/CV and may retain a small legal-name fact; remove the portrait from use; preserve the successful black/green cinematic system but differentiate it through radial/orbital scan signatures, diagonal composition and a Daniel wordmark.
 
 ## Assumptions and settled choices
 
@@ -37,6 +37,15 @@
 | 1 | Close-reference cinematic shell: boot/signal intro, fixed HUD, scroll chapters, hero, project showcase, visual pacing, responsive behavior | Codex worker `ctx_6d2f94cf8a09` completed round 1 then hit usage limit; reassigned to Devin worker `ctx_612c26f6de63`, `Dev-13-close-reference-shell`, terminal `term_d548e6b8-2d83-4331-bb02-0232f9118578` | `src/App.tsx`, `src/components/**` except archive/fallback files named in row 2, `src/scene/**`, `src/styles/global.css`, `src/projects/**` only if artifact presentation must be reframed | 1,2,4,6,7 | row 0 contract | `danielll08/Dev-13-close-reference-shell` | round 2 pushed `db15650`; surgeon verdict ship; merged |
 | 2 | Static fallback, system/project ledger, about/contact close, content fit and archive styling | Devin worker `ctx_3dfeee294355`, `Dev-14-close-reference-sections`, terminal `term_daf61fa7-69a9-49fa-8d9f-6466400b44cb` | `src/components/SystemArchive.tsx`, `src/components/system-archive-contract.ts`, `src/styles/system-archive.css`, `src/components/StaticExhibition.tsx`, `src/components/AboutClosing.tsx`, `src/content/**`, `index.html`, `public/assets/og-cover.jpg` | 1,2,7 | leader go-ahead after shell candidate `4f63be7` passed its own gate; independent review/tester still pending | `danielll08/Dev-14-close-reference-sections` | final finish fixes pushed `ff11a64`; finish verdict ship; merged |
 | 3 | Tester: adapt production harness, verify scroll cinematic, keyboard/fallback/reduced/no-WebGL/mobile, screenshots, console/network failures | Devin worker `ctx_1bcfc68a5272`, `Test-3-close-reference`, terminal `term_52837eee-bd84-4939-9ed1-6725a29cbda6` | `tests/**`, `.tmp/**` only | 1,2,7 | rows 1–2 integration for acceptance; harness preparation started now | `danielll08/Test-3-close-reference` | harness merged through `e9c7a55`; acceptance passed 64/64 against `ff3b1fa` |
+
+
+## Refinement wave — Daniel orbital console, 05/12/2026
+
+| Assignment | Owner | Files | Status |
+| --- | --- | --- | --- |
+| Daniel orbital cinematic shell | Devin worker `ctx_612c26f6de63` follow-up, `Dev-13-close-reference-shell` | `src/App.tsx`, `src/components/CinematicProjects.tsx`, `src/components/ProjectArt.tsx`, `src/scene/CinematicSignal.tsx`, `src/styles/global.css` | starting |
+| Daniel identity/fallback/contact/meta/OG | Devin worker `ctx_faa7de8b3059` follow-up, `Dev-14-close-reference-sections` | `src/content/profile.ts`, `src/components/AboutClosing.tsx`, `src/components/StaticExhibition.tsx`, `src/components/SystemArchive.tsx`, `src/styles/system-archive.css`, `index.html`, `public/assets/og-cover.jpg` | starting |
+| Acceptance retarget | tester `ctx_36f1524433f2`, `Test-3-close-reference` | `tests/**` | waits for integration |
 
 ## Verification ledger
 - Deployment verified live, 05/12/2026: `main` commit `846713672813d213464f278aa51686064bf74e98` pushed; GitHub Pages run `47518195270` build/deploy succeeded. Live `https://danielll08.github.io/Portfolio/` returned 200 with the new cinematic assets, OG image returned 200, and the production acceptance harness passed 64/64 against the live URL with zero console/page/HTTP/network failures.
