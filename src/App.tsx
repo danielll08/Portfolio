@@ -13,7 +13,7 @@ import type { CinematicChapterId, ProjectId } from './content/types';
 
 const CinematicSignal = lazy(() => import('./scene/CinematicSignal'));
 const motionQuery = '(prefers-reduced-motion: reduce)';
-const bootDuration = 1900;
+const bootDuration = 3300;
 
 function Chapter({ id, title, children }: { id: CinematicChapterId; title: string; children: ReactNode }) {
   return (
@@ -297,8 +297,21 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
       <FilmHud chapter={cinematicChapters[currentChapter]} progress={progress} booting={showBoot} onSkip={skipIntro} />
       <main>
         <Chapter id="boot" title="boot-title">
-          <div className="film-scope" aria-hidden="true"><i /><i /><i /><b /></div>
-          <h2 id="boot-title" className="film-mono">{showBoot ? 'Đang khởi tạo quỹ đạo' : 'Quỹ đạo sẵn sàng'}</h2>
+          <div className="orbital-intro" aria-hidden="true">
+            <div className="orbital-intro-rings"><i /><i /><i /><i /></div>
+            <div className="orbital-scan-arc" />
+            <div className="orbital-diagonal" />
+            <ol className="orbital-nodes">
+              {projects.map((item) => <li key={item.id}><span>{orderLabel(item.order)}</span><small>{item.name}</small></li>)}
+            </ol>
+            <div className="orbital-assembly">
+              <DanielMark large />
+              <strong>DANIEL</strong>
+              <span>Orbital Observatory</span>
+            </div>
+            <div className="orbital-readout film-mono"><span>CAL 06</span><span>ORBIT SYNC</span><span>DNL-01</span></div>
+          </div>
+          <h2 id="boot-title" className="film-mono">{showBoot ? 'Đang khởi tạo đài quan sát quỹ đạo' : 'Quỹ đạo sẵn sàng'}</h2>
           <span className="film-boot-progress" aria-hidden="true" />
         </Chapter>
         <div inert={showBoot}>

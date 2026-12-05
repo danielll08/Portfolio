@@ -132,6 +132,15 @@ function makeFlow(): SignalField {
     return core;
   });
 
+  const orbitalLanes = new THREE.Group();
+  for (const [index, radius] of [1.9, 2.55, 3.2].entries()) {
+    const lane = circle(radius, 0.18 - index * 0.025, index === 1 ? 0xb8f26f : 0x52ff9a);
+    lane.position.set(index - 1, 0, -0.72 - index * 0.18);
+    lane.rotation.set(0.74 + index * 0.12, 0.18 - index * 0.09, -0.18 + index * 0.24);
+    orbitalLanes.add(lane);
+  }
+  group.add(orbitalLanes);
+
   const scales = [8.4, 3.45, 2.8];
   let seed = 189533;
   const dust = Float32Array.from({ length: 570 }, (_, index) => {
@@ -148,6 +157,8 @@ function makeFlow(): SignalField {
     group,
     update(time) {
       particles.rotation.z = time * 0.018;
+      orbitalLanes.rotation.z = Math.sin(time * 0.22) * 0.08;
+      orbitalLanes.rotation.y = time * 0.035;
       for (const [index, core] of cores.entries()) {
         core.rotation.set(time * 0.5, time * 0.75, 0);
         core.scale.setScalar(1 + Math.cos(time * 1.9 + index) * 0.15);
