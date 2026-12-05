@@ -97,7 +97,7 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
         {flow && <div className="intro-flow"><h3>Tự động hóa<br />có kiểm soát.</h3><AutomationSteps /></div>}
         {scene.id === 'system-index' && (
           <div className="intro-ledger">
-            <h3>Chỉ mục<br />hệ thống.</h3>
+            <h3>Chỉ mục <span>hệ thống.</span></h3>
             <ol>{projects.map((project) => <li key={project.id}>
               <span className="film-mono">{String(project.order).padStart(2, '0')}</span>
               <strong>{project.name}</strong><span>{project.technologies[0]}</span>
