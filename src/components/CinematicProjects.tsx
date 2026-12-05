@@ -80,8 +80,8 @@ export function ProjectFeature({ projects, project, onSelect, onOpen }: {
       <article className="feature-article" key={project.id} data-project-card={project.id} aria-labelledby="project-feature-title">
         <div className="feature-stage">
           <div className="feature-plane" aria-hidden="true" />
-          <ProjectArt project={project} featured />
           <h2 id="project-feature-title" className="film-title" tabIndex={-1}>{project.name}</h2>
+          <ProjectArt project={project} featured />
         </div>
         <div className="feature-details">
           <p>{project.summary.vi}</p>

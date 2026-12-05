@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
+import OrbitalIntroCanvas, { auroraColors, AutomationSteps } from './components/OrbitalIntroCanvas';
 import { FilmIcon } from './components/FilmIcon';
 import { AboutClosing } from './components/AboutClosing';
 import { ProjectDialog, ProjectFeature, ProjectIndex, orderLabel } from './components/CinematicProjects';
@@ -13,7 +14,6 @@ import type { CinematicChapterId, ProjectId } from './content/types';
 
 const CinematicSignal = lazy(() => import('./scene/CinematicSignal'));
 const motionQuery = '(prefers-reduced-motion: reduce)';
-const bootDuration = 5800;
 
 function Chapter({ id, title, children }: { id: CinematicChapterId; title: string; children: ReactNode }) {
   return (
@@ -26,9 +26,9 @@ function Chapter({ id, title, children }: { id: CinematicChapterId; title: strin
   );
 }
 
-function DanielMark({ large = false }: { large?: boolean }) {
+function DanielMark() {
   return (
-    <span className={large ? 'daniel-mark daniel-mark--large' : 'daniel-mark'} aria-hidden="true">
+    <span className="daniel-mark" aria-hidden="true">
       <svg viewBox="0 0 32 32">
         <circle cx="16" cy="16" r="11.2" pathLength="100" />
         <circle className="daniel-mark-orbit" cx="16" cy="16" r="14.1" pathLength="100" />
@@ -102,9 +102,9 @@ function FilmHud({ chapter, booting, progress, onSkip }: {
   return (
     <>
       <header className="film-hud film-hud--top" data-hud-top>
-        <a className="film-brand" href="#hero" onClick={booting ? (event) => { event.preventDefault(); onSkip(); } : undefined}>
+        <a className="film-brand" href="#hero" aria-label="Daniel / Giới thiệu" onClick={booting ? (event) => { event.preventDefault(); onSkip(); } : undefined}>
           <DanielMark />
-          <span>DANIEL</span>
+          <span>{booting ? 'ORBITAL' : 'DANIEL'}</span>
         </a>
         <nav className="film-hud-nav" aria-label="Điều hướng portfolio" inert={booting}>
           <a href="#project-index">Dự án</a>
@@ -160,18 +160,13 @@ function Blueprint({ onUnavailable }: { onUnavailable(): void }) {
 }
 
 function Automation({ onUnavailable }: { onUnavailable(): void }) {
-  const workflow = projects[0].machine;
   return (
     <Chapter id="automation" title="automation-title">
       <figure className="automation-diagram" data-automation-flow>
         <div className="automation-canvas">
           <Suspense fallback={null}><CinematicSignal variant="flow" onUnavailable={onUnavailable} /></Suspense>
         </div>
-        <ol className="automation-labels">
-          <li><span className="film-mono">01 / Đầu vào</span><strong>{workflow[0].input.vi}</strong></li>
-          <li><span className="film-mono">02 / Xử lý</span><strong>Tác vụ AI</strong></li>
-          <li><span className="film-mono">03 / Đầu ra</span><strong>{workflow[2].output.vi}</strong></li>
-        </ol>
+        <AutomationSteps />
         <figcaption className="film-mono">Mô phỏng luồng điều phối của Control Desk</figcaption>
       </figure>
       <div className="film-automation-intro">
@@ -212,10 +207,9 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
   const [showBoot, setShowBoot] = useState(() => window.location.hash === '' || window.location.hash === '#boot');
   const [currentChapter, setCurrentChapter] = useState(0);
   const [progress, setProgress] = useState(0);
-  const [bootProgress, setBootProgress] = useState(0);
   const [projectId, setProjectId] = useState<ProjectId>(projects[0].id);
   const [dialogProject, setDialogProject] = useState<ProjectId | null>(null);
-  const afterBoot = useRef<{ id: CinematicChapterId; headingId?: string }>({ id: 'blueprint' });
+  const afterBoot = useRef<{ id: CinematicChapterId; headingId?: string }>({ id: 'hero' });
   const project = projects.find((item) => item.id === projectId)!;
 
   function goToChapter(id: CinematicChapterId, headingId?: string) {
@@ -233,34 +227,23 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
     }
   }
 
-  useEffect(() => {
-    if (!showBoot) return;
-    const started = performance.now();
-    const meter = window.setInterval(() => {
-      setBootProgress(Math.min(100, Math.floor(((performance.now() - started) / bootDuration) * 100)));
-    }, 48);
-    return () => window.clearInterval(meter);
-  }, [showBoot]);
-
-  useEffect(() => {
-    if (!showBoot) return;
-    const timer = window.setTimeout(() => {
-      const skipWasFocused = document.activeElement?.hasAttribute('data-skip-intro');
-      afterBoot.current = { id: 'blueprint', headingId: skipWasFocused ? 'blueprint-title' : undefined };
-      setShowBoot(false);
-    }, bootDuration);
-    return () => window.clearTimeout(timer);
-  }, [showBoot]);
+  const completeIntro = useCallback(() => {
+    const focused = document.activeElement;
+    const focusRemoved = focused?.hasAttribute('data-skip-intro');
+    afterBoot.current = { id: 'hero', headingId: focusRemoved ? 'hero-title' : undefined };
+    setShowBoot(false);
+  }, []);
 
   useEffect(() => {
     if (showBoot) return;
-    const hash = window.location.hash.slice(1);
     const frame = requestAnimationFrame(() => {
-      if (hash && hash !== 'boot' && afterBoot.current.id === 'blueprint' && !afterBoot.current.headingId) {
-        document.getElementById(hash)?.scrollIntoView({ behavior: 'instant' });
-      } else {
-        goToChapter(afterBoot.current.id, afterBoot.current.headingId);
+      const hash = window.location.hash.slice(1);
+      const requested = cinematicChapters.find(({ id }) => id === hash && id !== 'boot');
+      if (requested && !afterBoot.current.headingId) {
+        goToChapter(requested.id);
+        return;
       }
+      goToChapter(afterBoot.current.id, afterBoot.current.headingId);
     });
     return () => cancelAnimationFrame(frame);
   }, [showBoot]);
@@ -319,41 +302,28 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
   }
 
   return (
-    <div data-cinematic-shell data-booting={showBoot ? '' : undefined} className="cinematic-shell">
+    <div data-cinematic-shell data-booting={showBoot ? '' : undefined} className="cinematic-shell" style={auroraColors}>
       <div className="film-cut" aria-hidden="true" />
       <FilmHud chapter={cinematicChapters[currentChapter]} progress={progress} booting={showBoot} onSkip={skipIntro} />
       <main>
         <Chapter id="boot" title="boot-title">
-          <div className="orbital-intro" aria-hidden="true">
-            <div className="orbital-intro-rings"><i /><i /><i /><i /></div>
-            <div className="orbital-scan-arc" />
-            <div className="orbital-comets" aria-hidden="true"><i /><i /><i /><i /></div>
-            <div className="orbital-crosshair" aria-hidden="true"><i /><i /></div>
-            <div className="orbital-telemetry film-mono" aria-hidden="true"><span>SIGNAL LOCK</span><b>98.6%</b><small>ALT 420KM · SYNC 06</small></div>
-            <div className="orbital-diagonal" />
-            <ol className="orbital-nodes">
-              {projects.map((item) => <li key={item.id}><span>{orderLabel(item.order)}</span><small>{item.name}</small></li>)}
-            </ol>
-            <div className="orbital-reel" aria-hidden="true">
-              <section className="reel-scene reel-scene-map"><span>01 / ORBIT MAP</span><i /><b /></section>
-              <section className="reel-scene reel-scene-type"><span>02 / IDENTITY</span><strong>D</strong><i /></section>
-              <section className="reel-scene reel-scene-flow"><span>03 / SIGNAL FLOW</span><i /><i /><i /></section>
-              <section className="reel-scene reel-scene-ledger"><span>04 / SYSTEM INDEX</span><i /><i /><i /><i /></section>
-            </div>
-            <div className="orbital-assembly">
-              <DanielMark large />
-              <strong>DANIEL</strong>
-              <span>Orbital Observatory</span>
-            </div>
-            <div className="orbital-readout film-mono"><span>CAL 06</span><span>ORBIT SYNC</span><span>DNL-01</span></div><div className="orbital-sequence film-mono" aria-hidden="true"><span>01 / CALIBRATE</span><span>02 / SIGNAL LOCK</span><span>03 / ORBIT ONLINE</span></div><div className="orbital-bootlog film-mono" aria-hidden="true"><span>SYS/06 · TELEMETRY LINK ESTABLISHED</span><span>ORBITAL MESH · SYNCHRONIZING</span><span>DNL-01 · VISUAL CHANNEL OPEN</span><strong>{bootProgress}%</strong></div>
-          </div>
-          <h2 id="boot-title" className="film-mono">{showBoot ? 'Đang khởi tạo đài quan sát quỹ đạo' : 'Quỹ đạo sẵn sàng'}</h2>
-          <span className="film-boot-progress" aria-hidden="true" />
+          <h2 id="boot-title" className="visually-hidden">Mở đầu quỹ đạo</h2>
+          {showBoot ? <OrbitalIntroCanvas onComplete={completeIntro} onUnavailable={onUnavailable} /> : (
+            <a className="film-button" href="#blueprint" onClick={(event) => {
+              event.preventDefault();
+              history.replaceState(null, '', '#boot');
+              window.scrollTo({ top: 0, behavior: 'instant' });
+              setShowBoot(true);
+              requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('[data-skip-intro]')?.focus());
+            }}>Xem lại intro <FilmIcon name="upRight" /></a>
+          )}
         </Chapter>
         <div inert={showBoot}>
           <Blueprint onUnavailable={onUnavailable} />
           <Chapter id="hero" title="hero-title">
-            <div className="film-hero-trace" aria-hidden="true"><DanielMark large /></div>
+            <div className="film-hero-orbit" aria-hidden="true">
+              <Suspense fallback={null}><CinematicSignal variant="blueprint" onUnavailable={onUnavailable} /></Suspense>
+            </div>
             <div className="film-hero-copy">
               <h1 id="hero-title" className="film-title daniel-wordmark" data-word="DANIEL" tabIndex={-1}><span>DANIEL</span><em>.</em></h1>
               <div className="film-hero-caption">
