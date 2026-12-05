@@ -378,6 +378,11 @@ svg {
   transform: translateY(-1px);
 }
 
+.museum-label.is-room .museum-actions .primary-action:focus {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
 .secondary-action {
   color: var(--text);
   background: var(--surface-strong);
