@@ -2085,6 +2085,102 @@ async function testKeyboardAccessibility(cdp, results, info, screenshots, label)
     return { focusResult, afterSkipY: afterSkip.scroll.y, afterPageDownY: afterPageDown.scroll.y, active: afterPageDown.activeChapter?.key };
   });
 
+  if (info.mobile) {
+    await attempt(results, `${label}:mobile-menu-escape-and-focus-handoff`, async () => {
+      await navigate(cdp, appUrl);
+      await waitForCinematicShell(cdp);
+      await sleep(280);
+      await pressKey(cdp, 'Escape');
+      await sleep(720);
+
+      const menuButton = await evaluate(cdp, `(() => {
+        const button = document.querySelector('.film-hud-menu-button');
+        if (!button) return null;
+        const rect = button.getBoundingClientRect();
+        button.focus({ preventScroll: true });
+        return {
+          focused: document.activeElement === button,
+          visible: rect.width > 0 && rect.height > 0 && rect.bottom >= 0 && rect.top <= innerHeight,
+          text: button.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+        };
+      })()`);
+      if (!menuButton?.focused || !menuButton.visible) throw new Error(`mobile menu button is not visible/focusable after boot: ${JSON.stringify(menuButton)}`);
+
+      await pressKey(cdp, 'Enter');
+      await sleep(260);
+      let state = await evaluate(cdp, `(() => {
+        const button = document.querySelector('.film-hud-menu-button');
+        const menu = document.querySelector('#film-mobile-nav');
+        const active = document.activeElement;
+        return {
+          expanded: button?.getAttribute('aria-expanded') === 'true',
+          hidden: menu?.hidden !== false,
+          activeInMenu: Boolean(menu && active && menu.contains(active)),
+          activeText: active?.textContent?.replace(/\s+/g, ' ').trim().slice(0, 120) ?? null,
+        };
+      })()`);
+      if (!state.expanded || state.hidden) throw new Error(`Enter did not open the mobile menu: ${JSON.stringify(state)}`);
+
+      await pressKey(cdp, 'Tab');
+      await sleep(170);
+      state = await evaluate(cdp, `(() => {
+        const menu = document.querySelector('#film-mobile-nav');
+        const active = document.activeElement;
+        return {
+          activeInMenu: Boolean(menu && active && menu.contains(active)),
+          activeText: active?.textContent?.replace(/\s+/g, ' ').trim().slice(0, 120) ?? null,
+          activeTag: active?.tagName.toLowerCase() ?? null,
+        };
+      })()`);
+      if (!state.activeInMenu) throw new Error(`Tab did not move focus into the open mobile menu: ${JSON.stringify(state)}`);
+
+      await pressKey(cdp, 'Escape');
+      await sleep(260);
+      state = await evaluate(cdp, `(() => {
+        const button = document.querySelector('.film-hud-menu-button');
+        const menu = document.querySelector('#film-mobile-nav');
+        return {
+          expanded: button?.getAttribute('aria-expanded') === 'true',
+          hidden: menu?.hidden !== false,
+          focusReturnedToButton: document.activeElement === button,
+          focusText: document.activeElement?.textContent?.replace(/\s+/g, ' ').trim().slice(0, 120) ?? null,
+        };
+      })()`);
+      if (state.expanded || state.hidden === false) throw new Error(`Escape did not close the mobile menu: ${JSON.stringify(state)}`);
+      if (!state.focusReturnedToButton) throw new Error(`Escape did not restore focus to the mobile menu button: ${JSON.stringify(state)}`);
+
+      await pressKey(cdp, 'Enter');
+      await sleep(240);
+      await pressKey(cdp, 'Tab');
+      await sleep(150);
+      await pressKey(cdp, 'Enter');
+      await sleep(700);
+      state = await evaluate(cdp, `(() => {
+        const menu = document.querySelector('#film-mobile-nav');
+        const active = document.activeElement;
+        const chapter = document.querySelector('[data-cinematic-chapter="project-index"]');
+        const rect = chapter?.getBoundingClientRect();
+        return {
+          hash: location.hash,
+          menuHidden: menu?.hidden !== false,
+          activeId: active?.id || null,
+          activeTag: active?.tagName.toLowerCase() ?? null,
+          activeText: active?.textContent?.replace(/\s+/g, ' ').trim().slice(0, 140) ?? null,
+          projectIndexVisible: Boolean(rect && rect.top < innerHeight && rect.bottom > 0),
+          projectIndexTop: rect ? Math.round(rect.top) : null,
+        };
+      })()`);
+      if (state.hash !== '#project-index' || !state.projectIndexVisible) {
+        throw new Error(`mobile menu navigation did not hand off to project-index: ${JSON.stringify(state)}`);
+      }
+      if (state.activeId !== 'project-index-title') {
+        throw new Error(`mobile menu navigation dropped or misplaced focus instead of the project-index heading: ${JSON.stringify(state)}`);
+      }
+      await capture(screenshots, cdp, `${label}-mobile-menu-focus-handoff`);
+      return state;
+    });
+  }
+
   await attempt(results, `${label}:tab-trail-visible-focus-and-no-intro-trap`, async () => {
     const trail = [];
     for (let index = 0; index < 10; index += 1) {
