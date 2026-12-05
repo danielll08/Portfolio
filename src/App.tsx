@@ -26,6 +26,20 @@ function Chapter({ id, title, children }: { id: CinematicChapterId; title: strin
   );
 }
 
+function DanielMark({ large = false }: { large?: boolean }) {
+  return (
+    <span className={large ? 'daniel-mark daniel-mark--large' : 'daniel-mark'} aria-hidden="true">
+      <svg viewBox="0 0 32 32">
+        <circle cx="16" cy="16" r="11.2" pathLength="100" />
+        <circle className="daniel-mark-orbit" cx="16" cy="16" r="14.1" pathLength="100" />
+        <path d="M16 1.9v3M16 27.1v3M1.9 16h3M27.1 16h3M24.2 7.8l-2 2M9.8 24.2l-2 2" />
+        <path className="daniel-mark-letter" d="M11.7 10.2h4.9c4.1 0 6.8 2.3 6.8 5.8s-2.7 5.8-6.8 5.8h-4.9zM14.7 13v6h1.8c2 0 3.5-1.1 3.5-3s-1.5-3-3.5-3z" />
+        <circle className="daniel-mark-satellite" cx="26.7" cy="8.7" r="1.55" />
+      </svg>
+    </span>
+  );
+}
+
 function FilmHud({ chapter, booting, progress, onSkip }: {
   chapter: typeof cinematicChapters[number];
   booting: boolean;
@@ -88,8 +102,8 @@ function FilmHud({ chapter, booting, progress, onSkip }: {
     <>
       <header className="film-hud film-hud--top" data-hud-top>
         <a className="film-brand" href="#hero" onClick={booting ? (event) => { event.preventDefault(); onSkip(); } : undefined}>
-          <span className="film-brand-icon" aria-hidden="true"><i /></span>
-          <span>Đ.T. KIỆT</span>
+          <DanielMark />
+          <span>DANIEL</span>
         </a>
         <nav className="film-hud-nav" aria-label="Điều hướng portfolio" inert={booting}>
           <a href="#project-index">Dự án</a>
@@ -123,7 +137,7 @@ function Blueprint({ onUnavailable }: { onUnavailable(): void }) {
       <div className="film-blueprint-grid" aria-hidden="true" />
       <Suspense fallback={null}><CinematicSignal variant="blueprint" onUnavailable={onUnavailable} /></Suspense>
       <div className="film-blueprint-coordinates film-mono" aria-hidden="true">
-        <span>FIG. 01</span><span>+ Z</span><span>− X</span><span>+ Y</span>
+        <span>DNL / ORBIT</span><span>SAT 05</span><span>SCAN −13°</span><span>SYNC +Y</span>
       </div>
       <div className="film-blueprint-label">
         <h2 id="blueprint-title" tabIndex={-1}>Từ bản vẽ đến vận hành.</h2>
@@ -284,19 +298,19 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
       <main>
         <Chapter id="boot" title="boot-title">
           <div className="film-scope" aria-hidden="true"><i /><i /><i /><b /></div>
-          <h2 id="boot-title" className="film-mono">{showBoot ? 'Đang khởi tạo tín hiệu' : 'Tín hiệu sẵn sàng'}</h2>
+          <h2 id="boot-title" className="film-mono">{showBoot ? 'Đang khởi tạo quỹ đạo' : 'Quỹ đạo sẵn sàng'}</h2>
           <span className="film-boot-progress" aria-hidden="true" />
         </Chapter>
         <div inert={showBoot}>
           <Blueprint onUnavailable={onUnavailable} />
           <Chapter id="hero" title="hero-title">
-            <div className="film-hero-trace" aria-hidden="true" />
+            <div className="film-hero-trace" aria-hidden="true"><DanielMark large /></div>
             <div className="film-hero-copy">
-              <h1 id="hero-title" className="film-title" tabIndex={-1}>Đặng Tuấn<br /><em>Kiệt.</em></h1>
+              <h1 id="hero-title" className="film-title daniel-wordmark" data-word="DANIEL" tabIndex={-1}><span>DANIEL</span><em>.</em></h1>
               <div className="film-hero-caption">
                 <div>
                   <p>Frontend Developer<br />&amp; người xây hệ thống AI.</p>
-                  <p className="film-mono hero-location">{profile.location.vi}</p>
+                  <p className="film-mono hero-location">{profile.location.vi} · Orbital console riêng</p>
                 </div>
                 <a className="film-button" href="#project-index">Xem dự án <FilmIcon name="downRight" /></a>
               </div>
@@ -310,13 +324,13 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
           </Chapter>
           <Automation onUnavailable={onUnavailable} />
           <Chapter id="systems" title="systems-title">
-            <h2 id="systems-title" className="visually-hidden">Các hệ thống của Đặng Tuấn Kiệt</h2>
+            <h2 id="systems-title" className="visually-hidden">Các hệ thống của Daniel</h2>
             <div data-system-ledger>
               <SystemArchive projects={projects} activeProjectId={projectId} onInspectProject={inspectProject} onOpenMachine={openMachine} />
             </div>
           </Chapter>
           <Chapter id="contact" title="contact-title">
-            <h2 id="contact-title" className="visually-hidden">Liên hệ Đặng Tuấn Kiệt</h2>
+            <h2 id="contact-title" className="visually-hidden">Liên hệ Daniel</h2>
             <AboutClosing />
           </Chapter>
         </div>

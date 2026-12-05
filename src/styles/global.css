@@ -649,15 +649,41 @@ svg {
 
 .film-hud a:hover,
 .film-hud button:hover { color: var(--film-white); }
-.film-brand { white-space: nowrap; }
-.film-brand-icon {
-  display: grid;
-  width: 17px;
+.film-brand { white-space: nowrap; letter-spacing: 0.16em; }
+.daniel-mark {
+  display: inline-grid;
+  width: 21px;
   aspect-ratio: 1;
   place-items: center;
-  border: 1px solid var(--accent);
+  color: var(--accent);
+  flex: none;
 }
-.film-brand-icon i { width: 5px; aspect-ratio: 1; transform: rotate(45deg); background: var(--accent); }
+.daniel-mark svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.daniel-mark-orbit {
+  stroke-dasharray: 9 6;
+  opacity: 0.72;
+  transform-origin: 16px 16px;
+  animation: daniel-orbit 9s linear infinite;
+}
+.daniel-mark-letter {
+  fill: currentColor;
+  stroke-width: 0.55;
+}
+.daniel-mark-satellite {
+  fill: currentColor;
+  stroke: none;
+  filter: drop-shadow(0 0 4px currentColor);
+}
+@keyframes daniel-orbit { to { transform: rotate(1turn); } }
 .film-hud-nav { position: absolute; left: 50%; transform: translateX(-50%); display: flex; gap: clamp(14px, 2vw, 34px); color: var(--text-secondary); }
 .film-hud-counter { margin-left: auto; text-align: right; }
 .film-hud-counter span + span { margin-left: 10px; color: var(--film-white); white-space: nowrap; }
@@ -776,9 +802,11 @@ svg {
   position: absolute;
   inset: var(--film-bar) 0;
   background:
-    repeating-linear-gradient(0deg, transparent 0 43px, #52ff9a15 44px 45px),
-    repeating-linear-gradient(90deg, transparent 0 43px, #52ff9a15 44px 45px);
-  mask-image: radial-gradient(ellipse at center, #000, transparent 76%);
+    repeating-radial-gradient(circle at 58% 47%, transparent 0 37px, #52ff9a14 38px 39px),
+    repeating-linear-gradient(115deg, transparent 0 56px, #52ff9a0f 57px 58px),
+    radial-gradient(circle at 58% 47%, #52ff9a0f, transparent 55%);
+  mask-image: radial-gradient(ellipse at 56% 48%, #000, transparent 77%);
+  transform: rotate(-7deg) scale(1.16);
 }
 .signal-canvas { width: 100%; height: 100%; display: block; }
 .film-chapter--blueprint .signal-canvas { position: absolute; inset: var(--film-bar) 0; height: calc(100% - 2 * var(--film-bar)); }
@@ -792,20 +820,95 @@ svg {
 .film-next { position: absolute; z-index: 1; right: var(--film-gutter); bottom: calc(var(--film-bar) + 16px); display: flex; gap: 14px; align-items: center; min-height: 44px; text-decoration: none; }
 .film-next:hover { color: var(--film-white); }
 
-.film-chapter--hero { background: radial-gradient(ellipse at 82% 50%, #0c2518, #030603 47%, #020302 79%); overflow: hidden; }
-.film-hero-copy { position: relative; z-index: 1; }
+.film-chapter--hero {
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 78% 36%, #12382080, transparent 38%),
+    radial-gradient(ellipse at 86% 55%, #0c2518, #030603 47%, #020302 79%);
+}
+.film-hero-copy {
+  position: relative;
+  z-index: 1;
+  width: fit-content;
+  max-width: 100%;
+  margin-left: clamp(0px, 4.5vw, 72px);
+}
 .film-hero-copy .film-title { font-size: clamp(4.1rem, 13.3vw, 12.7rem); }
+.daniel-wordmark {
+  position: relative;
+  isolation: isolate;
+  width: fit-content;
+  max-width: 100%;
+  text-transform: uppercase;
+  letter-spacing: -0.074em;
+  line-height: 0.82;
+  transform: translateX(-0.035em) skewX(-2deg);
+}
+.daniel-wordmark span,
+.daniel-wordmark em { position: relative; z-index: 1; }
+.daniel-wordmark em { color: var(--accent); }
+.daniel-wordmark::before {
+  content: attr(data-word);
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  color: transparent;
+  -webkit-text-stroke: 1px #52ff9a3a;
+  transform: translate(0.035em, -0.045em);
+  clip-path: polygon(0 0, 100% 0, 100% 39%, 0 61%);
+  pointer-events: none;
+}
+.daniel-wordmark::after {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  left: -5%;
+  right: -2%;
+  bottom: 0.02em;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #52ff9aa8 18%, #b8f26f 54%, transparent 92%);
+  transform: skewY(-4deg);
+  box-shadow: 0 0 13px #52ff9a70;
+  pointer-events: none;
+}
 
 .film-hero-trace {
   position: absolute;
-  right: -10%;
-  top: 10%;
-  width: min(57vw, 920px);
+  right: -11%;
+  top: 7%;
+  width: min(58vw, 940px);
   aspect-ratio: 1;
   border-radius: 50%;
-  background: repeating-radial-gradient(circle, #7fffb817 0 1px, transparent 2px 22px);
+  background: repeating-radial-gradient(circle, #7fffb815 0 1px, transparent 2px 22px);
   mask-image: radial-gradient(circle, #000, transparent 70%);
-  transform: rotate(-24deg) scaleY(0.8);
+  transform: rotate(-24deg) scaleY(0.78);
+}
+.film-hero-trace::before {
+  content: '';
+  position: absolute;
+  inset: 8%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from -8deg, #9dffc536 0deg 1.2deg, transparent 1.2deg 11deg);
+  mask-image: radial-gradient(circle, transparent 0 42%, #000 44% 55%, transparent 57%);
+}
+.film-hero-trace::after {
+  content: '';
+  position: absolute;
+  left: 69%;
+  top: 18%;
+  width: 7px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--signal);
+  box-shadow: -178px 113px 0 -1px var(--accent), -84px 278px 0 -2px #d5ffe1, 0 0 11px var(--signal);
+}
+.film-hero-trace .daniel-mark--large {
+  position: absolute;
+  right: 11%;
+  top: 18%;
+  width: clamp(48px, 6vw, 86px);
+  opacity: 0.78;
+  transform: rotate(24deg) scaleY(1.28);
 }
 .film-hero-caption {
   display: flex;
@@ -840,6 +943,7 @@ svg {
 .project-index-note { margin: 14px 0 0; color: var(--text-muted); }
 .project-visual {
   position: relative;
+  isolation: isolate;
   container-type: inline-size;
   overflow: hidden;
   margin: 0;
@@ -849,7 +953,20 @@ svg {
     radial-gradient(ellipse at 48% 56%, color-mix(in srgb, var(--project-color) 20%, #090f0d), transparent 70%),
     #080c0a;
 }
+.project-visual::before {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  inset: -24% -12%;
+  background:
+    repeating-radial-gradient(circle at 68% 45%, transparent 0 19px, currentColor 20px 21px, transparent 22px 39px),
+    repeating-linear-gradient(116deg, transparent 0 47px, currentColor 48px 49px, transparent 50px 92px);
+  opacity: 0.085;
+  transform: rotate(-9deg) scaleY(0.78);
+}
 .project-art {
+  position: relative;
+  z-index: 1;
   width: 100%;
   height: 100%;
   transition: transform 280ms ease;
@@ -861,6 +978,9 @@ svg {
 }
 .art-metal { fill: var(--art-fill); }
 .art-depth { opacity: 0.29; stroke-dasharray: 2 4; }
+.art-orbit { opacity: 0.2; stroke-width: 0.8; }
+.art-orbit-dashed { stroke-dasharray: 5 7; }
+.art-orbit circle { fill: currentColor; stroke: none; opacity: 0.82; }
 .art-ink { fill: #101817; }
 .art-line { opacity: 0.65; }
 .art-bright { stroke-width: 1.8; filter: drop-shadow(0 1px 5px currentColor); }
@@ -1015,7 +1135,7 @@ body:has(.film-dialog[open]) { overflow: hidden; }
   .film-hud-nav { gap: 10px; }
   .film-hud-counter span:first-child, .film-status-word { display: none; }
   .film-hud-counter span + span { margin-left: 0; }
-  .film-brand-icon { display: none; }
+  .film-brand .daniel-mark { display: none; }
   .film-chapter { padding-block: calc(var(--film-bar) + 28px); }
   .film-chapter--blueprint .signal-canvas { inset: 27% 0 auto; height: 43%; }
   .film-blueprint-label { bottom: calc(var(--film-bar) + 65px); }

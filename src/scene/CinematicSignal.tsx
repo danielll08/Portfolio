@@ -37,6 +37,22 @@ function makeBlueprint(): SignalField {
   const core = new THREE.IcosahedronGeometry(0.56, 1);
   assembly.add(new THREE.LineSegments(new THREE.WireframeGeometry(core), frameMaterial));
   core.dispose();
+
+  const orbital = new THREE.Group();
+  const orbitalMaterial = new THREE.MeshBasicMaterial({ color: 0x8fffc0, transparent: true, opacity: 0.18, wireframe: true });
+  const satelliteMaterial = new THREE.MeshBasicMaterial({ color: 0xb8f26f });
+  for (const [index, radius] of [1.08, 1.34, 1.62].entries()) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.014, 5, 96), orbitalMaterial);
+    ring.rotation.set(Math.PI / 2.25 + index * 0.21, 0.28 - index * 0.16, index * 0.72);
+    orbital.add(ring);
+  }
+  for (let index = 0; index < 5; index += 1) {
+    const angle = index * Math.PI * 0.4;
+    const satellite = new THREE.Mesh(new THREE.IcosahedronGeometry(index % 2 ? 0.052 : 0.071, 1), satelliteMaterial);
+    satellite.position.set(Math.cos(angle) * 1.48, Math.sin(angle) * 0.55, Math.sin(angle) * 0.82);
+    orbital.add(satellite);
+  }
+  assembly.add(orbital);
   group.add(assembly);
 
   const scope = new THREE.Group();
@@ -68,6 +84,7 @@ function makeBlueprint(): SignalField {
     group,
     update(time) {
       assembly.rotation.set(-0.6 + Math.sin(time * 0.6) * 0.19, time * 0.36, Math.sin(time * 0.4) * 0.16);
+      orbital.rotation.z = time * 0.24;
       scope.rotation.z = time * -0.06;
       particles.rotation.z = time * 0.035;
     },

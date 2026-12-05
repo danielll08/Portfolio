@@ -154,6 +154,35 @@ function TaskbarInstrument() {
   );
 }
 
+function OrbitalArtifactScan() {
+  const ticks = Array.from({ length: 28 }, (_, index) => {
+    const angle = index * Math.PI / 14;
+    const inner = 104 + (index % 4 === 0 ? 0 : 7);
+    const outer = 113;
+    const cx = 346;
+    const cy = 126;
+    const rx = 1.72;
+    const ry = 0.55;
+    return {
+      x1: cx + Math.cos(angle) * inner * rx,
+      y1: cy + Math.sin(angle) * inner * ry,
+      x2: cx + Math.cos(angle) * outer * rx,
+      y2: cy + Math.sin(angle) * outer * ry,
+    };
+  });
+  return (
+    <g className="art-orbit">
+      <ellipse cx="346" cy="126" rx="205" ry="67" transform="rotate(-13 346 126)" />
+      <ellipse className="art-orbit-dashed" cx="346" cy="126" rx="174" ry="52" transform="rotate(-13 346 126)" />
+      <path d="M80 184 505 62M126 204 530 91" />
+      {ticks.map((tick) => <line key={`${tick.x1}-${tick.y1}`} {...tick} />)}
+      <circle cx="503" cy="78" r="4.4" />
+      <circle cx="192" cy="173" r="3.1" />
+      <circle cx="418" cy="158" r="2.4" />
+    </g>
+  );
+}
+
 const artifacts = {
   'control-desk': ControlCore,
   duosync: LinkedWorkspaces,
@@ -177,6 +206,7 @@ export function ProjectArt({ project, featured = false }: { project: ProjectCont
             <stop offset="1" stopColor="currentColor" stopOpacity=".045" />
           </linearGradient>
         </defs>
+        <OrbitalArtifactScan />
         <g style={{ '--art-fill': `url(#${gradient})` } as CSSProperties}><Artifact /></g>
       </svg>
       {featured && <figcaption className="visual-caption">Mô phỏng hệ thống</figcaption>}
