@@ -21,6 +21,7 @@
 
 ## Assumptions and settled choices
 
+- 05/12/2026 orbital-observatory refinement assumption: because the user had already chosen “Orbital console riêng” and now asks only for a stronger/more distinct style, no new taste question is needed. Deepen that approved direction; do not reset to a different design family.
 - 05/12/2026 memory lift for the Daniel/orbital refinement wave only: user again chose “Cho phép 1.2GB wave này”; heavy checks remain serialized through the machine-wide lock.
 - 05/12/2026 memory lift for this Portfolio wave only: user chose “Cho phép 1.2GB wave này” when asked how to handle the blocked heavy-check floor. Heavy checks remain one at a time through the machine-wide lock; no killing user processes or other projects’ agents.
 - Replace the current black-console portfolio again; do not preserve the old visual structure merely because it is recent.
@@ -47,6 +48,15 @@
 | Daniel orbital cinematic shell | Devin worker `ctx_612c26f6de63` follow-up, `Dev-13-close-reference-shell` | `src/App.tsx`, `src/components/CinematicProjects.tsx`, `src/components/ProjectArt.tsx`, `src/scene/CinematicSignal.tsx`, `src/styles/global.css` | starting |
 | Daniel identity/fallback/contact/meta/OG | Devin worker `ctx_faa7de8b3059` follow-up, `Dev-14-close-reference-sections` | `src/content/profile.ts`, `src/components/AboutClosing.tsx`, `src/components/StaticExhibition.tsx`, `src/components/SystemArchive.tsx`, `src/styles/system-archive.css`, `index.html`, `public/assets/og-cover.jpg` | starting |
 | Acceptance retarget | tester `ctx_36f1524433f2`, `Test-3-close-reference` | `tests/**` | waits for integration |
+
+
+## Refinement wave — orbital observatory intro, 05/12/2026
+
+| Assignment | Owner | Files | Status |
+| --- | --- | --- | --- |
+| Cinematic intro + richer orbital shell | Devin shell worker `ctx_b7537383f05f`, `Dev-13-close-reference-shell` | `src/App.tsx`, `src/components/CinematicProjects.tsx`, `src/components/ProjectArt.tsx`, `src/scene/CinematicSignal.tsx`, `src/styles/global.css` | starting |
+| Fallback/contact/OG orbital observatory adaptation | Devin sections worker `ctx_41a96a332443`, `Dev-14-close-reference-sections` | `src/content/profile.ts`, `src/components/AboutClosing.tsx`, `src/components/StaticExhibition.tsx`, `src/components/SystemArchive.tsx`, `src/styles/system-archive.css`, `index.html`, `public/assets/og-cover.jpg` | starting |
+| Acceptance retarget | tester `ctx_b9c49894bfa4`, `Test-3-close-reference` | `tests/**` | waits for integration |
 
 ## Verification ledger
 - Daniel/orbital refinement deployed and verified live, 05/12/2026: `main` `d1129cb5b1c1345ecb1961a610bab56506fe4797` pushed; GitHub Pages run `47522488834` succeeded. Integrated candidate `d3020c2` passed finish audit ship and production acceptance 64/64 (desktop/mobile/reduced/no-WebGL) with zero errors; live index returns 200 as “Daniel — Portfolio hệ thống phần mềm”, OG returns 200, and the portrait asset is absent from the rendered app path.

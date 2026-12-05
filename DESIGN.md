@@ -16,6 +16,17 @@ The newest user instruction supersedes any interpretation that treated the Phong
 
 Hard boundary: do not copy Phong’s text, screenshots, image assets, implementation code or personal identity. Use independently built procedural visuals and Kiệt’s factual project content. Similarity is in composition, pacing, restraint, contrast and finish quality.
 
+
+## Orbital observatory refinement — 05/12/2026 latest
+
+The user says the current version is good but feels the intro is missing/too slight, wants a larger beauty upgrade, and wants the style less close to Phong. The approved direction is not another reference copy and not a wholesale reset: deepen the already-approved **Daniel orbital console** into an original orbital observatory.
+
+Required signature:
+- Intro must be a real cinematic moment, impossible to miss but still fast and skippable: a full-viewport orbital launch/calibration sequence, Daniel/D mark or wordmark assembly, six project nodes igniting, radial scan/progress instrumentation and a clear skip control. It must auto-complete, never trap keyboard users and require no sound.
+- Differentiate further from the reference through circular/elliptical orbital instruments, satellite nodes, scan arcs and diagonal/off-axis composition rather than rectangular blueprint/film-card mimicry. Keep true black, signal green, oversized Vietnamese/English display type and restraint.
+- Upgrade richness: layered dimensional project artifacts, more deliberate chapter transitions, parallax/scan depth and a more spatial automation orbit. Motion must remain purposeful, performant, keyboard-safe and reduced-motion/no-WebGL fallback-complete.
+- Daniel remains the primary brand; no user photo in UI/data path; factual project copy stays unchanged in truth.
+
 ## Visual world
 
 **Black-console system walkthrough.** The portfolio is a cinematic operating console for six software systems. The screen is nearly black, quiet and spacious; mono HUD instruments frame a scroll-driven sequence in which each project dominates the viewport as a lit machine artifact. The experience should feel like walking through a high-end systems portfolio: precise, confident, engineered and slightly theatrical.
