@@ -992,8 +992,8 @@ svg {
 
 .film-chapter--systems,
 .film-chapter--contact { align-items: center; }
-.film-chapter--systems { padding-inline: 0; background: #060809; }
-.film-chapter--contact { background: radial-gradient(ellipse at 80% 95%, #0a1e23, #030405 58%); padding-inline: 0; }
+.film-chapter--systems { background: #060809; }
+.film-chapter--contact { background: radial-gradient(ellipse at 80% 95%, #0a1e23, #030405 58%); }
 
 .film-dialog {
   width: min(700px, calc(100vw - 32px));

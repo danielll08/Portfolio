@@ -218,14 +218,28 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
     if (headingId) document.getElementById(headingId)?.focus({ preventScroll: true });
   }
 
-  function skipIntro() {
+  const skipIntro = useCallback(() => {
     if (showBoot) {
       afterBoot.current = { id: 'hero', headingId: 'hero-title' };
       setShowBoot(false);
     } else {
       goToChapter('hero', 'hero-title');
     }
-  }
+  }, [showBoot]);
+
+  useEffect(() => {
+    if (!showBoot) return;
+
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape' && !event.defaultPrevented) {
+        event.preventDefault();
+        skipIntro();
+      }
+    }
+
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [showBoot, skipIntro]);
 
   const completeIntro = useCallback(() => {
     const focused = document.activeElement;
