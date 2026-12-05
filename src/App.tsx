@@ -334,6 +334,12 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
             <ol className="orbital-nodes">
               {projects.map((item) => <li key={item.id}><span>{orderLabel(item.order)}</span><small>{item.name}</small></li>)}
             </ol>
+            <div className="orbital-reel" aria-hidden="true">
+              <section className="reel-scene reel-scene-map"><span>01 / ORBIT MAP</span><i /><b /></section>
+              <section className="reel-scene reel-scene-type"><span>02 / IDENTITY</span><strong>D</strong><i /></section>
+              <section className="reel-scene reel-scene-flow"><span>03 / SIGNAL FLOW</span><i /><i /><i /></section>
+              <section className="reel-scene reel-scene-ledger"><span>04 / SYSTEM INDEX</span><i /><i /><i /><i /></section>
+            </div>
             <div className="orbital-assembly">
               <DanielMark large />
               <strong>DANIEL</strong>
