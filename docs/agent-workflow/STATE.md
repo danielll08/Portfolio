@@ -17,7 +17,7 @@
 5. “Bạn học theo cái đó nhưng đừng làm giống làm cái kiểu của mình”
 
 ## Assumptions and settled choices
-- New redesign request: learn from `https://phonh.io.vn/` as reference/anti-copy inspiration, but keep an own visual language. Direction check is required before replacing the shipped atrium world.
+- New redesign request settled by user answers: Q1 color may be different; Q2 scroll-driven cinematic yes; Q3 system archive yes. Replacement direction: midnight control-atrium with its own deep blue-charcoal/porcelain/teal/amber language, never copying `phonh.io.vn`.
 - Replace/redesign the existing public portfolio in `danielll08/Portfolio`; preserve factual identity, contact and CV assets where useful.
 - Featured lineup: Control Desk, DuoSync, Reel Desk, IELTS Tutor, LexiNote, Dynamic Taskbar. Older student projects may appear only as a compact foundations note.
 - Vietnamese-first; structure copy for English support.
@@ -38,6 +38,10 @@
 | 6 | Launch-audit shell polish: mobile machine flow readability, process-label contrast, gallery keyboard scope | Codex worker `ctx_b1b331ef3b09`, `Dev-5-mobile-machine-polish` (released) | `src/App.tsx`, `src/components/MachineModePanel.tsx`, `src/styles/global.css` | 1,2 | row 5 merge + launch audit | `danielll08/Dev-5-mobile-machine-polish` | merged locally from worker commit `ca6bed7`; worker reported typecheck/unit/build and harness 46/0 pass, all 18 mobile machine stages visible, process contrast 5.76:1 |
 | 7 | Finish-review material polish: machine state vocabulary, brushed-metal fidelity, remove room eyebrow | Codex worker `ctx_118b96d65366`, `Dev-6-finish-polish` (released) | `src/components/MachineModePanel.tsx`, `MuseumLabel.tsx`, `StaticExhibition.tsx`, `src/scene/**`, `src/projects/**` as needed, `src/styles/global.css` | 1,2 | row 6 merge + finish review | `danielll08/Dev-6-finish-polish` | merged locally from worker commit `448b78c`; integrated verification typecheck/unit/build and harness 46/0 pass; verdict pass found flow chain + metadata resolved, vitrine labels/brushing still partial |
 | 8 | Finish verdict round 2: visible vitrine state labels and readable directional brushed finish | Codex worker `ctx_e68fc9f39ba2`, `Dev-7-finish-vitrine-labels` (stopped after usage limit; completed diff rescued by leader) | `src/scene/Vitrine.tsx`, `src/scene/materials.ts` | 1,2 | row 7 merge + verdict pass | `danielll08/Dev-7-finish-vitrine-labels` | merged locally from `bc158c2`; typecheck/unit/build and harness 46/0 pass; final finish verdict **ship**, remaining clear |
+
+| 9 | Cinematic UI owner: midnight control-atrium world, scroll-driven camera/journey, HUD/typography, responsive/fallback integration | Devin worker, `Dev-8-cinematic-atrium` | `src/App.tsx`, existing `src/components/*.tsx`, `src/scene/**`, `src/styles/global.css` | 1,2,4,5 | row 8 merge + direction answers | `danielll08/Dev-8-cinematic-atrium` | starting |
+| 10 | System archive: indexed control-room project archive, flow diagrams, jump-to-atrium/machine contract implementation | Devin worker, `Dev-9-system-archive` | `src/components/SystemArchive.tsx`, `src/components/system-archive/**`, `src/styles/system-archive.css` | 1,2,4,5 | row 8 merge + archive contract | `danielll08/Dev-9-system-archive` | starting |
+| 11 | Redesign tester: adapt production harness, validate scroll journey/archive/mobile/reduced/no-WebGL and report bugs | Devin worker, `Test-2-cinematic-redesign` | `tests/e2e/**`, `.tmp/**` only | 1,2,4,5 | rows 9–10 integration | `danielll08/Test-2-cinematic-redesign` | queued |
 
 ## Verification ledger
 - Leader verification after row 6 merge: typecheck passed, 4/4 unit tests passed, production build passed, production CDP harness 46/0 with zero console/exception/HTTP errors. The extended mobile flow visibility assertion also passed.

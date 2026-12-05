@@ -9,11 +9,15 @@ Người dùng nói:
 1. “tôi muốn xây dựng 1 portfolio cho riêng mình để khoe ra những dự án đắt giá của tôi.”
 2. “nhưng mà nó phải hiệu ứng đẹp lên cực kì đẹp 3d sắc nét rồi chia sẻ ra những dự án tôi làm họat dộng như nào nói chung tôi gợi ý như vậy bạn dựa theo đó mà phát triển thêm nhiều nhiều thứ mới mẻ hơn”
 3. “tieeps tujc di”
+4. “https://phonh.io.vn/ không đẹp làm như này nè.”
+5. “Bạn học theo cái đó nhưng đừng làm giống làm cái kiểu của mình”
 
 Các lựa chọn đã chốt trong hội thoại:
 
 - Mục tiêu chính: **Khoe dự án đẹp**.
-- Thế giới thị giác: **Phòng trưng bày 3D**.
+- Thế giới thị giác ban đầu: **Phòng trưng bày 3D**; redesign mới: **midnight control-atrium** với màu riêng, không sao chép tham chiếu.
+- Trải nghiệm chính: **scroll-driven cinematic** qua các phòng máy.
+- Sau atrium có **system archive** để quét nhanh dự án, công nghệ và luồng vận hành.
 - Người dùng cho phép agent phát triển thêm ý tưởng mới dựa trên gợi ý đó.
 
 ## 2. Mục tiêu sản phẩm
@@ -57,8 +61,9 @@ Thành công tối thiểu:
 
 ### 4.1 Exhibition home
 
-1. **Atrium opening**: canvas/scene 3D toàn màn hình, artifact trung tâm, tên “Đặng Tuấn Kiệt”, một câu positioning, CTA “Vào phòng trưng bày”.
-2. **Gallery route**: một đường dẫn trực quan qua 6 project rooms. Có thể cuộn dọc, chọn từ index, dùng phím mũi tên/trang.
+1. **Atrium opening**: canvas/scene 3D toàn màn hình trong thế giới midnight control-atrium, artifact trung tâm, tên “Đặng Tuấn Kiệt”, typography lớn, một câu positioning, CTA và HUD/scroll instrumentation.
+2. **Cinematic gallery route**: cuộn trang điều khiển camera tiến qua 6 project rooms như một hành trình; vẫn có index/keyboard controls. Machine mode giữ input → process → output và trạng thái rõ ràng.
+2b. **System archive**: sau atrium, một archive/control-room section cho phép quét nhanh 6 dự án theo số thứ tự, công nghệ, luồng máy và nhảy ngược vào đúng phòng/machine.
 3. **Project room**: mỗi project có:
    - artifact 3D riêng;
    - museum label: tên, vai trò của Kiệt, mô tả 1–2 câu, công nghệ chính;
@@ -118,5 +123,5 @@ Thành công tối thiểu:
 ## 9. Quyết định mở đã tự chốt
 
 - Repo đích: dùng repo public hiện có `danielll08/Portfolio` vì user muốn “chia sẻ” và repo đó đang là portfolio cũ.
-- Visual direction: theo concept seed candidate 5, “Suspended glass atrium”; xem raises trong DESIGN.md.
+- Visual direction cũ: “Suspended glass atrium”. Redirection 05/12/2026 sau khi user đưa `phonh.io.vn`: học cinematic/system feeling nhưng không copy; dùng midnight control-atrium màu riêng, scroll-driven journey và system archive.
 - Người dùng đã nói “tiếp tục đi”, nên agent tự quyết các chi tiết chưa chốt và ghi assumption thay vì hỏi thêm.

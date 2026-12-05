@@ -21,17 +21,17 @@ Vietnamese-first, public-safe, mobile and keyboard usable, reduced-motion/no-Web
 
 ## Direction contract
 
-THESIS: The portfolio is a suspended glass atrium where each project is a working machine in a vitrine; it refuses the standard hero-plus-grid portfolio template.
+THESIS: The portfolio becomes a cinematic midnight control-atrium: a scroll-driven journey through living software machines, followed by a precise system archive. It keeps the original “working machines in vitrines” idea but replaces the quiet daylight museum with a darker observatory/control-room atmosphere inspired only in spirit by the reference, never copied.
 
-OWN-WORLD: warm ivory gallery, porcelain vitrines, brushed aluminium rails, fine ink linework, deep muted teal accent, restrained glass reflections, museum-label typography in Be Vietnam Pro.
+OWN-WORLD: deep blue-charcoal graphite, smoked glass, porcelain machine parts, brushed dark aluminium, muted teal instrument light and restrained warm amber measurement marks. Fine grid lines, tiny HUD metadata and large editorial Vietnamese typography in Be Vietnam Pro. No green-terminal clone, no neon-noise skin, no copied layout.
 
-STORY: the visitor enters the atrium, sees the central artifact, follows gallery wayfinding through six rooms, and can open each machine to understand input → process → output.
+STORY: the visitor enters a short calibration/opening scene, then scroll drives the camera through six project rooms as a cinematic sequence. Each room has a giant title, compact factual museum copy, HUD state, artifact emphasis and machine mode. After the atrium, a system archive lets the visitor scan all six projects as indexed machines with flow diagrams and jump back into the atrium.
 
-FIRST VIEWPORT: full-viewport 3D atrium fills the frame; the featured artifact is already visible at center-right, while a compact solid museum label at lower left carries the owner name, one-line premise and the single primary action “Vào phòng trưng bày”. Wayfinding is slim, quiet and keyboard accessible.
+FIRST VIEWPORT: full-viewport dark control-atrium, artifact already visible and lit, oversized Vietnamese display copy, owner identity, concise premise, one primary action and subtle scroll/HUD instrumentation. The first viewport must feel alive before any scrolling.
 
-FORM: candidate 5 in the grounded list, “suspended glass atrium”; seed: e3657bd797967147. Raises: orizuru step discipline, jackfield state-line clarity, darkroom timed emergence, ikebana negative space, deco threshold composition.
+FORM: replacement world, self-answered after user direction check: Q1 color may be different, Q2 scroll-driven cinematic yes, Q3 system archive yes. Preserve the prior raises that still serve the machines: orizuru step discipline, jackfield state clarity, darkroom timed emergence, ikebana negative space. Deco threshold only where it helps the cinematic route.
 
-FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance.
+FINISH: unreviewed and undocumented is unfinished; this redesign ends with a fresh finish review, verdict, DESIGN.md replacement, evidence.json, and updated OG capture/provenance.
 
 ## Unresolved decisions
 
