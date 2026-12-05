@@ -48,6 +48,7 @@ function FilmHud({ chapter, booting, progress, onSkip }: {
 }) {
   const [elapsed, setElapsed] = useState(0);
   const [sound, setSound] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const audio = useRef<AudioContext | null>(null);
   const lastSoundChapter = useRef(chapter.order);
 
@@ -110,6 +111,16 @@ function FilmHud({ chapter, booting, progress, onSkip }: {
           <a href="#systems">Hệ thống</a>
           <a href="#contact">Liên hệ</a>
         </nav>
+        <div className="film-hud-menu">
+          <button type="button" className="film-hud-menu-button" aria-expanded={menuOpen} aria-controls="film-mobile-nav"
+            aria-label={menuOpen ? 'Đóng menu điều hướng' : 'Mở menu điều hướng'} disabled={booting}
+            onClick={() => setMenuOpen((open) => !open)}>Menu</button>
+          <nav id="film-mobile-nav" className="film-hud-mobile-menu" aria-label="Điều hướng portfolio di động" hidden={!menuOpen} inert={booting}>
+            <a href="#project-index" onClick={() => setMenuOpen(false)}>Dự án</a>
+            <a href="#systems" onClick={() => setMenuOpen(false)}>Hệ thống</a>
+            <a href="#contact" onClick={() => setMenuOpen(false)}>Liên hệ</a>
+          </nav>
+        </div>
         <div className="film-hud-counter">
           <span>{chapter.label.vi}</span>
           <span>{chapter.totalOrderLabel}</span>

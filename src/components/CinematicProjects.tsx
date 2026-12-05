@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import type { ProjectContent, ProjectId } from '../content/types';
+import { machineStepStates, machineStepStatus } from '../scene/materials';
 import { FilmIcon } from './FilmIcon';
 import { ProjectArt } from './ProjectArt';
 
@@ -84,6 +85,10 @@ export function ProjectFeature({ projects, project, onSelect, onOpen }: {
         </div>
         <div className="feature-details">
           <p>{project.summary.vi}</p>
+          <dl className="feature-readout" aria-label="Công nghệ và chuỗi máy">
+            <div><dt>Công nghệ</dt><dd>{project.technologies.slice(0, 3).join(' · ')}</dd></div>
+            <div><dt>Chuỗi máy</dt><dd>{project.machine.length} bước mô phỏng</dd></div>
+          </dl>
           <button type="button" className="film-button" onClick={onOpen}>Xem cách hoạt động <FilmIcon name="upRight" /></button>
         </div>
       </article>
@@ -120,16 +125,25 @@ export function ProjectDialog({ project, onClose }: { project: ProjectContent; o
         </div>
         <p>{project.detail.vi}</p>
         <div className="film-dialog-steps" aria-label="Các bước vận hành">
-          {project.machine.map((item, index) => (
-            <button className="film-button" type="button" key={item.id} aria-pressed={stepIndex === index}
-              onClick={() => setStepIndex(index)}>{orderLabel(index + 1)} · {item.title.vi}</button>
-          ))}
+          {project.machine.map((item, index) => {
+            const status = machineStepStatus(index, stepIndex);
+            const state = machineStepStates[status];
+            return (
+              <button className="film-button film-step-button" type="button" key={item.id} data-status={status}
+                aria-current={status === 'current' ? 'step' : undefined}
+                aria-label={`Bước ${index + 1}: ${item.title.vi}, ${state.label}`}
+                onClick={() => setStepIndex(index)}>
+                {orderLabel(index + 1)} · {item.title.vi} <span className="film-step-state">{state.mark} {state.label}</span>
+              </button>
+            );
+          })}
         </div>
         <div className="film-dialog-readout" aria-live="polite">
           <h3>{step.title.vi}</h3>
           <p>{step.body.vi}</p>
           <dl>
             <div><dt>Đầu vào</dt><dd>{step.input.vi}</dd></div>
+            <div><dt>Xử lý</dt><dd>{step.title.vi}</dd></div>
             <div><dt>Kết quả</dt><dd>{step.output.vi}</dd></div>
           </dl>
         </div>

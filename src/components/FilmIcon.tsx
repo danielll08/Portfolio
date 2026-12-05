@@ -6,7 +6,7 @@ const strokes = {
   next: 'M3 8h10m-4-4 4 4-4 4',
   close: 'm4 4 8 8m0-8-8 8',
   sound: 'M3 6v4m3-7v10m4-7v4m3-5v6',
-  muted: 'M3 8h2m2 0h2m2 0h2',
+  muted: 'M2 6h3l4-3v10L5 10H2z M11 6l4 4m0-4-4 4',
 } as const;
 
 export function FilmIcon({ name }: { name: keyof typeof strokes }) {

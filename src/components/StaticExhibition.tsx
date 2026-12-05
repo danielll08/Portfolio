@@ -46,7 +46,6 @@ function StaticProjectVisual({ project }: { project: ProjectContent }) {
                 {project.machine.map((step, index) => (
                   <div className="fallback-node" key={step.id}>
                     <span>{formatOrder(index + 1)}</span>
-                    <strong>{step.title.vi}</strong>
                     <i />
                   </div>
                 ))}
@@ -58,7 +57,7 @@ function StaticProjectVisual({ project }: { project: ProjectContent }) {
           {project.machine.map((step, stepIndex) => (
             <li key={step.id}>
               <span>{formatOrder(stepIndex + 1)}</span>
-              <strong>{step.title.vi}</strong>
+              <strong>{stepIndex === 0 ? 'Đầu vào' : stepIndex === 1 ? 'Xử lý' : 'Kết quả'}</strong>
             </li>
           ))}
         </ol>

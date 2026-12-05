@@ -13,7 +13,7 @@ Experience surface: the public portfolio home and its project-room route. Visito
 
 ## Audience, job, action and proof
 
-Visitors should quickly understand that Đặng Tuấn Kiệt builds working systems, then explore project rooms and open “Xem cách hoạt động”. Proof is accurate project descriptions plus stylized machine sequences; no invented metrics or private data.
+Visitors should quickly understand that Daniel builds working software systems, then explore project rooms and open “Xem cách hoạt động”. Proof is accurate project descriptions plus stylized machine sequences; no invented metrics, portrait, or private data.
 
 ## Constraints
 
@@ -21,15 +21,15 @@ Vietnamese-first, public-safe, mobile and keyboard usable, reduced-motion/no-Web
 
 ## Direction contract
 
-THESIS: The portfolio is a black console/cinematic system walkthrough, much closer in spirit to the Phong reference while using only Kiệt’s content and original implementation. It is not a museum and not a clone: projects dominate the frame as cinematic specimens inside a precise dark operating-console world.
+THESIS: The portfolio is Daniel’s orbital observatory: a cinematic black console where software systems appear as instruments, satellites and signal paths. It keeps the reference class’s clarity and pacing but no longer imitates its rectangular blueprint/film-card signature.
 
-OWN-WORLD: true black/near-black space, neon-green instrument accents, clean off-white type, mono HUD metadata, faint scan/grid/noise texture, timer/counter instrumentation, large quiet negative space. Be Vietnam Pro remains for Vietnamese display/body; a mono font may be added for HUD. No ivory museum, no heavy glass vitrine boxes, no large opaque beige/blue panel covering the scene.
+OWN-WORLD: true black/near-black space, phosphor-green and closely related lime instrument accents, clean off-white type, mono HUD metadata, circular/elliptical scan geometry, satellite nodes, diagonal composition, timer/counter instrumentation and large quiet negative space. Be Vietnam Pro remains for Vietnamese display/body; JetBrains Mono carries HUD/readouts. No portrait, ivory museum, heavy glass vitrine boxes, or large opaque panels.
 
-STORY: a short boot/calibration intro leads into a scroll-driven cinematic sequence of project scenes. Each project owns the frame: giant name, compact factual metadata, central visual/machine artifact, system state and machine flow. After the project sequence, a console-style system index/archive and compact contact close the walkthrough.
+STORY: a full-viewport orbital launch/calibration sequence assembles the Daniel wordmark and ignites six project nodes before the scroll-driven walkthrough. Each project owns the frame through giant name, factual copy, compact technology/state readout, layered elliptical artifact and machine-console action. Automation becomes spatial orbital flow; the system ledger and contact close remain compact.
 
-FIRST VIEWPORT: pure black cinematic console. Sparse HUD top/bottom, boot/scanner or central signal visual, owner identity and concise premise. The interface feels like a high-end portfolio walkthrough immediately, with skip/accessibility support and no sound requirement.
+FIRST VIEWPORT: pure black orbital observatory. Slim HUD top/bottom, radial scan arcs, elliptical rings, Daniel/D wordmark assembly, six project nodes and concise progress instrumentation. The interface feels cinematic immediately, with skip/accessibility support and no sound requirement.
 
-FORM: user-confirmed closer-to-Phong replacement direction on 05/12/2026 after rejecting the midnight control-atrium as “xấu quá”. Learn the reference’s black-console clarity, pacing, mono HUD, negative space and project-first composition; do not copy names, text, assets, exact arrangement or proprietary implementation.
+FORM: user-confirmed orbital-observatory refinement on 05/12/2026: add the missing intro, upgrade beauty substantially, and differentiate further from Phong while preserving the successful black/green cinematic minimalism. Learn only pacing/clarity from the reference; do not copy names, text, assets, exact arrangement, rectangular blueprint signature or proprietary implementation.
 
 FINISH: unreviewed and undocumented is unfinished; this rebuild ends with fresh screenshots, finish review, DESIGN.md replacement, evidence.json, harness verification and updated OG capture/provenance.
 

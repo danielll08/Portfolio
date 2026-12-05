@@ -1,4 +1,4 @@
-# Design — Đặng Tuấn Kiệt Portfolio
+# Design — Daniel Portfolio
 
 > Current visual system for the black-console cinematic rebuild. Update this file whenever the visual system, assets or interaction contract changes.
 
@@ -10,11 +10,11 @@
 - 04/12/2026: user asked the portfolio to be “cực kì đẹp 3d sắc nét”; the result must feel premium and cinematic, not like a flat template or a generic dashboard.
 
 
-## Close-reference direction — 05/12/2026 latest
+## Close-reference direction — superseded context
 
-The newest user instruction supersedes any interpretation that treated the Phong reference as loose inspiration only. The target is now close experiential parity with `phonh.io.vn`: black filmic space, fine noise/grid texture, green mono HUD fixed at the edges, a short signal/boot sequence, scroll-driven chapters, very large white Vietnamese typography, project-led layered visual cards, an automation/system flow moment, a compact system ledger and a quiet contact close. Kiệt’s version may change details, project order, shapes and copy, but the first impression must be recognizably the same class of cinematic portfolio.
+This earlier instruction established the cinematic reference class before the newer orbital-observatory refinement superseded it. It required close experiential parity with `phonh.io.vn`: black filmic space, fine noise/grid texture, green mono HUD fixed at the edges, a short signal/boot sequence, scroll-driven chapters, very large white Vietnamese typography, project-led layered visual cards, an automation/system flow moment, a compact system ledger and a quiet contact close. Daniel’s version may change details, project order, shapes and copy, but the first impression must be recognizably the same class of cinematic portfolio.
 
-Hard boundary: do not copy Phong’s text, screenshots, image assets, implementation code or personal identity. Use independently built procedural visuals and Kiệt’s factual project content. Similarity is in composition, pacing, restraint, contrast and finish quality.
+Hard boundary: do not copy Phong’s text, screenshots, image assets, implementation code or personal identity. Use independently built procedural visuals and Daniel’s factual project content. Similarity is in composition, pacing, restraint, contrast and finish quality.
 
 
 ## Orbital observatory refinement — 05/12/2026 latest
@@ -31,7 +31,7 @@ Required signature:
 
 **Black-console system walkthrough.** The portfolio is a cinematic operating console for six software systems. The screen is nearly black, quiet and spacious; mono HUD instruments frame a scroll-driven sequence in which each project dominates the viewport as a lit machine artifact. The experience should feel like walking through a high-end systems portfolio: precise, confident, engineered and slightly theatrical.
 
-This direction intentionally learns from the feel of `phonh.io.vn`: black cinematic space, disciplined neon signal color, mono HUD, timer/counter/section numbers, strong negative space, project-first pacing and a console-style index. It must remain Kiệt’s own portfolio: Vietnamese-first factual copy, different project content, different artifact forms, different archive composition, no copied assets or text.
+This direction intentionally learns from the feel of `phonh.io.vn`: black cinematic space, disciplined neon signal color, mono HUD, timer/counter/section numbers, strong negative space, project-first pacing and a console-style index. It must remain Daniel’s own portfolio: Vietnamese-first factual copy, different project content, different artifact forms, different archive composition, no copied assets or text.
 
 ## Palette and materials
 
@@ -54,9 +54,9 @@ This direction intentionally learns from the feel of `phonh.io.vn`: black cinema
 
 The cinematic route is an eight-chapter film reel. Each chapter is a full viewport or intentionally compact console scene; the fixed top/bottom HUD carries owner identity, section label, ordinal, elapsed time, sound control and the next journey action.
 
-1. **Boot:** a fast sparse calibration frame with scope marks, progress line and a keyboard-operable skip control. It must never become a bulky centered card or trap focus.
+1. **Boot:** a full-viewport orbital launch/calibration sequence with radial scan arcs, Daniel/D wordmark assembly, six project-node ignitions, progress instrumentation and a keyboard-operable skip control. It must auto-complete and never trap focus.
 2. **Blueprint:** a dimensional signal drawing bridges boot and identity, with sparse coordinates and the line “Từ bản vẽ đến vận hành.”
-3. **Hero:** pure black opening frame, oversized owner typography “Đặng Tuấn Kiệt.”, compact role/location caption and one clear project action.
+3. **Hero:** pure black opening frame, oversized owner typography “DANIEL.”, compact role/location caption and one clear project action.
 4. **Project index:** all six systems appear as an editorial numbered index with project-specific procedural visual cards and direct controls.
 5. **Project feature:** one selected project owns the cinematic frame through giant type, factual copy, technologies, layered artifact and machine-console action; the other systems remain selectable without losing the filmic composition.
 6. **Automation:** a signal-flow diagram makes **đầu vào → xử lý → đầu ra** spatial and kinetic, labelled as a mô phỏng rather than live data.
@@ -97,10 +97,10 @@ Artifacts are visualizations of system shape and behavior. Copy must continue to
 
 ## Asset provenance
 
-- `public/assets/dang-tuan-kiet.jpg` — owner portrait copied byte-identically from the legacy public portfolio asset `legacy/5.jpg`; owner-supplied legacy material.
-- `public/assets/cv-dang-tuan-kiet.pdf` — owner CV copied byte-identically from `legacy/CV Professionnel Minimaliste Bleu.pdf`; owner-supplied legacy document.
+- Owner portrait assets are intentionally absent from the React public asset set; the portfolio and social image use typography/orbital marks instead.
+- `public/assets/cv-dang-tuan-kiet.pdf` — regenerated public-safe Vietnamese CV: selectable text, correct metadata, no portrait, no phone number, no full birth date and no third-party reference contact details.
 - `public/favicon.svg` — hand-authored vector console signal mark, updated visually through the inline favicon in the app shell.
-- `public/assets/og-cover.jpg` — authored 1200×630 in-world social card generated locally for the close-reference system: black/green console field, owner name, six-system strip and input/process/output signal diagram; no external imagery or copied reference assets.
+- `public/assets/og-cover.jpg` — authored 1200×630 in-world social card generated locally for the orbital-observatory system: black/green console field, Daniel identity, Vietnamese-first system premise, six-system strip and orbital input/process/result diagram; no portrait, external imagery or copied reference assets.
 - No stock photography, copied reference imagery or third-party image asset ships in the React app. Project artifacts are procedural DOM/CSS geometry; only the sparse blueprint/automation signal scenes use lazy Three.js/WebGL.
 
 ## Finish review ledger

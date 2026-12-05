@@ -4,11 +4,11 @@ import type { ProjectContent, ProjectId } from '../content/types';
 
 const colors: Record<ProjectId, string> = {
   'control-desk': '#7aebad',
-  duosync: '#83caff',
-  'reel-desk': '#ffac8e',
-  'ielts-tutor': '#c8b9fa',
-  lexinote: '#f0c483',
-  'dynamic-taskbar': '#82e3dc',
+  duosync: '#52ff9a',
+  'reel-desk': '#b8f26f',
+  'ielts-tutor': '#8fd8a8',
+  lexinote: '#c7e86f',
+  'dynamic-taskbar': '#67e3ae',
 };
 
 function ControlCore() {
