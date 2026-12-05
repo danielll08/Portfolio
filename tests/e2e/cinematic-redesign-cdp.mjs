@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Production end-to-end checks for the close-reference cinematic Portfolio.
+ * Production end-to-end checks for the Aurora Orbital Cinema Portfolio.
  * The suite is intentionally black-box at runtime but strict about the shared
  * DOM contract in src/content/cinematic.ts. It can target any production-like
  * URL through PORTFOLIO_URL; the default is the local Vite preview.
@@ -31,6 +31,7 @@ import {
   sleep,
   waitFor,
 } from './cdp-lib.mjs';
+import { comparePngFiles } from './png-lib.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const e2eDir = path.dirname(__filename);
@@ -64,6 +65,81 @@ const expectedProjects = [
   { id: 'dynamic-taskbar', order: 6, name: 'Dynamic Taskbar', technologies: ['Quickshell', 'QML', 'Wayland', 'Omarchy'] },
 ];
 
+const expectedIntroSceneIds = [
+  'boot-signal',
+  'orbital-blueprint',
+  'project-reel-one',
+  'project-reel-two',
+  'automation-flow',
+  'system-index',
+  'converge',
+  'handoff',
+];
+
+const auroraPaletteContract = {
+  background: { hex: '#010711', r: 1, g: 7, b: 17 },
+  pearl: { hex: '#eef6ff', r: 238, g: 246, b: 255 },
+  iceCyan: { hex: '#55d7ff', r: 85, g: 215, b: 255 },
+  steelBlue: { hex: '#7aa7ff', r: 122, g: 167, b: 255 },
+};
+
+function parseIntroContractSource(source) {
+  const durationMatch = /export\s+const\s+introDurationMs\s*=\s*([\d_]+)\s*;/.exec(source);
+  if (!durationMatch) throw new Error('src/content/intro-sequence.ts does not export introDurationMs');
+  const durationMs = Number(durationMatch[1].replaceAll('_', ''));
+  const scenePattern = /id:\s*'([^']+)',\s*titleVi:\s*'([^']+)',\s*titleEn:\s*'([^']+)',\s*start:\s*([\d.]+),\s*end:\s*([\d.]+),\s*cut:\s*'([^']+)'/g;
+  const scenes = [...source.matchAll(scenePattern)].map((match) => ({
+    id: match[1],
+    titleVi: match[2],
+    titleEn: match[3],
+    start: Number(match[4]),
+    end: Number(match[5]),
+    cut: match[6],
+  }));
+
+  const paletteMatch = /export\s+const\s+auroraIntroPalette\s*=\s*\{([\s\S]*?)\}\s*as\s*const\s*;/.exec(source);
+  const paletteEntries = paletteMatch
+    ? [...paletteMatch[1].matchAll(/(\w+):\s*'(#[0-9a-fA-F]{6})'/g)].map((match) => ({ key: match[1], hex: match[2].toLowerCase() }))
+    : [];
+  return { durationMs, scenes, paletteEntries };
+}
+
+function validateIntroContract(contract) {
+  const ids = contract.scenes.map((scene) => scene.id);
+  if (contract.scenes.length !== 8 || JSON.stringify(ids) !== JSON.stringify(expectedIntroSceneIds)) {
+    throw new Error(`Aurora intro scene contract mismatch: expected ${expectedIntroSceneIds.join(' → ')}, got ${ids.join(' → ')}`);
+  }
+  if (contract.durationMs < 11_200 || contract.durationMs > 12_400) {
+    throw new Error(`Aurora intro duration ${contract.durationMs}ms is outside the approximately-11.8s contract band`);
+  }
+  if (contract.scenes[0]?.start !== 0) throw new Error('Aurora intro contract must start at 0s');
+  for (let index = 0; index < contract.scenes.length; index += 1) {
+    const scene = contract.scenes[index];
+    if (!(scene.end > scene.start)) throw new Error(`Aurora intro scene ${scene.id} has a non-positive duration`);
+    if (!['cut', 'flash', 'leak', 'iris'].includes(scene.cut)) throw new Error(`Aurora intro scene ${scene.id} has unknown cut ${scene.cut}`);
+    const next = contract.scenes[index + 1];
+    if (next && Math.abs(scene.end - next.start) > 0.001) {
+      throw new Error(`Aurora intro scenes are not contiguous at ${scene.id} → ${next.id}`);
+    }
+  }
+  const finalEndMs = contract.scenes.at(-1).end * 1000;
+  if (Math.abs(finalEndMs - contract.durationMs) > 1) {
+    throw new Error(`Aurora intro final scene ends at ${finalEndMs}ms, not introDurationMs ${contract.durationMs}ms`);
+  }
+  const palette = new Map(contract.paletteEntries.map((entry) => [entry.key, entry.hex]));
+  const requiredPalette = {
+    background: auroraPaletteContract.background.hex,
+    text: auroraPaletteContract.pearl.hex,
+    signal: auroraPaletteContract.iceCyan.hex,
+    steel: auroraPaletteContract.steelBlue.hex,
+  };
+  for (const [key, hex] of Object.entries(requiredPalette)) {
+    if (palette.get(key) !== hex) {
+      throw new Error(`Aurora intro palette ${key} must be ${hex}, got ${palette.get(key) ?? 'missing'}`);
+    }
+  }
+}
+
 function validateHarnessAgainstSourceContract() {
   const contractPath = path.join(rootDir, 'src/content/cinematic.ts');
   const source = fs.readFileSync(contractPath, 'utf8');
@@ -85,9 +161,14 @@ function validateHarnessAgainstSourceContract() {
   })) {
     if (!source.includes(selector)) throw new Error(`Harness DOM contract ${key}=${selector} is missing from src/content/cinematic.ts`);
   }
+
+  const introPath = path.join(rootDir, 'src/content/intro-sequence.ts');
+  const introContract = parseIntroContractSource(fs.readFileSync(introPath, 'utf8'));
+  validateIntroContract(introContract);
+  return introContract;
 }
 
-validateHarnessAgainstSourceContract();
+const introContract = validateHarnessAgainstSourceContract();
 
 const domSnapshotExpression = String.raw`(() => {
   const norm = (value) => (value ?? '').replace(/\s+/g, ' ').trim();
@@ -385,6 +466,9 @@ const domSnapshotExpression = String.raw`(() => {
 
 const colorSnapshotExpression = String.raw`(() => {
   const entries = [];
+  const addEntry = (label, property, value) => {
+    if (value && value !== 'none') entries.push({ label, property, value });
+  };
   const addElement = (element, label) => {
     if (!element) return;
     const style = getComputedStyle(element);
@@ -394,25 +478,173 @@ const colorSnapshotExpression = String.raw`(() => {
       ['borderTopColor', style.borderTopColor],
       ['outlineColor', style.outlineColor],
       ['boxShadow', style.boxShadow],
+    ]) addEntry(label, property, value);
+  };
+  const addCustomProperties = (element, label) => {
+    if (!element) return;
+    const style = getComputedStyle(element);
+    for (const name of [
+      '--bg', '--background', '--bg-deep', '--surface', '--surface-strong', '--surface-soft',
+      '--text', '--text-secondary', '--text-muted', '--pearl',
+      '--accent', '--accent-dim', '--signal', '--signal-dim', '--steel', '--steel-blue',
+      '--ice', '--ice-cyan', '--hairline', '--hairline-strong', '--hairline-quiet',
     ]) {
-      if (value && value !== 'none') entries.push({ label, property, value });
+      addEntry(label, name, style.getPropertyValue(name).trim());
     }
   };
+  addCustomProperties(document.documentElement, 'root-custom-property');
   addElement(document.body, 'body');
   for (const hud of document.querySelectorAll('[data-hud-top], [data-hud-bottom]')) {
     addElement(hud, 'hud');
-    [...hud.querySelectorAll('*')].slice(0, 40).forEach((element) => addElement(element, 'hud-child'));
+    [...hud.querySelectorAll('*')].slice(0, 44).forEach((element) => addElement(element, 'hud-child'));
   }
   const hero = document.querySelector('[data-cinematic-chapter="hero"]');
   addElement(hero?.querySelector('h1, h2, [role="heading"]'), 'hero-heading');
+  const visualGroups = [
+    ['boot-scene', '[data-cinematic-chapter="boot"] *', 72],
+    ['project-card', '[data-project-card]', 12],
+    ['project-card-child', '[data-project-card] *', 64],
+    ['project-feature', '[data-project-feature], [data-project-feature] *', 72],
+    ['automation-flow', '[data-automation-flow], [data-automation-flow] *', 52],
+    ['system-ledger', '[data-system-ledger], [data-system-ledger] *', 52],
+  ];
+  for (const [label, selector, limit] of visualGroups) {
+    [...document.querySelectorAll(selector)].slice(0, limit).forEach((element) => addElement(element, label));
+  }
   return {
     bodyBackground: getComputedStyle(document.body).backgroundColor,
     bodyText: getComputedStyle(document.body).color,
     hudBackground: getComputedStyle(document.querySelector('[data-hud-top]') ?? document.body).backgroundColor,
     hudText: getComputedStyle(document.querySelector('[data-hud-top]') ?? document.body).color,
-    entries: entries.slice(0, 180),
+    entries: entries.slice(0, 360),
     hasHud: Boolean(document.querySelector('[data-hud-top], [data-hud-bottom]')),
     fontFamily: getComputedStyle(document.body).fontFamily,
+  };
+})()`;
+
+const introSnapshotExpression = String.raw`(() => {
+  const norm = (value) => (value ?? '').replace(/\s+/g, ' ').trim();
+  const number = (value) => Math.round(value * 100) / 100;
+  const rectOf = (element) => {
+    const rect = element.getBoundingClientRect();
+    return {
+      left: number(rect.left),
+      top: number(rect.top),
+      right: number(rect.right),
+      bottom: number(rect.bottom),
+      width: number(rect.width),
+      height: number(rect.height),
+    };
+  };
+  const visibleEnough = (element, rect) => {
+    const style = getComputedStyle(element);
+    return rect.width > 0 && rect.height > 0 && style.display !== 'none' && style.visibility !== 'hidden' && style.opacity !== '0';
+  };
+  const overlapOf = (rect) => {
+    if (!rect || rect.width === 0 || rect.height === 0) return 0;
+    const overlap = Math.max(0, Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, 0)) *
+      Math.max(0, Math.min(rect.right, window.innerWidth) - Math.max(rect.left, 0));
+    const visibleBox = Math.min(rect.width, window.innerWidth) * Math.min(rect.height, window.innerHeight);
+    return number(overlap / Math.max(visibleBox, 1));
+  };
+  const chapterState = (key) => {
+    const element = document.querySelector('[data-cinematic-chapter="' + key + '"]');
+    if (!element) return null;
+    const rect = rectOf(element);
+    const style = getComputedStyle(element);
+    const overlap = overlapOf(rect);
+    return {
+      rect,
+      overlap,
+      visible: visibleEnough(element, rect) && overlap > 0,
+      centerInViewport: rect.top <= window.innerHeight / 2 && rect.bottom >= window.innerHeight / 2,
+      opacity: style.opacity,
+      display: style.display,
+      position: style.position,
+      text: norm(element.innerText).slice(0, 1200),
+    };
+  };
+  const attrsOf = (element) => {
+    if (!element) return {};
+    return Object.fromEntries([...element.attributes]
+      .filter((attribute) => attribute.name.startsWith('data-') || ['aria-current', 'aria-label', 'aria-hidden', 'class', 'id'].includes(attribute.name))
+      .map((attribute) => [attribute.name, attribute.value]));
+  };
+  const summarizeElement = (element, textLimit = 220) => {
+    const rect = rectOf(element);
+    const style = getComputedStyle(element);
+    const overlap = overlapOf(rect);
+    const className = typeof element.className === 'string' ? element.className : '';
+    return {
+      tag: element.tagName.toLowerCase(),
+      id: element.id || null,
+      className: className.slice(0, 220),
+      text: norm(element.innerText ?? element.textContent).slice(0, textLimit),
+      attrs: attrsOf(element),
+      rect,
+      overlap,
+      visible: visibleEnough(element, rect) && overlap > 0,
+      active: element.getAttribute('data-active') === 'true' || element.getAttribute('aria-current') === 'true' ||
+        /(?:^|\s)(is-active|active|selected|is-selected|current|is-current)(?:\s|$)/.test(className),
+      opacity: style.opacity,
+    };
+  };
+
+  const shell = document.querySelector('[data-cinematic-shell]');
+  const skipElements = [...document.querySelectorAll('[data-skip-intro]')];
+  const skip = {
+    count: skipElements.length,
+    visibleCount: skipElements.filter((element) => {
+      const rect = rectOf(element);
+      return visibleEnough(element, rect) && rect.bottom >= 0 && rect.top <= window.innerHeight;
+    }).length,
+    disabledCount: skipElements.filter((element) => Boolean(element.disabled) || element.getAttribute('aria-disabled') === 'true').length,
+    text: skipElements.map((element) => norm(element.textContent) || norm(element.getAttribute('aria-label'))).join(' | '),
+  };
+  const hudText = norm([...document.querySelectorAll('[data-hud-top], [data-hud-bottom]')].map((element) => element.innerText).join(' ')).slice(0, 1800);
+  const bootElement = document.querySelector('[data-cinematic-chapter="boot"]');
+  const activeElement = document.activeElement;
+  const activeRect = activeElement ? activeElement.getBoundingClientRect() : null;
+  const sceneHolders = [...document.querySelectorAll('[data-intro-scene], [data-scene-id], [data-active-scene], [data-intro-active-scene], [data-scene-state], [data-intro-step], [aria-current]')]
+    .slice(0, 90)
+    .map((element) => summarizeElement(element));
+  const introRoots = [...document.querySelectorAll('[data-intro-sequence], [data-intro-root], [data-aurora-intro], [class*="aurora-intro"], [class*="orbital-intro"], [class*="intro-sequence"]')]
+    .slice(0, 24)
+    .map((element) => summarizeElement(element, 420));
+  const progressNodes = [...document.querySelectorAll('[data-intro-progress], [data-boot-progress], [role="progressbar"], progress, [aria-valuenow]')]
+    .slice(0, 36)
+    .map((element) => ({
+      ...summarizeElement(element, 120),
+      ariaValueNow: element.getAttribute('aria-valuenow'),
+      value: element instanceof HTMLProgressElement ? element.value : null,
+    }));
+
+  return {
+    performanceNow: performance.now(),
+    timeOrigin: performance.timeOrigin,
+    url: location.href,
+    hash: location.hash,
+    scrollY: Math.round(window.scrollY),
+    viewport: { width: window.innerWidth, height: window.innerHeight },
+    shellBooting: Boolean(shell?.hasAttribute('data-booting')),
+    shellAttributes: attrsOf(shell),
+    skip,
+    hudText,
+    bootText: norm(bootElement?.innerText ?? bootElement?.textContent).slice(0, 3600),
+    boot: chapterState('boot'),
+    blueprint: chapterState('blueprint'),
+    hero: chapterState('hero'),
+    sceneHolders,
+    introRoots,
+    progressNodes,
+    focus: activeElement ? {
+      tag: activeElement.tagName.toLowerCase(),
+      id: activeElement.id || null,
+      text: norm(activeElement.textContent).slice(0, 160),
+      aria: activeElement.getAttribute('aria-label'),
+      inViewport: Boolean(activeRect && activeRect.bottom >= 0 && activeRect.right >= 0 && activeRect.top <= window.innerHeight && activeRect.left <= window.innerWidth),
+      inIntro: Boolean(activeElement.closest?.('[data-cinematic-chapter="boot"], [data-intro-scene], [data-intro-sequence], .orbital-intro, .aurora-intro')),
+    } : null,
   };
 })()`;
 
@@ -427,6 +659,15 @@ function assert(condition, message) {
 function parseCssColor(color) {
   if (!color) return null;
   if (color === 'transparent') return { r: 0, g: 0, b: 0, alpha: 0 };
+  const hexMatch = /^#([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(color.trim());
+  if (hexMatch) {
+    return {
+      r: Number.parseInt(hexMatch[1].slice(0, 2), 16),
+      g: Number.parseInt(hexMatch[1].slice(2, 4), 16),
+      b: Number.parseInt(hexMatch[1].slice(4, 6), 16),
+      alpha: hexMatch[2] ? Number.parseInt(hexMatch[2], 16) / 255 : 1,
+    };
+  }
   const rgbMatch = /rgba?\(([^)]+)\)/.exec(color);
   if (rgbMatch) {
     const parts = rgbMatch[1].trim().split(/[\s,\/]+/).filter(Boolean).map(Number);
@@ -444,6 +685,21 @@ function parseCssColor(color) {
     };
   }
   return null;
+}
+
+function parseCssColors(value) {
+  if (!value) return [];
+  const found = [];
+  const push = (color) => {
+    if (!color) return;
+    const key = `${Math.round(color.r)}:${Math.round(color.g)}:${Math.round(color.b)}:${Math.round(color.alpha * 1000)}`;
+    if (!found.some((item) => item.key === key)) found.push({ ...color, key });
+  };
+  for (const match of value.matchAll(/#[0-9a-f]{6}(?:[0-9a-f]{2})?/gi)) push(parseCssColor(match[0]));
+  for (const match of value.matchAll(/rgba?\([^)]*\)/gi)) push(parseCssColor(match[0]));
+  for (const match of value.matchAll(/color\(srgb\s+[\d.]+\s+[\d.]+\s+[\d.]+(?:\s*\/\s*[\d.]+)?\)/gi)) push(parseCssColor(match[0]));
+  if (found.length === 0) push(parseCssColor(value));
+  return found.map(({ key, ...color }) => color);
 }
 
 function cssRgb({ r, g, b }) {
@@ -469,13 +725,53 @@ function measuredContrast(foregroundColor, backgroundColor, backdropColor) {
   return contrastRatio(cssRgb(foreground), cssRgb(effectiveBackground));
 }
 
+function colorDistance(color, expected) {
+  return Math.sqrt((color.r - expected.r) ** 2 + (color.g - expected.g) ** 2 + (color.b - expected.b) ** 2);
+}
+
+function colorEvidence(entries) {
+  return entries.flatMap((entry) => parseCssColors(entry.value).map((color) => ({ ...color, label: entry.label, property: entry.property, value: entry.value })));
+}
+
+function closeEvidence(evidence, expected, tolerance) {
+  return evidence.filter((color) => color.alpha > 0.18 && colorDistance(color, expected) <= tolerance);
+}
+
+function isIceCyanLike(color) {
+  return color.alpha > 0.18 && color.r <= 150 && color.g >= 145 && color.b >= 185 &&
+    color.b >= color.r + 65 && color.g >= color.r + 30 && color.b >= color.g + 4 && color.g - color.b <= 75;
+}
+
+function isSteelBlueLike(color) {
+  return color.alpha > 0.18 && color.r >= 65 && color.r <= 175 && color.g >= 105 && color.g <= 205 &&
+    color.b >= 190 && color.b >= color.g + 22 && color.g >= color.r + 5;
+}
+
+function isPhosphorGreen(color) {
+  return color.alpha > 0.18 && color.g >= 120 && color.g > color.r * 1.18 && color.g > color.b * 1.08;
+}
+
+function isNeonViolet(color) {
+  return color.alpha > 0.18 && color.r >= 110 && color.b >= 140 && color.r > color.g * 1.18 && color.b > color.g * 1.12;
+}
+
 function analyzeColors(colors) {
   const problems = [];
+  const evidence = colorEvidence(colors.entries);
   const bodyBackground = parseCssColor(colors.bodyBackground);
   if (!bodyBackground) {
     problems.push(`body background could not be measured: ${colors.bodyBackground}`);
-  } else if (Math.max(bodyBackground.r, bodyBackground.g, bodyBackground.b) > 36) {
-    problems.push(`body background is not true-black cinematic space: ${colors.bodyBackground}`);
+  } else {
+    const maxChannel = Math.max(bodyBackground.r, bodyBackground.g, bodyBackground.b);
+    const minChannel = Math.min(bodyBackground.r, bodyBackground.g, bodyBackground.b);
+    const backgroundDistance = colorDistance(bodyBackground, auroraPaletteContract.background);
+    const neutralNearBlack = maxChannel <= 30 && maxChannel - minChannel <= 7;
+    const deepNavy = backgroundDistance <= 34 || (maxChannel <= 42 && bodyBackground.b >= bodyBackground.g && bodyBackground.g >= bodyBackground.r);
+    if (!deepNavy && !neutralNearBlack) {
+      problems.push(`body background is not deep-navy aurora space near ${auroraPaletteContract.background.hex}: ${colors.bodyBackground} distance=${Math.round(backgroundDistance)}`);
+    }
+    if (bodyBackground.g > bodyBackground.b + 10) problems.push(`body background has a green cast: ${colors.bodyBackground}`);
+    if (bodyBackground.r > bodyBackground.b + 10) problems.push(`body background has a violet/red cast: ${colors.bodyBackground}`);
   }
 
   const bodyContrast = measuredContrast(colors.bodyText, colors.bodyBackground, colors.bodyBackground);
@@ -485,12 +781,30 @@ function analyzeColors(colors) {
   if (colors.hasHud) {
     if (hudContrast === null) problems.push('HUD text contrast could not be measured');
     else if (hudContrast < 4.5) problems.push(`HUD text contrast ${hudContrast}`);
+  }
 
-    const greenSignal = colors.entries.some((entry) => {
-      const parsed = parseCssColor(entry.value);
-      return parsed && parsed.alpha > 0.15 && parsed.g >= 90 && parsed.g > parsed.r * 1.15 && parsed.g > parsed.b * 1.04;
-    });
-    if (!greenSignal) problems.push('no green signal colour measured in HUD instrumentation');
+  const directTextEvidence = [
+    ...parseCssColors(colors.bodyText).map((color) => ({ ...color, label: 'body', property: 'color', value: colors.bodyText })),
+    ...parseCssColors(colors.hudText).map((color) => ({ ...color, label: 'hud', property: 'color', value: colors.hudText })),
+  ];
+  const allEvidence = [...evidence, ...directTextEvidence];
+  const pearlMatches = closeEvidence(allEvidence, auroraPaletteContract.pearl, 42)
+    .filter((color) => color.r >= 195 && color.g >= 200 && color.b >= 210);
+  if (pearlMatches.length === 0) problems.push(`no pearl-white primary text near ${auroraPaletteContract.pearl.hex} measured`);
+
+  const iceMatches = allEvidence.filter((color) => colorDistance(color, auroraPaletteContract.iceCyan) <= 52 || isIceCyanLike(color));
+  if (iceMatches.length === 0) problems.push(`no ice-cyan accent near ${auroraPaletteContract.iceCyan.hex} measured`);
+
+  const steelMatches = allEvidence.filter((color) => colorDistance(color, auroraPaletteContract.steelBlue) <= 54 || isSteelBlueLike(color));
+  if (steelMatches.length === 0) problems.push(`no steel-blue orbital accent near ${auroraPaletteContract.steelBlue.hex} measured`);
+
+  const phosphor = allEvidence.filter(isPhosphorGreen).slice(0, 5);
+  if (phosphor.length > 0) {
+    problems.push(`phosphor green remains in measured UI colours: ${JSON.stringify(phosphor.map(({ label, property, value }) => ({ label, property, value })))}`);
+  }
+  const violet = allEvidence.filter(isNeonViolet).slice(0, 5);
+  if (violet.length > 0) {
+    problems.push(`violet/neon magenta remains in measured UI colours: ${JSON.stringify(violet.map(({ label, property, value }) => ({ label, property, value })))}`);
   }
 
   return {
@@ -498,6 +812,11 @@ function analyzeColors(colors) {
     problems,
     ratios: { bodyContrast, hudContrast },
     bodyBackground: colors.bodyBackground,
+    paletteEvidence: {
+      pearl: pearlMatches.slice(0, 4).map(({ label, property, value }) => ({ label, property, value })),
+      iceCyan: iceMatches.slice(0, 4).map(({ label, property, value }) => ({ label, property, value })),
+      steelBlue: steelMatches.slice(0, 4).map(({ label, property, value }) => ({ label, property, value })),
+    },
   };
 }
 
@@ -557,6 +876,347 @@ function assertHudGeometry(snap, width, height, mobile) {
   }
 }
 
+
+function auroraProbeInjection() {
+  return String.raw`(() => {
+    if (window.__auroraAcceptanceProbe) return;
+    const probe = window.__auroraAcceptanceProbe = {
+      createdAt: performance.now(),
+      shellAt: null,
+      skipSeenAt: null,
+      skipRetiredAt: null,
+      bootingOffAt: null,
+      lastSceneToken: null,
+      sceneEvents: [],
+    };
+    const skipVisible = () => {
+      const control = document.querySelector('[data-skip-intro]');
+      if (!control) return false;
+      const rect = control.getBoundingClientRect();
+      const style = getComputedStyle(control);
+      return rect.width > 0 && rect.height > 0 && style.display !== 'none' && style.visibility !== 'hidden' && style.opacity !== '0' &&
+        rect.bottom >= 0 && rect.top <= window.innerHeight;
+    };
+    const read = () => {
+      try {
+        const now = performance.now();
+        const shell = document.querySelector('[data-cinematic-shell]');
+        if (shell && probe.shellAt === null) probe.shellAt = now;
+        const skipIsVisible = skipVisible();
+        if (skipIsVisible && probe.skipSeenAt === null) probe.skipSeenAt = now;
+        if (!skipIsVisible && probe.skipSeenAt !== null && probe.skipRetiredAt === null) probe.skipRetiredAt = now;
+        if (shell && probe.shellAt !== null && !shell.hasAttribute('data-booting') && probe.bootingOffAt === null) probe.bootingOffAt = now;
+        const carrier = document.querySelector('[data-active-scene], [data-intro-active-scene], [data-scene]');
+        const token = carrier?.getAttribute('data-active-scene') ?? carrier?.getAttribute('data-intro-active-scene') ?? carrier?.getAttribute('data-scene') ??
+          shell?.getAttribute('data-active-scene') ?? shell?.getAttribute('data-intro-active-scene') ?? shell?.getAttribute('data-scene') ?? null;
+        if (token && token !== probe.lastSceneToken) {
+          probe.sceneEvents.push({ at: now, token });
+          probe.lastSceneToken = token;
+        }
+      } catch {
+        // The probe is observational only; page behaviour must never depend on it.
+      }
+    };
+    const start = () => {
+      read();
+      new MutationObserver(read).observe(document, { subtree: true, childList: true, attributes: true });
+    };
+    if (document.documentElement) start();
+    else document.addEventListener('DOMContentLoaded', start, { once: true });
+  })()`;
+}
+
+function compactContentSignature(text) {
+  return normalizeText(text)
+    .toLowerCase()
+    .replace(/\b\d+(?:\.\d+)?\s*(?:%|ms|s|px)?\b/g, '#')
+    .replace(/[0-9]/g, '#')
+    .slice(0, 1200);
+}
+
+function scanSceneTokens(value, ids) {
+  if (!value) return;
+  const text = String(value).toLowerCase();
+  for (const id of expectedIntroSceneIds) {
+    if (text.includes(id)) ids.add(id);
+  }
+}
+
+function metadataSceneIds(state) {
+  const ids = new Set();
+  for (const value of Object.values(state.shellAttributes ?? {})) scanSceneTokens(value, ids);
+  for (const root of state.introRoots ?? []) {
+    if (!root.visible && !root.active) continue;
+    scanSceneTokens(root.id, ids);
+    scanSceneTokens(root.className, ids);
+    for (const value of Object.values(root.attrs ?? {})) scanSceneTokens(value, ids);
+  }
+  for (const holder of state.sceneHolders ?? []) {
+    if (!holder.visible && !holder.active) continue;
+    scanSceneTokens(holder.id, ids);
+    scanSceneTokens(holder.className, ids);
+    for (const value of Object.values(holder.attrs ?? {})) scanSceneTokens(value, ids);
+  }
+  return [...ids];
+}
+
+function sceneIndexAtElapsed(elapsedSeconds) {
+  if (elapsedSeconds <= 0) return 0;
+  const index = introContract.scenes.findIndex((scene) => elapsedSeconds >= scene.start && elapsedSeconds < scene.end);
+  if (index >= 0) return index;
+  return elapsedSeconds >= introContract.scenes.at(-1).end ? introContract.scenes.length - 1 : 0;
+}
+
+function semanticSceneHit(sceneId, state) {
+  const text = `${state.bootText ?? ''} ${state.hudText ?? ''}`.toLowerCase();
+  switch (sceneId) {
+    case 'boot-signal':
+      return /mở máy|roll|signal|tín hiệu|calibr|boot/.test(text);
+    case 'orbital-blueprint':
+      return /bản vẽ|blueprint|quỹ đạo|orbital/.test(text);
+    case 'project-reel-one':
+      return text.includes('control desk') && text.includes('duosync');
+    case 'project-reel-two':
+      return text.includes('reel desk') && text.includes('ielts tutor');
+    case 'automation-flow':
+      return (/đầu vào|input/.test(text) && /xử lý|process|agent/.test(text) && /đầu ra|kết quả|output/.test(text)) || /automation|tự động/.test(text);
+    case 'system-index':
+      return /chỉ mục|systems index|system index|index/.test(text) || (text.includes('control desk') && text.includes('dynamic taskbar'));
+    case 'converge':
+      return /daniel|hội tụ|converge/.test(text);
+    case 'handoff':
+      return /daniel|trao tay|handoff/.test(text);
+    default:
+      return false;
+  }
+}
+
+function analyzeSceneSynchronization(samples, completion) {
+  let metadataChecked = 0;
+  let metadataExact = 0;
+  let metadataCoherent = 0;
+  let semanticHits = 0;
+  const signatures = new Set();
+  const digest = [];
+
+  for (const sample of samples) {
+    const elapsedSeconds = sample.elapsedMs / 1000;
+    const expectedIndex = sceneIndexAtElapsed(elapsedSeconds);
+    const expectedScene = introContract.scenes[expectedIndex];
+    const metadataIds = metadataSceneIds(sample.state);
+    if (metadataIds.length > 0) {
+      metadataChecked += 1;
+      const indexes = metadataIds.map((id) => expectedIntroSceneIds.indexOf(id)).filter((index) => index >= 0);
+      if (indexes.includes(expectedIndex)) metadataExact += 1;
+      if (indexes.some((index) => Math.abs(index - expectedIndex) <= 1)) metadataCoherent += 1;
+    }
+    if (semanticSceneHit(expectedScene.id, sample.state)) semanticHits += 1;
+    const signature = compactContentSignature(sample.state.bootText);
+    if (signature) signatures.add(signature);
+    digest.push({
+      targetSceneId: sample.scene.id,
+      expectedSceneIdAtCapture: expectedScene.id,
+      elapsedMs: Math.round(sample.elapsedMs),
+      targetLagMs: Math.round(sample.targetLagMs),
+      metadataIds,
+      hudText: sample.state.hudText.slice(0, 320),
+      bootText: sample.state.bootText.slice(0, 360),
+      screenshot: sample.shot.relativePath,
+    });
+  }
+
+  const finalHud = completion.state.hudText ?? '';
+  const contentVisible = Boolean(completion.state.blueprint?.visible || completion.state.hero?.visible || completion.state.scrollY > 80);
+  const contentCounterOrLabel = /0[23]\s*\/\s*08/.test(finalHud) || /bản vẽ|blueprint|giới thiệu|intro|hero/i.test(finalHud);
+  const hudHandoffSynced = contentVisible && contentCounterOrLabel;
+
+  return {
+    digest,
+    metadataChecked,
+    metadataExact,
+    metadataCoherent,
+    semanticHits,
+    distinctContentSignatures: signatures.size,
+    hudHandoffSynced,
+    finalHud: finalHud.slice(0, 420),
+  };
+}
+
+function introCompletionEvidence(state) {
+  const skipRetired = state.skip.visibleCount === 0 || (state.skip.count > 0 && state.skip.disabledCount >= state.skip.count);
+  const blueprintVisible = Boolean(state.blueprint && (state.blueprint.visible || state.blueprint.centerInViewport) && state.blueprint.overlap >= 0.06);
+  const heroVisible = Boolean(state.hero && (state.hero.visible || state.hero.centerInViewport) && state.hero.overlap >= 0.06);
+  const contentProgressed = state.scrollY > 80 || blueprintVisible || heroVisible;
+  const bootOutOfWay = !state.boot || !state.boot.visible || state.boot.overlap < 0.55 || contentProgressed;
+  return {
+    complete: skipRetired && contentProgressed && bootOutOfWay,
+    skipRetired,
+    blueprintVisible,
+    heroVisible,
+    contentProgressed,
+    bootOutOfWay,
+    bootOverlap: state.boot?.overlap ?? null,
+    scrollY: state.scrollY,
+  };
+}
+
+async function waitUntilPageTime(cdp, targetTime, slopMs = 10) {
+  for (;;) {
+    const now = await evaluate(cdp, 'performance.now()');
+    const remaining = targetTime - now;
+    if (remaining <= slopMs) return now;
+    await sleep(Math.min(240, Math.max(25, remaining - 8)));
+  }
+}
+
+function compareIntroFrames(samples, mobile) {
+  const crop = mobile ? 58 : 82;
+  return samples.slice(1).map((sample, index) => {
+    const previous = samples[index];
+    try {
+      const comparison = comparePngFiles(previous.shot.absolutePath, sample.shot.absolutePath, {
+        cropTop: crop,
+        cropBottom: crop,
+        step: 8,
+        changedThreshold: 20,
+      });
+      return {
+        from: previous.scene.id,
+        to: sample.scene.id,
+        ...comparison,
+        diffRatio: Math.round(comparison.diffRatio * 10000) / 10000,
+        meanDelta: Math.round(comparison.meanDelta * 100) / 100,
+      };
+    } catch (error) {
+      return {
+        from: previous.scene.id,
+        to: sample.scene.id,
+        comparable: false,
+        error: error instanceof Error ? error.message : String(error),
+      };
+    }
+  });
+}
+
+async function testDirectedIntroSequence(cdp, results, info, screenshots, label, mobile) {
+  await attempt(results, `${label}:aurora-intro-eight-scene-auto-completion`, async () => {
+    const first = await evaluate(cdp, introSnapshotExpression);
+    if (!first.boot?.visible && !first.shellBooting) {
+      throw new Error(`boot/intro presence is missing at opening: boot=${JSON.stringify(first.boot)}, shellBooting=${first.shellBooting}`);
+    }
+    if (first.skip.visibleCount < 1) {
+      throw new Error(`skip control is not visible during the directed intro: count=${first.skip.count}, text=${first.skip.text}`);
+    }
+    if (first.focus && first.focus.tag !== 'body' && !first.focus.inViewport) {
+      throw new Error(`opening intro starts with focus outside the viewport: ${JSON.stringify(first.focus)}`);
+    }
+
+    const probe = await evaluate(cdp, 'window.__auroraAcceptanceProbe ?? null').catch(() => null);
+    const clockZero = probe?.shellAt ?? first.performanceNow;
+    const samples = [];
+
+    for (const [index, scene] of introContract.scenes.entries()) {
+      const midpointMs = ((scene.start + scene.end) / 2) * 1000;
+      const targetTime = clockZero + midpointMs;
+      await waitUntilPageTime(cdp, targetTime);
+      const state = await evaluate(cdp, introSnapshotExpression);
+      const shot = await capture(screenshots, cdp, `${label}-intro-${String(index + 1).padStart(2, '0')}-${scene.id}`);
+      samples.push({
+        scene,
+        state,
+        shot,
+        elapsedMs: state.performanceNow - clockZero,
+        targetLagMs: state.performanceNow - targetTime,
+      });
+    }
+
+    const deadline = clockZero + introContract.durationMs + 3400;
+    let completion = null;
+    let lastState = null;
+    for (;;) {
+      const state = await evaluate(cdp, introSnapshotExpression);
+      lastState = state;
+      const evidence = introCompletionEvidence(state);
+      if (evidence.complete) {
+        completion = { state, evidence, elapsedMs: state.performanceNow - clockZero };
+        break;
+      }
+      if (state.performanceNow > deadline) break;
+      await sleep(145);
+    }
+    if (!completion) {
+      throw new Error(`intro did not auto-complete into page content within ${Math.round(deadline - clockZero)}ms; last evidence=${JSON.stringify(introCompletionEvidence(lastState))}, skip=${JSON.stringify(lastState.skip)}, hud=${lastState.hudText}`);
+    }
+
+    const completionShot = await capture(screenshots, cdp, `${label}-intro-09-auto-complete-handoff`);
+    const completionMs = completion.elapsedMs;
+    const earliest = introContract.durationMs - 1700;
+    const latest = introContract.durationMs + 2200;
+    if (completionMs < earliest || completionMs > latest) {
+      throw new Error(`intro auto-completion measured ${Math.round(completionMs)}ms, outside the approximately-11.8s band ${earliest}-${latest}ms`);
+    }
+    if (completion.state.focus && completion.state.focus.tag !== 'body') {
+      if (!completion.state.focus.inViewport) throw new Error(`auto-completion leaves focus invisible: ${JSON.stringify(completion.state.focus)}`);
+      if (completion.state.focus.inIntro) throw new Error(`auto-completion leaves focus trapped inside the retired intro: ${JSON.stringify(completion.state.focus)}`);
+    }
+
+    const beforeJourney = await snapshot(cdp);
+    await dispatchWheel(cdp, { x: Math.round(info.width * 0.5), y: Math.round(info.height * 0.52), deltaY: 720 });
+    await sleep(800);
+    const afterJourney = await snapshot(cdp);
+    if (!journeyMoved(beforeJourney, afterJourney)) {
+      throw new Error(`page journey is still locked after intro auto-completion: y ${beforeJourney.scroll.y} → ${afterJourney.scroll.y}, active ${beforeJourney.activeChapter?.key} → ${afterJourney.activeChapter?.key}`);
+    }
+
+    const synchronization = analyzeSceneSynchronization(samples, completion);
+    if (synchronization.metadataChecked >= 3) {
+      const requiredHits = Math.ceil(synchronization.metadataChecked * 0.65);
+      if (synchronization.metadataCoherent < requiredHits) {
+        throw new Error(`intro scene metadata is not synchronized with the 8-scene clock: exact=${synchronization.metadataExact}, coherent=${synchronization.metadataCoherent}, checked=${synchronization.metadataChecked}, digest=${JSON.stringify(synchronization.digest)}`);
+      }
+    } else if (synchronization.distinctContentSignatures < 3 && synchronization.semanticHits < 3) {
+      throw new Error(`no observable scene/HUD progression across the directed intro: distinctContentSignatures=${synchronization.distinctContentSignatures}, semanticHits=${synchronization.semanticHits}, digest=${JSON.stringify(synchronization.digest)}`);
+    }
+    if (!synchronization.hudHandoffSynced) {
+      throw new Error(`HUD did not synchronize with the intro handoff into blueprint/hero content: ${synchronization.finalHud}`);
+    }
+
+    const finalProbe = await evaluate(cdp, 'window.__auroraAcceptanceProbe ?? null').catch(() => null);
+    const frameComparisons = compareIntroFrames(samples, mobile);
+    const comparisonErrors = frameComparisons.filter((comparison) => comparison.error);
+    if (comparisonErrors.length > 0) throw new Error(`intro frame comparison failed: ${JSON.stringify(comparisonErrors)}`);
+    const materialTransitions = frameComparisons.filter((comparison) => comparison.diffRatio >= 0.025 || comparison.meanDelta >= 3.5).length;
+    const strongTransitions = frameComparisons.filter((comparison) => comparison.diffRatio >= 0.075 || comparison.meanDelta >= 8).length;
+    if (materialTransitions < 4 || strongTransitions < 1) {
+      throw new Error(`intro frames do not show a directed eight-scene sequence: materialTransitions=${materialTransitions}/7, strongTransitions=${strongTransitions}/7, comparisons=${JSON.stringify(frameComparisons)}`);
+    }
+
+    return {
+      contractDurationMs: introContract.durationMs,
+      completionMs: Math.round(completionMs),
+      completionEvidence: completion.evidence,
+      completionScreenshot: completionShot.relativePath,
+      synchronization,
+      frameComparisons,
+      materialTransitions,
+      strongTransitions,
+      probe: finalProbe ? {
+        shellAt: finalProbe.shellAt,
+        skipSeenAt: finalProbe.skipSeenAt,
+        skipRetiredAt: finalProbe.skipRetiredAt,
+        bootingOffAt: finalProbe.bootingOffAt,
+        sceneEvents: finalProbe.sceneEvents,
+      } : null,
+      journeyAfterCompletion: {
+        beforeY: beforeJourney.scroll.y,
+        afterY: afterJourney.scroll.y,
+        beforeChapter: beforeJourney.activeChapter?.key,
+        afterChapter: afterJourney.activeChapter?.key,
+      },
+    };
+  });
+}
+
 function introProgressed(before, after) {
   const scrollMoved = after.scroll.y > before.scroll.y + 45;
   const activeMoved = after.activeChapter?.key && after.activeChapter.key !== 'boot' && after.activeChapter.key !== before.activeChapter?.key;
@@ -572,7 +1232,9 @@ function journeyMoved(before, after) {
 async function capture(screenshots, cdp, label) {
   const filePath = path.join(evidenceDir, `${label}.png`);
   await screenshot(cdp, filePath);
-  screenshots.push(path.relative(rootDir, filePath));
+  const relativePath = path.relative(rootDir, filePath);
+  screenshots.push(relativePath);
+  return { absolutePath: filePath, relativePath };
 }
 
 async function waitForCinematicShell(cdp, timeout = 10000) {
@@ -687,10 +1349,13 @@ async function testContractAndOpening(cdp, results, info, screenshots, label, wi
     return { canvasCount: snap.canvasCount, visibleCanvasCount: snap.visibleCanvasCount, ariaLabel: snap.canvasAriaLabel };
   });
 
-  await capture(screenshots, cdp, `${label}-01-boot-opening`);
 }
 
 async function testBootSkip(cdp, results, info, screenshots, label) {
+  await navigate(cdp, appUrl);
+  await waitForCinematicShell(cdp);
+  await sleep(320);
+
   await attempt(results, `${label}:boot-skip-pointer-path`, async () => {
     const before = await snapshot(cdp);
     if (before.skip.visibleCount < 1) {
@@ -1025,11 +1690,36 @@ function focusHasVisibleIndicator(item) {
 }
 
 async function testKeyboardAccessibility(cdp, results, info, screenshots, label) {
-  await navigate(cdp, appUrl);
-  await waitForCinematicShell(cdp);
-  await sleep(500);
+  await attempt(results, `${label}:keyboard-escape-exits-intro-and-unlocks-journey`, async () => {
+    await navigate(cdp, appUrl);
+    await waitForCinematicShell(cdp);
+    await sleep(320);
+    const initial = await evaluate(cdp, introSnapshotExpression);
+    if (initial.skip.visibleCount < 1) throw new Error(`skip intro control is not visible before Escape: count=${initial.skip.count}`);
+    await pressKey(cdp, 'Escape');
+    await sleep(900);
+    const afterEscape = await evaluate(cdp, introSnapshotExpression);
+    const evidence = introCompletionEvidence(afterEscape);
+    if (!evidence.complete) {
+      throw new Error(`Escape did not retire the intro and hand off to content: evidence=${JSON.stringify(evidence)}, skip=${JSON.stringify(afterEscape.skip)}, hud=${afterEscape.hudText}`);
+    }
+    const beforeJourney = await snapshot(cdp);
+    await pressKey(cdp, 'PageDown');
+    await sleep(800);
+    const afterPageDown = await snapshot(cdp);
+    if (!journeyMoved(beforeJourney, afterPageDown)) {
+      throw new Error(`PageDown did not move the cinematic journey after Escape: y ${beforeJourney.scroll.y} → ${afterPageDown.scroll.y}, active ${beforeJourney.activeChapter?.key} → ${afterPageDown.activeChapter?.key}`);
+    }
+    const focus = await focusSnapshot(cdp);
+    if (focus && focus.tag !== 'body' && !focus.inViewport) throw new Error(`Escape journey left focus invisible: ${JSON.stringify(focus)}`);
+    await capture(screenshots, cdp, `${label}-keyboard-escape-journey`);
+    return { evidence, beforeY: beforeJourney.scroll.y, afterY: afterPageDown.scroll.y, active: afterPageDown.activeChapter?.key };
+  });
 
   await attempt(results, `${label}:keyboard-skip-and-page-journey`, async () => {
+    await navigate(cdp, appUrl);
+    await waitForCinematicShell(cdp);
+    await sleep(420);
     const initial = await snapshot(cdp);
     if (initial.skip.visibleCount < 1) throw new Error(`skip intro control is not visible after reload: count=${initial.skip.count}`);
     const focusResult = await evaluate(cdp, `(() => {
@@ -1059,19 +1749,44 @@ async function testKeyboardAccessibility(cdp, results, info, screenshots, label)
     return { focusResult, afterSkipY: afterSkip.scroll.y, afterPageDownY: afterPageDown.scroll.y, active: afterPageDown.activeChapter?.key };
   });
 
-  await attempt(results, `${label}:tab-trail-visible-focus`, async () => {
+  await attempt(results, `${label}:tab-trail-visible-focus-and-no-intro-trap`, async () => {
     const trail = [];
-    for (let index = 0; index < 8; index += 1) {
+    for (let index = 0; index < 10; index += 1) {
       await pressKey(cdp, 'Tab');
       await sleep(140);
       trail.push(await focusSnapshot(cdp));
     }
     const controls = trail.filter((item) => item && ['button', 'a'].includes(item.tag) && item.inViewport);
     if (controls.length < 4) throw new Error(`fewer than four visible button/link Tab stops in trail: ${JSON.stringify(trail)}`);
+    const uniqueControls = new Set(controls.map((item) => `${item.tag}:${item.id ?? ''}:${item.aria ?? ''}:${item.text}`));
+    if (uniqueControls.size < 3) throw new Error(`Tab trail repeats too few controls and suggests a keyboard trap: ${JSON.stringify(trail)}`);
+    const nonSkipControls = controls.filter((item) => !/bỏ qua|skip/i.test(`${item.text} ${item.aria ?? ''} ${item.id ?? ''} ${item.className ?? ''}`));
+    if (nonSkipControls.length < 2) throw new Error(`Tab trail never escapes skip/intro-only controls: ${JSON.stringify(trail)}`);
     const withoutIndicator = controls.filter((item) => !focusHasVisibleIndicator(item));
     if (withoutIndicator.length > 0) throw new Error(`keyboard focus lacks visible outline/box-shadow: ${JSON.stringify(withoutIndicator)}`);
-    return { controls: controls.length, trail };
+    return { controls: controls.length, uniqueControls: uniqueControls.size, nonSkipControls: nonSkipControls.length, trail };
   });
+}
+
+async function collectPerformanceMetrics(cdp) {
+  try {
+    await cdp.send('Performance.enable');
+    const response = await cdp.send('Performance.getMetrics');
+    const metrics = Object.fromEntries((response.metrics ?? []).map((metric) => [metric.name, metric.value]));
+    return {
+      jsHeapUsedMB: metrics.JSHeapUsedSize === undefined ? null : Math.round(metrics.JSHeapUsedSize / 1024 / 1024 * 10) / 10,
+      jsHeapTotalMB: metrics.JSHeapTotalSize === undefined ? null : Math.round(metrics.JSHeapTotalSize / 1024 / 1024 * 10) / 10,
+      nodes: metrics.Nodes ?? null,
+      documents: metrics.Documents ?? null,
+      frames: metrics.Frames ?? null,
+      layoutCount: metrics.LayoutCount ?? null,
+      recalcStyleCount: metrics.RecalcStyleCount ?? null,
+      scriptDurationMs: metrics.ScriptDuration === undefined ? null : Math.round(metrics.ScriptDuration * 1000),
+      layoutDurationMs: metrics.LayoutDuration === undefined ? null : Math.round(metrics.LayoutDuration * 1000),
+    };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : String(error) };
+  }
 }
 
 async function runInteractiveViewport({ label, width, height, mobile }) {
@@ -1084,9 +1799,10 @@ async function runInteractiveViewport({ label, width, height, mobile }) {
   try {
     await preparePage(browser.cdp, observations);
     await setViewport(browser.cdp, width, height, mobile);
+    await browser.cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: auroraProbeInjection() });
     await navigate(browser.cdp, appUrl);
     await waitForCinematicShell(browser.cdp, mobile ? 11000 : 13000);
-    await sleep(650);
+    await sleep(180);
 
     info.initial = await snapshot(browser.cdp);
     info.webglSupport = await evaluate(browser.cdp, `(() => {
@@ -1100,6 +1816,7 @@ async function runInteractiveViewport({ label, width, height, mobile }) {
     info.colors = await evaluate(browser.cdp, colorSnapshotExpression);
     info.colorAnalysis = analyzeColors(info.colors);
 
+    await testDirectedIntroSequence(browser.cdp, results, info, screenshots, label, mobile);
     await testContractAndOpening(browser.cdp, results, info, screenshots, label, width, height, mobile);
     await testBootSkip(browser.cdp, results, info, screenshots, label);
     await testChapterJourney(browser.cdp, results, info, screenshots, label, width, height, mobile);
@@ -1118,6 +1835,7 @@ async function runInteractiveViewport({ label, width, height, mobile }) {
   } catch (error) {
     record(results, `${label}:scenario-fatal`, 'fail', error instanceof Error ? error.message : String(error));
   } finally {
+    info.performanceMetrics = await collectPerformanceMetrics(browser.cdp);
     info.observations = observations;
     info.browserStderrTail = browser.stderr().slice(-1400);
     await browser.close();
@@ -1283,6 +2001,7 @@ async function runFallbackViewport({ label, width, height, mobile, mode }) {
   } catch (error) {
     record(results, `${label}:scenario-fatal`, 'fail', error instanceof Error ? error.message : String(error));
   } finally {
+    info.performanceMetrics = await collectPerformanceMetrics(browser.cdp);
     info.observations = observations;
     info.browserStderrTail = browser.stderr().slice(-1400);
     await browser.close();
