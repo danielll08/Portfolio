@@ -67,3 +67,40 @@ export interface ProjectArtifactRegistration {
   projectId: ProjectId;
   component: ProjectArtifactComponent;
 }
+
+export type CinematicChapterId =
+  | 'boot'
+  | 'blueprint'
+  | 'hero'
+  | 'project-index'
+  | 'project-feature'
+  | 'automation'
+  | 'systems'
+  | 'contact';
+
+export interface CinematicChapterContract {
+  id: CinematicChapterId;
+  order: number;
+  label: LocalizedText;
+  totalOrderLabel: string;
+}
+
+export interface CinematicProgressContract {
+  chapterId: CinematicChapterId;
+  chapterIndex: number;
+  chapterProgress: number;
+  totalProgress: number;
+  activeProjectId?: ProjectId;
+  projectIndex?: number;
+  projectProgress?: number;
+}
+
+export type ProjectVisualKind = 'browser' | 'dashboard' | 'pipeline' | 'learning' | 'notebook' | 'instrument';
+
+export interface ProjectVisualCardContract {
+  project: ProjectContent;
+  kind: ProjectVisualKind;
+  active: boolean;
+  compact: boolean;
+  reducedMotion: boolean;
+}

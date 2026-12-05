@@ -40,6 +40,7 @@ Visitors may use reduced-motion settings, low-power mobile devices, or browsers 
 
 ## Brand Commitments
 
+- The user’s latest reference commitment is `https://phonh.io.vn/`: match its cinematic craft level and close experiential structure while preserving Kiệt’s own identity, facts, projects, copy and independently built visuals.
 - Owner name: Đặng Tuấn Kiệt.
 - Public GitHub profile resolved and verified as `https://github.com/danielll08`; the legacy `dangkiell08` URL is not used.
 - The user explicitly asked for “hiệu ứng đẹp … cực kì đẹp 3d sắc nét” and chose “Phòng trưng bày 3D”.

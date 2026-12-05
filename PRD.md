@@ -12,14 +12,15 @@ Người dùng nói:
 4. “https://phonh.io.vn/ không đẹp làm như này nè.”
 5. “Bạn học theo cái đó nhưng đừng làm giống làm cái kiểu của mình”
 6. “xấu quá học cách làm như phong ấy website portfolio nó phải như vậy”
+7. “https://phonh.io.vn/ Xây dựng cho tôi 1 portfolio giống như này bỏ portfolio cũ lại làm giống như đường link có thể đổi lại xíu nhưng giống gốc.”
 
 Các lựa chọn đã chốt trong hội thoại:
 
 - Mục tiêu chính: **Khoe dự án đẹp**.
-- Thế giới thị giác đã chốt lại sau critique: **black console/cinematic system walkthrough**, gần tinh thần Phong hơn nhưng vẫn là implementation/nội dung riêng của Kiệt.
-- Bỏ cấu trúc tủ kính/bảo tàng nặng nề; dự án chiếm trung tâm bằng cinematic scene/visual lớn.
-- Trải nghiệm chính: boot/intro ngắn rồi **scroll-driven cinematic** qua các project scenes.
-- Sau sequence có console-style system index/archive để quét nhanh dự án, công nghệ và luồng vận hành.
+- Thế giới thị giác mới nhất: **close-reference cinematic console** theo `phonh.io.vn` — true-black noisy space, green mono HUD, boot/scan intro, scroll chapters, typography trắng rất lớn, project visual cards và system ledger. Instruction mới nhất của người dùng yêu cầu giống bản gốc hơn, chỉ đổi một chút.
+- Không copy text, screenshot, assets, code hoặc identity của Phong. Điểm giống nằm ở cấu trúc trải nghiệm, nhịp scroll, typography, màu sắc, HUD và cảm giác cinematic; nội dung và visual là của Kiệt.
+- Bỏ cấu trúc tủ kính/bảo tàng nặng nề và bỏ layout black-console hiện tại nếu nó cản trở sự giống reference; dự án chiếm trung tâm bằng cinematic scene/visual lớn.
+- Trải nghiệm chính: boot/intro cinematic ngắn rồi **scroll-driven chapters** qua hero, project showcase, system/automation ledger và contact close.
 - Người dùng cho phép agent phát triển thêm ý tưởng mới dựa trên gợi ý đó.
 
 ## 2. Mục tiêu sản phẩm
@@ -116,8 +117,8 @@ Thành công tối thiểu:
 ## 8. Acceptance criteria
 
 1. `npm run typecheck`, `npm test` (nếu có tests), `npm run build` pass.
-2. Headless screenshots 1440×900 và 390×844 không tràn ngang, không che text chính, màu thật khớp DESIGN.md.
-3. Home hiển thị được 6 projects và machine mode ít nhất cho từng project chính.
+2. Headless screenshots 1440×900 và 390×844 không tràn ngang, không che text chính, màu thật khớp DESIGN.md; evidence phải nhìn ra HUD đen, intro/scan, project-first visual, automation flow và system ledger gần reference.
+3. Home hiển thị được 6 projects, ít nhất một project feature scene có typography/visual xếp lớp, và machine/flow ít nhất cho từng project chính hoặc trong ledger.
 4. Không dùng CDN runtime; không secrets; không placeholder text.
 5. UI gate evidence `.ui-gate/evidence.json` mới sau khi UI xong.
 6. Deploy lên GitHub `danielll08/Portfolio`; URL user xem được là `https://danielll08.github.io/Portfolio/` hoặc preview nội bộ nếu chưa deploy.
@@ -127,3 +128,20 @@ Thành công tối thiểu:
 - Repo đích: dùng repo public hiện có `danielll08/Portfolio` vì user muốn “chia sẻ” và repo đó đang là portfolio cũ.
 - Visual direction cũ: “Suspended glass atrium”. Redirection 05/12/2026 sau khi user đưa `phonh.io.vn`: học cinematic/system feeling nhưng không copy; dùng midnight control-atrium màu riêng, scroll-driven journey và system archive.
 - Người dùng đã nói “tiếp tục đi”, nên agent tự quyết các chi tiết chưa chốt và ghi assumption thay vì hỏi thêm.
+
+## 10. Reference inventory — phonh.io.vn (ghi nhận 05/12/2026)
+
+Những điểm phải bắt chước sát ở mức trải nghiệm, nhưng implement độc lập:
+
+1. **Khung HUD cố định**: thanh đen trên/dưới ôm toàn màn; logo/ký hiệu cá nhân bên trái, chapter counter dạng mono bên phải; thanh dưới có timer, trạng thái 3D, âm thanh/skip. Khoảng 64–76 px desktop, 48–60 px mobile.
+2. **Nền cinematic**: true-black, noise rất mịn, grid đo đạc mờ, bokeh/particles xanh lá phát sáng; không phải dashboard phẳng.
+3. **Intro ngắn nhưng có trình diễn**: chấm/ring focus giữa màn, cảm giác khóa tín hiệu, scan/blueprint rồi chuyển vào nội dung; người dùng có thể bỏ qua.
+4. **Scroll thành chapters**: mỗi chapter chiếm một nhịp lớn, có counter `01 / 08`, transitions bằng flash/cut/leak mượt; scroll không cảm giác như trang documentation.
+5. **Typography**: chữ trắng rất lớn, tracking âm vừa, nhiều khoảng thở; một số câu nhấn bằng italic/display mềm; mono xanh chỉ cho đo lường/HUD.
+6. **Project-first**: card/visual lớn chiếm trung tâm, tên dự án khổng lồ có thể đè lên visual; browser-frame/mock UI/artifact xếp lớp; counters và progress ticks rõ.
+7. **Automation moment**: một scene flow network input → agent/xử lý → output, particles chạy trên đường cong, câu lớn kiểu “để máy tự chạy” nhưng copy riêng của Kiệt.
+8. **System ledger**: danh sách/index dạng console gọn, số thứ tự mono, pulse xanh, tech stack chips; không phải bảng admin nặng.
+9. **Kết thúc trao tay**: contact compact, factual, vẫn trong cùng thế giới cinematic; không footer generic.
+10. **Mobile**: HUD vẫn nhận diện được nhưng gọn; typography/visual scale xuống có chủ đích; không tràn ngang, không vỡ nhịp.
+
+Các điểm không được copy: tên Phong, copy nguyên văn, screenshots của các dự án Phong, danh sách dự án/automation của Phong, assets và implementation code. Nếu cần visual dự án, dùng procedural mock/browser-frame do Kiệt tự tạo hoặc artifacts hiện có.

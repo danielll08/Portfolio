@@ -4,9 +4,17 @@
 
 ## Đã bị chê
 
+- 05/12/2026: “https://phonh.io.vn/ Xây dựng cho tôi 1 portfolio giống như này bỏ portfolio cũ lại làm giống như đường link có thể đổi lại xíu nhưng giống gốc.” — latest direction overrides the looser earlier interpretation: the replacement must feel close to the reference in structure, pacing and cinematic finish, with only small deviations required by Kiệt’s own content and assets.
 - 05/12/2026: “xấu quá học cách làm như phong ấy website portfolio nó phải như vậy” — user rejected the midnight control-atrium as not beautiful enough and required a portfolio much closer to the cinematic/system quality of the Phong reference.
 - 05/12/2026: “https://phonh.io.vn/ không đẹp làm như này nè.” / “Bạn học theo cái đó nhưng đừng làm giống làm cái kiểu của mình” — learn the reference’s craft, clarity and pacing, but do not copy its text, assets, identity, exact layout or proprietary implementation.
 - 04/12/2026: user asked the portfolio to be “cực kì đẹp 3d sắc nét”; the result must feel premium and cinematic, not like a flat template or a generic dashboard.
+
+
+## Close-reference direction — 05/12/2026 latest
+
+The newest user instruction supersedes any interpretation that treated the Phong reference as loose inspiration only. The target is now close experiential parity with `phonh.io.vn`: black filmic space, fine noise/grid texture, green mono HUD fixed at the edges, a short signal/boot sequence, scroll-driven chapters, very large white Vietnamese typography, project-led layered visual cards, an automation/system flow moment, a compact system ledger and a quiet contact close. Kiệt’s version may change details, project order, shapes and copy, but the first impression must be recognizably the same class of cinematic portfolio.
+
+Hard boundary: do not copy Phong’s text, screenshots, image assets, implementation code or personal identity. Use independently built procedural visuals and Kiệt’s factual project content. Similarity is in composition, pacing, restraint, contrast and finish quality.
 
 ## Visual world
 
