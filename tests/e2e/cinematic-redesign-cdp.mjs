@@ -1823,6 +1823,67 @@ async function measureChapterGutters(cdp, key) {
   })()`);
 }
 
+async function measureChapterArrivalComposition(cdp, key) {
+  return evaluate(cdp, `(() => {
+    const norm = (value) => (value ?? '').replace(/\s+/g, ' ').trim();
+    const number = (value) => Math.round(value * 100) / 100;
+    const rectOf = (element) => {
+      if (!element) return null;
+      const rect = element.getBoundingClientRect();
+      return {
+        left: number(rect.left),
+        top: number(rect.top),
+        right: number(rect.right),
+        bottom: number(rect.bottom),
+        width: number(rect.width),
+        height: number(rect.height),
+      };
+    };
+    const hudBottom = rectOf(document.querySelector('[data-hud-bottom]'));
+    const hudTop = rectOf(document.querySelector('[data-hud-top]'));
+    const rows = [...document.querySelectorAll('.archive-row[role="tab"]')].map((element, index) => ({
+      index,
+      name: norm(element.querySelector('.archive-row__name')?.textContent ?? element.textContent).slice(0, 120),
+      rect: rectOf(element),
+      selected: element.getAttribute('aria-selected') === 'true',
+    }));
+    const contactLinks = [...document.querySelectorAll('.contact-links a')].map((element, index) => ({
+      index,
+      text: norm(element.textContent).slice(0, 180),
+      href: element.href,
+      rect: rectOf(element),
+      scrollWidth: element.scrollWidth,
+      clientWidth: element.clientWidth,
+    }));
+    const archiveMeta = [...document.querySelectorAll('.system-archive__meta div')].map((element) => {
+      const value = element.querySelector('dd');
+      const style = value ? getComputedStyle(value) : null;
+      return {
+        term: norm(element.querySelector('dt')?.textContent),
+        text: norm(value?.textContent),
+        renderedText: norm(value?.innerText ?? value?.textContent),
+        rect: rectOf(value),
+        scrollWidth: value?.scrollWidth ?? 0,
+        clientWidth: value?.clientWidth ?? 0,
+        overflow: style?.overflow ?? '',
+        textOverflow: style?.textOverflow ?? '',
+        whiteSpace: style?.whiteSpace ?? '',
+      };
+    });
+    return {
+      key: '${key}',
+      scrollY: Math.round(window.scrollY),
+      viewport: { width: window.innerWidth, height: window.innerHeight },
+      chapter: rectOf(document.querySelector('[data-cinematic-chapter="${key}"]')),
+      hudBottom,
+      hudTop,
+      rows,
+      contactLinks,
+      archiveMeta,
+    };
+  })()`);
+}
+
 async function archiveTabsSnapshot(cdp) {
   return evaluate(cdp, `(() => {
     const norm = (value) => (value ?? '').replace(/\s+/g, ' ').trim();
@@ -1875,6 +1936,83 @@ function validateContactLinks(links) {
 }
 
 async function testSystemsAndContact(cdp, results, screenshots, label, mobile) {
+  if (mobile) {
+    await attempt(results, `${label}:mobile-systems-archive-arrival-composition`, async () => {
+      await scrollToChapter(cdp, 'systems');
+      const measurement = await measureChapterArrivalComposition(cdp, 'systems');
+      if (!measurement.hudBottom || !measurement.hudTop) throw new Error(`missing HUD geometry for systems arrival measurement: ${JSON.stringify(measurement)}`);
+      if (measurement.rows.length !== expectedProjects.length) {
+        throw new Error(`systems arrival expected six archive rows, got ${measurement.rows.length}: ${JSON.stringify(measurement.rows)}`);
+      }
+      const rowsOutsideHudSafeArea = measurement.rows.filter((row) =>
+        !row.rect ||
+        row.rect.top < measurement.hudTop.bottom - 1 ||
+        row.rect.bottom > measurement.hudBottom.top - 2 ||
+        row.rect.bottom <= measurement.hudTop.bottom ||
+        row.rect.height < 40
+      );
+      if (rowsOutsideHudSafeArea.length > 0) {
+        throw new Error(`not all six archive rows arrive fully visible above the bottom HUD: ${JSON.stringify({ hudTop: measurement.hudTop, hudBottom: measurement.hudBottom, rowsOutsideHudSafeArea, rows: measurement.rows })}`);
+      }
+
+      const control = measurement.archiveMeta.find((item) => item.term === 'Điều khiển');
+      const expectedControlCopy = 'Chạm, nhấp hoặc phím mũi tên';
+      if (!control || control.text !== expectedControlCopy || control.renderedText !== expectedControlCopy) {
+        throw new Error(`archive control copy is missing or no longer truthful: ${JSON.stringify(measurement.archiveMeta)}`);
+      }
+      if (control.text.includes('…') || control.text.includes('...') || control.textOverflow === 'ellipsis') {
+        throw new Error(`archive control copy is ellipsized instead of fully truthful: ${JSON.stringify(control)}`);
+      }
+      if (control.whiteSpace !== 'normal' || control.textOverflow !== 'clip' || (control.overflow === 'hidden' && control.scrollWidth > control.clientWidth + 1)) {
+        throw new Error(`archive control copy is clipped rather than fully readable: ${JSON.stringify(control)}`);
+      }
+
+      await capture(screenshots, cdp, `${label}-systems-archive-arrival-composition`);
+      return {
+        rowCount: measurement.rows.length,
+        lastRowBottom: measurement.rows.at(-1)?.rect.bottom,
+        bottomHudTop: measurement.hudBottom.top,
+        clearance: measurement.hudBottom.top - (measurement.rows.at(-1)?.rect.bottom ?? 0),
+        controlCopy: control.text,
+      };
+    });
+
+    await attempt(results, `${label}:mobile-contact-actions-arrive-above-bottom-hud`, async () => {
+      await scrollToChapter(cdp, 'contact');
+      const measurement = await measureChapterArrivalComposition(cdp, 'contact');
+      if (!measurement.hudBottom || !measurement.hudTop) throw new Error(`missing HUD geometry for contact arrival measurement: ${JSON.stringify(measurement)}`);
+      if (measurement.contactLinks.length !== 3) {
+        throw new Error(`contact arrival expected three actions, got ${measurement.contactLinks.length}: ${JSON.stringify(measurement.contactLinks)}`);
+      }
+      const missingLabels = ['Email', 'GitHub', 'CV'].filter((labelText) =>
+        !measurement.contactLinks.some((link) => link.text.toLowerCase().includes(labelText.toLowerCase()))
+      );
+      if (missingLabels.length > 0) throw new Error(`contact actions missing labels ${missingLabels.join(', ')}: ${JSON.stringify(measurement.contactLinks)}`);
+      validateContactLinks(measurement.contactLinks);
+      const linksOutsideHudSafeArea = measurement.contactLinks.filter((link) =>
+        !link.rect ||
+        link.rect.top < measurement.hudTop.bottom - 1 ||
+        link.rect.bottom > measurement.hudBottom.top - 2 ||
+        link.rect.bottom <= measurement.hudTop.bottom ||
+        link.rect.height < 40
+      );
+      if (linksOutsideHudSafeArea.length > 0) {
+        throw new Error(`Email/GitHub/CV do not all arrive fully visible above the bottom HUD: ${JSON.stringify({ hudTop: measurement.hudTop, hudBottom: measurement.hudBottom, linksOutsideHudSafeArea, contactLinks: measurement.contactLinks })}`);
+      }
+      const clippedLinks = measurement.contactLinks.filter((link) => link.scrollWidth > link.clientWidth + 2);
+      if (clippedLinks.length > 0) throw new Error(`contact action copy is horizontally clipped: ${JSON.stringify(clippedLinks)}`);
+
+      await capture(screenshots, cdp, `${label}-contact-actions-arrival`);
+      return {
+        actionCount: measurement.contactLinks.length,
+        lastActionBottom: measurement.contactLinks.at(-1)?.rect.bottom,
+        bottomHudTop: measurement.hudBottom.top,
+        clearance: measurement.hudBottom.top - (measurement.contactLinks.at(-1)?.rect.bottom ?? 0),
+        actions: measurement.contactLinks.map((link) => ({ text: link.text, href: link.href })),
+      };
+    });
+  }
+
   await attempt(results, `${label}:system-ledger-six-project-index`, async () => {
     const snap = await scrollToChapter(cdp, 'systems');
     const ledger = snap.ledger;
@@ -2443,9 +2581,26 @@ async function runFallbackViewport({ label, width, height, mobile, mode }) {
   return { info, results, screenshots };
 }
 
+async function testProductionAssets(results) {
+  await attempt(results, 'production:favicon-asset-served', async () => {
+    const faviconUrl = new URL('favicon.svg', appUrl).href;
+    const response = await fetch(faviconUrl, { cache: 'no-store' });
+    const contentType = response.headers.get('content-type') ?? '';
+    const body = await response.text();
+    if (!response.ok) throw new Error(`favicon asset returned HTTP ${response.status} from ${faviconUrl}`);
+    if (!contentType.includes('image/svg')) throw new Error(`favicon asset has wrong content type ${contentType || 'missing'} from ${faviconUrl}`);
+    if (!body.includes('<svg') || !body.includes('#010711') || !body.includes('#55d7ff') || !body.includes('#7aa7ff') || !body.includes('#eef6ff')) {
+      throw new Error(`favicon asset is not the Aurora orbital SVG contract: ${body.slice(0, 300)}`);
+    }
+    return { url: faviconUrl, status: response.status, contentType, bytes: Buffer.byteLength(body) };
+  });
+}
+
 async function main() {
   const startedAt = nowIso();
   const scenarios = [];
+  const preflightResults = [];
+  await testProductionAssets(preflightResults);
 
   scenarios.push(await runInteractiveViewport({ label: 'desktop-1440', width: 1440, height: 900, mobile: false }));
   scenarios.push(await runInteractiveViewport({ label: 'mobile-390', width: 390, height: 844, mobile: true }));
@@ -2454,7 +2609,7 @@ async function main() {
   scenarios.push(await runFallbackViewport({ label: 'nowebgl-desktop-1440', width: 1440, height: 900, mobile: false, mode: 'no-webgl' }));
   scenarios.push(await runFallbackViewport({ label: 'nowebgl-mobile-390', width: 390, height: 844, mobile: true, mode: 'no-webgl' }));
 
-  const allResults = scenarios.flatMap((scenario) => scenario.results);
+  const allResults = [...preflightResults, ...scenarios.flatMap((scenario) => scenario.results)];
   const screenshots = scenarios.flatMap((scenario) => scenario.screenshots);
   const failures = allResults.filter((result) => result.status === 'fail');
   const passes = allResults.filter((result) => result.status === 'pass');
