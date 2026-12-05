@@ -356,6 +356,7 @@ const domSnapshotExpression = String.raw`(() => {
     staticProjectCount: document.querySelectorAll('.static-project').length,
     staticStepCount: document.querySelectorAll('.static-machine-steps > li').length,
     staticIoCount: document.querySelectorAll('.static-io').length,
+    portraitAssetCount: document.querySelectorAll('img[src*="dang-tuan-kiet"], source[srcset*="dang-tuan-kiet"]').length,
     visualizationNoteCount: [...document.querySelectorAll('.visualization-note')].filter((element) => /mô phỏng|visualization/i.test(element.textContent ?? '')).length,
     semanticArchiveCount: document.querySelectorAll('.system-archive').length,
     canvasCount: canvases.length,
@@ -530,10 +531,11 @@ function assertEightChapterContract(snap) {
     assert(chapter.layout, `chapter ${chapter.key} has no layout box`);
   }
   assert(snap.h1Count === 1, `expected one stable document h1, got ${snap.h1Count}`);
-  assert(snap.h1.includes('Đặng Tuấn Kiệt') || snap.bodyText.includes('Đặng Tuấn Kiệt'), `owner identity missing from h1/body: ${snap.h1}`);
+  assert(snap.h1.includes('Daniel') || snap.bodyText.includes('Daniel'), `owner identity missing from h1/body: ${snap.h1}`);
   assert(!/lorem ipsum|placeholder|todo/i.test(snap.bodyText), 'placeholder copy found');
   assert(!/token|secret|api key|private customer/i.test(snap.bodyText), 'secret/private-like wording found in public copy');
   assert(!/phonh\.io\.vn/i.test(snap.bodyText) && !/\bPhong\b/.test(snap.bodyText), 'reference identity or URL copied into public copy');
+  assert(snap.portraitAssetCount === 0, `portrait asset still used in cinematic DOM: ${snap.portraitAssetCount}`);
 }
 
 function assertHudGeometry(snap, width, height, mobile) {
@@ -1007,7 +1009,7 @@ async function testSystemsAndContact(cdp, results, screenshots, label) {
     const snap = await scrollToChapter(cdp, 'contact');
     const contact = snap.chapters.find((chapter) => chapter.key === 'contact');
     assert(contact?.visible || contact?.centerInViewport, 'contact chapter is not visible');
-    assert(contact.text.includes('Đặng Tuấn Kiệt'), `contact chapter lacks owner identity: ${contact.text.slice(0, 240)}`);
+    assert(contact.text.includes('Daniel'), `contact chapter lacks owner identity: ${contact.text.slice(0, 240)}`);
     const links = snap.contactLinks;
     const { mail, github, cv } = validateContactLinks(links);
     assertResponsiveSafety(snap);
@@ -1157,10 +1159,11 @@ function assertFallbackContent(snap, mode) {
   };
 
   check(snap.h1Count === 1, `${mode} fallback expected one stable document h1, got ${snap.h1Count}`);
-  check(snap.bodyText.includes('Đặng Tuấn Kiệt'), `${mode} fallback missing owner identity`);
+  check(snap.bodyText.includes('Daniel'), `${mode} fallback missing owner identity`);
   check(!/lorem ipsum|placeholder|todo/i.test(snap.bodyText), `${mode} fallback contains placeholder copy`);
   check(!/token|secret|api key|private customer/i.test(snap.bodyText), `${mode} fallback contains secret/private-like wording`);
   check(!/phonh\.io\.vn/i.test(snap.bodyText) && !/\bPhong\b/.test(snap.bodyText), `${mode} fallback copies reference identity or URL`);
+  check(snap.portraitAssetCount === 0, `${mode} fallback still uses portrait asset: ${snap.portraitAssetCount}`);
 
   const missingProjects = expectedProjects.filter((project) => !snap.bodyText.includes(project.name)).map((project) => project.name);
   check(missingProjects.length === 0, `${mode} fallback missing project facts: ${missingProjects.join(', ')}`);
