@@ -317,6 +317,9 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
           <div className="orbital-intro" aria-hidden="true">
             <div className="orbital-intro-rings"><i /><i /><i /><i /></div>
             <div className="orbital-scan-arc" />
+            <div className="orbital-comets" aria-hidden="true"><i /><i /><i /><i /></div>
+            <div className="orbital-crosshair" aria-hidden="true"><i /><i /></div>
+            <div className="orbital-telemetry film-mono" aria-hidden="true"><span>SIGNAL LOCK</span><b>98.6%</b><small>ALT 420KM · SYNC 06</small></div>
             <div className="orbital-diagonal" />
             <ol className="orbital-nodes">
               {projects.map((item) => <li key={item.id}><span>{orderLabel(item.order)}</span><small>{item.name}</small></li>)}
