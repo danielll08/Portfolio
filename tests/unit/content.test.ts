@@ -31,6 +31,6 @@ describe('portfolio content contract', () => {
   it('uses the verified public GitHub profile and local public assets', () => {
     expect(profile.githubUrl).toBe('https://github.com/danielll08');
     expect(profile.cvUrl).toBe('/Portfolio/assets/cv-dang-tuan-kiet.pdf');
-    expect(profile.portraitUrl).toBe('/Portfolio/assets/dang-tuan-kiet.jpg');
+    expect('portraitUrl' in profile).toBe(false);
   });
 });
