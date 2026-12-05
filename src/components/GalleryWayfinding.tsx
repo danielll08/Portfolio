@@ -26,8 +26,8 @@ export function GalleryWayfinding({
   }, [activeProjectId]);
 
   return (
-    <nav className="gallery-wayfinding" aria-label="Đường đi trong phòng trưng bày">
-      <button type="button" className="wayfinding-step" aria-label="Phòng trước" onClick={() => onStepProject(-1)}>
+    <nav className="gallery-wayfinding" aria-label="Chỉ mục cinematic các hệ thống">
+      <button type="button" className="wayfinding-step" aria-label="Hệ thống trước" onClick={() => onStepProject(-1)}>
         <ArrowIcon direction="left" />
       </button>
       <div ref={scrollRef} className="wayfinding-scroll">
@@ -48,7 +48,7 @@ export function GalleryWayfinding({
           );
         })}
       </div>
-      <button type="button" className="wayfinding-step" aria-label="Phòng tiếp theo" onClick={() => onStepProject(1)}>
+      <button type="button" className="wayfinding-step" aria-label="Hệ thống tiếp theo" onClick={() => onStepProject(1)}>
         <ArrowIcon direction="right" />
       </button>
     </nav>

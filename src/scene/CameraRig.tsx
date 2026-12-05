@@ -31,8 +31,8 @@ function smootherstep(value: number) {
 function radialAxes(project: ProjectContent) {
   const { x, z } = project.room;
   const radius = Math.hypot(x, z);
-  const outwardX = radius > 0.01 ? x / radius : 0.34;
-  const outwardZ = radius > 0.01 ? z / radius : 0.94;
+  const outwardX = radius > 0.01 ? x / radius : 0.32;
+  const outwardZ = radius > 0.01 ? z / radius : 0.95;
   return {
     outwardX,
     outwardZ,
@@ -44,11 +44,11 @@ function radialAxes(project: ProjectContent) {
 function roomPose(project: ProjectContent, index: number, compact: boolean): CameraPose {
   const { x, z } = project.room;
   const { outwardX, outwardZ, rightX, rightZ } = radialAxes(project);
-  const lateralPattern = [0.72, -0.92, 0.9, -0.82, 0.86, -0.64];
-  const lateral = lateralPattern[index % lateralPattern.length] * (compact ? 1.35 : 1.8);
-  const distance = compact ? 5.35 : 4.35;
-  const height = compact ? 3.05 : 2.48;
-  const compositionShift = compact ? 0 : 0.44;
+  const lateralPattern = [0.58, -0.7, 0.64, -0.58, 0.62, -0.5];
+  const lateral = lateralPattern[index % lateralPattern.length] * (compact ? 0.82 : 1.05);
+  const distance = compact ? 5.45 : 4.15;
+  const height = compact ? 3.08 : 2.34;
+  const compositionShift = compact ? 0 : 0.58;
 
   return {
     position: [
@@ -58,7 +58,7 @@ function roomPose(project: ProjectContent, index: number, compact: boolean): Cam
     ],
     target: [
       x - rightX * compositionShift,
-      compact ? 0.38 : 0.86,
+      compact ? 0.18 : 0.82,
       z - rightZ * compositionShift,
     ],
   };
@@ -66,8 +66,8 @@ function roomPose(project: ProjectContent, index: number, compact: boolean): Cam
 
 function openingPose(compact: boolean): CameraPose {
   return compact
-    ? { position: [2.25, 3.55, 9.65], target: [-0.08, 0.52, 0] }
-    : { position: [4.15, 3.28, 10.65], target: [-0.78, 0.82, 0.12] };
+    ? { position: [2.1, 3.45, 10.4], target: [0, 0.28, 0] }
+    : { position: [4.3, 2.85, 10.2], target: [-0.5, 0.78, 0] };
 }
 
 function machinePose(project: ProjectContent, compact: boolean, machineStep: number): CameraPose {
@@ -75,20 +75,20 @@ function machinePose(project: ProjectContent, compact: boolean, machineStep: num
   const { outwardX, outwardZ, rightX, rightZ } = radialAxes(project);
   const stepCount = Math.max(project.machine.length - 1, 1);
   const centeredStep = machineStep - stepCount / 2;
-  const stepDrift = centeredStep * (compact ? 0.1 : 0.18);
-  const lateral = compact ? 0.28 : 0.52;
-  const distance = compact ? 5.05 : 3.45;
-  const compositionShift = compact ? 0 : -0.52;
+  const stepDrift = centeredStep * (compact ? 0.08 : 0.15);
+  const lateral = compact ? 0.18 : 0.48;
+  const distance = compact ? 5.25 : 3.35;
+  const compositionShift = compact ? 0 : -0.5;
 
   return {
     position: [
       x + outwardX * distance + rightX * (lateral + stepDrift),
-      compact ? 2.72 : 2.05,
+      compact ? 2.78 : 1.92,
       z + outwardZ * distance + rightZ * (lateral + stepDrift),
     ],
     target: [
       x - rightX * compositionShift,
-      compact ? 0.08 : 0.86,
+      compact ? -0.02 : 0.82,
       z - rightZ * compositionShift,
     ],
   };
@@ -104,7 +104,7 @@ export function CameraRig({ activeProject, sceneState }: CameraRigProps) {
   );
   const desiredPosition = useMemo(() => new Vector3(), []);
   const desiredTarget = useMemo(() => new Vector3(), []);
-  const smoothedTarget = useRef(new Vector3(-0.25, 0.85, 0));
+  const smoothedTarget = useRef(new Vector3(-0.35, 0.8, 0));
 
   useFrame((_, delta) => {
     if (sceneState.machineOpen) {
@@ -135,7 +135,7 @@ export function CameraRig({ activeProject, sceneState }: CameraRigProps) {
       camera.position.copy(desiredPosition);
       smoothedTarget.current.copy(desiredTarget);
     } else {
-      const alpha = dampedAlpha(delta, sceneState.machineOpen ? 4.4 : 5.2);
+      const alpha = dampedAlpha(delta, sceneState.machineOpen ? 4.8 : 5.4);
       camera.position.lerp(desiredPosition, alpha);
       smoothedTarget.current.lerp(desiredTarget, alpha);
     }

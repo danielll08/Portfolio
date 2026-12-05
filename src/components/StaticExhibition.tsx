@@ -14,10 +14,10 @@ export function StaticExhibition({ projects, activeProjectId, onSelectProject }:
     <div className="static-exhibition">
       <header className="static-hero">
         <div>
-          <h2 className="static-entry-title">Phòng trưng bày những cỗ máy phần mềm.</h2>
+          <h2 className="static-entry-title">Kiệt xây những cỗ máy phần mềm.</h2>
           <p className="museum-owner">{profile.name}</p>
           <p>{profile.positioning.vi}</p>
-          <p className="fallback-note">Phiên bản tĩnh của phòng trưng bày: đầy đủ dự án và chuỗi máy, không cần WebGL hoặc chuyển động liên tục.</p>
+          <p className="fallback-note">Phiên bản console tĩnh: đầy đủ dự án và chuỗi máy, không cần WebGL hoặc chuyển động liên tục.</p>
         </div>
         <nav className="static-nav" aria-label="Danh sách dự án dạng tĩnh">
           {projects.map((project) => (
@@ -43,22 +43,26 @@ export function StaticExhibition({ projects, activeProjectId, onSelectProject }:
             style={{ '--project-accent': projectMaterialColors[project.material] } as CSSProperties}
           >
             <div className="fallback-visual" aria-hidden="true">
-              <div className="fallback-glass">
-                <div className="fallback-machine">
-                  <div className="fallback-machine-line" />
-                  <div className="fallback-machine-nodes">
-                    {project.machine.map((step) => (
-                      <span key={step.id} className="fallback-node" />
-                    ))}
-                  </div>
+              <div className="fallback-console">
+                <div className="fallback-console-scan" />
+                <div className="fallback-console-core">
+                  <span />
+                  <span />
+                  <span />
                 </div>
+                <ol className="fallback-console-steps">
+                  {project.machine.map((step, stepIndex) => (
+                    <li key={step.id}>
+                      <span>{String(stepIndex + 1).padStart(2, '0')}</span>
+                    </li>
+                  ))}
+                </ol>
               </div>
-              <div className="fallback-plinth" />
             </div>
 
             <div className="static-copy">
               <h2>{project.name}</h2>
-              <p className="room-meta">Phòng {String(project.order).padStart(2, '0')} / {String(projects.length).padStart(2, '0')}</p>
+              <p className="room-meta">System {String(project.order).padStart(2, '0')} / {String(projects.length).padStart(2, '0')}</p>
               <p className="project-role">{project.role.vi}</p>
               <p>{project.summary.vi}</p>
               <p className="static-detail">{project.detail.vi}</p>
@@ -74,6 +78,7 @@ export function StaticExhibition({ projects, activeProjectId, onSelectProject }:
                     <p>{step.body.vi}</p>
                     <p className="static-io">
                       <span>Đầu vào: {step.input.vi}</span>
+                      <span>Xử lý: {step.title.vi}</span>
                       <span>Kết quả: {step.output.vi}</span>
                     </p>
                   </li>

@@ -13,11 +13,11 @@ interface AtriumSceneProps {
   onSelectProject(projectId: ProjectId): void;
 }
 
-const atriumCanvasLabel = 'Phòng trưng bày 3D các dự án của Đặng Tuấn Kiệt';
+const consoleCanvasLabel = 'Bản đồ console 3D các hệ thống phần mềm của Đặng Tuấn Kiệt';
 
 function applyCanvasAccessibility(state: RootState) {
   state.gl.domElement.setAttribute('role', 'img');
-  state.gl.domElement.setAttribute('aria-label', atriumCanvasLabel);
+  state.gl.domElement.setAttribute('aria-label', consoleCanvasLabel);
 }
 
 export function AtriumScene({ sceneState, onSelectProject }: AtriumSceneProps) {
@@ -27,20 +27,20 @@ export function AtriumScene({ sceneState, onSelectProject }: AtriumSceneProps) {
   return (
     <Canvas
       onCreated={applyCanvasAccessibility}
-      camera={{ position: [4.15, 3.28, 10.65], fov: 42, near: 0.1, far: 42 }}
+      camera={{ position: [4.3, 2.85, 10.2], fov: 41, near: 0.1, far: 42 }}
       dpr={quality.dpr}
       shadows={quality.shadows}
       gl={{ antialias: true, alpha: false, powerPreference: 'high-performance' }}
     >
       <color attach="background" args={[atriumPalette.background]} />
-      <fog attach="fog" args={[atriumPalette.background, 11, 27]} />
+      <fog attach="fog" args={[atriumPalette.background, 10, 27]} />
       <CameraRig activeProject={activeProject} sceneState={sceneState} />
 
-      <hemisphereLight args={['#9fb8bb', '#10161b', 0.46 * quality.environmentIntensity]} />
+      <hemisphereLight args={['#6eeaae', '#000201', 0.28 * quality.environmentIntensity]} />
       <directionalLight
         position={[3.8, 7.4, 4.8]}
-        intensity={0.92 * quality.environmentIntensity}
-        color="#d9e5df"
+        intensity={0.48 * quality.environmentIntensity}
+        color="#d8eadf"
         castShadow={quality.shadows}
         shadow-mapSize={[1024, 1024]}
         shadow-camera-left={-8}
@@ -50,24 +50,24 @@ export function AtriumScene({ sceneState, onSelectProject }: AtriumSceneProps) {
       />
       <spotLight
         position={[-3.8, 4.9, 5.5]}
-        angle={0.48}
-        penumbra={0.72}
-        intensity={0.7 * quality.environmentIntensity}
-        color="#a8d2ca"
+        angle={0.44}
+        penumbra={0.78}
+        intensity={0.72 * quality.environmentIntensity}
+        color="#52ff9a"
         castShadow={quality.shadows}
       />
       <pointLight
-        position={[activeProject.room.x, 2.7, activeProject.room.z + 0.25]}
-        intensity={1.25 * quality.environmentIntensity}
-        color="#8ed0c3"
-        distance={4.6}
+        position={[activeProject.room.x, 2.6, activeProject.room.z + 0.25]}
+        intensity={1.6 * quality.environmentIntensity}
+        color="#52ff9a"
+        distance={4.4}
         decay={1.8}
       />
       <pointLight
-        position={[activeProject.room.x - 0.9, 1.45, activeProject.room.z - 0.75]}
-        intensity={0.38 * quality.environmentIntensity}
-        color={atriumPalette.amber}
-        distance={3.2}
+        position={[activeProject.room.x - 0.9, 1.35, activeProject.room.z - 0.75]}
+        intensity={0.28 * quality.environmentIntensity}
+        color="#e9f0e6"
+        distance={2.8}
         decay={2}
       />
 
@@ -90,6 +90,7 @@ export function AtriumScene({ sceneState, onSelectProject }: AtriumSceneProps) {
               machineOpen={machineOpen}
               machineStep={sceneState.machineStep}
               quality={sceneState.quality}
+              reducedMotion={sceneState.reducedMotion}
               onSelect={() => onSelectProject(project.id)}
             >
               <Artifact
