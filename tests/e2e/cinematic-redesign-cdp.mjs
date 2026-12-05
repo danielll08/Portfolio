@@ -1,18 +1,20 @@
 #!/usr/bin/env node
 /*
- * Production end-to-end checks for the cinematic Portfolio redesign.
- * Serves evidence from the real build through headless Chromium/CDP.
+ * Production end-to-end checks for the close-reference cinematic Portfolio.
+ * The suite is intentionally black-box at runtime but strict about the shared
+ * DOM contract in src/content/cinematic.ts. It can target any production-like
+ * URL through PORTFOLIO_URL; the default is the local Vite preview.
+ *
  * Prerequisite: npm run preview -- --port 4173
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
-import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import {
   attempt,
+  clickPoint,
   clickSelector,
-  clickText,
   contrastRatio,
   createObservations,
   dispatchWheel,
@@ -36,165 +38,377 @@ const rootDir = path.resolve(e2eDir, '../..');
 const tmpDir = path.join(rootDir, '.tmp');
 const evidenceDir = path.join(tmpDir, 'cinematic-e2e-evidence');
 const reportPath = path.join(tmpDir, 'cinematic-e2e-report.json');
+const matrixPath = path.join(e2eDir, 'close-reference-test-matrix.md');
 const appUrl = process.env.PORTFOLIO_URL ?? 'http://127.0.0.1:4173/Portfolio/';
 
 fs.mkdirSync(evidenceDir, { recursive: true });
 fs.mkdirSync(tmpDir, { recursive: true });
 
-const expectedProjects = [
-  { id: 'control-desk', order: 1, name: 'Control Desk', shortName: 'Control Desk' },
-  { id: 'duosync', order: 2, name: 'DuoSync', shortName: 'DuoSync' },
-  { id: 'reel-desk', order: 3, name: 'Reel Desk', shortName: 'Reel Desk' },
-  { id: 'ielts-tutor', order: 4, name: 'IELTS Tutor', shortName: 'IELTS Tutor' },
-  { id: 'lexinote', order: 5, name: 'LexiNote', shortName: 'LexiNote' },
-  { id: 'dynamic-taskbar', order: 6, name: 'Dynamic Taskbar', shortName: 'Dynamic Taskbar' },
+const expectedChapters = [
+  { id: 'boot', order: 1, totalOrderLabel: '01 / 08' },
+  { id: 'blueprint', order: 2, totalOrderLabel: '02 / 08' },
+  { id: 'hero', order: 3, totalOrderLabel: '03 / 08' },
+  { id: 'project-index', order: 4, totalOrderLabel: '04 / 08' },
+  { id: 'project-feature', order: 5, totalOrderLabel: '05 / 08' },
+  { id: 'automation', order: 6, totalOrderLabel: '06 / 08' },
+  { id: 'systems', order: 7, totalOrderLabel: '07 / 08' },
+  { id: 'contact', order: 8, totalOrderLabel: '08 / 08' },
 ];
 
+const expectedProjects = [
+  { id: 'control-desk', order: 1, name: 'Control Desk', technologies: ['TypeScript', 'Node.js', 'SQLite', 'React', 'MCP'] },
+  { id: 'duosync', order: 2, name: 'DuoSync', technologies: ['Next.js', 'React', 'TypeScript', 'AI agents', 'Tailscale'] },
+  { id: 'reel-desk', order: 3, name: 'Reel Desk', technologies: ['Python', 'React', 'FFmpeg', 'YouTube API', 'TikTok API'] },
+  { id: 'ielts-tutor', order: 4, name: 'IELTS Tutor', technologies: ['Next.js', 'React', 'TypeScript', 'Tailwind CSS'] },
+  { id: 'lexinote', order: 5, name: 'LexiNote', technologies: ['Electron', 'React', 'TypeScript', 'Markdown/JSON', 'TTS'] },
+  { id: 'dynamic-taskbar', order: 6, name: 'Dynamic Taskbar', technologies: ['Quickshell', 'QML', 'Wayland', 'Omarchy'] },
+];
+
+function validateHarnessAgainstSourceContract() {
+  const contractPath = path.join(rootDir, 'src/content/cinematic.ts');
+  const source = fs.readFileSync(contractPath, 'utf8');
+  const sourceIds = [...source.matchAll(/^\s+id: '([^']+)',$/gm)].map((match) => match[1]);
+  const expectedIds = expectedChapters.map((chapter) => chapter.id);
+  if (JSON.stringify(sourceIds) !== JSON.stringify(expectedIds)) {
+    throw new Error(`Harness chapter contract is out of sync with src/content/cinematic.ts: source=${sourceIds.join(',')} harness=${expectedIds.join(',')}`);
+  }
+  for (const [key, selector] of Object.entries({
+    shell: '[data-cinematic-shell]',
+    chapter: '[data-cinematic-chapter]',
+    hudTop: '[data-hud-top]',
+    hudBottom: '[data-hud-bottom]',
+    skipIntro: '[data-skip-intro]',
+    projectCard: '[data-project-card]',
+    projectFeature: '[data-project-feature]',
+    automationFlow: '[data-automation-flow]',
+    systemLedger: '[data-system-ledger]',
+  })) {
+    if (!source.includes(selector)) throw new Error(`Harness DOM contract ${key}=${selector} is missing from src/content/cinematic.ts`);
+  }
+}
+
+validateHarnessAgainstSourceContract();
+
 const domSnapshotExpression = String.raw`(() => {
-  const text = (selector) => document.querySelector(selector)?.textContent?.replace(/\s+/g, ' ').trim() ?? null;
-  const ignoredOverflow = (element) => element.closest('.wayfinding-scroll, .static-nav, .machine-panel-body, .museum-label');
+  const norm = (value) => (value ?? '').replace(/\s+/g, ' ').trim();
+  const number = (value) => Math.round(value * 100) / 100;
+  const rectOf = (element) => {
+    const rect = element.getBoundingClientRect();
+    return {
+      left: number(rect.left),
+      top: number(rect.top),
+      right: number(rect.right),
+      bottom: number(rect.bottom),
+      width: number(rect.width),
+      height: number(rect.height),
+      documentTop: number(rect.top + window.scrollY),
+      documentBottom: number(rect.bottom + window.scrollY),
+      area: number(rect.width * rect.height),
+    };
+  };
+  const visibleEnough = (element, rect) => {
+    const style = getComputedStyle(element);
+    return rect.width > 0 && rect.height > 0 && style.display !== 'none' && style.visibility !== 'hidden' && style.opacity !== '0';
+  };
+  const viewportOverlap = (rect) => {
+    if (rect.width === 0 || rect.height === 0) return 0;
+    const overlap = Math.max(0, Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, 0)) *
+      Math.max(0, Math.min(rect.right, window.innerWidth) - Math.max(rect.left, 0));
+    const visibleBox = Math.min(rect.width, window.innerWidth) * Math.min(rect.height, window.innerHeight);
+    return number(overlap / Math.max(visibleBox, 1));
+  };
+  const chapterKeyOf = (element) => norm(element?.getAttribute('data-cinematic-chapter'));
+  const chapterElements = [...document.querySelectorAll('[data-cinematic-chapter]')];
+  const chapters = chapterElements.map((element, index) => {
+    const rect = rectOf(element);
+    const style = getComputedStyle(element);
+    const overlap = viewportOverlap(rect);
+    return {
+      index,
+      key: chapterKeyOf(element),
+      id: element.id || null,
+      text: norm(element.textContent).slice(0, 1400),
+      ariaLabel: element.getAttribute('aria-label'),
+      rect,
+      overlap,
+      layout: rect.width > 0 && rect.height > 0,
+      visible: visibleEnough(element, rect) && overlap > 0,
+      opacity: style.opacity,
+      pointerEvents: style.pointerEvents,
+      position: style.position,
+      centerInViewport: rect.top <= window.innerHeight / 2 && rect.bottom >= window.innerHeight / 2,
+    };
+  });
+  const activeChapter = chapters
+    .filter((chapter) => chapter.layout && chapter.opacity !== '0')
+    .sort((a, b) => b.overlap - a.overlap)[0] ?? null;
+  const closestChapterKey = (element) => chapterKeyOf(element.closest('[data-cinematic-chapter]'));
+
+  const hudSnapshot = (selector) => {
+    const elements = [...document.querySelectorAll(selector)];
+    const first = elements[0];
+    const firstRect = first ? rectOf(first) : null;
+    const visibleCount = elements.filter((element) => visibleEnough(element, rectOf(element))).length;
+    const controlText = elements.map((element) => [
+      norm(element.textContent),
+      ...[...element.querySelectorAll('[aria-label], [title]')].map((child) => norm(child.getAttribute('aria-label') ?? child.getAttribute('title'))),
+    ].join(' ')).join(' ');
+    return {
+      count: elements.length,
+      visibleCount,
+      text: norm(controlText).slice(0, 1200),
+      first: first ? {
+        ...firstRect,
+        position: getComputedStyle(first).position,
+        display: getComputedStyle(first).display,
+        visibility: getComputedStyle(first).visibility,
+        opacity: getComputedStyle(first).opacity,
+        zIndex: getComputedStyle(first).zIndex,
+        backgroundColor: getComputedStyle(first).backgroundColor,
+        color: getComputedStyle(first).color,
+      } : null,
+    };
+  };
+
+  const elementSummary = (element, index) => {
+    const rect = rectOf(element);
+    const style = getComputedStyle(element);
+    const className = typeof element.className === 'string' ? element.className : '';
+    return {
+      index,
+      tag: element.tagName.toLowerCase(),
+      text: norm(element.textContent).slice(0, 900),
+      ariaLabel: element.getAttribute('aria-label'),
+      chapterKey: closestChapterKey(element),
+      rect,
+      layout: rect.width > 0 && rect.height > 0,
+      visible: visibleEnough(element, rect) && rect.bottom >= 0 && rect.top <= window.innerHeight,
+      disabled: Boolean(element.disabled),
+      tabIndex: element.tabIndex,
+      role: element.getAttribute('role'),
+      ariaSelected: element.getAttribute('aria-selected'),
+      ariaExpanded: element.getAttribute('aria-expanded'),
+      ariaCurrent: element.getAttribute('aria-current'),
+      className: className.slice(0, 240),
+      selected: element.getAttribute('aria-selected') === 'true' || element.getAttribute('data-active') === 'true' || /(?:^|\s)(is-active|active|selected|is-selected|open|is-open)(?:\s|$)/.test(className),
+      focusable: element.matches('button, a[href], [tabindex]:not([tabindex="-1"])') || Boolean(element.querySelector('button, a[href], [tabindex]:not([tabindex="-1"])')),
+      opacity: style.opacity,
+    };
+  };
+
+  const fragmentSummary = (container) => {
+    if (!container) return [];
+    return [...container.querySelectorAll('*')]
+      .map((element) => {
+        const rect = rectOf(element);
+        const text = norm(element.textContent);
+        return {
+          tag: element.tagName.toLowerCase(),
+          text: text.slice(0, 180),
+          textLength: text.length,
+          x: number(rect.left + rect.width / 2),
+          y: number(rect.top + rect.height / 2),
+          width: rect.width,
+          height: rect.height,
+          visible: visibleEnough(element, rect),
+        };
+      })
+      .filter((item) => item.textLength >= 2 && item.textLength <= 180 && item.width >= 3 && item.height >= 3)
+      .sort((a, b) => a.textLength - b.textLength)
+      .slice(0, 180);
+  };
+
+  const containerSummary = (selector) => {
+    const elements = [...document.querySelectorAll(selector)];
+    const first = elements[0];
+    const firstRect = first ? rectOf(first) : null;
+    const visible = Boolean(first && visibleEnough(first, firstRect) && viewportOverlap(firstRect) > 0);
+    return {
+      count: elements.length,
+      visible,
+      rect: firstRect,
+      overlap: firstRect ? viewportOverlap(firstRect) : 0,
+      text: first ? norm(first.textContent).slice(0, 5000) : '',
+      visibleText: first ? norm(first.innerText).slice(0, 5000) : '',
+      chapterKey: first ? closestChapterKey(first) : null,
+      childElementCount: first ? first.querySelectorAll('*').length : 0,
+      rowLikeCount: first ? first.querySelectorAll('li, article, tr, [role="row"], [data-system-row], .ledger-row, .system-row, .archive-row').length : 0,
+      directChildCount: first ? [...first.children].filter((child) => norm(child.textContent).length > 0).length : 0,
+      focusableCount: first ? first.querySelectorAll('button, a[href], [tabindex]:not([tabindex="-1"])').length : 0,
+      selectionText: first ? [...first.querySelectorAll('[aria-selected="true"], .is-active, .active, .selected, [data-active="true"]')].map((element) => norm(element.textContent).slice(0, 240)).join(' | ') : '',
+      fragments: fragmentSummary(first),
+    };
+  };
+
+  const smallTargetElements = new Set();
+  for (const element of document.querySelectorAll('button, [role="button"], [data-skip-intro], [data-project-card], nav a, [data-system-ledger] a, [data-system-ledger] button, [data-cinematic-chapter="contact"] a')) {
+    smallTargetElements.add(element);
+  }
+  for (const card of document.querySelectorAll('[data-project-card]')) {
+    for (const control of card.querySelectorAll('button, a[href], [role="button"]')) smallTargetElements.add(control);
+  }
+  const smallTargets = [...smallTargetElements]
+    .filter((element) => {
+      const rect = element.getBoundingClientRect();
+      if (!visibleEnough(element, rectOf(element))) return false;
+      const style = getComputedStyle(element);
+      if (element.tagName.toLowerCase() === 'a' && style.display === 'inline') return false;
+      if (element.disabled) return false;
+      return rect.width > 0 && rect.height > 0 && (rect.width < 44 || rect.height < 44);
+    })
+    .slice(0, 16)
+    .map((element) => ({
+      tag: element.tagName.toLowerCase(),
+      text: norm(element.textContent).slice(0, 90),
+      ariaLabel: element.getAttribute('aria-label'),
+      width: number(element.getBoundingClientRect().width),
+      height: number(element.getBoundingClientRect().height),
+      chapterKey: closestChapterKey(element),
+    }));
+
   const offenders = [...document.querySelectorAll('body *')]
     .filter((element) => {
-      if (ignoredOverflow(element)) return false;
       const rect = element.getBoundingClientRect();
       if (rect.width === 0 || rect.height === 0) return false;
+      const style = getComputedStyle(element);
+      if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') return false;
       return rect.right > window.innerWidth + 1 || rect.left < -1;
     })
-    .slice(0, 10)
+    .slice(0, 12)
     .map((element) => {
       const rect = element.getBoundingClientRect();
       return {
         tag: element.tagName.toLowerCase(),
-        className: typeof element.className === 'string' ? element.className : '',
-        left: Math.round(rect.left),
-        right: Math.round(rect.right),
-        width: Math.round(rect.width),
+        className: typeof element.className === 'string' ? element.className.slice(0, 120) : '',
+        left: number(rect.left),
+        right: number(rect.right),
+        width: number(rect.width),
       };
     });
-  const smallTargets = [...document.querySelectorAll('button, a')]
-    .filter((element) => {
-      const rect = element.getBoundingClientRect();
-      const style = getComputedStyle(element);
-      return style.display !== 'none' && style.visibility !== 'hidden' && rect.width > 0 && rect.height > 0 && (rect.width < 44 || rect.height < 44);
-    })
-    .map((element) => ({
-      text: element.textContent?.replace(/\s+/g, ' ').trim().slice(0, 70) ?? '',
-      width: Math.round(element.getBoundingClientRect().width),
-      height: Math.round(element.getBoundingClientRect().height),
-    }));
-  const gallery = document.querySelector('.atrium-stage');
-  const galleryRect = gallery?.getBoundingClientRect();
-  const archiveRect = document.querySelector('.system-archive')?.getBoundingClientRect();
-  const aboutRect = document.querySelector('.about-closing')?.getBoundingClientRect();
+
+  const maxFontInChapter = (key) => {
+    const chapter = chapterElements.find((element) => chapterKeyOf(element) === key);
+    if (!chapter) return 0;
+    return Math.max(0, ...[...chapter.querySelectorAll('h1, h2, h3, [role="heading"]')]
+      .map((element) => Number.parseFloat(getComputedStyle(element).fontSize) || 0));
+  };
+
+  const projectFeatures = [...document.querySelectorAll('[data-project-feature]')].map((element, index) => {
+    const summary = elementSummary(element, index);
+    const visualCandidates = [...element.querySelectorAll('canvas, svg, img, picture, video, div, article, span')]
+      .filter((child) => {
+        const rect = child.getBoundingClientRect();
+        if (rect.width * rect.height < 1200) return false;
+        const text = norm(child.textContent);
+        const textOnlyLeaf = child.children.length === 0 && text.length > 0;
+        return !textOnlyLeaf;
+      }).length;
+    return { ...summary, visualCandidates };
+  });
+
+  const skipElements = [...document.querySelectorAll('[data-skip-intro]')];
+  const skip = {
+    count: skipElements.length,
+    visibleCount: skipElements.filter((element) => {
+      const rect = rectOf(element);
+      return visibleEnough(element, rect) && rect.bottom >= 0 && rect.top <= window.innerHeight;
+    }).length,
+    disabledCount: skipElements.filter((element) => Boolean(element.disabled) || element.getAttribute('aria-disabled') === 'true').length,
+    text: skipElements.map((element) => norm(element.textContent) || norm(element.getAttribute('aria-label'))).join(' | '),
+  };
+
+  const contactChapter = chapterElements.find((element) => chapterKeyOf(element) === 'contact');
+  const contactRoot = contactChapter ?? document.querySelector('.about-closing') ?? document.body;
+  const canvases = [...document.querySelectorAll('canvas')].map((element) => {
+    const rect = rectOf(element);
+    return {
+      rect,
+      visible: visibleEnough(element, rect) && rect.bottom >= 0 && rect.top <= window.innerHeight,
+      ariaLabel: element.getAttribute('aria-label'),
+    };
+  });
+
   return {
     title: document.title,
+    url: location.href,
+    hash: location.hash,
     h1Count: document.querySelectorAll('h1').length,
-    h1: text('h1'),
-    entryTitle: text('.museum-label.is-entry h2'),
-    roomTitle: text('.museum-label.is-room h2'),
-    machineOpen: Boolean(document.querySelector('.machine-panel')),
-    machineTitle: text('.machine-panel-header h2'),
-    machineHeading: text('.machine-panel-body h3'),
+    h1: norm(document.querySelector('h1')?.textContent),
+    bodyText: norm(document.body.innerText).slice(0, 24000),
+    shellCount: document.querySelectorAll('[data-cinematic-shell]').length,
+    chapterCount: chapterElements.length,
+    chapters,
+    activeChapter,
+    hudTop: hudSnapshot('[data-hud-top]'),
+    hudBottom: hudSnapshot('[data-hud-bottom]'),
+    skip,
+    projectCards: [...document.querySelectorAll('[data-project-card]')].map(elementSummary).slice(0, 18),
+    projectFeatures,
+    automation: containerSummary('[data-automation-flow]'),
+    ledger: containerSummary('[data-system-ledger]'),
+    contactLinks: [...contactRoot.querySelectorAll('a')].map((link) => ({
+      text: norm(link.textContent),
+      href: link.href,
+      target: link.target,
+      ariaLabel: link.getAttribute('aria-label'),
+    })),
     staticMode: Boolean(document.querySelector('.static-exhibition')),
-    canvasCount: document.querySelectorAll('canvas').length,
-    canvasAriaLabel: document.querySelector('canvas')?.getAttribute('aria-label') ?? null,
-    activeNav: document.querySelector('.wayfinding-button.is-active')?.dataset.projectId ?? null,
-    activeAriaCurrent: document.querySelector('.wayfinding-button[aria-current="page"]')?.dataset.projectId ?? null,
-    navCount: document.querySelectorAll('.wayfinding-button').length,
-    hud: [...document.querySelectorAll('.atrium-hud span')].map((element) => element.textContent.replace(/\s+/g, ' ').trim()),
-    stepStates: [...document.querySelectorAll('.machine-step-button')].map((button) => button.textContent.replace(/\s+/g, ' ').trim()),
-    archiveVisibleInViewport: Boolean(archiveRect && archiveRect.bottom > 0 && archiveRect.top < window.innerHeight),
-    archiveTitle: text('.system-archive__title'),
-    archiveRows: document.querySelectorAll('.archive-row').length,
-    archiveRowNames: [...document.querySelectorAll('.archive-row__name')].map((element) => element.textContent.trim()),
-    selectedArchiveRow: [...document.querySelectorAll('.archive-row')].findIndex((row) => row.getAttribute('aria-selected') === 'true'),
-    archiveDetailTitle: text('.system-archive__detail h3'),
-    archiveInAtriumCount: document.querySelectorAll('.archive-row__location').length,
     staticProjectCount: document.querySelectorAll('.static-project').length,
     staticStepCount: document.querySelectorAll('.static-machine-steps > li').length,
-    visualizationNoteCount: [...document.querySelectorAll('.visualization-note')].filter((element) => element.textContent.includes('Mô phỏng')).length,
+    staticIoCount: document.querySelectorAll('.static-io').length,
+    visualizationNoteCount: [...document.querySelectorAll('.visualization-note')].filter((element) => /mô phỏng|visualization/i.test(element.textContent ?? '')).length,
+    semanticArchiveCount: document.querySelectorAll('.system-archive').length,
+    canvasCount: canvases.length,
+    visibleCanvasCount: canvases.filter((canvas) => canvas.visible).length,
+    canvasAriaLabel: canvases[0]?.ariaLabel ?? null,
+    typography: {
+      heroMaxFont: number(maxFontInChapter('hero')),
+      featureMaxFont: number(maxFontInChapter('project-feature')),
+      bodyFont: getComputedStyle(document.body).fontFamily,
+    },
     scroll: {
       y: Math.round(window.scrollY),
       innerWidth: window.innerWidth,
+      innerHeight: window.innerHeight,
       documentWidth: document.documentElement.scrollWidth,
       bodyWidth: document.body.scrollWidth,
-      innerHeight: window.innerHeight,
       documentHeight: document.documentElement.scrollHeight,
       xOverflow: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - window.innerWidth,
       offenders,
-    },
-    metrics: {
-      stageTop: galleryRect ? Math.round(galleryRect.top + window.scrollY) : null,
-      stageBottom: galleryRect ? Math.round(galleryRect.bottom + window.scrollY) : null,
-      stageHeight: galleryRect ? Math.round(galleryRect.height) : null,
-      scrollableRunway: galleryRect ? Math.round(Math.max(galleryRect.height - window.innerHeight, 1)) : null,
-      archiveTop: archiveRect ? Math.round(archiveRect.top + window.scrollY) : null,
-      archiveBottom: archiveRect ? Math.round(archiveRect.bottom + window.scrollY) : null,
-      aboutTop: aboutRect ? Math.round(aboutRect.top + window.scrollY) : null,
     },
     smallTargets,
   };
 })()`;
 
-const machineStepExpression = String.raw`(() => {
-  const buttons = [...document.querySelectorAll('.machine-step-button')];
-  const cards = [...document.querySelectorAll('.flow-card')].map((card) => ({
-    label: card.querySelector('span')?.textContent?.trim() ?? '',
-    value: card.querySelector('strong')?.textContent?.replace(/\s+/g, ' ').trim() ?? '',
-  }));
-  return {
-    open: Boolean(document.querySelector('.machine-panel')),
-    title: document.querySelector('.machine-panel-header h2')?.textContent?.replace(/\s+/g, ' ').trim() ?? null,
-    heading: document.querySelector('.machine-panel-body h3')?.textContent?.replace(/\s+/g, ' ').trim() ?? null,
-    body: document.querySelector('.machine-panel-body > p')?.textContent?.replace(/\s+/g, ' ').trim() ?? null,
-    activeStep: buttons.findIndex((button) => button.classList.contains('is-active')),
-    stepCount: buttons.length,
-    buttonTexts: buttons.map((button) => button.textContent.replace(/\s+/g, ' ').trim()),
-    cards,
-    note: document.querySelector('.machine-panel .visualization-note')?.textContent?.replace(/\s+/g, ' ').trim() ?? null,
-    previousDisabled: [...document.querySelectorAll('.machine-controls button')].find((button) => button.textContent.includes('Bước trước'))?.disabled ?? null,
-    nextDisabled: [...document.querySelectorAll('.machine-controls button')].find((button) => button.textContent.includes('Bước tiếp theo'))?.disabled ?? null,
-  };
-})()`;
-
-const machineFlowVisibilityExpression = String.raw`(() => {
-  const body = document.querySelector('.machine-panel-body');
-  if (!body) return null;
-  const bodyRect = body.getBoundingClientRect();
-  const cards = [...document.querySelectorAll('.machine-flow .flow-card')].map((card) => {
-    const rect = card.getBoundingClientRect();
-    return {
-      label: card.querySelector('span')?.textContent?.trim() ?? '',
-      top: Math.round(rect.top),
-      bottom: Math.round(rect.bottom),
-      left: Math.round(rect.left),
-      right: Math.round(rect.right),
-    };
-  });
-  return {
-    bodyTop: Math.round(bodyRect.top),
-    bodyBottom: Math.round(bodyRect.bottom),
-    scrollHeight: body.scrollHeight,
-    clientHeight: body.clientHeight,
-    cards,
-    allCardsVisible: cards.length === 3 && cards.every((card) => card.top >= bodyRect.top - 1 && card.bottom <= bodyRect.bottom + 1),
-  };
-})()`;
-
 const colorSnapshotExpression = String.raw`(() => {
-  const colorOf = (selector, property) => {
-    const element = document.querySelector(selector);
-    return element ? getComputedStyle(element)[property] : null;
+  const entries = [];
+  const addElement = (element, label) => {
+    if (!element) return;
+    const style = getComputedStyle(element);
+    for (const [property, value] of [
+      ['color', style.color],
+      ['backgroundColor', style.backgroundColor],
+      ['borderTopColor', style.borderTopColor],
+      ['outlineColor', style.outlineColor],
+      ['boxShadow', style.boxShadow],
+    ]) {
+      if (value && value !== 'none') entries.push({ label, property, value });
+    }
   };
+  addElement(document.body, 'body');
+  for (const hud of document.querySelectorAll('[data-hud-top], [data-hud-bottom]')) {
+    addElement(hud, 'hud');
+    [...hud.querySelectorAll('*')].slice(0, 40).forEach((element) => addElement(element, 'hud-child'));
+  }
+  const hero = document.querySelector('[data-cinematic-chapter="hero"]');
+  addElement(hero?.querySelector('h1, h2, [role="heading"]'), 'hero-heading');
   return {
     bodyBackground: getComputedStyle(document.body).backgroundColor,
     bodyText: getComputedStyle(document.body).color,
-    museumSurface: colorOf('.museum-label', 'backgroundColor'),
-    secondaryText: colorOf('.museum-positioning, .project-summary, .static-copy > p', 'color'),
-    mutedText: colorOf('.visualization-note, .scene-help', 'color'),
-    accentText: colorOf('.museum-owner', 'color'),
-    primaryButtonBackground: colorOf('.primary-action', 'backgroundColor'),
-    primaryButtonText: colorOf('.primary-action', 'color'),
+    hudBackground: getComputedStyle(document.querySelector('[data-hud-top]') ?? document.body).backgroundColor,
+    hudText: getComputedStyle(document.querySelector('[data-hud-top]') ?? document.body).color,
+    entries: entries.slice(0, 180),
+    hasHud: Boolean(document.querySelector('[data-hud-top], [data-hud-bottom]')),
     fontFamily: getComputedStyle(document.body).fontFamily,
   };
 })()`;
@@ -203,20 +417,21 @@ async function snapshot(cdp) {
   return evaluate(cdp, domSnapshotExpression);
 }
 
-async function machineStepState(cdp) {
-  return evaluate(cdp, machineStepExpression);
-}
-
-async function machineFlowVisibility(cdp) {
-  return evaluate(cdp, machineFlowVisibilityExpression);
+function assert(condition, message) {
+  if (!condition) throw new Error(message);
 }
 
 function parseCssColor(color) {
-  const rgbMatch = /rgba?\((\d+(?:\.\d+)?),\s*(\d+(?:\.\d+)?),\s*(\d+(?:\.\d+)?)(?:,\s*([\d.]+))?\)/.exec(color ?? '');
+  if (!color) return null;
+  if (color === 'transparent') return { r: 0, g: 0, b: 0, alpha: 0 };
+  const rgbMatch = /rgba?\(([^)]+)\)/.exec(color);
   if (rgbMatch) {
-    return { r: Number(rgbMatch[1]), g: Number(rgbMatch[2]), b: Number(rgbMatch[3]), alpha: rgbMatch[4] === undefined ? 1 : Number(rgbMatch[4]) };
+    const parts = rgbMatch[1].trim().split(/[\s,\/]+/).filter(Boolean).map(Number);
+    if (parts.length >= 3 && parts.slice(0, 3).every(Number.isFinite)) {
+      return { r: parts[0], g: parts[1], b: parts[2], alpha: Number.isFinite(parts[3]) ? parts[3] : 1 };
+    }
   }
-  const colorMatch = /color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+))?\)/.exec(color ?? '');
+  const colorMatch = /color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+))?\)/.exec(color);
   if (colorMatch) {
     return {
       r: Number(colorMatch[1]) * 255,
@@ -253,90 +468,100 @@ function measuredContrast(foregroundColor, backgroundColor, backdropColor) {
 
 function analyzeColors(colors) {
   const problems = [];
+  const bodyBackground = parseCssColor(colors.bodyBackground);
+  if (!bodyBackground) {
+    problems.push(`body background could not be measured: ${colors.bodyBackground}`);
+  } else if (Math.max(bodyBackground.r, bodyBackground.g, bodyBackground.b) > 36) {
+    problems.push(`body background is not true-black cinematic space: ${colors.bodyBackground}`);
+  }
+
   const bodyContrast = measuredContrast(colors.bodyText, colors.bodyBackground, colors.bodyBackground);
-  const surface = colors.museumSurface ?? colors.bodyBackground;
-  const secondaryContrast = measuredContrast(colors.secondaryText, surface, colors.bodyBackground);
-  const mutedContrast = measuredContrast(colors.mutedText, surface, colors.bodyBackground);
-  const accentContrast = measuredContrast(colors.accentText, surface, colors.bodyBackground);
-  const primaryContrast = measuredContrast(colors.primaryButtonText, colors.primaryButtonBackground, colors.bodyBackground);
-  const ratios = { bodyContrast, secondaryContrast, mutedContrast, accentContrast, primaryContrast };
-  const measuredPairs = {
-    bodyContrast: [colors.bodyText, colors.bodyBackground],
-    secondaryContrast: [colors.secondaryText, surface],
-    mutedContrast: [colors.mutedText, surface],
-    accentContrast: [colors.accentText, surface],
-    primaryContrast: [colors.primaryButtonText, colors.primaryButtonBackground],
+  const hudContrast = colors.hasHud ? measuredContrast(colors.hudText, colors.hudBackground, colors.bodyBackground) : null;
+  if (bodyContrast === null) problems.push('body text contrast could not be measured');
+  else if (bodyContrast < 4.5) problems.push(`body text contrast ${bodyContrast}`);
+  if (colors.hasHud) {
+    if (hudContrast === null) problems.push('HUD text contrast could not be measured');
+    else if (hudContrast < 4.5) problems.push(`HUD text contrast ${hudContrast}`);
+
+    const greenSignal = colors.entries.some((entry) => {
+      const parsed = parseCssColor(entry.value);
+      return parsed && parsed.alpha > 0.15 && parsed.g >= 90 && parsed.g > parsed.r * 1.15 && parsed.g > parsed.b * 1.04;
+    });
+    if (!greenSignal) problems.push('no green signal colour measured in HUD instrumentation');
+  }
+
+  return {
+    ok: problems.length === 0,
+    problems,
+    ratios: { bodyContrast, hudContrast },
+    bodyBackground: colors.bodyBackground,
   };
-  for (const [name, ratio] of Object.entries(ratios)) {
-    const [foreground, background] = measuredPairs[name];
-    if (ratio === null) {
-      if (foreground && background) problems.push(`${name} could not be measured`);
-    } else if (ratio < 4.5) {
-      problems.push(`${name} ${ratio}`);
-    }
+}
+
+function chapterRegex(chapter) {
+  return new RegExp(`${String(chapter.order).padStart(2, '0')}\\s*/\\s*08`);
+}
+
+function normalizeText(text) {
+  return (text ?? '').replace(/\s+/g, ' ').trim();
+}
+
+function assertResponsiveSafety(snap) {
+  if (snap.scroll.xOverflow > 0) {
+    throw new Error(`horizontal overflow ${snap.scroll.xOverflow}px; offenders ${JSON.stringify(snap.scroll.offenders)}`);
   }
-  return { ok: problems.length === 0, problems, ratios };
+  if (snap.smallTargets.length > 0) {
+    throw new Error(`critical targets below 44px: ${JSON.stringify(snap.smallTargets)}`);
+  }
 }
 
-async function scrollToY(cdp, y, waitMs = 550) {
-  await evaluate(cdp, `window.scrollTo({ top: ${Math.round(y)}, behavior: 'instant' }), undefined`);
-  await sleep(waitMs);
-}
-
-async function scrollSettled(cdp, waitMs = 500) {
-  const first = await evaluate(cdp, 'Math.round(window.scrollY)');
-  await sleep(waitMs);
-  const second = await evaluate(cdp, 'Math.round(window.scrollY)');
-  return { first, second, delta: second - first, settled: first === second };
-}
-
-async function projectTargetScroll(cdp, projectIndex) {
-  const snap = await snapshot(cdp);
-  const metrics = snap.metrics;
-  return metrics.stageTop + metrics.scrollableRunway * ((projectIndex + 1) / expectedProjects.length);
-}
-
-async function scrollToProject(cdp, projectIndex, timeout = 5000) {
-  const project = expectedProjects[projectIndex];
-  const target = await projectTargetScroll(cdp, projectIndex);
-  await scrollToY(cdp, target, 180);
-  await waitFor(
-    cdp,
-    `document.querySelector('.wayfinding-button.is-active')?.dataset.projectId === ${JSON.stringify(project.id)}`,
-    `active room ${project.id}`,
-    timeout,
+function assertEightChapterContract(snap) {
+  assert(snap.shellCount === 1, `expected exactly one cinematic shell, got ${snap.shellCount}`);
+  assert(snap.chapterCount === 8, `expected exactly eight cinematic chapters, got ${snap.chapterCount}`);
+  const actualKeys = snap.chapters.map((chapter) => chapter.key);
+  const expectedKeys = expectedChapters.map((chapter) => chapter.id);
+  assert(
+    JSON.stringify(actualKeys) === JSON.stringify(expectedKeys),
+    `chapter IDs/order mismatch: expected ${expectedKeys.join(' → ')}, got ${actualKeys.join(' → ')}`,
   );
-  await sleep(450);
-  return snapshot(cdp);
+  for (const chapter of snap.chapters.slice(1)) {
+    assert(chapter.layout, `chapter ${chapter.key} has no layout box`);
+  }
+  assert(snap.h1Count === 1, `expected one stable document h1, got ${snap.h1Count}`);
+  assert(snap.h1.includes('Đặng Tuấn Kiệt') || snap.bodyText.includes('Đặng Tuấn Kiệt'), `owner identity missing from h1/body: ${snap.h1}`);
+  assert(!/lorem ipsum|placeholder|todo/i.test(snap.bodyText), 'placeholder copy found');
+  assert(!/token|secret|api key|private customer/i.test(snap.bodyText), 'secret/private-like wording found in public copy');
+  assert(!/phonh\.io\.vn/i.test(snap.bodyText) && !/\bPhong\b/.test(snap.bodyText), 'reference identity or URL copied into public copy');
 }
 
-async function closeMachineWithButton(cdp) {
-  await clickSelector(cdp, '.machine-panel .icon-button', 0, { scrollIntoView: false });
-  await waitFor(cdp, '!document.querySelector(".machine-panel")', 'machine panel closed', 3000);
+function assertHudGeometry(snap, width, height, mobile) {
+  assert(snap.hudTop.count >= 1 && snap.hudBottom.count >= 1, `HUD missing: top=${snap.hudTop.count}, bottom=${snap.hudBottom.count}`);
+  assert(snap.hudTop.visibleCount >= 1 && snap.hudBottom.visibleCount >= 1, 'HUD exists but is not visible');
+  for (const [name, hud] of [['top', snap.hudTop], ['bottom', snap.hudBottom]]) {
+    const box = hud.first;
+    assert(box, `${name} HUD has no first box`);
+    assert(box.position === 'fixed', `${name} HUD position is ${box.position}, not fixed`);
+    assert(Math.abs(box.left) <= 2, `${name} HUD is inset horizontally: left=${box.left}`);
+    assert(box.width >= width - 3, `${name} HUD width ${box.width} does not span viewport ${width}`);
+    assert(box.opacity !== '0' && box.visibility !== 'hidden', `${name} HUD is transparent/hidden`);
+    const minHeight = mobile ? 40 : 56;
+    const maxHeight = mobile ? 72 : 92;
+    assert(box.height >= minHeight && box.height <= maxHeight, `${name} HUD height ${box.height}px outside ${minHeight}-${maxHeight}px band`);
+    if (name === 'top') assert(Math.abs(box.top) <= 2, `top HUD is ${box.top}px away from viewport top`);
+    else assert(Math.abs(box.bottom - height) <= 2, `bottom HUD bottom ${box.bottom} does not meet viewport height ${height}`);
+  }
 }
 
-async function openMachineFromMuseum(cdp, expectedName) {
-  await clickText(cdp, 'Xem cách hoạt động', 'button', { scrollIntoView: false });
-  await waitFor(cdp, 'Boolean(document.querySelector(".machine-panel"))', `machine panel for ${expectedName}`, 4000);
-  await sleep(280);
-  const state = await machineStepState(cdp);
-  if (!state.title?.includes(expectedName)) throw new Error(`expected machine title for ${expectedName}, got ${state.title}`);
-  return state;
+function introProgressed(before, after) {
+  const scrollMoved = after.scroll.y > before.scroll.y + 45;
+  const activeMoved = after.activeChapter?.key && after.activeChapter.key !== 'boot' && after.activeChapter.key !== before.activeChapter?.key;
+  const nonBootVisible = after.chapters.some((chapter) => ['blueprint', 'hero'].includes(chapter.key) && chapter.visible && chapter.overlap >= 0.18);
+  const skipRetired = after.skip.visibleCount === 0 || after.skip.disabledCount >= after.skip.count;
+  return { progressed: scrollMoved || Boolean(activeMoved) || (nonBootVisible && skipRetired), scrollMoved, activeMoved: Boolean(activeMoved), nonBootVisible, skipRetired };
 }
 
-function assertMachineStateVocabulary(state, stepIndex) {
-  const missingFlow = state.cards.length !== 3 || state.cards.some((card) => !card.label || !card.value);
-  if (missingFlow) throw new Error(`missing input/process/output cards: ${JSON.stringify(state.cards)}`);
-  if (state.cards[0].label !== 'Đầu vào' || state.cards[1].label !== 'Xử lý' || state.cards[2].label !== 'Kết quả') {
-    throw new Error(`unexpected flow vocabulary: ${JSON.stringify(state.cards.map((card) => card.label))}`);
-  }
-  const joined = state.buttonTexts.join(' | ');
-  for (const required of ['Hiện tại', stepIndex === 0 ? 'Đang chờ' : 'Đã xong']) {
-    if (!joined.includes(required)) throw new Error(`missing exact state vocabulary “${required}” in ${joined}`);
-  }
-  if (!state.note?.includes('Mô phỏng') || !state.note?.includes('không phải dữ liệu vận hành thật')) {
-    throw new Error(`visualization note missing or unclear: ${state.note}`);
-  }
+function journeyMoved(before, after) {
+  return after.scroll.y > before.scroll.y + 100 || (after.activeChapter?.key && after.activeChapter.key !== before.activeChapter?.key);
 }
 
 async function capture(screenshots, cdp, label) {
@@ -345,479 +570,501 @@ async function capture(screenshots, cdp, label) {
   screenshots.push(path.relative(rootDir, filePath));
 }
 
-async function testInitialViewport(cdp, results, info, screenshots, label) {
-  const initial = info.initial;
-  await attempt(results, `${label}:initial-opening`, async () => {
-    if (initial.staticMode) throw new Error('normal viewport rendered the static fallback instead of the 3D atrium');
-    if (initial.canvasCount !== 1) throw new Error(`expected one WebGL canvas, got ${initial.canvasCount}`);
-    if (initial.canvasAriaLabel !== 'Bản đồ console 3D các hệ thống phần mềm của Đặng Tuấn Kiệt') {
-      throw new Error(`canvas accessible name mismatch: ${initial.canvasAriaLabel}`);
-    }
-    if (initial.h1Count !== 1 || initial.h1 !== 'Đặng Tuấn Kiệt — sáu hệ thống phần mềm đang vận hành') {
-      throw new Error(`expected one stable document h1, got ${initial.h1Count}: ${initial.h1}`);
-    }
-    if (!initial.entryTitle?.includes('Kiệt xây những cỗ máy phần mềm')) {
-      throw new Error(`opening title missing: ${initial.entryTitle}`);
-    }
-    if (initial.navCount !== 6) throw new Error(`expected 6 wayfinding rooms, got ${initial.navCount}`);
-    if (initial.activeNav !== 'control-desk' || initial.activeAriaCurrent !== 'control-desk') {
-      throw new Error(`initial wayfinding state mismatch: active=${initial.activeNav}, aria=${initial.activeAriaCurrent}`);
-    }
-    if (!initial.hud.includes('0%')) throw new Error(`initial HUD does not start at 0%: ${JSON.stringify(initial.hud)}`);
-    if (initial.scroll.xOverflow > 0) throw new Error(`horizontal overflow ${initial.scroll.xOverflow}px; offenders ${JSON.stringify(initial.scroll.offenders)}`);
-    if (initial.smallTargets.length > 0) throw new Error(`touch targets below 44px: ${JSON.stringify(initial.smallTargets)}`);
-    return { entryTitle: initial.entryTitle, hud: initial.hud, canvasAriaLabel: initial.canvasAriaLabel };
+async function waitForCinematicShell(cdp, timeout = 10000) {
+  await waitFor(
+    cdp,
+    'document.querySelectorAll("[data-cinematic-shell]").length === 1 && document.querySelectorAll("[data-cinematic-chapter]").length >= 1',
+    'cinematic shell and chapter contract',
+    timeout,
+  );
+  await evaluate(cdp, 'document.fonts ? document.fonts.ready.then(() => true) : true').catch(() => false);
+}
+
+async function waitForCinematicOrStaticExperience(cdp, timeout = 10000) {
+  await waitFor(
+    cdp,
+    '(document.querySelectorAll("[data-cinematic-shell]").length === 1 && document.querySelectorAll("[data-cinematic-chapter]").length >= 1) || Boolean(document.querySelector(".static-exhibition"))',
+    'cinematic shell or static fallback experience',
+    timeout,
+  );
+  await evaluate(cdp, 'document.fonts ? document.fonts.ready.then(() => true) : true').catch(() => false);
+}
+
+function chapterSelector(key) {
+  return `[data-cinematic-chapter="${key}"]`;
+}
+
+function chapterVisibleExpression(key, threshold = 0.12) {
+  return `(() => {
+    const element = document.querySelector(${JSON.stringify(chapterSelector(key))});
+    if (!element) return false;
+    const rect = element.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return false;
+    const overlapPixels = Math.max(0, Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, 0)) *
+      Math.max(0, Math.min(rect.right, window.innerWidth) - Math.max(rect.left, 0));
+    const possible = Math.min(rect.width, window.innerWidth) * Math.min(rect.height, window.innerHeight);
+    const overlap = overlapPixels / Math.max(possible, 1);
+    const centerVisible = rect.top <= window.innerHeight / 2 && rect.bottom >= window.innerHeight / 2;
+    return overlap >= ${threshold} || centerVisible;
+  })()`;
+}
+
+async function scrollToChapter(cdp, key) {
+  const found = await evaluate(cdp, `(() => {
+    const element = document.querySelector(${JSON.stringify(chapterSelector(key))});
+    if (!element) return false;
+    const block = element.getBoundingClientRect().height < window.innerHeight * 0.9 ? 'center' : 'start';
+    element.scrollIntoView({ block, inline: 'nearest', behavior: 'instant' });
+    return true;
+  })()`);
+  if (!found) throw new Error(`chapter ${key} is missing`);
+  await waitFor(cdp, chapterVisibleExpression(key), `chapter ${key} visible`, 4500);
+  await sleep(350);
+  return snapshot(cdp);
+}
+
+function selectorVisibleExpression(selector, threshold = 0.1) {
+  return `(() => {
+    const element = document.querySelector(${JSON.stringify(selector)});
+    if (!element) return false;
+    const rect = element.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return false;
+    const overlapPixels = Math.max(0, Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, 0)) *
+      Math.max(0, Math.min(rect.right, window.innerWidth) - Math.max(rect.left, 0));
+    const possible = Math.min(rect.width, window.innerWidth) * Math.min(rect.height, window.innerHeight);
+    const overlap = overlapPixels / Math.max(possible, 1);
+    const centerVisible = rect.top <= window.innerHeight / 2 && rect.bottom >= window.innerHeight / 2;
+    return overlap >= ${threshold} || centerVisible;
+  })()`;
+}
+
+async function scrollSelectorIntoView(cdp, selector, label) {
+  const found = await evaluate(cdp, `(() => {
+    const element = document.querySelector(${JSON.stringify(selector)});
+    if (!element) return false;
+    element.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+    return true;
+  })()`);
+  if (!found) throw new Error(`${label} is missing for selector ${selector}`);
+  await waitFor(cdp, selectorVisibleExpression(selector), `${label} visible`, 4500);
+  await sleep(350);
+  return snapshot(cdp);
+}
+
+async function testContractAndOpening(cdp, results, info, screenshots, label, width, height, mobile) {
+  await attempt(results, `${label}:eight-chapter-dom-contract`, async () => {
+    const snap = info.initial;
+    assertEightChapterContract(snap);
+    return { chapters: snap.chapters.map((chapter) => chapter.key), h1: snap.h1 };
   });
 
-  await attempt(results, `${label}:color-contrast`, async () => {
+  await attempt(results, `${label}:fixed-cinematic-hud`, async () => {
+    const snap = info.initial;
+    assertHudGeometry(snap, width, height, mobile);
+    const hudText = `${snap.hudTop.text} ${snap.hudBottom.text}`;
+    assert(/\d{1,2}\s*:\s*\d{2}/.test(hudText), `HUD lacks a timer-like readout: ${hudText}`);
+    assert(/(?:3d|webgl|canvas|motion)/i.test(hudText), `HUD lacks a 3D/motion status readout: ${hudText}`);
+    assert(/(?:âm thanh|sound|audio|bỏ qua|skip)/i.test(hudText), `HUD lacks sound/skip instrumentation: ${hudText}`);
+    return { top: snap.hudTop.first, bottom: snap.hudBottom.first, text: hudText };
+  });
+
+  await attempt(results, `${label}:cinematic-color-contrast`, async () => {
     if (!info.colorAnalysis.ok) throw new Error(info.colorAnalysis.problems.join('; '));
     return { colors: info.colors, ratios: info.colorAnalysis.ratios };
   });
 
-  await capture(screenshots, cdp, `${label}-01-opening`);
-
-  await attempt(results, `${label}:enter-button-opens-first-room`, async () => {
-    await clickText(cdp, 'Bắt đầu đi qua hệ thống', 'button', { scrollIntoView: false });
-    await waitFor(cdp, 'document.querySelector(".museum-label.is-room h2")?.textContent === "Control Desk"', 'entered Control Desk room', 4000);
-    await sleep(500);
+  await attempt(results, `${label}:normal-path-has-3d-or-rich-visual-layer`, async () => {
+    await waitFor(cdp, 'document.querySelectorAll("canvas").length > 0', 'normal-path WebGL canvas', 5000);
     const snap = await snapshot(cdp);
-    const target = await projectTargetScroll(cdp, 0);
-    if (snap.roomTitle !== 'Control Desk' || snap.activeNav !== 'control-desk') {
-      throw new Error(`enter button expected Control Desk room/nav, got ${snap.roomTitle}/${snap.activeNav}`);
+    if (snap.canvasCount < 1) {
+      throw new Error(`normal cinematic path has no canvas/WebGL layer (visible=${snap.visibleCanvasCount}, total=${snap.canvasCount})`);
     }
-    if (Math.abs(snap.scroll.y - target) > 36) throw new Error(`enter button landed at y=${snap.scroll.y}, expected first room near ${target}`);
-    if (!snap.hud.includes('01 · Control Desk') || !snap.hud.includes('17%')) throw new Error(`entered HUD wrong: ${JSON.stringify(snap.hud)}`);
-    await capture(screenshots, cdp, `${label}-02-entered-control`);
-    return { target, actualY: snap.scroll.y, hud: snap.hud };
+    return { canvasCount: snap.canvasCount, visibleCanvasCount: snap.visibleCanvasCount, ariaLabel: snap.canvasAriaLabel };
   });
+
+  await capture(screenshots, cdp, `${label}-01-boot-opening`);
 }
 
-async function testScrollJourney(cdp, results, info, screenshots, label, mobile) {
-  await attempt(results, `${label}:scroll-input-moves-journey`, async () => {
-    await scrollToY(cdp, 0, 650);
+async function testBootSkip(cdp, results, info, screenshots, label) {
+  await attempt(results, `${label}:boot-skip-pointer-path`, async () => {
     const before = await snapshot(cdp);
-    if (mobile) {
-      await scrollToY(cdp, Math.round(before.metrics.scrollableRunway * 0.36), 850);
-    } else {
-      for (let index = 0; index < 6; index += 1) {
-        await dispatchWheel(cdp, { x: Math.round(info.width * 0.5), y: Math.round(info.height * 0.52), deltaY: 520 });
-        await sleep(190);
-      }
-      await sleep(550);
+    if (before.skip.visibleCount < 1) {
+      throw new Error(`skip intro control is not visible in the boot path: count=${before.skip.count}, text=${before.skip.text}`);
     }
-    const after = await snapshot(cdp);
-    if (after.scroll.y <= before.scroll.y + 300) throw new Error(`scroll input barely moved: before=${before.scroll.y}, after=${after.scroll.y}`);
-    if (!after.roomTitle) throw new Error(`scrolling did not enter a project room: ${JSON.stringify(after)}`);
-    if (after.hud.length < 3 || after.hud[2] === '0%') throw new Error(`HUD progress did not update after scrolling: ${JSON.stringify(after.hud)}`);
-    return { beforeY: before.scroll.y, afterY: after.scroll.y, roomTitle: after.roomTitle, hud: after.hud, input: mobile ? 'programmatic mobile scroll' : 'six CDP mouse-wheel events' };
-  });
-
-  await attempt(results, `${label}:six-room-scroll-journey`, async () => {
-    const seen = [];
-    for (let index = 0; index < expectedProjects.length; index += 1) {
-      const project = expectedProjects[index];
-      const snap = await scrollToProject(cdp, index);
-      seen.push({ id: project.id, scrollY: snap.scroll.y, roomTitle: snap.roomTitle, activeNav: snap.activeNav, hud: snap.hud });
-      if (snap.roomTitle !== project.name) throw new Error(`${project.id}: expected room title ${project.name}, got ${snap.roomTitle}`);
-      if (snap.activeNav !== project.id || snap.activeAriaCurrent !== project.id) {
-        throw new Error(`${project.id}: wayfinding active/aria mismatch ${snap.activeNav}/${snap.activeAriaCurrent}`);
-      }
-      const expectedOrder = `${String(project.order).padStart(2, '0')} · ${project.shortName}`;
-      if (!snap.hud.includes(expectedOrder)) throw new Error(`${project.id}: HUD lacks “${expectedOrder}”: ${JSON.stringify(snap.hud)}`);
-      if (snap.scroll.xOverflow > 0) throw new Error(`${project.id}: horizontal overflow ${snap.scroll.xOverflow}px`);
-      if (!mobile || index === 0 || index === 2 || index === 5) await capture(screenshots, cdp, `${label}-room-${project.id}`);
-    }
-    return seen;
-  });
-
-  await attempt(results, `${label}:runway-to-archive-and-about-transition`, async () => {
-    const end = await scrollToProject(cdp, expectedProjects.length - 1);
-    const archiveTarget = end.metrics.archiveTop + 24;
-    await scrollToY(cdp, archiveTarget, 900);
-    const archiveSnap = await snapshot(cdp);
-    if (!archiveSnap.archiveVisibleInViewport) throw new Error(`archive not visible after runway end at y=${archiveSnap.scroll.y}`);
-    if (!archiveSnap.archiveTitle?.includes('Chỉ mục')) throw new Error(`archive title missing: ${archiveSnap.archiveTitle}`);
-    const settledAtArchive = await scrollSettled(cdp, 550);
-    if (!settledAtArchive.settled) throw new Error(`archive transition kept drifting/scroll-back by ${settledAtArchive.delta}px`);
-    await capture(screenshots, cdp, `${label}-05-archive-transition`);
-
-    await evaluate(cdp, 'document.querySelector(".about-closing")?.scrollIntoView({ block: "start", behavior: "instant" }), undefined');
-    await sleep(750);
-    const about = await evaluate(cdp, String.raw`(() => ({
-      visible: Boolean(document.querySelector('.about-closing')),
-      name: document.querySelector('.about-statement h2')?.textContent?.trim() ?? null,
-      links: [...document.querySelectorAll('.contact-links a')].map((link) => ({ text: link.textContent.trim(), href: link.href })),
-    }))()`);
-    if (!about.visible || about.name !== 'Đặng Tuấn Kiệt') throw new Error(`about section missing or wrong name: ${JSON.stringify(about)}`);
-    const mail = about.links.find((link) => link.href.startsWith('mailto:'));
-    const github = about.links.find((link) => link.text.includes('GitHub'));
-    const cv = about.links.find((link) => link.text.includes('CV'));
-    if (!mail?.href.includes('dangtuankiet1121008@gmail.com')) throw new Error(`wrong email link ${JSON.stringify(mail)}`);
-    if (github?.href !== 'https://github.com/danielll08') throw new Error(`wrong GitHub link ${JSON.stringify(github)}`);
-    if (!cv?.href.includes('/Portfolio/assets/cv-dang-tuan-kiet.pdf')) throw new Error(`wrong CV link ${JSON.stringify(cv)}`);
-    const settledAtAbout = await scrollSettled(cdp, 450);
-    if (!settledAtAbout.settled) throw new Error(`about transition kept drifting/scroll-back by ${settledAtAbout.delta}px`);
-    await capture(screenshots, cdp, `${label}-06-about`);
-    return { archiveY: archiveSnap.scroll.y, archiveTitle: archiveSnap.archiveTitle, about };
-  });
-}
-
-async function testDetailedMachineMode(cdp, results, screenshots, label) {
-  await attempt(results, `${label}:machine-vocabulary-steps-and-keyboard`, async () => {
-    await scrollToProject(cdp, 0);
-    if (await evaluate(cdp, 'Boolean(document.querySelector(".machine-panel"))')) await closeMachineWithButton(cdp).catch(() => {});
-    let state = await openMachineFromMuseum(cdp, 'Control Desk');
-    assertMachineStateVocabulary(state, 0);
-    if (state.activeStep !== 0) throw new Error(`machine did not open at step 0: ${state.activeStep}`);
-    if (state.previousDisabled !== true || state.nextDisabled !== false) {
-      throw new Error(`initial previous/next disabled state wrong: ${state.previousDisabled}/${state.nextDisabled}`);
-    }
-    const openingFocus = await focusSnapshot(cdp);
-    if (openingFocus?.aria !== 'Đóng chế độ máy' || !openingFocus.inViewport) {
-      throw new Error(`machine opening focus is not the visible close button: ${JSON.stringify(openingFocus)}`);
-    }
-    await capture(screenshots, cdp, `${label}-machine-control-step-1`);
-
-    await pressKey(cdp, 'ArrowRight');
-    await sleep(240);
-    state = await machineStepState(cdp);
-    if (state.activeStep !== 1) throw new Error(`ArrowRight did not advance machine step: ${state.activeStep}`);
-    assertMachineStateVocabulary(state, 1);
-    const roomAfterStepKey = await evaluate(cdp, 'document.querySelector(".wayfinding-button.is-active")?.dataset.projectId');
-    if (roomAfterStepKey !== 'control-desk') throw new Error(`machine ArrowRight changed room to ${roomAfterStepKey}`);
-
-    await pressKey(cdp, 'ArrowLeft');
-    await sleep(240);
-    state = await machineStepState(cdp);
-    if (state.activeStep !== 0) throw new Error(`ArrowLeft did not return machine step: ${state.activeStep}`);
-
-    await clickText(cdp, 'Bước tiếp theo', '.machine-controls button', { scrollIntoView: false });
-    await sleep(220);
-    state = await machineStepState(cdp);
-    if (state.activeStep !== 1) throw new Error(`next button did not advance to step 1: ${state.activeStep}`);
-    await clickSelector(cdp, '.machine-step-button', 2, { scrollIntoView: false });
-    await sleep(220);
-    state = await machineStepState(cdp);
-    if (state.activeStep !== 2) throw new Error(`step button did not select step 2: ${state.activeStep}`);
-    if (state.nextDisabled !== true || state.previousDisabled !== false) {
-      throw new Error(`last-step previous/next disabled state wrong: ${state.previousDisabled}/${state.nextDisabled}`);
-    }
-    assertMachineStateVocabulary(state, 2);
-    await capture(screenshots, cdp, `${label}-machine-control-step-3`);
-
-    const scrollBeforeEscape = await evaluate(cdp, 'Math.round(window.scrollY)');
-    await pressKey(cdp, 'Escape');
-    await waitFor(cdp, '!document.querySelector(".machine-panel")', 'Escape closes machine', 3000);
-    await sleep(350);
-    const afterEscape = await focusSnapshot(cdp);
-    const scrollAfterEscape = afterEscape?.scrollY ?? await evaluate(cdp, 'Math.round(window.scrollY)');
-    if (afterEscape?.text !== 'Xem cách hoạt động' || !afterEscape.inViewport) {
-      throw new Error(`Escape focus did not restore to visible machine trigger: ${JSON.stringify(afterEscape)}`);
-    }
-    if (Math.abs(scrollAfterEscape - scrollBeforeEscape) > 3) {
-      throw new Error(`Escape focus restoration moved scroll by ${scrollAfterEscape - scrollBeforeEscape}px`);
-    }
-
-    await pressKey(cdp, 'm');
-    await waitFor(cdp, 'Boolean(document.querySelector(".machine-panel"))', 'M reopens machine', 3000);
-    const keyboardOpenFocus = await focusSnapshot(cdp);
-    if (keyboardOpenFocus?.outlineStyle !== 'solid') {
-      throw new Error(`keyboard-opened machine close button lacks visible focus outline: ${JSON.stringify(keyboardOpenFocus)}`);
-    }
-    await pressKey(cdp, 'm');
-    await waitFor(cdp, '!document.querySelector(".machine-panel")', 'M closes machine', 3000);
-    return { openingFocus, afterEscape, keyboardOpenFocus };
-  });
-
-  await attempt(results, `${label}:machine-scroll-threshold`, async () => {
-    await scrollToProject(cdp, 0);
-    if (await evaluate(cdp, 'Boolean(document.querySelector(".machine-panel"))')) await closeMachineWithButton(cdp).catch(() => {});
-    await openMachineFromMuseum(cdp, 'Control Desk');
-    const anchor = await evaluate(cdp, 'Math.round(window.scrollY)');
-
-    await evaluate(cdp, 'window.scrollBy({ top: 40, behavior: "instant" }), undefined');
+    await clickSelector(cdp, '[data-skip-intro]', 0, { scrollIntoView: false });
     await sleep(650);
-    let state = await snapshot(cdp);
-    if (!state.machineOpen) throw new Error(`machine closed after only +40px incidental scroll from ${anchor} to ${state.scroll.y}`);
-
-    await scrollToY(cdp, anchor, 420);
-    await evaluate(cdp, 'window.scrollBy({ top: 120, behavior: "instant" }), undefined');
-    await waitFor(cdp, '!document.querySelector(".machine-panel")', 'machine closes after deliberate +120px scroll', 2200);
-    state = await snapshot(cdp);
-    if (state.machineOpen) throw new Error('machine stayed open after deliberate +120px scroll');
-    return { anchor, smallOffsetKeptOpen: 40, closeOffset: 120, finalY: state.scroll.y };
-  });
-
-  await attempt(results, `${label}:machine-far-scroll-close-no-scrollback`, async () => {
-    await scrollToProject(cdp, 0);
-    if (!(await evaluate(cdp, 'Boolean(document.querySelector(".machine-panel"))'))) {
-      await openMachineFromMuseum(cdp, 'Control Desk');
-    }
-    const before = await snapshot(cdp);
-    const target = Math.min(before.metrics.archiveTop + 280, before.scroll.documentHeight - before.scroll.innerHeight);
-    await scrollToY(cdp, target, 950);
+    const afterClick = await snapshot(cdp);
+    const beforeWheelY = afterClick.scroll.y;
+    await dispatchWheel(cdp, { x: Math.round(info.width * 0.5), y: Math.round(info.height * 0.52), deltaY: 640 });
+    await sleep(800);
     const after = await snapshot(cdp);
-    if (after.machineOpen) throw new Error('machine stayed open after a far scroll beyond the runway');
-    const settled = await scrollSettled(cdp, 550);
-    const focus = await focusSnapshot(cdp);
-    await capture(screenshots, cdp, `${label}-machine-far-scroll-close`);
-    if (!settled.settled) throw new Error(`far scroll close caused scroll drift/scroll-back by ${settled.delta}px`);
-    if (Math.abs(after.scroll.y - target) > 12) throw new Error(`far scroll target jumped from ${target} to ${after.scroll.y}`);
-    if (focus && focus.tag !== 'body' && !focus.inViewport) {
-      throw new Error(`far scroll close left keyboard focus on an invisible control: ${JSON.stringify(focus)}`);
+    const progress = introProgressed(afterClick, after);
+    if (!progress.progressed) {
+      throw new Error(`skip click did not unlock/progress the intro: beforeY=${beforeWheelY}, afterY=${after.scroll.y}, active=${after.activeChapter?.key}, progress=${JSON.stringify(progress)}`);
     }
-    return { target, finalY: after.scroll.y, focus };
+    const focus = await focusSnapshot(cdp);
+    if (focus && focus.tag !== 'body' && !focus.inViewport) {
+      throw new Error(`skip path left focus on an invisible control: ${JSON.stringify(focus)}`);
+    }
+    await capture(screenshots, cdp, `${label}-02-after-skip`);
+    return { beforeY: beforeWheelY, afterY: after.scroll.y, activeChapter: after.activeChapter?.key, progress };
   });
 }
 
-async function auditAllMachines(cdp, results, screenshots, label, mobile) {
-  for (const [index, project] of expectedProjects.entries()) {
-    await attempt(results, `${label}:machine-audit:${project.id}`, async () => {
-      if (await evaluate(cdp, 'Boolean(document.querySelector(".machine-panel"))')) await closeMachineWithButton(cdp).catch(() => {});
-      await clickSelector(cdp, `.wayfinding-button[data-project-id="${project.id}"]`, 0, { scrollIntoView: true });
-      await waitFor(cdp, `document.querySelector('.wayfinding-button.is-active')?.dataset.projectId === ${JSON.stringify(project.id)}`, `active nav ${project.id}`, 4000);
-      await sleep(560);
-      const room = await snapshot(cdp);
-      if (room.roomTitle !== project.name) throw new Error(`navigating to ${project.id} showed ${room.roomTitle}`);
-      let state = await openMachineFromMuseum(cdp, project.name);
-      assertMachineStateVocabulary(state, 0);
-      if (state.stepCount < 3) throw new Error(`${project.id} has only ${state.stepCount} machine steps`);
-      if (mobile) {
-        const flowVisibility = await machineFlowVisibility(cdp);
-        if (!flowVisibility?.allCardsVisible) {
-          throw new Error(`${project.id} initial mobile flow cards are not all visible: ${JSON.stringify(flowVisibility)}`);
-        }
+async function testChapterJourney(cdp, results, info, screenshots, label, width, height, mobile) {
+  const witnesses = {};
+  for (const chapter of expectedChapters.slice(1)) {
+    await attempt(results, `${label}:chapter-${chapter.id}`, async () => {
+      const snap = await scrollToChapter(cdp, chapter.id);
+      witnesses[chapter.id] = snap;
+      const target = snap.chapters.find((item) => item.key === chapter.id);
+      assert(target, `chapter ${chapter.id} missing after scroll`);
+      assert(target.visible || target.centerInViewport, `chapter ${chapter.id} did not become materially visible: ${JSON.stringify(target.rect)} overlap=${target.overlap}`);
+      const counterText = `${snap.hudTop.text} ${snap.hudBottom.text} ${target.text}`;
+      assert(chapterRegex(chapter).test(counterText), `chapter ${chapter.id} lacks counter ${chapter.totalOrderLabel} in HUD or chapter text`);
+      assertResponsiveSafety(snap);
+      if (chapter.id === 'hero') {
+        const minimumHeroFont = mobile ? 34 : 56;
+        assert(snap.typography.heroMaxFont >= minimumHeroFont, `hero display font ${snap.typography.heroMaxFont}px below cinematic floor ${minimumHeroFont}px`);
       }
-      await capture(screenshots, cdp, `${label}-machine-${project.id}`);
-
-      const states = [];
-      for (let stepIndex = 0; stepIndex < state.stepCount; stepIndex += 1) {
-        await clickSelector(cdp, '.machine-step-button', stepIndex, { scrollIntoView: false });
-        await sleep(220);
-        state = await machineStepState(cdp);
-        if (state.activeStep !== stepIndex) throw new Error(`${project.id} step ${stepIndex + 1} did not become active`);
-        if (!state.heading || !state.body) throw new Error(`${project.id} step ${stepIndex + 1} lacks heading/body`);
-        assertMachineStateVocabulary(state, stepIndex);
-        if (mobile) {
-          const flowVisibility = await machineFlowVisibility(cdp);
-          if (!flowVisibility?.allCardsVisible) {
-            throw new Error(`${project.id} step ${stepIndex + 1} mobile flow cards are not all visible: ${JSON.stringify(flowVisibility)}`);
-          }
-        }
-        states.push({ stepIndex, heading: state.heading, input: state.cards[0]?.value, process: state.cards[1]?.value, output: state.cards[2]?.value });
+      if (chapter.id === 'blueprint') {
+        assert(snap.visibleCanvasCount >= 1, `blueprint chapter has no visible canvas/WebGL layer (visible=${snap.visibleCanvasCount}, total=${snap.canvasCount})`);
       }
-      await closeMachineWithButton(cdp);
-      return { project: project.id, steps: states, order: index + 1 };
+      await capture(screenshots, cdp, `${label}-chapter-${chapter.id}`);
+      return { y: snap.scroll.y, active: snap.activeChapter?.key, overlap: target.overlap, counter: chapter.totalOrderLabel };
     });
   }
-}
 
-async function moveMouseOnly(cdp, x, y) {
-  await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
-}
-
-async function scrollArchiveIntoView(cdp) {
-  await evaluate(cdp, 'document.querySelector(".system-archive")?.scrollIntoView({ block: "start", behavior: "instant" }), undefined');
-  await sleep(950);
-}
-
-async function clickArchiveAction(cdp, text, width) {
-  await moveMouseOnly(cdp, Math.max(4, width - 6), 8);
-  await clickText(cdp, text, '.archive-action', { scrollIntoView: true });
-}
-
-async function testArchive(cdp, results, info, screenshots, label) {
-  await attempt(results, `${label}:archive-rows-click-hover-keyboard`, async () => {
-    await scrollArchiveIntoView(cdp);
-    const initial = await snapshot(cdp);
-    if (initial.archiveRows !== 6) throw new Error(`expected six archive rows, got ${initial.archiveRows}`);
-    const missing = expectedProjects.filter((project) => !initial.archiveRowNames.includes(project.name)).map((project) => project.name);
-    if (missing.length) throw new Error(`archive rows missing: ${missing.join(', ')}`);
-    await capture(screenshots, cdp, `${label}-archive-index`);
-
-    await clickSelector(cdp, '.archive-row', 3, { scrollIntoView: true });
-    await sleep(350);
-    let snap = await snapshot(cdp);
-    if (snap.selectedArchiveRow !== 3 || snap.archiveDetailTitle !== 'IELTS Tutor') {
-      throw new Error(`click selection expected IELTS Tutor row 3/detail, got row ${snap.selectedArchiveRow}/${snap.archiveDetailTitle}`);
+  await attempt(results, `${label}:hud-remains-pinned-across-journey`, async () => {
+    const first = info.initial;
+    const last = witnesses.contact ?? await scrollToChapter(cdp, 'contact');
+    assertHudGeometry(last, width, height, mobile);
+    const pairs = [
+      ['top', first.hudTop.first, last.hudTop.first],
+      ['bottom', first.hudBottom.first, last.hudBottom.first],
+    ];
+    for (const [name, before, after] of pairs) {
+      assert(before && after, `${name} HUD missing in one witness`);
+      assert(Math.abs(before.top - after.top) <= 2 && Math.abs(before.height - after.height) <= 2, `${name} HUD geometry drifted: ${JSON.stringify({ before, after })}`);
     }
+    return {
+      initialTop: first.hudTop.first,
+      contactTop: last.hudTop.first,
+      initialBottom: first.hudBottom.first,
+      contactBottom: last.hudBottom.first,
+    };
+  });
+}
 
-    await moveMouseOnly(cdp, Math.max(4, info.width - 6), 8);
-    await evaluate(cdp, 'document.querySelectorAll(".archive-row")[4]?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" }), undefined');
-    await sleep(350);
-    const hoverRect = await evaluate(cdp, `(() => {
-      const row = document.querySelectorAll('.archive-row')[4];
-      if (!row) return null;
-      const rect = row.getBoundingClientRect();
-      return { x: rect.left + Math.min(rect.width - 8, 180), y: rect.top + Math.min(rect.height / 2, 30), bottom: rect.bottom, viewportHeight: window.innerHeight };
+function projectCardText(card) {
+  return normalizeText(card?.text).toLowerCase();
+}
+
+async function scrollProjectCardIntoView(cdp, projectName) {
+  const rect = await evaluate(cdp, `(() => {
+    const needle = ${JSON.stringify(projectName.toLowerCase())};
+    const card = [...document.querySelectorAll('[data-project-card]')]
+      .find((element) => (element.textContent ?? '').replace(/\\s+/g, ' ').trim().toLowerCase().includes(needle) && element.getBoundingClientRect().width > 0);
+    if (!card) return null;
+    card.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+    const rect = card.getBoundingClientRect();
+    return {
+      x: rect.left + rect.width / 2,
+      y: rect.top + rect.height / 2,
+      width: rect.width,
+      height: rect.height,
+      text: card.textContent?.replace(/\\s+/g, ' ').trim() ?? '',
+      viewportWidth: window.innerWidth,
+      viewportHeight: window.innerHeight,
+    };
+  })()`);
+  if (!rect) throw new Error(`project card ${projectName} not found or not laid out`);
+  if (rect.x < -2 || rect.x > rect.viewportWidth + 2 || rect.y < -2 || rect.y > rect.viewportHeight + 2) {
+    throw new Error(`project card ${projectName} center outside viewport at ${Math.round(rect.x)},${Math.round(rect.y)}`);
+  }
+  await sleep(250);
+  return rect;
+}
+
+function projectActivationEffect(before, after, projectName) {
+  const effects = [];
+  if (Math.abs(after.scroll.y - before.scroll.y) > 35) effects.push(`scroll ${before.scroll.y} → ${after.scroll.y}`);
+  if (after.hash !== before.hash) effects.push(`hash ${before.hash || '(none)'} → ${after.hash || '(none)'}`);
+  if (after.activeChapter?.key !== before.activeChapter?.key) effects.push(`chapter ${before.activeChapter?.key} → ${after.activeChapter?.key}`);
+  const beforeFeatureText = before.projectFeatures.filter((feature) => feature.visible).map((feature) => feature.text).join(' ');
+  const afterFeatureText = after.projectFeatures.filter((feature) => feature.visible).map((feature) => feature.text).join(' ');
+  if (afterFeatureText.includes(projectName) && beforeFeatureText !== afterFeatureText) effects.push(`visible feature now names ${projectName}`);
+  const beforeCard = before.projectCards.find((card) => projectCardText(card).includes(projectName.toLowerCase()));
+  const afterCard = after.projectCards.find((card) => projectCardText(card).includes(projectName.toLowerCase()));
+  if (!beforeCard?.selected && afterCard?.selected) effects.push('project card selected state changed');
+  if (beforeCard?.ariaExpanded !== 'true' && afterCard?.ariaExpanded === 'true') effects.push('project card expanded');
+  return { changed: effects.length > 0, effects };
+}
+
+async function testProjectIndexAndFeature(cdp, results, screenshots, label, mobile) {
+  await attempt(results, `${label}:project-index-six-cards`, async () => {
+    const snap = await scrollToChapter(cdp, 'project-index');
+    const cards = snap.projectCards.filter((card) => card.layout && card.chapterKey === 'project-index');
+    assert(cards.length === expectedProjects.length, `expected six laid-out project cards inside project-index, got ${cards.length} (DOM total ${snap.projectCards.length})`);
+    const actualNames = cards.map((card) => expectedProjects.find((project) => projectCardText(card).includes(project.name.toLowerCase()))?.name ?? null);
+    const expectedNames = expectedProjects.map((project) => project.name);
+    assert(JSON.stringify(actualNames) === JSON.stringify(expectedNames), `project card order/name mismatch: expected ${expectedNames.join(' → ')}, got ${actualNames.join(' → ')}`);
+    assertResponsiveSafety(snap);
+    return { names: actualNames, count: cards.length, totalProjectCardAttributes: snap.projectCards.length };
+  });
+
+  await attempt(results, `${label}:project-feature-cinematic-scene`, async () => {
+    const snap = await scrollToChapter(cdp, 'project-feature');
+    const visibleFeatures = snap.projectFeatures.filter((feature) => feature.visible);
+    assert(visibleFeatures.length >= 1, `no visible project feature scene: total=${snap.projectFeatures.length}`);
+    const largest = visibleFeatures.reduce((best, feature) => feature.rect.area > (best?.rect.area ?? 0) ? feature : best, null);
+    const viewportArea = snap.scroll.innerWidth * snap.scroll.innerHeight;
+    assert(largest.rect.area / viewportArea >= 0.34, `largest visible project feature covers only ${Math.round(largest.rect.area / viewportArea * 100)}% of viewport`);
+    assert(largest.visualCandidates >= 1, `project feature has no substantial non-text visual candidate`);
+    const minimumFeatureFont = mobile ? 30 : 42;
+    assert(snap.typography.featureMaxFont >= minimumFeatureFont, `project feature display font ${snap.typography.featureMaxFont}px below floor ${minimumFeatureFont}px`);
+    assertResponsiveSafety(snap);
+    await capture(screenshots, cdp, `${label}-project-feature-detail`);
+    return { featureCount: snap.projectFeatures.length, areaRatio: largest.rect.area / viewportArea, visualCandidates: largest.visualCandidates, featureFont: snap.typography.featureMaxFont };
+  });
+}
+
+async function testProjectInteractions(cdp, results, screenshots, label) {
+  await attempt(results, `${label}:project-card-pointer-interaction`, async () => {
+    await scrollToChapter(cdp, 'project-index');
+    const rect = await scrollProjectCardIntoView(cdp, 'DuoSync');
+    const before = await snapshot(cdp);
+    await clickPoint(cdp, rect.x, rect.y);
+    await sleep(850);
+    const after = await snapshot(cdp);
+    const effect = projectActivationEffect(before, after, 'DuoSync');
+    if (!effect.changed) throw new Error(`clicking the DuoSync project card produced no visible effect: ${JSON.stringify({ beforeY: before.scroll.y, afterY: after.scroll.y, active: after.activeChapter?.key })}`);
+    assertResponsiveSafety(after);
+    await capture(screenshots, cdp, `${label}-project-card-duosync-activated`);
+    return effect;
+  });
+
+  await attempt(results, `${label}:project-card-keyboard-interaction`, async () => {
+    await scrollToChapter(cdp, 'project-index');
+    const focusResult = await evaluate(cdp, `(() => {
+      const needle = 'control desk';
+      const card = [...document.querySelectorAll('[data-project-card]')]
+        .find((element) => (element.textContent ?? '').replace(/\\s+/g, ' ').trim().toLowerCase().includes(needle) && element.getBoundingClientRect().width > 0);
+      if (!card) return null;
+      const target = card.matches('button, a[href], [tabindex]:not([tabindex="-1"])')
+        ? card
+        : card.querySelector('button, a[href], [tabindex]:not([tabindex="-1"])');
+      if (!target) return { focused: false, reason: 'card has no focusable host or descendant' };
+      target.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+      target.focus();
+      const rect = target.getBoundingClientRect();
+      return {
+        focused: document.activeElement === target,
+        tag: target.tagName.toLowerCase(),
+        text: target.textContent?.replace(/\\s+/g, ' ').trim().slice(0, 160) ?? '',
+        tabIndex: target.tabIndex,
+        inViewport: rect.bottom >= 0 && rect.top <= window.innerHeight,
+      };
     })()`);
-    if (!hoverRect) throw new Error('LexiNote archive row missing for hover');
-    if (hoverRect.y < 0 || hoverRect.y > hoverRect.viewportHeight) throw new Error(`LexiNote archive row could not be scrolled into view for hover at y=${hoverRect.y}`);
-    await moveMouseOnly(cdp, hoverRect.x, hoverRect.y);
+    if (!focusResult?.focused) throw new Error(`Control Desk project card is not keyboard focusable: ${JSON.stringify(focusResult)}`);
     await sleep(350);
-    snap = await snapshot(cdp);
-    if (snap.selectedArchiveRow !== 4 || snap.archiveDetailTitle !== 'LexiNote') {
-      throw new Error(`hover selection expected LexiNote row 4/detail, got row ${snap.selectedArchiveRow}/${snap.archiveDetailTitle}`);
-    }
-
-    await moveMouseOnly(cdp, Math.max(4, info.width - 6), 8);
-    await evaluate(cdp, 'document.querySelectorAll(".archive-row")[0]?.focus(), undefined');
-    await sleep(750);
-    await pressKey(cdp, 'ArrowDown');
-    await sleep(650);
-    snap = await snapshot(cdp);
-    if (snap.selectedArchiveRow !== 1 || snap.archiveDetailTitle !== 'DuoSync') {
-      throw new Error(`ArrowDown keyboard selection expected DuoSync row 1/detail, got row ${snap.selectedArchiveRow}/${snap.archiveDetailTitle}`);
-    }
-    let focus = await focusSnapshot(cdp);
-    if (!focus?.className.includes('archive-row') || focus.outlineStyle !== 'solid') {
-      throw new Error(`archive keyboard focus missing visible outline: ${JSON.stringify(focus)}`);
-    }
-    await pressKey(cdp, 'End');
-    await sleep(1500);
-    snap = await snapshot(cdp);
-    focus = await focusSnapshot(cdp);
-    if (snap.selectedArchiveRow !== 5 || snap.archiveDetailTitle !== 'Dynamic Taskbar') {
-      throw new Error(`End keyboard selection expected Dynamic Taskbar row 5/detail, got row ${snap.selectedArchiveRow}/${snap.archiveDetailTitle}`);
-    }
-    if (!focus?.className.includes('archive-row') || !focus.inViewport) {
-      throw new Error(`archive End focus did not land on a visible row: ${JSON.stringify(focus)}`);
-    }
-    return { click: 'IELTS Tutor', hover: 'LexiNote', keyboard: ['ArrowDown DuoSync', 'End Dynamic Taskbar'] };
-  });
-
-  await attempt(results, `${label}:archive-inspect-action-returns-to-room`, async () => {
-    await scrollArchiveIntoView(cdp);
-    await clickSelector(cdp, '.archive-row', 3, { scrollIntoView: true });
-    await sleep(300);
-    await clickArchiveAction(cdp, 'Xem trong hành trình', info.width);
-    await waitFor(cdp, 'document.querySelector(".wayfinding-button.is-active")?.dataset.projectId === "ielts-tutor"', 'archive inspect activates IELTS room', 5000);
-    await sleep(650);
-    const snap = await snapshot(cdp);
-    const target = await projectTargetScroll(cdp, 3);
-    if (snap.roomTitle !== 'IELTS Tutor') throw new Error(`inspect action expected IELTS room, got ${snap.roomTitle}`);
-    if (snap.machineOpen) throw new Error('inspect action unexpectedly opened machine mode');
-    if (Math.abs(snap.scroll.y - target) > 36) throw new Error(`inspect action landed at y=${snap.scroll.y}, expected IELTS room near ${target}`);
+    const before = await snapshot(cdp);
+    await pressKey(cdp, 'Enter');
+    await sleep(850);
+    const after = await snapshot(cdp);
+    const effect = projectActivationEffect(before, after, 'Control Desk');
+    if (!effect.changed) throw new Error(`pressing Enter on the focused Control Desk card produced no visible effect: ${JSON.stringify(focusResult)}`);
     const focus = await focusSnapshot(cdp);
-    await capture(screenshots, cdp, `${label}-archive-inspect-ielts`);
-    if (!focus || focus.tag === 'body' || !focus.inViewport) {
-      throw new Error(`archive inspect left keyboard focus missing or invisible after returning to the atrium: ${JSON.stringify(focus)}`);
-    }
-    const focusInsideGallery = await evaluate(cdp, 'document.querySelector(".atrium-stage")?.contains(document.activeElement) ?? false');
-    if (!focusInsideGallery) throw new Error(`archive inspect did not move keyboard focus into the atrium: ${JSON.stringify(focus)}`);
-    return { target, actualY: snap.scroll.y, focus };
+    if (focus && focus.tag !== 'body' && !focus.inViewport) throw new Error(`keyboard card activation left focus invisible: ${JSON.stringify(focus)}`);
+    await capture(screenshots, cdp, `${label}-project-card-control-keyboard`);
+    return { focusResult, effect };
+  });
+}
+
+function findFlowFragment(fragments, kind) {
+  const lowered = fragments.map((fragment) => ({ ...fragment, lower: fragment.text.toLowerCase() }));
+  const matchers = {
+    input: (text) => text.includes('đầu vào') || /(?:^|\s)(vào|input)(?:\s|$)/i.test(text),
+    process: (text) => text.includes('xử lý') || text.includes('agent') || /(?:^|\s)(process|xử lí)(?:\s|$)/i.test(text),
+    output: (text) => text.includes('kết quả') || text.includes('đầu ra') || /(?:^|\s)(ra|output)(?:\s|$)/i.test(text),
+  };
+  return lowered.filter((fragment) => matchers[kind](fragment.lower)).sort((a, b) => a.textLength - b.textLength)[0] ?? null;
+}
+
+async function testAutomationFlow(cdp, results, screenshots, label) {
+  await attempt(results, `${label}:automation-flow-input-process-output`, async () => {
+    const snap = await scrollToChapter(cdp, 'automation');
+    const flow = snap.automation;
+    assert(flow.count === 1, `expected one automation flow, got ${flow.count}`);
+    assert(flow.visible, 'automation flow exists but is not visible after entering the automation chapter');
+    assert(flow.chapterKey === 'automation', `automation flow is in chapter ${flow.chapterKey}, not automation`);
+    const input = findFlowFragment(flow.fragments, 'input');
+    const process = findFlowFragment(flow.fragments, 'process');
+    const output = findFlowFragment(flow.fragments, 'output');
+    const missing = [input ? null : 'input', process ? null : 'process', output ? null : 'output'].filter(Boolean);
+    assert(missing.length === 0, `automation flow lacks ${missing.join('/')} vocabulary; shortest fragments=${JSON.stringify(flow.fragments.slice(0, 18))}`);
+    const horizontal = input.x < process.x && process.x < output.x;
+    const vertical = input.y < process.y && process.y < output.y;
+    assert(horizontal || vertical, `automation nodes are not ordered input → process → output horizontally or vertically: ${JSON.stringify({ input, process, output })}`);
+    const distinctSteps = new Set([input.text, process.text, output.text]).size;
+    assert(distinctSteps >= 3 && flow.childElementCount >= 3, `automation flow lacks three distinguishable nodes/steps: children=${flow.childElementCount}`);
+    assertResponsiveSafety(snap);
+    await capture(screenshots, cdp, `${label}-automation-flow-detail`);
+    return { input, process, output, direction: horizontal ? 'horizontal' : 'vertical' };
+  });
+}
+
+async function scrollLedgerControlIntoView(cdp) {
+  const rect = await evaluate(cdp, `(() => {
+    const ledger = document.querySelector('[data-system-ledger]');
+    if (!ledger) return null;
+    const controls = [...ledger.querySelectorAll('button, a[href], [role="button"], [tabindex]:not([tabindex="-1"])')]
+      .filter((element) => {
+        const rect = element.getBoundingClientRect();
+        const style = getComputedStyle(element);
+        return rect.width > 0 && rect.height > 0 && style.display !== 'none' && style.visibility !== 'hidden';
+      });
+    const control = controls.find((element) => (element.textContent ?? '').includes('DuoSync') && element.getAttribute('aria-selected') !== 'true') ?? controls.find((element) => element.getAttribute('aria-selected') !== 'true') ?? controls[0];
+    if (!control) return null;
+    control.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+    const rect = control.getBoundingClientRect();
+    return {
+      x: rect.left + rect.width / 2,
+      y: rect.top + rect.height / 2,
+      width: rect.width,
+      height: rect.height,
+      text: control.textContent?.replace(/\\s+/g, ' ').trim().slice(0, 180) ?? '',
+      viewportWidth: window.innerWidth,
+      viewportHeight: window.innerHeight,
+    };
+  })()`);
+  if (!rect) throw new Error('system ledger has no visible focusable/clickable control');
+  if (rect.x < -2 || rect.x > rect.viewportWidth + 2 || rect.y < -2 || rect.y > rect.viewportHeight + 2) {
+    throw new Error(`ledger control center outside viewport at ${Math.round(rect.x)},${Math.round(rect.y)}`);
+  }
+  await sleep(250);
+  return rect;
+}
+
+function ledgerEffect(before, after) {
+  const effects = [];
+  if (Math.abs(after.scroll.y - before.scroll.y) > 35) effects.push(`scroll ${before.scroll.y} → ${after.scroll.y}`);
+  if (after.hash !== before.hash) effects.push(`hash ${before.hash || '(none)'} → ${after.hash || '(none)'}`);
+  if (after.activeChapter?.key !== before.activeChapter?.key) effects.push(`chapter ${before.activeChapter?.key} → ${after.activeChapter?.key}`);
+  if (after.ledger.visibleText !== before.ledger.visibleText) effects.push('visible ledger/detail text changed');
+  if (after.ledger.selectionText !== before.ledger.selectionText) effects.push(`selection ${before.ledger.selectionText || '(none)'} → ${after.ledger.selectionText || '(none)'}`);
+  return { changed: effects.length > 0, effects };
+}
+
+function validateContactLinks(links) {
+  const mail = links.find((link) => link.href.startsWith('mailto:'));
+  const github = links.find((link) => link.href.replace(/\/$/, '') === 'https://github.com/danielll08');
+  const cv = links.find((link) => link.href.includes('/Portfolio/assets/cv-dang-tuan-kiet.pdf') || link.href.endsWith('/assets/cv-dang-tuan-kiet.pdf'));
+  assert(mail?.href.includes('dangtuankiet1121008@gmail.com'), `wrong or missing email link: ${JSON.stringify(mail)}`);
+  assert(github, `wrong or missing GitHub link: ${JSON.stringify(links)}`);
+  assert(cv, `wrong or missing CV link: ${JSON.stringify(links)}`);
+  return { mail, github, cv };
+}
+
+async function testSystemsAndContact(cdp, results, screenshots, label) {
+  await attempt(results, `${label}:system-ledger-six-project-index`, async () => {
+    const snap = await scrollToChapter(cdp, 'systems');
+    const ledger = snap.ledger;
+    assert(ledger.count === 1, `expected one system ledger, got ${ledger.count}`);
+    assert(ledger.visible, 'system ledger exists but is not visible after entering systems chapter');
+    assert(ledger.chapterKey === 'systems', `system ledger is in chapter ${ledger.chapterKey}, not systems`);
+    const missingProjects = expectedProjects.filter((project) => !ledger.text.includes(project.name)).map((project) => project.name);
+    assert(missingProjects.length === 0, `system ledger missing projects: ${missingProjects.join(', ')}`);
+    const rowCount = Math.max(ledger.rowLikeCount, ledger.directChildCount);
+    assert(rowCount >= 6, `system ledger has fewer than six row-like entries: rows=${ledger.rowLikeCount}, directChildren=${ledger.directChildCount}`);
+    const missingTech = expectedProjects.filter((project) => !project.technologies.some((technology) => ledger.text.toLowerCase().includes(technology.toLowerCase()))).map((project) => project.name);
+    assert(missingTech.length === 0, `system ledger lacks technology copy for: ${missingTech.join(', ')}`);
+    assert(ledger.focusableCount >= 1, 'system ledger exposes no focusable controls');
+    assertResponsiveSafety(snap);
+    await capture(screenshots, cdp, `${label}-system-ledger-detail`);
+    return { rowCount, focusableCount: ledger.focusableCount, projects: expectedProjects.map((project) => project.name) };
   });
 
-  await attempt(results, `${label}:archive-machine-action-opens-correct-machine`, async () => {
-    await scrollArchiveIntoView(cdp);
-    await clickSelector(cdp, '.archive-row', 4, { scrollIntoView: true });
-    await sleep(300);
-    await clickArchiveAction(cdp, 'Mở cách hoạt động', info.width);
-    await waitFor(cdp, 'Boolean(document.querySelector(".machine-panel"))', 'archive machine opens', 5000);
-    await sleep(1200);
-    const state = await machineStepState(cdp);
-    const snap = await snapshot(cdp);
-    if (!state.title?.includes('LexiNote')) throw new Error(`expected LexiNote machine, got ${state.title}`);
-    if (snap.activeNav !== 'lexinote') throw new Error(`archive machine activated wrong room: ${snap.activeNav}`);
-    if (!snap.hud.includes('05 · LexiNote') || !snap.hud.includes('83%')) {
-      throw new Error(`archive machine HUD did not settle on LexiNote/83%: ${JSON.stringify(snap.hud)}`);
-    }
-    assertMachineStateVocabulary(state, 0);
-    const focus = await focusSnapshot(cdp);
-    if (focus?.aria !== 'Đóng chế độ máy' || !focus.inViewport) {
-      throw new Error(`archive machine focus is not the visible close button: ${JSON.stringify(focus)}`);
-    }
-    await capture(screenshots, cdp, `${label}-archive-machine-lexinote`);
-    await closeMachineWithButton(cdp);
-    return { machineTitle: state.title, hud: snap.hud, activeNav: snap.activeNav };
+  await attempt(results, `${label}:system-ledger-control-not-dead`, async () => {
+    await scrollToChapter(cdp, 'systems');
+    const rect = await scrollLedgerControlIntoView(cdp);
+    const before = await snapshot(cdp);
+    await clickPoint(cdp, rect.x, rect.y);
+    await sleep(850);
+    const after = await snapshot(cdp);
+    const effect = ledgerEffect(before, after);
+    if (!effect.changed) throw new Error(`clicking ledger control “${rect.text}” produced no visible effect`);
+    assertResponsiveSafety(after);
+    await capture(screenshots, cdp, `${label}-system-ledger-activated`);
+    return { control: rect.text, ...effect };
   });
+
+  await attempt(results, `${label}:contact-close-factual-links`, async () => {
+    const snap = await scrollToChapter(cdp, 'contact');
+    const contact = snap.chapters.find((chapter) => chapter.key === 'contact');
+    assert(contact?.visible || contact?.centerInViewport, 'contact chapter is not visible');
+    assert(contact.text.includes('Đặng Tuấn Kiệt'), `contact chapter lacks owner identity: ${contact.text.slice(0, 240)}`);
+    const links = snap.contactLinks;
+    const { mail, github, cv } = validateContactLinks(links);
+    assertResponsiveSafety(snap);
+    await capture(screenshots, cdp, `${label}-contact-close`);
+    return { links, mail: mail.href, github: github.href, cv: cv.href };
+  });
+}
+
+function focusHasVisibleIndicator(item) {
+  const outlineVisible = item.outlineStyle && item.outlineStyle !== 'none' && Number.parseFloat(item.outlineWidth) > 0;
+  const shadowVisible = item.boxShadow && item.boxShadow !== 'none';
+  return Boolean(outlineVisible || shadowVisible);
 }
 
 async function testKeyboardAccessibility(cdp, results, info, screenshots, label) {
-  await attempt(results, `${label}:keyboard-room-and-machine-control`, async () => {
-    if (await evaluate(cdp, 'Boolean(document.querySelector(".machine-panel"))')) await closeMachineWithButton(cdp).catch(() => {});
-    await scrollToProject(cdp, 0);
-    await pressKey(cdp, 'ArrowRight');
-    await waitFor(cdp, 'document.querySelector(".wayfinding-button.is-active")?.dataset.projectId === "duosync"', 'ArrowRight selects DuoSync', 3500);
-    await pressKey(cdp, 'ArrowLeft');
-    await waitFor(cdp, 'document.querySelector(".wayfinding-button.is-active")?.dataset.projectId === "control-desk"', 'ArrowLeft selects Control Desk', 3500);
-    await pressKey(cdp, 'PageDown');
-    await waitFor(cdp, 'document.querySelector(".wayfinding-button.is-active")?.dataset.projectId === "duosync"', 'PageDown selects DuoSync', 3500);
-    await pressKey(cdp, 'PageUp');
-    await waitFor(cdp, 'document.querySelector(".wayfinding-button.is-active")?.dataset.projectId === "control-desk"', 'PageUp selects Control Desk', 3500);
+  await navigate(cdp, appUrl);
+  await waitForCinematicShell(cdp);
+  await sleep(500);
 
-    await pressKey(cdp, 'm');
-    await waitFor(cdp, 'Boolean(document.querySelector(".machine-panel"))', 'M opens machine', 3500);
-    const focusOpen = await focusSnapshot(cdp);
-    if (focusOpen?.aria !== 'Đóng chế độ máy' || focusOpen.outlineStyle !== 'solid') {
-      throw new Error(`keyboard machine open focus/outline wrong: ${JSON.stringify(focusOpen)}`);
+  await attempt(results, `${label}:keyboard-skip-and-page-journey`, async () => {
+    const initial = await snapshot(cdp);
+    if (initial.skip.visibleCount < 1) throw new Error(`skip intro control is not visible after reload: count=${initial.skip.count}`);
+    const focusResult = await evaluate(cdp, `(() => {
+      const control = document.querySelector('[data-skip-intro]');
+      if (!control) return null;
+      control.focus();
+      return {
+        focused: document.activeElement === control,
+        tag: control.tagName.toLowerCase(),
+        tabIndex: control.tabIndex,
+        text: control.textContent?.replace(/\\s+/g, ' ').trim() ?? control.getAttribute('aria-label'),
+      };
+    })()`);
+    if (!focusResult?.focused) throw new Error(`skip control is not keyboard focusable: ${JSON.stringify(focusResult)}`);
+    await pressKey(cdp, 'Enter');
+    await sleep(650);
+    const afterSkip = await snapshot(cdp);
+    await pressKey(cdp, 'PageDown');
+    await sleep(800);
+    const afterPageDown = await snapshot(cdp);
+    if (!journeyMoved(afterSkip, afterPageDown)) {
+      throw new Error(`PageDown did not move the cinematic journey after keyboard skip: y ${afterSkip.scroll.y} → ${afterPageDown.scroll.y}, active ${afterSkip.activeChapter?.key} → ${afterPageDown.activeChapter?.key}`);
     }
-    const beforeStep = await machineStepState(cdp);
-    await pressKey(cdp, 'ArrowRight');
-    await sleep(220);
-    const afterStep = await machineStepState(cdp);
-    if (afterStep.activeStep !== beforeStep.activeStep + 1) throw new Error(`machine ArrowRight moved ${beforeStep.activeStep} to ${afterStep.activeStep}`);
-    const room = await evaluate(cdp, 'document.querySelector(".wayfinding-button.is-active")?.dataset.projectId');
-    if (room !== 'control-desk') throw new Error(`machine step key changed room to ${room}`);
-    await pressKey(cdp, 'Escape');
-    await waitFor(cdp, '!document.querySelector(".machine-panel")', 'Escape closes machine', 3000);
-    const focusClose = await focusSnapshot(cdp);
-    if (focusClose?.text !== 'Xem cách hoạt động' || !focusClose.inViewport) {
-      throw new Error(`keyboard close did not restore visible trigger focus: ${JSON.stringify(focusClose)}`);
-    }
-    return { focusOpen, focusClose };
+    const focus = await focusSnapshot(cdp);
+    if (focus && focus.tag !== 'body' && !focus.inViewport) throw new Error(`keyboard journey left focus invisible: ${JSON.stringify(focus)}`);
+    await capture(screenshots, cdp, `${label}-keyboard-journey`);
+    return { focusResult, afterSkipY: afterSkip.scroll.y, afterPageDownY: afterPageDown.scroll.y, active: afterPageDown.activeChapter?.key };
   });
 
-  await attempt(results, `${label}:tab-exit-focus-safe`, async () => {
-    await scrollToProject(cdp, 0);
-    if (!(await evaluate(cdp, 'Boolean(document.querySelector(".machine-panel"))'))) {
-      await pressKey(cdp, 'm');
-      await waitFor(cdp, 'Boolean(document.querySelector(".machine-panel"))', 'machine open for tab test', 3500);
-    }
-    const startY = await evaluate(cdp, 'Math.round(window.scrollY)');
+  await attempt(results, `${label}:tab-trail-visible-focus`, async () => {
     const trail = [];
-    for (let index = 0; index < 6; index += 1) {
+    for (let index = 0; index < 8; index += 1) {
       await pressKey(cdp, 'Tab');
-      await sleep(150);
+      await sleep(140);
       trail.push(await focusSnapshot(cdp));
     }
-
-    const machineControlTrail = trail.slice(0, 5).filter((item) => item && ['button', 'a'].includes(item.tag));
-    if (machineControlTrail.length < 5) throw new Error(`too few machine controls in Tab trail: ${JSON.stringify(trail)}`);
-    const withoutOutline = machineControlTrail.filter((item) => item.outlineStyle === 'none' || item.outlineWidth === '0px' || !item.inViewport);
-    if (withoutOutline.length > 0) throw new Error(`machine keyboard focus lacks a visible in-viewport outline: ${JSON.stringify(withoutOutline)}`);
-
-    await sleep(1500);
-    const settledFocus = await focusSnapshot(cdp);
-    const machineOpen = await evaluate(cdp, 'Boolean(document.querySelector(".machine-panel"))');
-    if (!settledFocus || settledFocus.tag === 'body' || !settledFocus.inViewport) {
-      await capture(screenshots, cdp, `${label}-machine-tab-focus-loss`);
-      throw new Error(`Tabbing past the machine controls lost visible keyboard focus: ${JSON.stringify({ startY, trail, settledFocus, machineOpen })}`);
-    }
-    if (settledFocus.outlineStyle === 'none' || settledFocus.outlineWidth === '0px') {
-      throw new Error(`settled keyboard focus lacks a visible outline after leaving machine controls: ${JSON.stringify(settledFocus)}`);
-    }
-    if (!machineOpen && settledFocus.scrollY < startY + 200) {
-      throw new Error(`Tabbing out of machine mode was yanked back toward the atrium instead of continuing forward: ${JSON.stringify({ startY, settledFocus, trail })}`);
-    }
-    return { startY, machineOpen, settledFocus, trail };
-  });
-
-  await attempt(results, `${label}:gallery-keys-scoped-away-from-about`, async () => {
-    if (await evaluate(cdp, 'Boolean(document.querySelector(".machine-panel"))')) await closeMachineWithButton(cdp).catch(() => {});
-    await evaluate(cdp, 'document.querySelector(".about-closing")?.scrollIntoView({ block: "start", behavior: "instant" }), undefined');
-    await sleep(750);
-    const before = await snapshot(cdp);
-    await pressKey(cdp, 'PageDown');
-    await sleep(350);
-    await pressKey(cdp, 'PageUp');
-    await sleep(350);
-    await pressKey(cdp, 'm');
-    await sleep(350);
-    const after = await snapshot(cdp);
-    if (after.activeNav !== before.activeNav) throw new Error(`PageUp/PageDown in About changed active room ${before.activeNav} → ${after.activeNav}`);
-    if (after.machineOpen) throw new Error('M opened machine mode while the visitor was in About');
-    return { activeBefore: before.activeNav, activeAfter: after.activeNav, scrollBefore: before.scroll.y, scrollAfter: after.scroll.y };
+    const controls = trail.filter((item) => item && ['button', 'a'].includes(item.tag) && item.inViewport);
+    if (controls.length < 4) throw new Error(`fewer than four visible button/link Tab stops in trail: ${JSON.stringify(trail)}`);
+    const withoutIndicator = controls.filter((item) => !focusHasVisibleIndicator(item));
+    if (withoutIndicator.length > 0) throw new Error(`keyboard focus lacks visible outline/box-shadow: ${JSON.stringify(withoutIndicator)}`);
+    return { controls: controls.length, trail };
   });
 }
 
@@ -832,13 +1079,8 @@ async function runInteractiveViewport({ label, width, height, mobile }) {
     await preparePage(browser.cdp, observations);
     await setViewport(browser.cdp, width, height, mobile);
     await navigate(browser.cdp, appUrl);
-    await waitFor(
-      browser.cdp,
-      'Boolean(document.querySelector("canvas") || document.querySelector(".static-exhibition"))',
-      'canvas or static exhibition',
-      mobile ? 12000 : 14000,
-    );
-    await sleep(1600);
+    await waitForCinematicShell(browser.cdp, mobile ? 11000 : 13000);
+    await sleep(650);
 
     info.initial = await snapshot(browser.cdp);
     info.webglSupport = await evaluate(browser.cdp, `(() => {
@@ -852,18 +1094,19 @@ async function runInteractiveViewport({ label, width, height, mobile }) {
     info.colors = await evaluate(browser.cdp, colorSnapshotExpression);
     info.colorAnalysis = analyzeColors(info.colors);
 
-    await testInitialViewport(browser.cdp, results, info, screenshots, label);
-    await testScrollJourney(browser.cdp, results, info, screenshots, label, mobile);
-    await testDetailedMachineMode(browser.cdp, results, screenshots, label);
-    await auditAllMachines(browser.cdp, results, screenshots, label, mobile);
-    await testArchive(browser.cdp, results, info, screenshots, label);
+    await testContractAndOpening(browser.cdp, results, info, screenshots, label, width, height, mobile);
+    await testBootSkip(browser.cdp, results, info, screenshots, label);
+    await testChapterJourney(browser.cdp, results, info, screenshots, label, width, height, mobile);
+    await testProjectIndexAndFeature(browser.cdp, results, screenshots, label, mobile);
+    await testProjectInteractions(browser.cdp, results, screenshots, label);
+    await testAutomationFlow(browser.cdp, results, screenshots, label);
+    await testSystemsAndContact(browser.cdp, results, screenshots, label);
     await testKeyboardAccessibility(browser.cdp, results, info, screenshots, label);
 
     info.final = await snapshot(browser.cdp);
     await attempt(results, `${label}:final-responsive-regression`, async () => {
-      if (info.final.scroll.xOverflow > 0) throw new Error(`horizontal overflow ${info.final.scroll.xOverflow}px; offenders ${JSON.stringify(info.final.scroll.offenders)}`);
-      if (info.final.smallTargets.length > 0) throw new Error(`touch targets below 44px: ${JSON.stringify(info.final.smallTargets)}`);
-      if (info.final.h1Count !== 1) throw new Error(`expected exactly one h1 at end, got ${info.final.h1Count}`);
+      assertResponsiveSafety(info.final);
+      assertEightChapterContract(info.final);
       return { overflow: info.final.scroll.xOverflow, smallTargets: info.final.smallTargets.length, h1Count: info.final.h1Count };
     });
   } catch (error) {
@@ -875,6 +1118,79 @@ async function runInteractiveViewport({ label, width, height, mobile }) {
   }
 
   return { info, results, screenshots };
+}
+
+function noWebglInjection() {
+  return `(() => {
+    try {
+      const original = HTMLCanvasElement.prototype.getContext;
+      Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
+        configurable: true,
+        value: function getContext(type, ...args) {
+          if (typeof type === 'string' && type.startsWith('webgl')) return null;
+          return original.call(this, type, ...args);
+        },
+      });
+    } catch (error) {
+      console.error('test no-WebGL injection failed', error);
+    }
+  })()`;
+}
+
+async function dismissIntroIfPresent(cdp) {
+  const snap = await snapshot(cdp);
+  if (snap.skip.visibleCount > 0) {
+    await clickSelector(cdp, '[data-skip-intro]', 0, { scrollIntoView: false }).catch(() => null);
+    await sleep(450);
+  }
+  return snapshot(cdp);
+}
+
+function assertFallbackContent(snap, mode) {
+  const problems = [];
+  const check = (condition, message) => {
+    if (!condition) problems.push(message);
+  };
+
+  check(snap.h1Count === 1, `${mode} fallback expected one stable document h1, got ${snap.h1Count}`);
+  check(snap.bodyText.includes('Đặng Tuấn Kiệt'), `${mode} fallback missing owner identity`);
+  check(!/lorem ipsum|placeholder|todo/i.test(snap.bodyText), `${mode} fallback contains placeholder copy`);
+  check(!/token|secret|api key|private customer/i.test(snap.bodyText), `${mode} fallback contains secret/private-like wording`);
+  check(!/phonh\.io\.vn/i.test(snap.bodyText) && !/\bPhong\b/.test(snap.bodyText), `${mode} fallback copies reference identity or URL`);
+
+  const missingProjects = expectedProjects.filter((project) => !snap.bodyText.includes(project.name)).map((project) => project.name);
+  check(missingProjects.length === 0, `${mode} fallback missing project facts: ${missingProjects.join(', ')}`);
+
+  if (snap.shellCount === 1 && snap.chapterCount === 8) {
+    try {
+      assertEightChapterContract(snap);
+    } catch (error) {
+      problems.push(error instanceof Error ? error.message : String(error));
+    }
+    check(snap.automation.count === 1, `${mode} fallback missing automation flow contract`);
+  } else {
+    check(snap.staticMode, `${mode} did not delegate to a static/non-WebGL experience or an equivalent cinematic-contract fallback`);
+    check(snap.staticProjectCount === expectedProjects.length, `${mode} static fallback expected six project panels, got ${snap.staticProjectCount}`);
+    check(snap.staticStepCount >= 18, `${mode} static fallback expected at least 18 machine steps, got ${snap.staticStepCount}`);
+    check(snap.staticIoCount >= 18, `${mode} static fallback expected input/process/output facts for every machine step, got ${snap.staticIoCount}`);
+    check(snap.visualizationNoteCount >= expectedProjects.length, `${mode} static fallback expected visualization safety notes for every project, got ${snap.visualizationNoteCount}`);
+  }
+
+  check(snap.ledger.count === 1 || snap.semanticArchiveCount >= 1, `${mode} fallback missing system ledger/archive`);
+  try {
+    validateContactLinks(snap.contactLinks);
+  } catch (error) {
+    problems.push(error instanceof Error ? error.message : String(error));
+  }
+  if (mode === 'no-webgl') {
+    check(snap.visibleCanvasCount === 0, `${mode} fallback still leaves ${snap.visibleCanvasCount} visible canvases`);
+  }
+  try {
+    assertResponsiveSafety(snap);
+  } catch (error) {
+    problems.push(error instanceof Error ? error.message : String(error));
+  }
+  if (problems.length > 0) throw new Error(problems.join('; '));
 }
 
 async function runFallbackViewport({ label, width, height, mobile, mode }) {
@@ -893,16 +1209,14 @@ async function runFallbackViewport({ label, width, height, mobile, mode }) {
         features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
       });
     }
-    if (mode === 'low-power') {
-      await browser.cdp.send('Page.addScriptToEvaluateOnNewDocument', {
-        source: `try { Object.defineProperty(navigator, 'hardwareConcurrency', { configurable: true, get: () => 2 }); } catch { Object.defineProperty(Navigator.prototype, 'hardwareConcurrency', { configurable: true, get: () => 2 }); }`,
-      });
+    if (mode === 'no-webgl') {
+      await browser.cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: noWebglInjection() });
     }
-    await navigate(browser.cdp, appUrl);
-    await waitFor(browser.cdp, 'Boolean(document.querySelector(".static-exhibition") || document.querySelector("canvas"))', 'fallback or canvas', 10000);
-    await sleep(900);
 
-    info.snapshot = await snapshot(browser.cdp);
+    await navigate(browser.cdp, appUrl);
+    await waitForCinematicOrStaticExperience(browser.cdp, 10000);
+    await sleep(650);
+    info.initial = await dismissIntroIfPresent(browser.cdp);
     info.environment = await evaluate(browser.cdp, `(() => ({
       reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
       hardwareConcurrency: navigator.hardwareConcurrency,
@@ -911,107 +1225,54 @@ async function runFallbackViewport({ label, width, height, mobile, mode }) {
     }))()`);
     info.colors = await evaluate(browser.cdp, colorSnapshotExpression);
     info.colorAnalysis = analyzeColors(info.colors);
-    await capture(screenshots, browser.cdp, `${label}-01-static-top`);
 
-    await attempt(results, `${label}:static-fallback-content`, async () => {
-      const snap = info.snapshot;
-      if (!snap.staticMode) throw new Error(`${mode} did not render StaticExhibition`);
-      if (snap.canvasCount !== 0) throw new Error(`${mode} still rendered ${snap.canvasCount} canvases`);
-      if (snap.staticProjectCount !== 6) throw new Error(`expected 6 static projects, got ${snap.staticProjectCount}`);
-      if (snap.staticStepCount < 18) throw new Error(`expected all machine steps in DOM, got ${snap.staticStepCount}`);
-      if (snap.visualizationNoteCount < 6) throw new Error(`expected visualization notes, got ${snap.visualizationNoteCount}`);
-      if (snap.scroll.xOverflow > 0) throw new Error(`horizontal overflow ${snap.scroll.xOverflow}px; offenders ${JSON.stringify(snap.scroll.offenders)}`);
-      if (snap.smallTargets.length > 0) throw new Error(`touch targets below 44px: ${JSON.stringify(snap.smallTargets)}`);
+    await attempt(results, `${label}:fallback-content-parity`, async () => {
+      if (mode === 'reduced-motion' && !info.environment.reducedMotion) throw new Error('prefers-reduced-motion emulation did not apply');
+      if (mode === 'no-webgl' && info.environment.webgl) throw new Error('WebGL disabling did not apply');
+      assertFallbackContent(info.initial, mode);
       if (!info.colorAnalysis.ok) throw new Error(info.colorAnalysis.problems.join('; '));
       return {
-        projects: snap.staticProjectCount,
-        machineSteps: snap.staticStepCount,
-        visualizationNotes: snap.visualizationNoteCount,
+        reducedMotion: info.environment.reducedMotion,
+        webgl: info.environment.webgl,
+        chapters: info.initial.chapterCount,
+        visibleCanvases: info.initial.visibleCanvasCount,
         ratios: info.colorAnalysis.ratios,
       };
     });
+    await capture(screenshots, browser.cdp, `${label}-01-fallback-opening`);
 
-    await attempt(results, `${label}:static-project-facts-and-safety`, async () => {
-      const content = await evaluate(browser.cdp, String.raw`(() => {
-        const text = document.body.innerText;
-        return {
-          projects: [...document.querySelectorAll('.static-project h2')].map((element) => element.textContent.trim()),
-          hasPlaceholder: /lorem ipsum|placeholder|todo/i.test(text),
-          hasPrivateWords: /token|secret|api key|private customer/i.test(text),
-          invalidAnchors: [...document.querySelectorAll('.static-nav a')]
-            .map((element) => element.getAttribute('href'))
-            .filter((href) => !href || (href.startsWith('#') && !document.querySelector(href))),
-          flowFacts: [...document.querySelectorAll('.static-io')].length,
-        };
-      })()`);
-      const missing = expectedProjects.filter((project) => !content.projects.includes(project.name)).map((project) => project.name);
-      if (missing.length) throw new Error(`missing projects ${missing.join(', ')}`);
-      if (content.hasPlaceholder) throw new Error('placeholder text found');
-      if (content.hasPrivateWords) throw new Error('private/secret-like wording found');
-      if (content.invalidAnchors.length > 0) throw new Error(`broken static nav anchors: ${content.invalidAnchors.join(', ')}`);
-      if (content.flowFacts < 18) throw new Error(`expected input/output facts for all static machine steps, got ${content.flowFacts}`);
-      await evaluate(browser.cdp, 'document.querySelector(".static-project:nth-of-type(2)")?.scrollIntoView({ block: "start", behavior: "instant" }), undefined');
-      await sleep(450);
-      await capture(screenshots, browser.cdp, `${label}-02-static-project`);
-      return content;
-    });
-
-    await attempt(results, `${label}:static-archive-remains-understandable`, async () => {
-      await scrollArchiveIntoView(browser.cdp);
-      let snap = await snapshot(browser.cdp);
-      if (snap.archiveRows !== 6) throw new Error(`fallback archive expected six rows, got ${snap.archiveRows}`);
-      if (!snap.archiveDetailTitle) throw new Error('fallback archive detail panel missing');
-      await clickSelector(browser.cdp, '.archive-row', 1, { scrollIntoView: true });
-      await sleep(350);
-      snap = await snapshot(browser.cdp);
-      if (snap.selectedArchiveRow !== 1 || snap.archiveDetailTitle !== 'DuoSync') {
-        throw new Error(`fallback archive click expected DuoSync, got row ${snap.selectedArchiveRow}/${snap.archiveDetailTitle}`);
+    const usesChapterFallback = info.initial.shellCount === 1 && info.initial.chapterCount === 8;
+    if (usesChapterFallback) {
+      for (const key of ['hero', 'project-index', 'automation', 'systems', 'contact']) {
+        await attempt(results, `${label}:fallback-chapter-${key}`, async () => {
+          const snap = await scrollToChapter(browser.cdp, key);
+          const target = snap.chapters.find((chapter) => chapter.key === key);
+          assert(target?.visible || target?.centerInViewport, `${mode} fallback chapter ${key} is not visible`);
+          assertResponsiveSafety(snap);
+          await capture(screenshots, browser.cdp, `${label}-${key}`);
+          return { y: snap.scroll.y, active: snap.activeChapter?.key, overflow: snap.scroll.xOverflow };
+        });
       }
-      if (snap.scroll.xOverflow > 0) throw new Error(`fallback archive horizontal overflow ${snap.scroll.xOverflow}px`);
-      await capture(screenshots, browser.cdp, `${label}-03-static-archive`);
-      return { rows: snap.archiveRows, detail: snap.archiveDetailTitle };
-    });
-
-    await attempt(results, `${label}:fallback-archive-actions-not-dead`, async () => {
-      const actionCount = await evaluate(browser.cdp, 'document.querySelectorAll(".archive-action").length');
-      if (actionCount === 0) return { actions: 'not rendered in static fallback' };
-
-      const exercise = async (text, screenshotLabel) => {
-        await scrollArchiveIntoView(browser.cdp);
-        await clickSelector(browser.cdp, '.archive-row', 1, { scrollIntoView: true });
-        await sleep(300);
-        await moveMouseOnly(browser.cdp, Math.max(4, width - 6), 8);
-        await evaluate(browser.cdp, `(() => {
-          const button = [...document.querySelectorAll('.archive-action')].find((candidate) => candidate.textContent.includes(${JSON.stringify(text)}));
-          button?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
-        })(), undefined`);
-        await sleep(500);
-        const before = await snapshot(browser.cdp);
-        await clickText(browser.cdp, text, '.archive-action', { scrollIntoView: false });
-        await sleep(1100);
-        const effect = await evaluate(browser.cdp, `(() => {
-          const target = document.querySelector('#project-duosync');
-          const rect = target?.getBoundingClientRect();
-          return {
-            scrollY: Math.round(window.scrollY),
-            machineOpen: Boolean(document.querySelector('.machine-panel')),
-            detail: document.querySelector('.system-archive__detail h3')?.textContent.trim() ?? null,
-            targetVisible: Boolean(rect && rect.bottom >= 0 && rect.top <= window.innerHeight),
-            targetTop: rect ? Math.round(rect.top) : null,
-          };
-        })()`);
-        await capture(screenshots, browser.cdp, screenshotLabel);
-        const visibleEffect = effect.machineOpen || Math.abs(effect.scrollY - before.scroll.y) > 120 || effect.targetVisible;
-        if (!visibleEffect) {
-          throw new Error(`fallback archive action “${text}” produced no visible effect: beforeY=${before.scroll.y}, after=${JSON.stringify(effect)}`);
-        }
-        return { text, beforeY: before.scroll.y, effect };
-      };
-
-      const inspect = await exercise('Xem trong hành trình', `${label}-04-static-inspect-action`);
-      const machine = await exercise('Mở cách hoạt động', `${label}-05-static-machine-action`);
-      return { inspect, machine };
-    });
+    } else {
+      await attempt(results, `${label}:fallback-static-project-panel`, async () => {
+        const snap = await scrollSelectorIntoView(browser.cdp, '#project-duosync, .static-project', 'static project panel');
+        assertResponsiveSafety(snap);
+        await capture(screenshots, browser.cdp, `${label}-static-project`);
+        return { y: snap.scroll.y, projects: snap.staticProjectCount, steps: snap.staticStepCount };
+      });
+      await attempt(results, `${label}:fallback-static-system-ledger`, async () => {
+        const snap = await scrollSelectorIntoView(browser.cdp, '[data-system-ledger], .system-archive', 'static system ledger');
+        assertResponsiveSafety(snap);
+        await capture(screenshots, browser.cdp, `${label}-static-ledger`);
+        return { y: snap.scroll.y, ledgerContractCount: snap.ledger.count, semanticArchiveCount: snap.semanticArchiveCount };
+      });
+      await attempt(results, `${label}:fallback-static-contact-close`, async () => {
+        const snap = await scrollSelectorIntoView(browser.cdp, '[data-cinematic-chapter="contact"], .about-closing', 'static contact close');
+        assertResponsiveSafety(snap);
+        await capture(screenshots, browser.cdp, `${label}-static-contact`);
+        return { y: snap.scroll.y, contactLinks: snap.contactLinks.length };
+      });
+    }
   } catch (error) {
     record(results, `${label}:scenario-fatal`, 'fail', error instanceof Error ? error.message : String(error));
   } finally {
@@ -1023,36 +1284,6 @@ async function runFallbackViewport({ label, width, height, mobile, mode }) {
   return { info, results, screenshots };
 }
 
-async function testAssets(results) {
-  await attempt(results, 'assets:github-cv-portrait-og-regression', async () => {
-    const checks = [];
-    const comparePairs = [
-      { urlPath: 'assets/cv-dang-tuan-kiet.pdf', publicPath: 'public/assets/cv-dang-tuan-kiet.pdf', legacyPath: 'legacy/CV Professionnel Minimaliste Bleu.pdf', kind: 'cv' },
-      { urlPath: 'assets/dang-tuan-kiet.jpg', publicPath: 'public/assets/dang-tuan-kiet.jpg', legacyPath: 'legacy/5.jpg', kind: 'portrait' },
-    ];
-    const hash = (buffer) => crypto.createHash('sha256').update(buffer).digest('hex');
-    for (const item of comparePairs) {
-      const response = await fetch(new URL(item.urlPath, appUrl));
-      if (!response.ok) throw new Error(`${item.kind} asset HTTP ${response.status}`);
-      const served = Buffer.from(await response.arrayBuffer());
-      const publicBytes = fs.readFileSync(path.join(rootDir, item.publicPath));
-      const legacyBytes = fs.readFileSync(path.join(rootDir, item.legacyPath));
-      const servedHash = hash(served);
-      if (servedHash !== hash(publicBytes)) throw new Error(`${item.kind} served bytes differ from public asset`);
-      if (hash(publicBytes) !== hash(legacyBytes)) throw new Error(`${item.kind} public asset is not byte-identical to the legacy source`);
-      checks.push({ kind: item.kind, bytes: served.length, sha256: servedHash });
-    }
-    for (const asset of ['assets/og-cover.jpg', 'favicon.svg']) {
-      const response = await fetch(new URL(asset, appUrl));
-      if (!response.ok) throw new Error(`${asset} HTTP ${response.status}`);
-      const bytes = Buffer.from(await response.arrayBuffer());
-      if (bytes.length < 100) throw new Error(`${asset} suspiciously small: ${bytes.length} bytes`);
-      checks.push({ kind: asset, bytes: bytes.length });
-    }
-    return checks;
-  });
-}
-
 async function main() {
   const startedAt = nowIso();
   const scenarios = [];
@@ -1062,12 +1293,9 @@ async function main() {
   scenarios.push(await runFallbackViewport({ label: 'reduced-desktop-1440', width: 1440, height: 900, mobile: false, mode: 'reduced-motion' }));
   scenarios.push(await runFallbackViewport({ label: 'reduced-mobile-390', width: 390, height: 844, mobile: true, mode: 'reduced-motion' }));
   scenarios.push(await runFallbackViewport({ label: 'nowebgl-desktop-1440', width: 1440, height: 900, mobile: false, mode: 'no-webgl' }));
-  scenarios.push(await runFallbackViewport({ label: 'lowpower-desktop-1440', width: 1440, height: 900, mobile: false, mode: 'low-power' }));
+  scenarios.push(await runFallbackViewport({ label: 'nowebgl-mobile-390', width: 390, height: 844, mobile: true, mode: 'no-webgl' }));
 
-  const assetResults = [];
-  await testAssets(assetResults);
-
-  const allResults = [...scenarios.flatMap((scenario) => scenario.results), ...assetResults];
+  const allResults = scenarios.flatMap((scenario) => scenario.results);
   const screenshots = scenarios.flatMap((scenario) => scenario.screenshots);
   const failures = allResults.filter((result) => result.status === 'fail');
   const passes = allResults.filter((result) => result.status === 'pass');
@@ -1080,6 +1308,7 @@ async function main() {
     startedAt,
     finishedAt: nowIso(),
     appUrl,
+    matrixPath: path.relative(rootDir, matrixPath),
     passCount: passes.length,
     failCount: failures.length,
     consoleErrorCount: consoleErrors.length,

@@ -445,6 +445,7 @@ export async function focusSnapshot(cdp) {
       outlineWidth: style.outlineWidth,
       outlineStyle: style.outlineStyle,
       outlineColor: style.outlineColor,
+      boxShadow: style.boxShadow,
       scrollY: Math.round(window.scrollY),
     };
   })()`);
