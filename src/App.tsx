@@ -212,6 +212,7 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
   const [showBoot, setShowBoot] = useState(() => window.location.hash === '' || window.location.hash === '#boot');
   const [currentChapter, setCurrentChapter] = useState(0);
   const [progress, setProgress] = useState(0);
+  const [bootProgress, setBootProgress] = useState(0);
   const [projectId, setProjectId] = useState<ProjectId>(projects[0].id);
   const [dialogProject, setDialogProject] = useState<ProjectId | null>(null);
   const afterBoot = useRef<{ id: CinematicChapterId; headingId?: string }>({ id: 'blueprint' });
@@ -231,6 +232,15 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
       goToChapter('hero', 'hero-title');
     }
   }
+
+  useEffect(() => {
+    if (!showBoot) return;
+    const started = performance.now();
+    const meter = window.setInterval(() => {
+      setBootProgress(Math.min(100, Math.floor(((performance.now() - started) / bootDuration) * 100)));
+    }, 48);
+    return () => window.clearInterval(meter);
+  }, [showBoot]);
 
   useEffect(() => {
     if (!showBoot) return;
@@ -329,7 +339,7 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
               <strong>DANIEL</strong>
               <span>Orbital Observatory</span>
             </div>
-            <div className="orbital-readout film-mono"><span>CAL 06</span><span>ORBIT SYNC</span><span>DNL-01</span></div><div className="orbital-sequence film-mono" aria-hidden="true"><span>01 / CALIBRATE</span><span>02 / SIGNAL LOCK</span><span>03 / ORBIT ONLINE</span></div>
+            <div className="orbital-readout film-mono"><span>CAL 06</span><span>ORBIT SYNC</span><span>DNL-01</span></div><div className="orbital-sequence film-mono" aria-hidden="true"><span>01 / CALIBRATE</span><span>02 / SIGNAL LOCK</span><span>03 / ORBIT ONLINE</span></div><div className="orbital-bootlog film-mono" aria-hidden="true"><span>SYS/06 · TELEMETRY LINK ESTABLISHED</span><span>ORBITAL MESH · SYNCHRONIZING</span><span>DNL-01 · VISUAL CHANNEL OPEN</span><strong>{bootProgress}%</strong></div>
           </div>
           <h2 id="boot-title" className="film-mono">{showBoot ? 'Đang khởi tạo đài quan sát quỹ đạo' : 'Quỹ đạo sẵn sàng'}</h2>
           <span className="film-boot-progress" aria-hidden="true" />
