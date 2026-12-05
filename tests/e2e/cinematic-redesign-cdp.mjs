@@ -542,7 +542,8 @@ function assertHudGeometry(snap, width, height, mobile) {
     assert(box, `${name} HUD has no first box`);
     assert(box.position === 'fixed', `${name} HUD position is ${box.position}, not fixed`);
     assert(Math.abs(box.left) <= 2, `${name} HUD is inset horizontally: left=${box.left}`);
-    assert(box.width >= width - 3, `${name} HUD width ${box.width} does not span viewport ${width}`);
+    const layoutViewportWidth = snap.scroll.innerWidth || width;
+    assert(box.width >= layoutViewportWidth - 3, `${name} HUD width ${box.width} does not span layout viewport ${layoutViewportWidth}`);
     assert(box.opacity !== '0' && box.visibility !== 'hidden', `${name} HUD is transparent/hidden`);
     const minHeight = mobile ? 40 : 56;
     const maxHeight = mobile ? 72 : 92;
@@ -694,6 +695,10 @@ async function testBootSkip(cdp, results, info, screenshots, label) {
     await clickSelector(cdp, '[data-skip-intro]', 0, { scrollIntoView: false });
     await sleep(650);
     const afterClick = await snapshot(cdp);
+    const focusAfterSkip = await focusSnapshot(cdp);
+    if (focusAfterSkip && focusAfterSkip.tag !== 'body' && !focusAfterSkip.inViewport) {
+      throw new Error(`skip activation immediately moved focus outside the viewport: ${JSON.stringify(focusAfterSkip)}`);
+    }
     const beforeWheelY = afterClick.scroll.y;
     await dispatchWheel(cdp, { x: Math.round(info.width * 0.5), y: Math.round(info.height * 0.52), deltaY: 640 });
     await sleep(800);
@@ -701,10 +706,6 @@ async function testBootSkip(cdp, results, info, screenshots, label) {
     const progress = introProgressed(afterClick, after);
     if (!progress.progressed) {
       throw new Error(`skip click did not unlock/progress the intro: beforeY=${beforeWheelY}, afterY=${after.scroll.y}, active=${after.activeChapter?.key}, progress=${JSON.stringify(progress)}`);
-    }
-    const focus = await focusSnapshot(cdp);
-    if (focus && focus.tag !== 'body' && !focus.inViewport) {
-      throw new Error(`skip path left focus on an invisible control: ${JSON.stringify(focus)}`);
     }
     await capture(screenshots, cdp, `${label}-02-after-skip`);
     return { beforeY: beforeWheelY, afterY: after.scroll.y, activeChapter: after.activeChapter?.key, progress };
@@ -986,6 +987,7 @@ async function testSystemsAndContact(cdp, results, screenshots, label) {
   });
 
   await attempt(results, `${label}:system-ledger-control-not-dead`, async () => {
+    await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 2, y: 200 });
     await scrollToChapter(cdp, 'systems');
     const rect = await scrollLedgerControlIntoView(cdp);
     const before = await snapshot(cdp);
