@@ -1,63 +1,11 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import type { CSSProperties, KeyboardEvent } from 'react';
-import type { ProjectContent, ProjectId, ProjectVisualKind } from '../content/types';
-
-const projectKinds: Record<ProjectId, ProjectVisualKind> = {
-  'control-desk': 'dashboard',
-  duosync: 'browser',
-  'reel-desk': 'pipeline',
-  'ielts-tutor': 'learning',
-  lexinote: 'notebook',
-  'dynamic-taskbar': 'instrument',
-};
-
-const projectColors: Record<ProjectId, string> = {
-  'control-desk': '#83e6ab',
-  duosync: '#9ac9fb',
-  'reel-desk': '#e9a997',
-  'ielts-tutor': '#bbb4f0',
-  lexinote: '#e6c087',
-  'dynamic-taskbar': '#8bdad4',
-};
+import type { KeyboardEvent } from 'react';
+import type { ProjectContent, ProjectId } from '../content/types';
+import { FilmIcon } from './FilmIcon';
+import { ProjectArt } from './ProjectArt';
 
 export function orderLabel(order: number) {
   return String(order).padStart(2, '0');
-}
-
-function ProjectVisual({ project }: { project: ProjectContent }) {
-  const kind = projectKinds[project.id];
-  return (
-    <div className="project-visual" data-visual-kind={kind} aria-hidden="true"
-      style={{ '--project-color': projectColors[project.id] } as CSSProperties}>
-      <div className="visual-orbit visual-orbit--outer" />
-      <div className="visual-orbit visual-orbit--inner" />
-      <div className="visual-window">
-        <div className="visual-toolbar">
-          <span className="visual-dots"><i /><i /><i /></span>
-          <span>{project.shortName}</span>
-          <span>{orderLabel(project.order)}</span>
-        </div>
-        <div className="visual-interface">
-          <div className="visual-sidebar">
-            {project.technologies.slice(0, 4).map((technology) => <span key={technology}>{technology}</span>)}
-          </div>
-          <div className="visual-workspace">
-            <div className="visual-workspace-heading">{project.machine[0].output.vi}</div>
-            <div className="visual-widgets">
-              {project.machine.map((step, index) => (
-                <div className="visual-widget" key={step.id}>
-                  <span>0{index + 1}</span>
-                  <strong>{step.title.vi}</strong>
-                  <i /><i />
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-      <div className="visual-caption"><span /><span>Mô phỏng giao diện</span></div>
-    </div>
-  );
 }
 
 export function ProjectIndex({ projects, onSelect }: {
@@ -67,7 +15,7 @@ export function ProjectIndex({ projects, onSelect }: {
   return (
     <>
       <h2 id="project-index-title" className="film-title">Hồ sơ <em>dự án.</em></h2>
-      <div className="project-index-grid">
+      <div className="project-index-grid" aria-describedby="project-visual-note">
         {projects.map((project) => (
           <a href="#project-feature" key={project.id} data-project-card={project.id}
             onClick={(event) => {
@@ -75,15 +23,16 @@ export function ProjectIndex({ projects, onSelect }: {
               event.preventDefault();
               onSelect(project.id);
             }}>
-            <ProjectVisual project={project} />
+            <ProjectArt project={project} />
             <span className="project-index-label">
               <span className="film-mono">{orderLabel(project.order)}</span>
               <strong>{project.name}</strong>
-              <span className="project-arrow" aria-hidden="true">↗</span>
+              <span className="project-arrow"><FilmIcon name="upRight" /></span>
             </span>
           </a>
         ))}
       </div>
+      <p className="project-index-note film-mono" id="project-visual-note">Hình minh họa mô phỏng các hệ thống</p>
     </>
   );
 }
@@ -123,19 +72,19 @@ export function ProjectFeature({ projects, project, onSelect, onOpen }: {
           ))}
         </div>
         <div className="feature-arrows">
-          <button type="button" onClick={() => selectRelative(-1)} aria-label="Dự án trước">←</button>
-          <button type="button" onClick={() => selectRelative(1)} aria-label="Dự án tiếp theo">→</button>
+          <button type="button" onClick={() => selectRelative(-1)} aria-label="Dự án trước"><FilmIcon name="previous" /></button>
+          <button type="button" onClick={() => selectRelative(1)} aria-label="Dự án tiếp theo"><FilmIcon name="next" /></button>
         </div>
       </div>
       <article className="feature-article" key={project.id} data-project-card={project.id} aria-labelledby="project-feature-title">
-        <ProjectVisual project={project} />
-        <div className="feature-name">
-          <span className="film-mono">{orderLabel(project.order)} / {orderLabel(projects.length)}</span>
+        <div className="feature-stage">
+          <div className="feature-plane" aria-hidden="true" />
+          <ProjectArt project={project} featured />
           <h2 id="project-feature-title" className="film-title" tabIndex={-1}>{project.name}</h2>
         </div>
         <div className="feature-details">
           <p>{project.summary.vi}</p>
-          <button type="button" className="film-button" onClick={onOpen}>Xem cách hoạt động <span aria-hidden="true">↗</span></button>
+          <button type="button" className="film-button" onClick={onOpen}>Xem cách hoạt động <FilmIcon name="upRight" /></button>
         </div>
       </article>
     </>
@@ -164,10 +113,10 @@ export function ProjectDialog({ project, onClose }: { project: ProjectContent; o
       <div className="film-dialog-body">
         <div className="film-dialog-header">
           <div>
-            <p className="film-mono">{orderLabel(project.order)} / Mô phỏng vận hành</p>
             <h2 id="film-dialog-title">{project.name}</h2>
+            <p className="film-mono">Mô phỏng vận hành</p>
           </div>
-          <button className="film-button" type="button" onClick={onClose} autoFocus>Đóng <span aria-hidden="true">×</span></button>
+          <button className="film-button" type="button" onClick={onClose} autoFocus>Đóng <FilmIcon name="close" /></button>
         </div>
         <p>{project.detail.vi}</p>
         <div className="film-dialog-steps" aria-label="Các bước vận hành">
@@ -185,7 +134,7 @@ export function ProjectDialog({ project, onClose }: { project: ProjectContent; o
           </dl>
         </div>
         <p className="film-mono">{project.visualizationNote.vi}</p>
-        {project.links.map((link) => <a className="film-button" key={link.href} href={link.href}>{link.label.vi} ↗</a>)}
+        {project.links.map((link) => <a className="film-button" key={link.href} href={link.href}>{link.label.vi} <FilmIcon name="upRight" /></a>)}
       </div>
     </dialog>
   );

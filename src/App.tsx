@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
+import { FilmIcon } from './components/FilmIcon';
 import { AboutClosing } from './components/AboutClosing';
 import { ProjectDialog, ProjectFeature, ProjectIndex, orderLabel } from './components/CinematicProjects';
 import { SceneErrorBoundary } from './components/SceneErrorBoundary';
@@ -105,11 +106,11 @@ function FilmHud({ chapter, booting, progress, onSkip }: {
         <span className="film-clock" aria-hidden="true">{orderLabel(Math.floor(elapsed / 60))}:{orderLabel(elapsed % 60)}</span>
         <span className="film-status"><i aria-hidden="true" />3D<span className="film-status-word"> đang chạy</span></span>
         <button type="button" className="film-sound" aria-label="Âm thanh chuyển cảnh" aria-pressed={sound}
-          onClick={toggleSound}><span aria-hidden="true">{sound ? '▂▅▃' : '▂▂▂'}</span> Âm thanh</button>
+          onClick={toggleSound}><FilmIcon name={sound ? 'sound' : 'muted'} /> Âm thanh</button>
         {booting || chapter.order < 3 ? (
-          <button type="button" className="film-hud-action" data-skip-intro onClick={onSkip}>Bỏ qua intro <span aria-hidden="true">↘</span></button>
+          <button type="button" className="film-hud-action" data-skip-intro onClick={onSkip}>Bỏ qua intro <FilmIcon name="downRight" /></button>
         ) : (
-          <a className="film-hud-action" href="#project-index">Hồ sơ dự án <span aria-hidden="true">↘</span></a>
+          <a className="film-hud-action" href="#project-index">Hồ sơ dự án <FilmIcon name="downRight" /></a>
         )}
       </div>
     </>
@@ -125,10 +126,9 @@ function Blueprint({ onUnavailable }: { onUnavailable(): void }) {
         <span>FIG. 01</span><span>+ Z</span><span>− X</span><span>+ Y</span>
       </div>
       <div className="film-blueprint-label">
-        <p className="film-mono">Bản vẽ hệ thống</p>
         <h2 id="blueprint-title" tabIndex={-1}>Từ bản vẽ đến vận hành.</h2>
       </div>
-      <a className="film-next film-mono" href="#hero">Lướt tiếp <span aria-hidden="true">↓</span></a>
+      <a className="film-next film-mono" href="#hero">Lướt tiếp <FilmIcon name="down" /></a>
     </Chapter>
   );
 }
@@ -150,7 +150,6 @@ function Automation({ onUnavailable }: { onUnavailable(): void }) {
       </figure>
       <div className="film-automation-intro">
         <h2 id="automation-title">Công việc tự chuyển động.</h2>
-        <p>Một yêu cầu đi qua nhiều tác vụ AI. Người phụ trách xem kết quả và quyết định bước tiếp theo.</p>
       </div>
     </Chapter>
   );
@@ -293,11 +292,13 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
           <Chapter id="hero" title="hero-title">
             <div className="film-hero-trace" aria-hidden="true" />
             <div className="film-hero-copy">
-              <p className="film-mono hero-location">{profile.location.vi}</p>
               <h1 id="hero-title" className="film-title" tabIndex={-1}>Đặng Tuấn<br /><em>Kiệt.</em></h1>
               <div className="film-hero-caption">
-                <p>Frontend Developer<br />&amp; người xây hệ thống AI.</p>
-                <a className="film-button" href="#project-index">Xem dự án <span aria-hidden="true">↘</span></a>
+                <div>
+                  <p>Frontend Developer<br />&amp; người xây hệ thống AI.</p>
+                  <p className="film-mono hero-location">{profile.location.vi}</p>
+                </div>
+                <a className="film-button" href="#project-index">Xem dự án <FilmIcon name="downRight" /></a>
               </div>
             </div>
           </Chapter>

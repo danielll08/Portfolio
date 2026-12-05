@@ -115,18 +115,22 @@ function makeFlow(): SignalField {
     return core;
   });
 
-  const dust = Float32Array.from({ length: 450 }, (_, index) => {
-    const scale = [5.6, 2.08, 2.2][index % 3];
-    return Math.sin(index * 18.389) * scale;
+  const scales = [8.4, 3.45, 2.8];
+  let seed = 189533;
+  const dust = Float32Array.from({ length: 570 }, (_, index) => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return (seed / 0xffffffff * 2 - 1) * scales[index % 3];
   });
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(dust, 3));
-  group.add(new THREE.Points(geometry,
-    new THREE.PointsMaterial({ color: 0x53a476, size: 0.023, opacity: 0.48, transparent: true })));
+  const particles = new THREE.Points(geometry,
+    new THREE.PointsMaterial({ color: 0x65b98d, size: 0.029, opacity: 0.48, transparent: true }));
+  group.add(particles);
 
   return {
     group,
     update(time) {
+      particles.rotation.z = time * 0.018;
       for (const [index, core] of cores.entries()) {
         core.rotation.set(time * 0.5, time * 0.75, 0);
         core.scale.setScalar(1 + Math.cos(time * 1.9 + index) * 0.15);
