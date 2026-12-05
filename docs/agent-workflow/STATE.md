@@ -16,7 +16,8 @@
 4. “https://phonh.io.vn/ không đẹp làm như này nè.”
 5. “Bạn học theo cái đó nhưng đừng làm giống làm cái kiểu của mình”
 6. “xấu quá học cách làm như phong ấy website portfolio nó phải như vậy”
-7. “https://phonh.io.vn/ Xây dựng cho tôi 1 portfolio giống như này bỏ portfolio cũ lại làm giống như đường link có thể đổi lại xíu nhưng giống gốc.” — newest instruction; it overrides the earlier loose “đừng làm giống” direction in favor of close structural/interaction parity, still using Kiệt's own factual content and no copied text/assets/code.
+7. “https://phonh.io.vn/ Xây dựng cho tôi 1 portfolio giống như này bỏ portfolio cũ lại làm giống như đường link có thể đổi lại xíu nhưng giống gốc.” — close-reference instruction; deployed in the prior wave.
+8. “Nâng cấp thêm đi nhưng mà đừng dùng ảnh tôi trong đó với đổi thành Daniel với lại bạn đã làm tốt rồi làm thiết kế riêng biệt với phong 1 xíu” — newest refinement request; exact naming scope and visual-divergence flavor are pending user confirmation.
 
 ## Assumptions and settled choices
 
