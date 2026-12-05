@@ -120,7 +120,7 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
               <span>hệ thống.</span>
             </h2>
             <p className="system-archive__lede">
-              Sáu hệ thống xếp thành một console index gọn: số hiệu, tín hiệu, vai trò, kết quả và công nghệ. Chọn một
+              Sáu hệ thống xếp thành một orbital console index gọn: số hiệu, tín hiệu, vai trò, kết quả và công nghệ. Chọn một
               hàng để mở đúng hành trình hoặc chuỗi máy.
             </p>
           </div>

@@ -74,7 +74,7 @@ export function StaticExhibition({ projects, activeProjectId, onSelectProject }:
     <div className="static-exhibition">
       <header className="static-hero">
         <div className="static-hero__copy">
-          <h1 className="static-entry-title">Kiệt xây những cỗ máy phần mềm.</h1>
+          <h1 className="static-entry-title">Daniel xây orbital console riêng.</h1>
           <p className="museum-owner">{profile.name}</p>
           <p className="static-positioning">{profile.positioning.vi}</p>
           <p className="fallback-note">
@@ -94,7 +94,7 @@ export function StaticExhibition({ projects, activeProjectId, onSelectProject }:
             </div>
             <div>
               <dt>Chế độ</dt>
-              <dd>Console tĩnh</dd>
+              <dd>Orbital tĩnh</dd>
             </div>
             <div>
               <dt>Nội dung</dt>

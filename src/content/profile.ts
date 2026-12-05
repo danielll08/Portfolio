@@ -1,5 +1,6 @@
 export const profile = {
-  name: 'Đặng Tuấn Kiệt',
+  name: 'Daniel',
+  legalName: 'Đặng Tuấn Kiệt',
   role: {
     vi: 'Frontend Developer & người xây các hệ thống AI vận hành thật',
     en: 'Frontend Developer and builder of practical AI-operated systems',
@@ -17,7 +18,7 @@ export const profile = {
     en: 'Information Technology — FPT PolySchool (since 03/2024)',
   },
   positioning: {
-    vi: 'Tôi xây những hệ thống phần mềm không chỉ có giao diện đẹp, mà còn vận hành được: agent, automation, học tập và desktop tools.',
+    vi: 'Tôi xây orbital console riêng cho các hệ thống phần mềm vận hành thật: agent, automation, học tập và desktop tools.',
     en: 'I build software systems that are not only well-designed but operational: agents, automation, learning tools and desktop utilities.',
   },
 } as const;

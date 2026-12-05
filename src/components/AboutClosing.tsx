@@ -10,13 +10,17 @@ export function AboutClosing() {
       </div>
       <div className="about-facts">
         <div className="about-identity">
-          <img src={profile.portraitUrl} width="78" height="98" alt="Chân dung Đặng Tuấn Kiệt" />
+          <div className="about-orbit" aria-hidden="true"><span /></div>
           <div>
-            <span>Hồ sơ liên hệ</span>
+            <span>Orbital console liên hệ</span>
             <strong>{profile.role.vi}</strong>
           </div>
         </div>
         <dl>
+          <div>
+            <dt>Tên pháp lý</dt>
+            <dd>{profile.legalName}</dd>
+          </div>
           <div>
             <dt>Nơi ở</dt>
             <dd>{profile.location.vi}</dd>
@@ -37,7 +41,7 @@ export function AboutClosing() {
           </a>
           <a href={profile.cvUrl}>
             <span>CV</span>
-            <strong>Tải CV Đặng Tuấn Kiệt</strong>
+            <strong>Tải CV Daniel</strong>
           </a>
         </div>
       </div>
