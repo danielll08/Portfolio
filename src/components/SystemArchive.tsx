@@ -94,7 +94,7 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
 
   if (!selectedProject) {
     return (
-      <section className="system-archive" aria-labelledby={`${idPrefix}-title`}>
+      <section className="system-archive" id="system-archive" aria-labelledby={`${idPrefix}-title`}>
         <div className="system-archive__frame">
           <header className="system-archive__header">
             <h2 id={`${idPrefix}-title`} className="system-archive__title">
@@ -112,20 +112,20 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
   const outputStep = selectedProject.machine[selectedProject.machine.length - 1] ?? inputStep;
 
   return (
-    <section className="system-archive" aria-labelledby={`${idPrefix}-title`}>
+    <section className="system-archive" id="system-archive" aria-labelledby={`${idPrefix}-title`}>
       <div className="system-archive__frame">
         <header className="system-archive__header">
           <h2 id={`${idPrefix}-title`} className="system-archive__title">
-            <span>Hồ sơ</span>
+            <span>Chỉ mục</span>
             <span>hệ thống.</span>
           </h2>
           <p className="system-archive__lede">
-            Sáu hệ thống được xếp theo cùng một nhịp: tên, vai trò, công nghệ và luồng máy. Chọn một hàng để mở hồ sơ
-            chi tiết, hoặc quay lại đúng phòng trong atrium.
+            Sáu hệ thống được xếp như một console index: số thứ tự, tên, vai trò, công nghệ và luồng máy. Chọn một hàng
+            để đọc hồ sơ chi tiết hoặc quay lại đúng đoạn cinematic.
           </p>
           <dl className="system-archive__meta" aria-label="Thông tin chỉ mục hệ thống">
             <div>
-              <dt>Hồ sơ</dt>
+              <dt>Hệ thống</dt>
               <dd>
                 {formatOrder(firstOrder)}–{formatOrder(lastOrder)}
               </dd>
@@ -185,7 +185,7 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
                   </span>
                   <span className="archive-row__technologies">{project.technologies.join(' · ')}</span>
                   <span className="archive-row__steps">
-                    {inAtrium && <span className="archive-row__location">Trong atrium</span>}
+                    {inAtrium && <span className="archive-row__location">Trong hành trình</span>}
                     <span className="archive-row__stepmeter" aria-hidden="true">
                       {project.machine.map((step) => (
                         <i key={step.id} />
@@ -206,7 +206,7 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
           >
             <div className="archive-detail__inner" key={selectedProject.id}>
               <div className="archive-detail__register" aria-label="Thông tin hồ sơ đang chọn">
-                <span>Hồ sơ {formatOrder(selectedProject.order)}</span>
+                <span>Hệ thống {formatOrder(selectedProject.order)}</span>
                 <span>{selectedProject.machine.length} bước máy</span>
                 <span>
                   Máy {formatOrder(selectedProject.order)}/{formatOrder(lastOrder)}
@@ -223,7 +223,7 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
                   onClick={() => onInspectProject(selectedProject.id)}
                 >
                   <InspectIcon />
-                  <span>Xem trong atrium</span>
+                  <span>Xem trong hành trình</span>
                 </button>
                 <button
                   type="button"

@@ -20,7 +20,7 @@ const SystemArchiveLazy = systemArchiveLoader
   : null;
 
 function ensureAtriumFavicon() {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#151d24"/><rect x="15" y="14" width="34" height="30" rx="2" fill="none" stroke="#79bdb0" stroke-width="3"/><path d="M18 48h28" stroke="#e7e4da" stroke-width="3" stroke-linecap="round"/><path d="M22 40 42 19" stroke="#c8955f" stroke-width="2" stroke-linecap="round" opacity=".9"/></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="10" fill="#010402"/><path d="M14 32h36" stroke="#52ff9a" stroke-width="3" stroke-linecap="round"/><path d="M32 14v36" stroke="#52ff9a" stroke-width="3" stroke-linecap="round" opacity=".72"/><rect x="20" y="20" width="24" height="24" fill="none" stroke="#e9f0e6" stroke-width="2"/></svg>`;
   const href = `data:image/svg+xml,${encodeURIComponent(svg)}`;
   let link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
   if (!link) {
@@ -73,6 +73,15 @@ function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), max);
 }
 
+function formatElapsed(totalSeconds: number) {
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  return `T+${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+}
+
+const totalMachineSteps = projects.reduce((total, project) => total + project.machine.length, 0);
+
 export default function App() {
   const [sceneState, setSceneState] = useState<SceneState>(() => ({
     ...defaultSceneState,
@@ -92,6 +101,15 @@ export default function App() {
   const machineWasOpenRef = useRef(false);
   const machineAnchorRef = useRef<number | null>(null);
   const machineCloseFocusRef = useRef<'trigger' | 'none'>('none');
+  const bootSkipRef = useRef<HTMLButtonElement>(null);
+  const bootStartedAtRef = useRef(Date.now());
+  const [bootPhase, setBootPhase] = useState<'active' | 'closing' | 'done'>('active');
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const bootVisible = !useStaticExhibition && bootPhase !== 'done';
+
+  const finishBoot = useCallback(() => {
+    setBootPhase((current) => (current === 'active' ? 'closing' : current));
+  }, []);
 
   const measureRunway = useCallback(() => {
     const gallery = galleryRef.current;
@@ -203,6 +221,33 @@ export default function App() {
     },
     [activeIndex, selectProject],
   );
+
+  useEffect(() => {
+    if (useStaticExhibition) setBootPhase('done');
+  }, [useStaticExhibition]);
+
+  useEffect(() => {
+    if (bootPhase === 'active') {
+      bootSkipRef.current?.focus({ preventScroll: true });
+      const timeout = window.setTimeout(finishBoot, 1150);
+      return () => window.clearTimeout(timeout);
+    }
+    if (bootPhase === 'closing') {
+      const timeout = window.setTimeout(() => setBootPhase('done'), 360);
+      return () => window.clearTimeout(timeout);
+    }
+    return undefined;
+  }, [bootPhase, finishBoot]);
+
+  useEffect(() => {
+    if (useStaticExhibition) return undefined;
+    const updateElapsed = () => {
+      setElapsedSeconds(Math.max(0, Math.floor((Date.now() - bootStartedAtRef.current) / 1000)));
+    };
+    updateElapsed();
+    const interval = window.setInterval(updateElapsed, 1000);
+    return () => window.clearInterval(interval);
+  }, [useStaticExhibition]);
 
   useEffect(() => {
     ensureAtriumFavicon();
@@ -433,16 +478,34 @@ export default function App() {
 
   return (
     <main className="app-shell">
-      <h1 className="visually-hidden">Phòng trưng bày những cỗ máy phần mềm của Đặng Tuấn Kiệt</h1>
+      <h1 className="visually-hidden">Đặng Tuấn Kiệt — sáu hệ thống phần mềm đang vận hành</h1>
+      <a className="skip-link" href="#system-archive">Bỏ qua tới chỉ mục hệ thống</a>
       <section
         ref={galleryRef}
         className={`atrium-stage${useStaticExhibition ? ' is-static' : ''}`}
-        aria-label="Phòng trưng bày dự án của Đặng Tuấn Kiệt"
+        aria-label="Console cinematic các dự án của Đặng Tuấn Kiệt"
       >
         {useStaticExhibition ? (
           staticExhibition
         ) : (
           <div className="atrium-sticky">
+            {bootVisible && (
+              <div className={`boot-console${bootPhase === 'closing' ? ' is-closing' : ''}`} aria-labelledby="boot-title">
+                <div className="boot-console-frame">
+                  <p className="boot-readout">SYS/06 · {totalMachineSteps} BƯỚC · KHÔNG ÂM THANH</p>
+                  <h2 id="boot-title">Đang hiệu chỉnh tín hiệu hệ thống.</h2>
+                  <div className="boot-sequence" aria-hidden="true">
+                    <span>nguồn</span>
+                    <span>lưới</span>
+                    <span>khóa tín hiệu</span>
+                  </div>
+                  <div className="boot-progress" aria-hidden="true"><span /></div>
+                  <button ref={bootSkipRef} type="button" className="boot-skip" onClick={finishBoot}>
+                    Bỏ qua intro
+                  </button>
+                </div>
+              </div>
+            )}
             <SceneErrorBoundary fallback={staticExhibition}>
               <div className="canvas-wrap">
                 <Suspense fallback={<div className="scene-loading" role="status">Đang mở phòng điều khiển…</div>}>
@@ -473,7 +536,8 @@ export default function App() {
                 />
               )}
               <div className="atrium-hud" aria-hidden="true">
-                <span>ATR/06</span>
+                <span>SYS/06</span>
+                <span>{formatElapsed(elapsedSeconds)}</span>
                 <span>{String(activeProject.order).padStart(2, '0')} · {activeProject.shortName}</span>
                 <span>{Math.round(journeyRatio * 100)}%</span>
               </div>
@@ -481,10 +545,10 @@ export default function App() {
                 <span className="scroll-instrument-track">
                   <span style={{ transform: `scaleY(${journeyRatio})` }} />
                 </span>
-                <span className="scroll-instrument-label">scroll</span>
+                <span className="scroll-instrument-label">cuộn</span>
               </div>
               {!sceneState.machineOpen && (
-                <p className="scene-help">Cuộn để đi qua các phòng; ←/→ chọn nhanh, M mở máy.</p>
+                <p className="scene-help">Cuộn để chuyển hệ thống; ←/→ chọn nhanh, M mở console máy.</p>
               )}
             </SceneErrorBoundary>
           </div>
