@@ -13,7 +13,7 @@ export const profile = {
   cvUrl: '/Portfolio/assets/cv-dang-tuan-kiet.pdf',
   portraitUrl: '/Portfolio/assets/dang-tuan-kiet.jpg',
   education: {
-    vi: 'Công nghệ thông tin — FPT PolySchool (03/2024 đến hiện tại)',
+    vi: 'Công nghệ thông tin — FPT PolySchool, từ 03/2024',
     en: 'Information Technology — FPT PolySchool (since 03/2024)',
   },
   positioning: {

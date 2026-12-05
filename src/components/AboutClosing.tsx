@@ -1,4 +1,5 @@
 import { profile } from '../content/profile';
+import '../styles/system-archive.css';
 
 export function AboutClosing() {
   return (
@@ -8,11 +9,14 @@ export function AboutClosing() {
         <p>{profile.positioning.vi}</p>
       </div>
       <div className="about-facts">
-        <dl>
+        <div className="about-identity">
+          <img src={profile.portraitUrl} width="78" height="98" alt="Chân dung Đặng Tuấn Kiệt" />
           <div>
-            <dt>Vai trò</dt>
-            <dd>{profile.role.vi}</dd>
+            <span>Hồ sơ liên hệ</span>
+            <strong>{profile.role.vi}</strong>
           </div>
+        </div>
+        <dl>
           <div>
             <dt>Nơi ở</dt>
             <dd>{profile.location.vi}</dd>
@@ -23,11 +27,18 @@ export function AboutClosing() {
           </div>
         </dl>
         <div className="contact-links" aria-label="Liên hệ và hồ sơ">
-          <a href={`mailto:${profile.email}`}>{profile.email}</a>
-          <a href={profile.githubUrl} target="_blank" rel="noreferrer">
-            GitHub danielll08
+          <a href={`mailto:${profile.email}`}>
+            <span>Email</span>
+            <strong>{profile.email}</strong>
           </a>
-          <a href={profile.cvUrl}>Tải CV</a>
+          <a href={profile.githubUrl} target="_blank" rel="noreferrer">
+            <span>GitHub</span>
+            <strong>danielll08</strong>
+          </a>
+          <a href={profile.cvUrl}>
+            <span>CV</span>
+            <strong>Tải CV Đặng Tuấn Kiệt</strong>
+          </a>
         </div>
       </div>
     </section>
