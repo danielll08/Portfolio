@@ -221,11 +221,11 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
           >
             <div className="archive-detail__inner archive-command" key={selectedProject.id}>
               <div className="archive-command__identity">
+                <h3>{selectedProject.name}</h3>
                 <div className="archive-detail__register" aria-label="Thông tin hồ sơ đang chọn">
                   <span>Hệ thống {formatOrder(selectedProject.order)}</span>
                   <span>{formatOrder(selectedProject.machine.length)} bước máy</span>
                 </div>
-                <h3>{selectedProject.name}</h3>
               </div>
 
               {outputStep ? (

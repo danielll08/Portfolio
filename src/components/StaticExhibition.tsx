@@ -126,10 +126,10 @@ export function StaticExhibition({ projects, activeProjectId, onSelectProject }:
             style={{ '--project-accent': projectMaterialColors[project.material] } as CSSProperties}
           >
             <div className="static-copy">
+              <h2>{project.name}</h2>
               <p className="room-meta">
                 SYS/{formatOrder(project.order)} · {formatOrder(project.machine.length)} bước máy
               </p>
-              <h2>{project.name}</h2>
               <p className="project-role">{project.role.vi}</p>
               <p className="static-summary">{project.summary.vi}</p>
               <p className="static-detail">{project.detail.vi}</p>
