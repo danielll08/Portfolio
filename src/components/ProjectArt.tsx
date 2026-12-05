@@ -3,12 +3,12 @@ import type { CSSProperties } from 'react';
 import type { ProjectContent, ProjectId } from '../content/types';
 
 const colors: Record<ProjectId, string> = {
-  'control-desk': '#7aebad',
-  duosync: '#52ff9a',
-  'reel-desk': '#b8f26f',
-  'ielts-tutor': '#8fd8a8',
-  lexinote: '#c7e86f',
-  'dynamic-taskbar': '#67e3ae',
+  'control-desk': '#75e4ff',
+  duosync: '#55d7ff',
+  'reel-desk': '#b58cff',
+  'ielts-tutor': '#a8c8ff',
+  lexinote: '#d3b7ff',
+  'dynamic-taskbar': '#67e3d8',
 };
 
 function ControlCore() {

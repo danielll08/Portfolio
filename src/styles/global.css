@@ -5,22 +5,22 @@
 
 :root {
   color-scheme: dark;
-  --bg: #010402;
+  --bg: #01040a;
   --bg-deep: #000000;
-  --surface: #06120b;
-  --surface-strong: #0b1a11;
-  --surface-soft: #08160e;
-  --text: #e9f0e6;
-  --text-secondary: #a7b9a9;
-  --text-muted: #89a48d;
-  --accent: #52ff9a;
-  --accent-dim: #2bd477;
-  --accent-deep: #0a3d22;
-  --accent-ink: #03160c;
-  --signal: #b8f26f;
-  --hairline: rgb(82 255 154 / 0.22);
-  --hairline-strong: rgb(82 255 154 / 0.46);
-  --hairline-quiet: rgb(233 240 230 / 0.12);
+  --surface: #06101d;
+  --surface-strong: #0b1828;
+  --surface-soft: #081422;
+  --text: #eef5ff;
+  --text-secondary: #aebcd0;
+  --text-muted: #899bb3;
+  --accent: #55d7ff;
+  --accent-dim: #2aaed6;
+  --accent-deep: #092c4a;
+  --accent-ink: #02111a;
+  --signal: #b58cff;
+  --hairline: rgb(85 215 255 / 0.22);
+  --hairline-strong: rgb(85 215 255 / 0.46);
+  --hairline-quiet: rgb(238 245 255 / 0.12);
   --shadow: 0 24px 90px rgb(0 0 0 / 0.58);
   --film-bar: clamp(58px, 7.2svh, 74px);
   --film-focus-gap: clamp(10px, 1.8svh, 18px);
@@ -408,8 +408,8 @@ svg {
   inset: 4% 2%;
   overflow: hidden;
   background:
-    radial-gradient(circle at 50% 46%, rgb(82 255 154 / 0.08), transparent 32%),
-    repeating-linear-gradient(0deg, rgb(82 255 154 / 0.035) 0 1px, transparent 1px 7px),
+    radial-gradient(circle at 50% 46%, rgb(85 215 255 / 0.08), transparent 32%),
+    repeating-linear-gradient(0deg, rgb(85 215 255 / 0.035) 0 1px, transparent 1px 7px),
     var(--bg-deep);
   border: 1px solid var(--hairline);
 }
@@ -460,14 +460,14 @@ svg {
 .fallback-console-core span:nth-child(2) {
   inset: 18%;
   border-color: color-mix(in srgb, var(--project-accent) 82%, transparent);
-  box-shadow: 0 0 34px rgb(82 255 154 / 0.08);
+  box-shadow: 0 0 34px rgb(85 215 255 / 0.08);
 }
 
 .fallback-console-core span:nth-child(3) {
   inset: 39%;
   background: var(--project-accent);
   border: 0;
-  box-shadow: 0 0 28px rgb(82 255 154 / 0.42);
+  box-shadow: 0 0 28px rgb(85 215 255 / 0.42);
 }
 
 .fallback-console-steps {
@@ -496,7 +496,7 @@ svg {
 
 .static-project.is-active .fallback-console {
   border-color: color-mix(in srgb, var(--project-accent) 72%, transparent);
-  box-shadow: 0 0 42px rgb(82 255 154 / 0.08);
+  box-shadow: 0 0 42px rgb(85 215 255 / 0.08);
 }
 
 .static-copy h2 {
@@ -709,15 +709,15 @@ svg {
   vertical-align: 0.14em;
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 0 10px #52ff9a80;
+  box-shadow: 0 0 10px #55d7ff80;
 }
 
 .film-hud-action { margin-left: auto; white-space: nowrap; }
 [data-booting] .film-hud-action {
   padding-inline: 12px;
-  border: 1px solid #52ff9a80;
-  background: #52ff9a12;
-  box-shadow: 0 0 18px #52ff9a24;
+  border: 1px solid #55d7ff80;
+  background: #55d7ff12;
+  box-shadow: 0 0 18px #55d7ff24;
 }
 .film-hud-meter {
   position: absolute;
@@ -818,7 +818,7 @@ svg {
   position: absolute;
   inset: -18%;
   background:
-    repeating-radial-gradient(circle at 50% 50%, transparent 0 42px, #52ff9a16 43px 44px, transparent 45px 84px),
+    repeating-radial-gradient(circle at 50% 50%, transparent 0 42px, #55d7ff16 43px 44px, transparent 45px 84px),
     repeating-conic-gradient(from 4deg at 50% 50%, transparent 0deg 11deg, #7dffb640 11.4deg 12deg, transparent 12.4deg 30deg);
   mask-image: radial-gradient(circle at 50% 50%, transparent 0 12%, #000 18% 68%, transparent 79%);
   animation: observatory-in 1.4s ease-out both;
@@ -835,12 +835,12 @@ svg {
 .orbital-intro-rings i {
   position: absolute;
   inset: 0;
-  border: 1px solid #52ff9a33;
+  border: 1px solid #55d7ff33;
   border-radius: 50%;
   animation: orbit-ring-spin 5.25s ease-in-out both;
 }
 .orbital-intro-rings i:nth-child(2) { inset: 12%; border-style: dashed; animation-delay: 260ms; }
-.orbital-intro-rings i:nth-child(3) { inset: 25%; --ring-rotate: 29deg; border-color: #b8f26f38; animation-delay: 520ms; }
+.orbital-intro-rings i:nth-child(3) { inset: 25%; --ring-rotate: 29deg; border-color: #b58cff38; animation-delay: 520ms; }
 .orbital-intro-rings i:nth-child(4) { inset: 39%; --ring-rotate: -38deg; border-color: #e7fff060; animation-delay: 780ms; }
 .orbital-scan-arc {
   position: absolute;
@@ -850,7 +850,7 @@ svg {
   aspect-ratio: 1;
   border-radius: 50%;
   transform: translate(-50%, -50%);
-  background: conic-gradient(from 210deg, transparent 0 68%, #52ff9a42 76%, #b8f26f88 80%, transparent 87%);
+  background: conic-gradient(from 210deg, transparent 0 68%, #55d7ff42 76%, #b58cff88 80%, transparent 87%);
   mask-image: radial-gradient(circle, transparent 0 47%, #000 49% 52%, transparent 55%);
   animation: orbital-sweep 5.35s cubic-bezier(.32,.72,.24,1) both;
 }
@@ -860,11 +860,11 @@ svg {
   right: 8%;
   top: 52%;
   height: 1px;
-  background: linear-gradient(90deg, transparent, #52ff9a70 28%, #e8fff0 50%, #52ff9a70 70%, transparent);
+  background: linear-gradient(90deg, transparent, #55d7ff70 28%, #e8fff0 50%, #55d7ff70 70%, transparent);
   transform: rotate(-13deg) scaleX(0);
   transform-origin: left;
   animation: orbital-axis 1.55s .72s cubic-bezier(.2,.8,.2,1) both;
-  box-shadow: 0 0 20px #52ff9a70;
+  box-shadow: 0 0 20px #55d7ff70;
 }
 .orbital-assembly {
   position: absolute;
@@ -883,7 +883,7 @@ svg {
   font-size: clamp(3rem, 10vw, 8.6rem);
   line-height: .86;
   letter-spacing: -.07em;
-  text-shadow: 0 0 42px #52ff9a36;
+  text-shadow: 0 0 42px #55d7ff36;
   animation: wordmark-assemble 2s .72s cubic-bezier(.16,.84,.2,1) both;
 }
 .orbital-assembly span {
@@ -919,7 +919,7 @@ svg {
   aspect-ratio: 1;
   border-radius: 50%;
   background: currentColor;
-  box-shadow: 0 0 0 5px #52ff9a16, 0 0 18px currentColor;
+  box-shadow: 0 0 0 5px #55d7ff16, 0 0 18px currentColor;
 }
 .orbital-nodes small { color: var(--text-secondary); font: 500 .54rem/1.2 var(--font-mono); text-transform: uppercase; letter-spacing: .08em; }
 .orbital-nodes li:nth-child(1) { left: 21%; top: 31%; animation-delay: 1.05s; }
@@ -955,9 +955,9 @@ svg {
   position: absolute;
   inset: var(--film-bar) 0;
   background:
-    repeating-radial-gradient(circle at 58% 47%, transparent 0 37px, #52ff9a14 38px 39px),
-    repeating-linear-gradient(115deg, transparent 0 56px, #52ff9a0f 57px 58px),
-    radial-gradient(circle at 58% 47%, #52ff9a0f, transparent 55%);
+    repeating-radial-gradient(circle at 58% 47%, transparent 0 37px, #55d7ff14 38px 39px),
+    repeating-linear-gradient(115deg, transparent 0 56px, #55d7ff0f 57px 58px),
+    radial-gradient(circle at 58% 47%, #55d7ff0f, transparent 55%);
   mask-image: radial-gradient(ellipse at 56% 48%, #000, transparent 77%);
   transform: rotate(-7deg) scale(1.16);
 }
@@ -1006,7 +1006,7 @@ svg {
   inset: 0;
   z-index: 0;
   color: transparent;
-  -webkit-text-stroke: 1px #52ff9a3a;
+  -webkit-text-stroke: 1px #55d7ff3a;
   transform: translate(0.035em, -0.045em);
   clip-path: polygon(0 0, 100% 0, 100% 39%, 0 61%);
   pointer-events: none;
@@ -1019,9 +1019,9 @@ svg {
   right: -2%;
   bottom: 0.02em;
   height: 1px;
-  background: linear-gradient(90deg, transparent, #52ff9aa8 18%, #b8f26f 54%, transparent 92%);
+  background: linear-gradient(90deg, transparent, #55d7ffa8 18%, #b58cff 54%, transparent 92%);
   transform: skewY(-4deg);
-  box-shadow: 0 0 13px #52ff9a70;
+  box-shadow: 0 0 13px #55d7ff70;
   pointer-events: none;
 }
 
@@ -1093,12 +1093,12 @@ svg {
   position: absolute;
   z-index: -1;
   inset: 2% -3% 19%;
-  border: 1px solid #52ff9a2a;
+  border: 1px solid #55d7ff2a;
   border-radius: 50%;
   transform: rotate(-9deg) scaleY(.72);
-  box-shadow: inset 0 0 28px #52ff9a10;
+  box-shadow: inset 0 0 28px #55d7ff10;
 }
-.project-index-grid > a:nth-child(even)::before { transform: rotate(8deg) scaleY(.74); border-color: #b8f26f25; }
+.project-index-grid > a:nth-child(even)::before { transform: rotate(8deg) scaleY(.74); border-color: #b58cff25; }
 .project-index-grid .project-visual {
   border: 1px solid #26362c;
   border-radius: 50% / 36%;
@@ -1122,7 +1122,7 @@ svg {
 .project-index-label strong { line-height: 1.12; font-size: clamp(0.82rem, 1.5vw, 1.32rem); }
 .project-arrow { margin-left: auto; color: var(--accent); }
 .project-index-grid a:hover .project-visual { border-color: var(--accent); }
-.project-index-grid a:hover::before { border-color: #52ff9a70; }
+.project-index-grid a:hover::before { border-color: #55d7ff70; }
 .project-index-grid a:hover .project-art { transform: scale(1.055); }
 
 .project-index-note { margin: 14px 0 0; color: var(--text-muted); }
@@ -1237,8 +1237,8 @@ svg {
   z-index: 0;
   inset: -18% -8% 4% 2%;
   background:
-    repeating-radial-gradient(circle at 67% 42%, transparent 0 34px, #52ff9a11 35px 36px, transparent 37px 70px),
-    conic-gradient(from 220deg at 66% 42%, transparent 0 76%, #52ff9a22 81%, transparent 88%);
+    repeating-radial-gradient(circle at 67% 42%, transparent 0 34px, #55d7ff11 35px 36px, transparent 37px 70px),
+    conic-gradient(from 220deg at 66% 42%, transparent 0 76%, #55d7ff22 81%, transparent 88%);
   transform: rotate(-11deg) scaleY(.78);
   animation: feature-scan-drift 8s ease-in-out infinite alternate;
   pointer-events: none;
@@ -1253,7 +1253,7 @@ svg {
   background:
     radial-gradient(ellipse at 52% 40%, color-mix(in srgb, var(--project-color) 27%, #0a1110), transparent 65%),
     linear-gradient(125deg, #0c181446, #080e0acf 74%, #162c2260);
-  box-shadow: inset 0 0 42px #52ff9a0d;
+  box-shadow: inset 0 0 42px #55d7ff0d;
 }
 .feature-stage .project-visual::after {
   position: absolute;
@@ -1463,9 +1463,9 @@ html:has([data-booting]) { overflow: hidden; }
   opacity: 0;
   pointer-events: none;
   background:
-    repeating-radial-gradient(circle at 68% 38%, transparent 0 34px, #52ff9a18 35px 36px, transparent 37px 70px),
-    linear-gradient(116deg, transparent 28%, #52ff9a2e 48%, #b8f26f3a 52%, transparent 72%),
-    radial-gradient(ellipse at 70% 30%, #52ff9a34, #030403);
+    repeating-radial-gradient(circle at 68% 38%, transparent 0 34px, #55d7ff18 35px 36px, transparent 37px 70px),
+    linear-gradient(116deg, transparent 28%, #55d7ff2e 48%, #b58cff3a 52%, transparent 72%),
+    radial-gradient(ellipse at 70% 30%, #55d7ff34, #030403);
 }
 .film-hud .film-sound { margin-left: auto; gap: 5px; color: var(--text-muted); white-space: nowrap; }
 .film-hud .film-sound[aria-pressed='true'] { color: var(--accent); }
@@ -1508,10 +1508,10 @@ html:has([data-booting]) { overflow: hidden; }
   inset: 0;
   background:
     radial-gradient(circle at 18% 24%, #e9fff0 0 1px, transparent 1.7px),
-    radial-gradient(circle at 73% 18%, #52ff9a 0 1px, transparent 1.6px),
-    radial-gradient(circle at 82% 71%, #b8f26f 0 1px, transparent 1.8px),
+    radial-gradient(circle at 73% 18%, #55d7ff 0 1px, transparent 1.6px),
+    radial-gradient(circle at 82% 71%, #b58cff 0 1px, transparent 1.8px),
     radial-gradient(circle at 31% 78%, #e9fff0 0 1px, transparent 1.5px),
-    linear-gradient(115deg, transparent 43%, #52ff9a12 49%, transparent 56%);
+    linear-gradient(115deg, transparent 43%, #55d7ff12 49%, transparent 56%);
   background-size: 240px 240px, 310px 310px, 270px 270px, 350px 350px, 100% 100%;
   opacity: .72;
   animation: intro-star-drift 5.8s linear both;
@@ -1531,10 +1531,10 @@ html:has([data-booting]) { overflow: hidden; }
   inset: 7%;
   opacity: .28;
   animation-direction: reverse;
-  background: repeating-conic-gradient(from 3deg, #52ff9aa0 0 .7deg, transparent .7deg 15deg);
+  background: repeating-conic-gradient(from 3deg, #55d7ffa0 0 .7deg, transparent .7deg 15deg);
 }
 .orbital-scan-arc {
-  filter: drop-shadow(0 0 10px #52ff9a88) drop-shadow(0 0 28px #52ff9a44);
+  filter: drop-shadow(0 0 10px #55d7ff88) drop-shadow(0 0 28px #55d7ff44);
 }
 .orbital-scan-arc::before {
   content: '';
@@ -1552,16 +1552,16 @@ html:has([data-booting]) { overflow: hidden; }
   width: min(48vmin, 470px);
   aspect-ratio: 1;
   border-radius: 50%;
-  background: radial-gradient(circle, #52ff9a2c 0 12%, #52ff9a12 28%, transparent 67%);
+  background: radial-gradient(circle, #55d7ff2c 0 12%, #55d7ff12 28%, transparent 67%);
   filter: blur(2px);
   animation: intro-core-pulse 2.9s ease-in-out infinite alternate;
 }
 .orbital-assembly strong {
   color: #f4fff6;
-  text-shadow: 0 1px 0 #ffffff70, 0 0 18px #b8f26f42, 0 0 54px #52ff9a52;
+  text-shadow: 0 1px 0 #ffffff70, 0 0 18px #b58cff42, 0 0 54px #55d7ff52;
 }
 .orbital-nodes li {
-  text-shadow: 0 0 9px #52ff9a80;
+  text-shadow: 0 0 9px #55d7ff80;
 }
 .orbital-nodes li::after {
   content: '';
@@ -1578,4 +1578,7 @@ html:has([data-booting]) { overflow: hidden; }
 @keyframes intro-core-pulse { from { opacity: .48; transform: scale(.94); } to { opacity: .9; transform: scale(1.04); } }
 
 /* Second density pass: richer moving instruments. */
-.orbital-comets i{position:absolute;left:50%;top:50%;width:min(66vmin,640px);aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%) rotate(var(--a,0deg));animation:comet-orbit 4.8s linear infinite}.orbital-comets i::before{content:'';position:absolute;left:50%;top:-3px;width:7px;aspect-ratio:1;border-radius:50%;background:#effff2;box-shadow:0 0 8px #fff,0 0 22px #52ff9a}.orbital-comets i::after{content:'';position:absolute;left:calc(50% - 34px);top:-1px;width:42px;height:1px;background:linear-gradient(90deg,transparent,#52ff9acc);transform:rotate(90deg)}.orbital-comets i:nth-child(2){width:min(54vmin,520px);--a:110deg;animation-duration:6.2s;animation-direction:reverse}.orbital-comets i:nth-child(3){width:min(42vmin,410px);--a:230deg;animation-duration:5.4s}.orbital-comets i:nth-child(4){width:min(76vmin,730px);--a:310deg;animation-duration:7.1s;animation-direction:reverse;opacity:.68}.orbital-crosshair{position:absolute;inset:0}.orbital-crosshair i{position:absolute;left:50%;top:50%;background:#52ff9a66;box-shadow:0 0 10px #52ff9a55}.orbital-crosshair i:first-child{width:min(78vw,820px);height:1px;transform:translate(-50%,-50%)}.orbital-crosshair i:last-child{width:1px;height:min(62vh,620px);transform:translate(-50%,-50%)}.orbital-crosshair::before,.orbital-crosshair::after{content:'';position:absolute;left:50%;top:50%;border:1px solid #b8f26f88;transform:translate(-50%,-50%)}.orbital-crosshair::before{width:74px;height:74px}.orbital-crosshair::after{width:9px;height:9px;background:#e9fff0;box-shadow:0 0 20px #52ff9a}.orbital-telemetry{position:absolute;right:var(--film-gutter);bottom:calc(var(--film-bar) + 72px);z-index:3;display:grid;gap:4px;min-width:150px;padding:10px 12px;border:1px solid #52ff9a55;background:rgb(1 6 3/.76);box-shadow:0 0 24px #000,inset 0 0 22px #52ff9a10;color:var(--text-secondary);animation:observatory-in 800ms 2.15s both}.orbital-telemetry b{color:var(--film-white);font-size:1.35rem;line-height:1}.orbital-telemetry small{color:var(--accent);font-size:.56rem}@keyframes comet-orbit{to{transform:translate(-50%,-50%) rotate(calc(var(--a,0deg) + 1turn))}}@media(max-width:850px){.orbital-telemetry{right:14px;bottom:calc(var(--film-bar) + 48px);transform:scale(.86);transform-origin:bottom right}.orbital-crosshair i:first-child{width:112vw}.orbital-comets i:nth-child(4){display:none}}
+.orbital-comets i{position:absolute;left:50%;top:50%;width:min(66vmin,640px);aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%) rotate(var(--a,0deg));animation:comet-orbit 4.8s linear infinite}.orbital-comets i::before{content:'';position:absolute;left:50%;top:-3px;width:7px;aspect-ratio:1;border-radius:50%;background:#effff2;box-shadow:0 0 8px #fff,0 0 22px #55d7ff}.orbital-comets i::after{content:'';position:absolute;left:calc(50% - 34px);top:-1px;width:42px;height:1px;background:linear-gradient(90deg,transparent,#55d7ffcc);transform:rotate(90deg)}.orbital-comets i:nth-child(2){width:min(54vmin,520px);--a:110deg;animation-duration:6.2s;animation-direction:reverse}.orbital-comets i:nth-child(3){width:min(42vmin,410px);--a:230deg;animation-duration:5.4s}.orbital-comets i:nth-child(4){width:min(76vmin,730px);--a:310deg;animation-duration:7.1s;animation-direction:reverse;opacity:.68}.orbital-crosshair{position:absolute;inset:0}.orbital-crosshair i{position:absolute;left:50%;top:50%;background:#55d7ff66;box-shadow:0 0 10px #55d7ff55}.orbital-crosshair i:first-child{width:min(78vw,820px);height:1px;transform:translate(-50%,-50%)}.orbital-crosshair i:last-child{width:1px;height:min(62vh,620px);transform:translate(-50%,-50%)}.orbital-crosshair::before,.orbital-crosshair::after{content:'';position:absolute;left:50%;top:50%;border:1px solid #b58cff88;transform:translate(-50%,-50%)}.orbital-crosshair::before{width:74px;height:74px}.orbital-crosshair::after{width:9px;height:9px;background:#e9fff0;box-shadow:0 0 20px #55d7ff}.orbital-telemetry{position:absolute;right:var(--film-gutter);bottom:calc(var(--film-bar) + 72px);z-index:3;display:grid;gap:4px;min-width:150px;padding:10px 12px;border:1px solid #55d7ff55;background:rgb(1 6 3/.76);box-shadow:0 0 24px #000,inset 0 0 22px #55d7ff10;color:var(--text-secondary);animation:observatory-in 800ms 2.15s both}.orbital-telemetry b{color:var(--film-white);font-size:1.35rem;line-height:1}.orbital-telemetry small{color:var(--accent);font-size:.56rem}@keyframes comet-orbit{to{transform:translate(-50%,-50%) rotate(calc(var(--a,0deg) + 1turn))}}@media(max-width:850px){.orbital-telemetry{right:14px;bottom:calc(var(--film-bar) + 48px);transform:scale(.86);transform-origin:bottom right}.orbital-crosshair i:first-child{width:112vw}.orbital-comets i:nth-child(4){display:none}}
+
+/* Aurora observatory palette pass: move away from the reference's phosphor-green identity. */
+.cinematic-shell{background:radial-gradient(ellipse at 18% 0%,#15213d66,transparent 43%),radial-gradient(ellipse at 86% 18%,#30194d52,transparent 42%),var(--bg)}.film-hud{background:#010309f2}.film-title,.daniel-wordmark{text-shadow:0 0 34px #55d7ff24,0 0 82px #b58cff22}.film-button:hover{border-color:#b58cff;box-shadow:0 0 18px #b58cff2b}.orbital-intro{background:radial-gradient(circle at 50% 50%,#172b4a66,transparent 46%),radial-gradient(circle at 68% 28%,#5b2b8860,transparent 32%)}.orbital-assembly strong{text-shadow:0 1px 0 #ffffff80,0 0 18px #55d7ff66,0 0 64px #b58cff66}.orbital-telemetry{border-image:linear-gradient(135deg,#55d7ffaa,#b58cffaa) 1}

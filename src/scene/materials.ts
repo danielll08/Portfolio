@@ -2,25 +2,25 @@ import { DataTexture, LinearFilter, LinearMipmapLinearFilter } from 'three';
 import type { MaterialKey } from '../content/types';
 
 export const projectMaterialColors: Record<MaterialKey, string> = {
-  teal: '#52ff9a',
+  teal: '#55d7ff',
   moss: '#78e69c',
-  clay: '#b8f26f',
+  clay: '#b58cff',
   blue: '#55d8b3',
   amber: '#d3f56d',
   graphite: '#91ecc0',
 };
 
 export const atriumPalette = {
-  background: '#010402',
+  background: '#01040a',
   porcelain: '#75897b',
   floor: '#020704',
-  surface: '#06120b',
+  surface: '#06101d',
   mutedSurface: '#24392d',
-  text: '#e9f0e6',
-  secondaryText: '#a7b9a9',
-  accent: '#52ff9a',
-  accentInk: '#03160c',
-  amber: '#b8f26f',
+  text: '#eef5ff',
+  secondaryText: '#aebcd0',
+  accent: '#55d7ff',
+  accentInk: '#02111a',
+  amber: '#b58cff',
   hairline: '#173326',
   metal: '#6f8577',
   darkMetal: '#223329',
