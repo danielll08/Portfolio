@@ -18,9 +18,11 @@ export function GalleryWayfinding({
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    scrollRef.current
-      ?.querySelector(`[data-project-id="${activeProjectId}"]`)
-      ?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+    const container = scrollRef.current;
+    const activeButton = container?.querySelector<HTMLElement>(`[data-project-id="${activeProjectId}"]`);
+    if (!container || !activeButton) return;
+    const targetLeft = activeButton.offsetLeft - container.clientWidth / 2 + activeButton.clientWidth / 2;
+    container.scrollTo({ left: Math.max(targetLeft, 0), behavior: 'smooth' });
   }, [activeProjectId]);
 
   return (
