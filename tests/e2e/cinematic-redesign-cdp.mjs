@@ -1155,6 +1155,16 @@ async function testDirectedIntroSequence(cdp, results, info, screenshots, label,
     if (completionMs < earliest || completionMs > latest) {
       throw new Error(`intro auto-completion measured ${Math.round(completionMs)}ms, outside the approximately-11.8s band ${earliest}-${latest}ms`);
     }
+    if (/bỏ qua intro|skip intro/i.test(completion.state.hudText)) {
+      throw new Error(`bottom HUD action still says skip intro after boot handoff: ${completion.state.hudText}`);
+    }
+    if (mobile) {
+      const systemIndexSample = samples.find((sample) => sample.scene.id === 'system-index');
+      const systemText = normalizeText(systemIndexSample?.state.bootText ?? '');
+      if (!/chỉ mục hệ thống/i.test(systemText)) {
+        throw new Error(`mobile system-index intro copy is concatenated or missing a real word space: ${JSON.stringify(systemText.slice(0, 360))}`);
+      }
+    }
     if (completion.state.focus && completion.state.focus.tag !== 'body') {
       if (!completion.state.focus.inViewport) throw new Error(`auto-completion leaves focus invisible: ${JSON.stringify(completion.state.focus)}`);
       if (completion.state.focus.inIntro) throw new Error(`auto-completion leaves focus trapped inside the retired intro: ${JSON.stringify(completion.state.focus)}`);
@@ -1368,6 +1378,16 @@ async function testBootSkip(cdp, results, info, screenshots, label) {
     if (focusAfterSkip && focusAfterSkip.tag !== 'body' && !focusAfterSkip.inViewport) {
       throw new Error(`skip activation immediately moved focus outside the viewport: ${JSON.stringify(focusAfterSkip)}`);
     }
+    if (focusAfterSkip?.id !== 'hero-title') {
+      throw new Error(`pointer skip did not move focus appropriately to the hero heading: ${JSON.stringify(focusAfterSkip)}`);
+    }
+    const heroAfterSkip = afterClick.chapters.find((chapter) => chapter.key === 'hero');
+    if (!heroAfterSkip?.visible && !heroAfterSkip?.centerInViewport) {
+      throw new Error(`pointer skip did not land on the hero chapter: hero=${JSON.stringify(heroAfterSkip)}, active=${afterClick.activeChapter?.key}`);
+    }
+    if (/bỏ qua intro|skip intro/i.test(`${afterClick.hudTop.text} ${afterClick.hudBottom.text}`)) {
+      throw new Error(`bottom HUD action still says skip intro after pointer skip: ${afterClick.hudBottom.text}`);
+    }
     const beforeWheelY = afterClick.scroll.y;
     await dispatchWheel(cdp, { x: Math.round(info.width * 0.5), y: Math.round(info.height * 0.52), deltaY: 640 });
     await sleep(800);
@@ -1483,6 +1503,27 @@ async function testProjectIndexAndFeature(cdp, results, screenshots, label, mobi
     return { names: actualNames, count: cards.length, totalProjectCardAttributes: snap.projectCards.length };
   });
 
+  await attempt(results, `${label}:project-index-bottom-content-clears-fixed-hud`, async () => {
+    await scrollToChapter(cdp, 'project-index');
+    const measurement = await measureProjectIndexHudClearance(cdp);
+    if (!measurement.note?.intersectsViewport) {
+      throw new Error(`project-index note is not visible at the chapter bottom clearance position: ${JSON.stringify(measurement.note)}`);
+    }
+    if (measurement.bottomHudOverlaps.length > 0) {
+      throw new Error(`project-index bottom cards/labels/note are covered by the fixed bottom HUD: ${JSON.stringify(measurement.bottomHudOverlaps)}`);
+    }
+    if (measurement.clearanceToBottomHud < 4) {
+      throw new Error(`project-index bottom content has only ${measurement.clearanceToBottomHud}px clearance above the bottom HUD`);
+    }
+    await capture(screenshots, cdp, `${label}-project-index-hud-clearance`);
+    return {
+      clearanceToBottomHud: measurement.clearanceToBottomHud,
+      noteBottom: measurement.note.rect.bottom,
+      hudTop: measurement.hudBottom.top,
+      visibleCount: measurement.visibleCount,
+    };
+  });
+
   await attempt(results, `${label}:project-feature-cinematic-scene`, async () => {
     const snap = await scrollToChapter(cdp, 'project-feature');
     const visibleFeatures = snap.projectFeatures.filter((feature) => feature.visible);
@@ -1548,6 +1589,62 @@ async function testProjectInteractions(cdp, results, screenshots, label) {
     if (focus && focus.tag !== 'body' && !focus.inViewport) throw new Error(`keyboard card activation left focus invisible: ${JSON.stringify(focus)}`);
     await capture(screenshots, cdp, `${label}-project-card-control-keyboard`);
     return { focusResult, effect };
+  });
+  await attempt(results, `${label}:machine-dialog-escape-closes-and-restores-focus`, async () => {
+    await scrollToChapter(cdp, 'project-feature');
+    const trigger = await evaluate(cdp, `(() => {
+      const root = document.querySelector('[data-cinematic-chapter="project-feature"]');
+      const button = root ? [...root.querySelectorAll('button')].find((candidate) => /xem cách hoạt động|cách hoạt động/i.test(candidate.textContent ?? '')) : null;
+      if (!button) return null;
+      button.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+      button.focus({ preventScroll: true });
+      const rect = button.getBoundingClientRect();
+      return {
+        x: rect.left + rect.width / 2,
+        y: rect.top + rect.height / 2,
+        focused: document.activeElement === button,
+        tag: button.tagName.toLowerCase(),
+        id: button.id || null,
+        className: typeof button.className === 'string' ? button.className : '',
+        text: button.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+      };
+    })()`);
+    if (!trigger?.focused) throw new Error(`machine dialog trigger is not focusable: ${JSON.stringify(trigger)}`);
+    await clickPoint(cdp, trigger.x, trigger.y);
+    await sleep(520);
+    const openState = await evaluate(cdp, `(() => {
+      const dialog = document.querySelector('dialog[open]');
+      const active = document.activeElement;
+      return {
+        open: Boolean(dialog),
+        title: dialog?.querySelector('h2')?.textContent?.replace(/\s+/g, ' ').trim() ?? null,
+        activeInside: Boolean(dialog && active && dialog.contains(active)),
+        activeText: active?.textContent?.replace(/\s+/g, ' ').trim().slice(0, 120) ?? null,
+      };
+    })()`);
+    if (!openState.open) throw new Error(`machine dialog did not open after trigger click: ${JSON.stringify(openState)}`);
+    if (!openState.activeInside) throw new Error(`machine dialog opened without moving focus inside the dialog: ${JSON.stringify(openState)}`);
+    await capture(screenshots, cdp, `${label}-machine-dialog-open`);
+    await pressKey(cdp, 'Escape');
+    await sleep(520);
+    const closedState = await evaluate(cdp, `(() => {
+      const active = document.activeElement;
+      return {
+        openDialogs: document.querySelectorAll('dialog[open]').length,
+        focus: active ? {
+          tag: active.tagName.toLowerCase(),
+          id: active.id || null,
+          className: typeof active.className === 'string' ? active.className : '',
+          text: active.textContent?.replace(/\s+/g, ' ').trim().slice(0, 160) ?? '',
+        } : null,
+      };
+    })()`);
+    if (closedState.openDialogs !== 0) throw new Error(`Escape did not close the machine dialog: ${JSON.stringify(closedState)}`);
+    const focus = closedState.focus;
+    const restored = focus && focus.tag === trigger.tag && focus.id === trigger.id && focus.className === trigger.className && focus.text === trigger.text;
+    if (!restored) throw new Error(`machine dialog Escape close did not restore focus to the trigger: expected=${JSON.stringify(trigger)}, got=${JSON.stringify(focus)}`);
+    await capture(screenshots, cdp, `${label}-machine-dialog-after-escape`);
+    return { openState, restoredFocus: focus };
   });
 }
 
@@ -1626,6 +1723,131 @@ function ledgerEffect(before, after) {
   return { changed: effects.length > 0, effects };
 }
 
+async function measureProjectIndexHudClearance(cdp) {
+  const scrollProbe = await evaluate(cdp, `(() => {
+    const chapter = document.querySelector('[data-cinematic-chapter="project-index"]');
+    const bottomHud = document.querySelector('[data-hud-bottom]');
+    if (!chapter || !bottomHud) return null;
+    const chapterBottom = chapter.getBoundingClientRect().bottom + window.scrollY;
+    const hudHeight = bottomHud.getBoundingClientRect().height;
+    const targetY = Math.max(0, chapterBottom - (window.innerHeight - hudHeight));
+    window.scrollTo({ top: targetY, behavior: 'instant' });
+    return { targetY, chapterBottom, hudHeight };
+  })()`);
+  if (!scrollProbe) throw new Error('project-index chapter or bottom HUD missing for HUD-clearance measurement');
+  await sleep(240);
+  return evaluate(cdp, `(() => {
+    const norm = (value) => (value ?? '').replace(/\s+/g, ' ').trim();
+    const number = (value) => Math.round(value * 100) / 100;
+    const box = (element) => {
+      const rect = element.getBoundingClientRect();
+      return { left: number(rect.left), top: number(rect.top), right: number(rect.right), bottom: number(rect.bottom), width: number(rect.width), height: number(rect.height) };
+    };
+    const chapter = document.querySelector('[data-cinematic-chapter="project-index"]');
+    const bottomHud = document.querySelector('[data-hud-bottom]');
+    const hudRect = box(bottomHud);
+    const cards = [...chapter.querySelectorAll('[data-project-card]')];
+    const labels = cards.map((card) => card.querySelector('.project-index-label')).filter(Boolean);
+    const note = chapter.querySelector('.project-index-note');
+    const tracked = [
+      ...cards.map((element, index) => ({ kind: 'card', index, element })),
+      ...labels.map((element, index) => ({ kind: 'label', index, element })),
+      ...(note ? [{ kind: 'note', index: 0, element: note }] : []),
+    ];
+    const measurements = tracked.map(({ kind, index, element }) => {
+      const rect = box(element);
+      const intersectsViewport = rect.bottom >= 0 && rect.top <= window.innerHeight && rect.right >= 0 && rect.left <= window.innerWidth;
+      const overlapsBottomHud = intersectsViewport && rect.bottom > hudRect.top + 1 && rect.top < hudRect.bottom - 1;
+      return {
+        kind,
+        index,
+        rect,
+        intersectsViewport,
+        overlapsBottomHud,
+        text: norm(element.textContent).slice(0, 120),
+      };
+    });
+    const visible = measurements.filter((item) => item.intersectsViewport);
+    const noteMeasurement = measurements.find((item) => item.kind === 'note') ?? null;
+    return {
+      scrollY: Math.round(window.scrollY),
+      target: ${JSON.stringify('chapter-bottom-aligned-to-bottom-hud')},
+      hudBottom: hudRect,
+      chapter: box(chapter),
+      visibleCount: visible.length,
+      maxVisibleBottom: visible.length ? Math.max(...visible.map((item) => item.rect.bottom)) : null,
+      clearanceToBottomHud: visible.length ? number(hudRect.top - Math.max(...visible.map((item) => item.rect.bottom))) : null,
+      bottomHudOverlaps: measurements.filter((item) => item.overlapsBottomHud),
+      note: noteMeasurement,
+      measurements,
+    };
+  })()`);
+}
+
+async function measureChapterGutters(cdp, key) {
+  return evaluate(cdp, `(() => {
+    const chapter = document.querySelector('[data-cinematic-chapter="${key}"]');
+    if (!chapter) return null;
+    const selectors = ${JSON.stringify('x')} === 'x' && '${key}' === 'systems'
+      ? ['.system-archive__frame']
+      : ['.about-statement', '.about-facts'];
+    const elements = selectors.flatMap((selector) => [...chapter.querySelectorAll(selector)]);
+    const rects = elements.map((element) => element.getBoundingClientRect()).filter((rect) => rect.width > 0 && rect.height > 0);
+    if (rects.length === 0) return null;
+    const left = Math.min(...rects.map((rect) => rect.left));
+    const right = Math.max(...rects.map((rect) => rect.right));
+    return {
+      key: '${key}',
+      leftGutter: Math.round(left * 10) / 10,
+      rightGutter: Math.round((window.innerWidth - right) * 10) / 10,
+      symmetryDelta: Math.round(Math.abs(left - (window.innerWidth - right)) * 10) / 10,
+      elementCount: rects.length,
+      viewportWidth: window.innerWidth,
+    };
+  })()`);
+}
+
+async function archiveTabsSnapshot(cdp) {
+  return evaluate(cdp, `(() => {
+    const norm = (value) => (value ?? '').replace(/\s+/g, ' ').trim();
+    const tabs = [...document.querySelectorAll('.archive-row[role="tab"]')];
+    const detail = document.querySelector('.system-archive__detail');
+    const active = document.activeElement;
+    return {
+      count: tabs.length,
+      activeIndex: tabs.indexOf(active),
+      selectedIndex: tabs.findIndex((tab) => tab.getAttribute('aria-selected') === 'true'),
+      detailText: norm(detail?.innerText ?? detail?.textContent).slice(0, 700),
+      viewport: { width: window.innerWidth, height: window.innerHeight },
+      tabs: tabs.map((tab, index) => {
+        const rect = tab.getBoundingClientRect();
+        return {
+          index,
+          name: norm(tab.querySelector('.archive-row__name')?.textContent ?? tab.textContent).slice(0, 120),
+          selected: tab.getAttribute('aria-selected') === 'true',
+          active: active === tab,
+          rect: { left: Math.round(rect.left), top: Math.round(rect.top), right: Math.round(rect.right), bottom: Math.round(rect.bottom), width: Math.round(rect.width), height: Math.round(rect.height) },
+          visible: rect.width > 0 && rect.height > 0 && rect.bottom >= 0 && rect.top <= window.innerHeight,
+        };
+      }),
+    };
+  })()`);
+}
+
+async function focusArchiveTab(cdp, index) {
+  const result = await evaluate(cdp, `(() => {
+    const tabs = [...document.querySelectorAll('.archive-row[role="tab"]')];
+    const tab = tabs[${index}];
+    if (!tab) return null;
+    tab.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+    tab.focus({ preventScroll: true });
+    return { focused: document.activeElement === tab, index: ${index}, text: tab.textContent?.replace(/\s+/g, ' ').trim().slice(0, 160) };
+  })()`);
+  if (!result?.focused) throw new Error(`archive tab ${index} is not focusable: ${JSON.stringify(result)}`);
+  await sleep(180);
+  return result;
+}
+
 function validateContactLinks(links) {
   const mail = links.find((link) => link.href.startsWith('mailto:'));
   const github = links.find((link) => link.href.replace(/\/$/, '') === 'https://github.com/danielll08');
@@ -1636,7 +1858,7 @@ function validateContactLinks(links) {
   return { mail, github, cv };
 }
 
-async function testSystemsAndContact(cdp, results, screenshots, label) {
+async function testSystemsAndContact(cdp, results, screenshots, label, mobile) {
   await attempt(results, `${label}:system-ledger-six-project-index`, async () => {
     const snap = await scrollToChapter(cdp, 'systems');
     const ledger = snap.ledger;
@@ -1655,6 +1877,68 @@ async function testSystemsAndContact(cdp, results, screenshots, label) {
     return { rowCount, focusableCount: ledger.focusableCount, projects: expectedProjects.map((project) => project.name) };
   });
 
+  await attempt(results, `${label}:system-archive-keyboard-selection-and-hover-isolation`, async () => {
+    await scrollToChapter(cdp, 'systems');
+    await focusArchiveTab(cdp, 0);
+    let state = await archiveTabsSnapshot(cdp);
+    if (state.count !== expectedProjects.length) throw new Error(`archive keyboard test expected six tabs, got ${state.count}`);
+    if (state.activeIndex !== 0 || state.selectedIndex !== 0) throw new Error(`focusing archive tab 0 did not select it: ${JSON.stringify(state)}`);
+
+    await pressKey(cdp, 'ArrowDown');
+    await sleep(220);
+    state = await archiveTabsSnapshot(cdp);
+    if (state.activeIndex !== 1 || state.selectedIndex !== 1 || !state.detailText.includes('DuoSync')) {
+      throw new Error(`ArrowDown did not move focus and archive selection to DuoSync: ${JSON.stringify(state)}`);
+    }
+
+    await pressKey(cdp, 'End');
+    await sleep(220);
+    state = await archiveTabsSnapshot(cdp);
+    if (state.activeIndex !== 5 || state.selectedIndex !== 5 || !state.detailText.includes('Dynamic Taskbar')) {
+      throw new Error(`End did not move focus and archive selection to Dynamic Taskbar: ${JSON.stringify(state)}`);
+    }
+
+    await pressKey(cdp, 'Home');
+    await sleep(220);
+    state = await archiveTabsSnapshot(cdp);
+    if (state.activeIndex !== 0 || state.selectedIndex !== 0 || !state.detailText.includes('Control Desk')) {
+      throw new Error(`Home did not move focus and archive selection to Control Desk: ${JSON.stringify(state)}`);
+    }
+
+    await pressKey(cdp, 'ArrowRight');
+    await sleep(220);
+    state = await archiveTabsSnapshot(cdp);
+    if (state.activeIndex !== 1 || state.selectedIndex !== 1 || !state.detailText.includes('DuoSync')) {
+      throw new Error(`ArrowRight did not move focus and archive selection to DuoSync: ${JSON.stringify(state)}`);
+    }
+
+    const safeTabs = state.tabs.filter((tab) => tab.visible && tab.rect.top >= 80 && tab.rect.bottom <= state.viewport.height - 80);
+    const hoverTarget = safeTabs.find((tab) => tab.index !== state.selectedIndex) ?? state.tabs.find((tab) => tab.index !== state.selectedIndex && tab.visible);
+    if (!hoverTarget) throw new Error(`no visible non-selected archive row available for hover isolation test: ${JSON.stringify(state.tabs)}`);
+    const x = hoverTarget.rect.left + hoverTarget.rect.width / 2;
+    const y = hoverTarget.rect.top + hoverTarget.rect.height / 2;
+    await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+    await sleep(320);
+    const afterHover = await archiveTabsSnapshot(cdp);
+    if (afterHover.selectedIndex !== state.selectedIndex || afterHover.activeIndex !== state.activeIndex) {
+      throw new Error(`mouse hover alone stole keyboard archive selection/focus: before=${JSON.stringify(state)}, afterHover=${JSON.stringify(afterHover)}`);
+    }
+
+    await clickPoint(cdp, x, y);
+    await sleep(280);
+    const afterClick = await archiveTabsSnapshot(cdp);
+    if (afterClick.selectedIndex !== hoverTarget.index || afterClick.activeIndex !== hoverTarget.index) {
+      throw new Error(`clicking archive row ${hoverTarget.name} did not select/focus it: ${JSON.stringify(afterClick)}`);
+    }
+    await capture(screenshots, cdp, `${label}-system-archive-keyboard-selection`);
+    return {
+      keyboardSelection: state.selectedIndex,
+      hoverTarget: hoverTarget.index,
+      selectionAfterHover: afterHover.selectedIndex,
+      selectionAfterClick: afterClick.selectedIndex,
+    };
+  });
+
   await attempt(results, `${label}:system-ledger-control-not-dead`, async () => {
     await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 2, y: 200 });
     await scrollToChapter(cdp, 'systems');
@@ -1668,6 +1952,24 @@ async function testSystemsAndContact(cdp, results, screenshots, label) {
     assertResponsiveSafety(after);
     await capture(screenshots, cdp, `${label}-system-ledger-activated`);
     return { control: rect.text, ...effect };
+  });
+
+  await attempt(results, `${label}:systems-contact-symmetric-safe-gutters`, async () => {
+    const measurements = [];
+    for (const key of ['systems', 'contact']) {
+      await scrollToChapter(cdp, key);
+      const measurement = await measureChapterGutters(cdp, key);
+      if (!measurement) throw new Error(`could not measure ${key} content gutters`);
+      const minimumGutter = mobile ? 24 : 24;
+      if (measurement.leftGutter < minimumGutter || measurement.rightGutter < minimumGutter) {
+        throw new Error(`${key} content is flush to a viewport edge: ${JSON.stringify(measurement)}`);
+      }
+      if (measurement.symmetryDelta > 8) {
+        throw new Error(`${key} content gutters are asymmetric: ${JSON.stringify(measurement)}`);
+      }
+      measurements.push(measurement);
+    }
+    return { measurements };
   });
 
   await attempt(results, `${label}:contact-close-factual-links`, async () => {
@@ -1703,6 +2005,15 @@ async function testKeyboardAccessibility(cdp, results, info, screenshots, label)
     if (!evidence.complete) {
       throw new Error(`Escape did not retire the intro and hand off to content: evidence=${JSON.stringify(evidence)}, skip=${JSON.stringify(afterEscape.skip)}, hud=${afterEscape.hudText}`);
     }
+    if (!afterEscape.hero?.visible && !afterEscape.hero?.centerInViewport) {
+      throw new Error(`Escape did not land safely on the hero chapter: hero=${JSON.stringify(afterEscape.hero)}, blueprintVisible=${afterEscape.blueprint?.visible}`);
+    }
+    if (afterEscape.focus?.id !== 'hero-title') {
+      throw new Error(`Escape did not move focus appropriately to the hero heading: ${JSON.stringify(afterEscape.focus)}`);
+    }
+    if (/bỏ qua intro|skip intro/i.test(afterEscape.hudText)) {
+      throw new Error(`bottom HUD action still says skip intro after Escape: ${afterEscape.hudText}`);
+    }
     const beforeJourney = await snapshot(cdp);
     await pressKey(cdp, 'PageDown');
     await sleep(800);
@@ -1737,6 +2048,14 @@ async function testKeyboardAccessibility(cdp, results, info, screenshots, label)
     await pressKey(cdp, 'Enter');
     await sleep(650);
     const afterSkip = await snapshot(cdp);
+    const keyboardSkipFocus = await focusSnapshot(cdp);
+    const heroAfterKeyboardSkip = afterSkip.chapters.find((chapter) => chapter.key === 'hero');
+    if (!heroAfterKeyboardSkip?.visible && !heroAfterKeyboardSkip?.centerInViewport) {
+      throw new Error(`keyboard skip did not land on the hero chapter: hero=${JSON.stringify(heroAfterKeyboardSkip)}, active=${afterSkip.activeChapter?.key}`);
+    }
+    if (keyboardSkipFocus?.id !== 'hero-title') {
+      throw new Error(`keyboard skip did not move focus appropriately to the hero heading: ${JSON.stringify(keyboardSkipFocus)}`);
+    }
     await pressKey(cdp, 'PageDown');
     await sleep(800);
     const afterPageDown = await snapshot(cdp);
@@ -1823,7 +2142,7 @@ async function runInteractiveViewport({ label, width, height, mobile }) {
     await testProjectIndexAndFeature(browser.cdp, results, screenshots, label, mobile);
     await testProjectInteractions(browser.cdp, results, screenshots, label);
     await testAutomationFlow(browser.cdp, results, screenshots, label);
-    await testSystemsAndContact(browser.cdp, results, screenshots, label);
+    await testSystemsAndContact(browser.cdp, results, screenshots, label, mobile);
     await testKeyboardAccessibility(browser.cdp, results, info, screenshots, label);
 
     info.final = await snapshot(browser.cdp);
