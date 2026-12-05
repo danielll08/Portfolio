@@ -1,595 +1,354 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { AboutClosing } from './components/AboutClosing';
-import { GalleryWayfinding } from './components/GalleryWayfinding';
-import { MachineModePanel } from './components/MachineModePanel';
-import { MuseumLabel } from './components/MuseumLabel';
+import { ProjectDialog, ProjectFeature, ProjectIndex, orderLabel } from './components/CinematicProjects';
 import { SceneErrorBoundary } from './components/SceneErrorBoundary';
 import { StaticExhibition } from './components/StaticExhibition';
-import type { SystemArchiveProps } from './components/system-archive-contract';
+import { SystemArchive } from './components/SystemArchive';
+import { cinematicChapters } from './content/cinematic';
+import { profile } from './content/profile';
 import { projects } from './content/projects';
-import type { ProjectId, QualityTier } from './content/types';
-import { defaultSceneState, type SceneState } from './scene/scene-contract';
+import type { CinematicChapterId, ProjectId } from './content/types';
 
-const AtriumScene = lazy(() => import('./scene/AtriumScene').then((module) => ({ default: module.AtriumScene })));
+const CinematicSignal = lazy(() => import('./scene/CinematicSignal'));
+const motionQuery = '(prefers-reduced-motion: reduce)';
+const bootDuration = 1900;
 
-type SystemArchiveModule = { SystemArchive: ComponentType<SystemArchiveProps> };
-const systemArchiveLoaders = import.meta.glob<SystemArchiveModule>('./components/SystemArchive.tsx');
-const systemArchiveLoader = systemArchiveLoaders['./components/SystemArchive.tsx'];
-const SystemArchiveLazy = systemArchiveLoader
-  ? lazy(() => systemArchiveLoader().then((module) => ({ default: module.SystemArchive })))
-  : null;
-
-function ensureAtriumFavicon() {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="10" fill="#010402"/><path d="M14 32h36" stroke="#52ff9a" stroke-width="3" stroke-linecap="round"/><path d="M32 14v36" stroke="#52ff9a" stroke-width="3" stroke-linecap="round" opacity=".72"/><rect x="20" y="20" width="24" height="24" fill="none" stroke="#e9f0e6" stroke-width="2"/></svg>`;
-  const href = `data:image/svg+xml,${encodeURIComponent(svg)}`;
-  let link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
-  if (!link) {
-    link = document.createElement('link');
-    link.rel = 'icon';
-    document.head.appendChild(link);
-  }
-  link.type = 'image/svg+xml';
-  link.href = href;
+function Chapter({ id, title, children }: { id: CinematicChapterId; title: string; children: ReactNode }) {
+  return (
+    <section className={`film-chapter film-chapter--${id}`} id={id}
+      data-cinematic-chapter={id}
+      data-project-feature={id === 'project-feature' ? '' : undefined}
+      aria-labelledby={title}>
+      <div className="film-chapter-inner">{children}</div>
+    </section>
+  );
 }
 
-function canUseWebGL() {
-  if (typeof window === 'undefined' || typeof document === 'undefined') return false;
+function FilmHud({ chapter, booting, progress, onSkip }: {
+  chapter: typeof cinematicChapters[number];
+  booting: boolean;
+  progress: number;
+  onSkip(): void;
+}) {
+  const [elapsed, setElapsed] = useState(0);
+  const [sound, setSound] = useState(false);
+  const audio = useRef<AudioContext | null>(null);
+  const lastSoundChapter = useRef(chapter.order);
+
+  const playCue = useCallback((order: number) => {
+    const context = audio.current;
+    if (!context || context.state !== 'running') return;
+    const pulse = context.createOscillator();
+    const level = context.createGain();
+    pulse.type = 'sine';
+    pulse.frequency.setValueAtTime(155 + order * 12, context.currentTime);
+    pulse.frequency.exponentialRampToValueAtTime(86, context.currentTime + 0.15);
+    level.gain.setValueAtTime(0.06, context.currentTime);
+    level.gain.exponentialRampToValueAtTime(0.001, context.currentTime + 0.22);
+    pulse.connect(level).connect(context.destination);
+    pulse.start();
+    pulse.stop(context.currentTime + 0.23);
+    pulse.onended = () => { pulse.disconnect(); level.disconnect(); };
+  }, []);
+
+  async function toggleSound() {
+    if (sound) {
+      setSound(false);
+      return;
+    }
+    try {
+      audio.current ??= new AudioContext();
+      await audio.current.resume();
+      setSound(true);
+      playCue(chapter.order);
+    } catch {
+      setSound(false);
+    }
+  }
+
+  useEffect(() => {
+    if (sound && chapter.order !== lastSoundChapter.current) playCue(chapter.order);
+    lastSoundChapter.current = chapter.order;
+  }, [chapter.order, playCue, sound]);
+
+  useEffect(() => () => {
+    void audio.current?.close();
+    audio.current = null;
+  }, []);
+
+  useEffect(() => {
+    const start = performance.now();
+    const tick = window.setInterval(() => setElapsed(Math.floor((performance.now() - start) / 1000)), 1000);
+    return () => window.clearInterval(tick);
+  }, []);
+
+  return (
+    <>
+      <header className="film-hud film-hud--top" data-hud-top>
+        <a className="film-brand" href="#hero" onClick={booting ? (event) => { event.preventDefault(); onSkip(); } : undefined}>
+          <span className="film-brand-icon" aria-hidden="true"><i /></span>
+          <span>Đ.T. KIỆT</span>
+        </a>
+        <nav className="film-hud-nav" aria-label="Điều hướng portfolio" inert={booting}>
+          <a href="#project-index">Dự án</a>
+          <a href="#systems">Hệ thống</a>
+          <a href="#contact">Liên hệ</a>
+        </nav>
+        <div className="film-hud-counter">
+          <span>{chapter.label.vi}</span>
+          <span>{chapter.totalOrderLabel}</span>
+        </div>
+      </header>
+      <div className="film-hud film-hud--bottom" data-hud-bottom>
+        <span className="film-hud-meter" style={{ '--film-progress': progress } as CSSProperties} aria-hidden="true" />
+        <span className="film-clock" aria-hidden="true">{orderLabel(Math.floor(elapsed / 60))}:{orderLabel(elapsed % 60)}</span>
+        <span className="film-status"><i aria-hidden="true" />3D<span className="film-status-word"> đang chạy</span></span>
+        <button type="button" className="film-sound" aria-label="Âm thanh chuyển cảnh" aria-pressed={sound}
+          onClick={toggleSound}><span aria-hidden="true">{sound ? '▂▅▃' : '▂▂▂'}</span> Âm thanh</button>
+        {booting || chapter.order < 3 ? (
+          <button type="button" className="film-hud-action" data-skip-intro onClick={onSkip}>Bỏ qua intro <span aria-hidden="true">↘</span></button>
+        ) : (
+          <a className="film-hud-action" href="#project-index">Hồ sơ dự án <span aria-hidden="true">↘</span></a>
+        )}
+      </div>
+    </>
+  );
+}
+
+function Blueprint({ onUnavailable }: { onUnavailable(): void }) {
+  return (
+    <Chapter id="blueprint" title="blueprint-title">
+      <div className="film-blueprint-grid" aria-hidden="true" />
+      <Suspense fallback={null}><CinematicSignal variant="blueprint" onUnavailable={onUnavailable} /></Suspense>
+      <div className="film-blueprint-coordinates film-mono" aria-hidden="true">
+        <span>FIG. 01</span><span>+ Z</span><span>− X</span><span>+ Y</span>
+      </div>
+      <div className="film-blueprint-label">
+        <p className="film-mono">Bản vẽ hệ thống</p>
+        <h2 id="blueprint-title" tabIndex={-1}>Từ bản vẽ đến vận hành.</h2>
+      </div>
+      <a className="film-next film-mono" href="#hero">Lướt tiếp <span aria-hidden="true">↓</span></a>
+    </Chapter>
+  );
+}
+
+function Automation({ onUnavailable }: { onUnavailable(): void }) {
+  const workflow = projects[0].machine;
+  return (
+    <Chapter id="automation" title="automation-title">
+      <figure className="automation-diagram" data-automation-flow>
+        <div className="automation-canvas">
+          <Suspense fallback={null}><CinematicSignal variant="flow" onUnavailable={onUnavailable} /></Suspense>
+        </div>
+        <ol className="automation-labels">
+          <li><span className="film-mono">01 / Đầu vào</span><strong>{workflow[0].input.vi}</strong></li>
+          <li><span className="film-mono">02 / Xử lý</span><strong>Tác vụ AI</strong></li>
+          <li><span className="film-mono">03 / Đầu ra</span><strong>{workflow[2].output.vi}</strong></li>
+        </ol>
+        <figcaption className="film-mono">Mô phỏng luồng điều phối của Control Desk</figcaption>
+      </figure>
+      <div className="film-automation-intro">
+        <h2 id="automation-title">Công việc tự chuyển động.</h2>
+        <p>Một yêu cầu đi qua nhiều tác vụ AI. Người phụ trách xem kết quả và quyết định bước tiếp theo.</p>
+      </div>
+    </Chapter>
+  );
+}
+
+function StaticRoute() {
+  const [active, setActive] = useState<ProjectId>(projects[0].id);
+  const [inspected, setInspected] = useState<ProjectId | null>(null);
+
+  function inspect(projectId: ProjectId) {
+    setActive(projectId);
+    const target = document.getElementById(`project-${projectId}`);
+    target?.scrollIntoView({ behavior: 'instant' });
+    if (target) {
+      target.tabIndex = -1;
+      target.focus({ preventScroll: true });
+    }
+  }
+
+  return (
+    <main className="app-shell">
+      <a className="skip-link" href="#system-archive">Bỏ qua tới chỉ mục hệ thống</a>
+      <StaticExhibition projects={projects} activeProjectId={active} onSelectProject={setActive} />
+      <SystemArchive projects={projects} activeProjectId={active} onInspectProject={inspect}
+        onOpenMachine={(projectId) => { setActive(projectId); setInspected(projectId); }} />
+      <AboutClosing />
+      {inspected && <ProjectDialog project={projects.find((project) => project.id === inspected)!}
+        onClose={() => setInspected(null)} />}
+    </main>
+  );
+}
+
+function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
+  const [showBoot, setShowBoot] = useState(() => window.location.hash === '' || window.location.hash === '#boot');
+  const [currentChapter, setCurrentChapter] = useState(0);
+  const [progress, setProgress] = useState(0);
+  const [projectId, setProjectId] = useState<ProjectId>(projects[0].id);
+  const [dialogProject, setDialogProject] = useState<ProjectId | null>(null);
+  const afterBoot = useRef<{ id: CinematicChapterId; headingId?: string }>({ id: 'blueprint' });
+  const project = projects.find((item) => item.id === projectId)!;
+
+  function goToChapter(id: CinematicChapterId, headingId?: string) {
+    const target = document.getElementById(id);
+    target?.scrollIntoView({ behavior: 'instant' });
+    if (headingId) document.getElementById(headingId)?.focus({ preventScroll: true });
+  }
+
+  function skipIntro() {
+    if (showBoot) {
+      afterBoot.current = { id: 'hero', headingId: 'hero-title' };
+      setShowBoot(false);
+    } else {
+      goToChapter('hero', 'hero-title');
+    }
+  }
+
+  useEffect(() => {
+    if (!showBoot) return;
+    const timer = window.setTimeout(() => {
+      const skipWasFocused = document.activeElement?.hasAttribute('data-skip-intro');
+      afterBoot.current = { id: 'blueprint', headingId: skipWasFocused ? 'blueprint-title' : undefined };
+      setShowBoot(false);
+    }, bootDuration);
+    return () => window.clearTimeout(timer);
+  }, [showBoot]);
+
+  useEffect(() => {
+    if (showBoot) return;
+    const hash = window.location.hash.slice(1);
+    const frame = requestAnimationFrame(() => {
+      if (hash && hash !== 'boot' && afterBoot.current.id === 'blueprint' && !afterBoot.current.headingId) {
+        document.getElementById(hash)?.scrollIntoView({ behavior: 'instant' });
+      } else {
+        goToChapter(afterBoot.current.id, afterBoot.current.headingId);
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [showBoot]);
+
+  useEffect(() => {
+    const nodes = cinematicChapters.map(({ id }) => document.getElementById(id));
+    let frame = 0;
+    function update() {
+      frame = 0;
+      const scrollRange = document.documentElement.scrollHeight - window.innerHeight;
+      const atEnd = scrollRange > 0 && window.scrollY >= scrollRange - 2;
+      const center = window.innerHeight * 0.51;
+      const index = atEnd ? nodes.length - 1 : nodes.reduce((active, node, order) =>
+        node && node.getBoundingClientRect().top <= center ? order : active, 0);
+      setCurrentChapter(showBoot ? 0 : Math.max(0, index));
+      setProgress(scrollRange > 0 ? Math.min(1, Math.max(0, window.scrollY / scrollRange)) : 0);
+    }
+    function schedule() {
+      if (!frame) frame = requestAnimationFrame(update);
+    }
+    update();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+    };
+  }, [showBoot]);
+
+  useEffect(() => {
+    if (!currentChapter) return;
+    const section = document.getElementById(cinematicChapters[currentChapter].id);
+    if (section && Math.abs(section.getBoundingClientRect().top) < 24) {
+      const transition = document.querySelector('.film-cut')?.animate(
+        [{ opacity: 0.35 }, { opacity: 0 }],
+        { duration: 290, easing: 'ease-out' },
+      );
+      return () => transition?.cancel();
+    }
+  }, [currentChapter]);
+
+  function inspectProject(id: ProjectId) {
+    setProjectId(id);
+    requestAnimationFrame(() => goToChapter('project-feature', 'project-feature-title'));
+  }
+
+  function openMachine(id: ProjectId) {
+    setProjectId(id);
+    setDialogProject(id);
+  }
+
+  return (
+    <div data-cinematic-shell data-booting={showBoot ? '' : undefined} className="cinematic-shell">
+      <div className="film-cut" aria-hidden="true" />
+      <FilmHud chapter={cinematicChapters[currentChapter]} progress={progress} booting={showBoot} onSkip={skipIntro} />
+      <main>
+        <Chapter id="boot" title="boot-title">
+          <div className="film-scope" aria-hidden="true"><i /><i /><i /><b /></div>
+          <h2 id="boot-title" className="film-mono">{showBoot ? 'Đang khởi tạo tín hiệu' : 'Tín hiệu sẵn sàng'}</h2>
+          <span className="film-boot-progress" aria-hidden="true" />
+        </Chapter>
+        <div inert={showBoot}>
+          <Blueprint onUnavailable={onUnavailable} />
+          <Chapter id="hero" title="hero-title">
+            <div className="film-hero-trace" aria-hidden="true" />
+            <div className="film-hero-copy">
+              <p className="film-mono hero-location">{profile.location.vi}</p>
+              <h1 id="hero-title" className="film-title" tabIndex={-1}>Đặng Tuấn<br /><em>Kiệt.</em></h1>
+              <div className="film-hero-caption">
+                <p>Frontend Developer<br />&amp; người xây hệ thống AI.</p>
+                <a className="film-button" href="#project-index">Xem dự án <span aria-hidden="true">↘</span></a>
+              </div>
+            </div>
+          </Chapter>
+          <Chapter id="project-index" title="project-index-title">
+            <ProjectIndex projects={projects} onSelect={inspectProject} />
+          </Chapter>
+          <Chapter id="project-feature" title="project-feature-title">
+            <ProjectFeature projects={projects} project={project} onSelect={setProjectId} onOpen={() => openMachine(project.id)} />
+          </Chapter>
+          <Automation onUnavailable={onUnavailable} />
+          <Chapter id="systems" title="systems-title">
+            <h2 id="systems-title" className="visually-hidden">Các hệ thống của Đặng Tuấn Kiệt</h2>
+            <div data-system-ledger>
+              <SystemArchive projects={projects} activeProjectId={projectId} onInspectProject={inspectProject} onOpenMachine={openMachine} />
+            </div>
+          </Chapter>
+          <Chapter id="contact" title="contact-title">
+            <h2 id="contact-title" className="visually-hidden">Liên hệ Đặng Tuấn Kiệt</h2>
+            <AboutClosing />
+          </Chapter>
+        </div>
+      </main>
+      {dialogProject && <ProjectDialog project={projects.find((item) => item.id === dialogProject)!}
+        onClose={() => setDialogProject(null)} />}
+    </div>
+  );
+}
+
+function hasWebGL() {
   try {
     const canvas = document.createElement('canvas');
-    return Boolean(
-      window.WebGLRenderingContext &&
-        (canvas.getContext('webgl2', { failIfMajorPerformanceCaveat: true }) ||
-          canvas.getContext('webgl', { failIfMajorPerformanceCaveat: true })),
-    );
+    const context = canvas.getContext('webgl2');
+    context?.getExtension('WEBGL_lose_context')?.loseContext();
+    return Boolean(context);
   } catch {
     return false;
   }
 }
 
-function hasReducedMotionPreference() {
-  return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
-
-function deviceMemory() {
-  if (typeof navigator === 'undefined') return undefined;
-  return (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
-}
-
-function isLowPowerDevice() {
-  if (typeof navigator === 'undefined') return false;
-  const memory = deviceMemory();
-  return (typeof memory === 'number' && memory <= 2) || (navigator.hardwareConcurrency ?? 8) <= 2;
-}
-
-function qualityForViewport(): QualityTier {
-  if (typeof window === 'undefined') return 'medium';
-  if (window.innerWidth < 760) return 'low';
-  const memory = deviceMemory();
-  if ((typeof memory === 'number' && memory <= 4) || (navigator.hardwareConcurrency ?? 8) <= 4) return 'medium';
-  return 'high';
-}
-
-function clamp(value: number, min: number, max: number) {
-  return Math.min(Math.max(value, min), max);
-}
-
-function smootherstep(value: number) {
-  const x = clamp(value, 0, 1);
-  return x * x * x * (x * (x * 6 - 15) + 10);
-}
-
-function pacedJourneyProgress(rawProgress: number) {
-  const progress = clamp(rawProgress, 0, projects.length);
-  if (progress >= projects.length) return projects.length;
-  const segment = Math.floor(progress);
-  const local = progress - segment;
-  const transitionStart = 0.32;
-  const transitionEnd = 0.72;
-  if (local <= transitionStart) return segment;
-  if (local >= transitionEnd) return segment + 1;
-  return segment + smootherstep((local - transitionStart) / (transitionEnd - transitionStart));
-}
-
-function formatElapsed(totalSeconds: number) {
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = totalSeconds % 60;
-  return `T+${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
-}
-
-const totalMachineSteps = projects.reduce((total, project) => total + project.machine.length, 0);
-
 export default function App() {
-  const [sceneState, setSceneState] = useState<SceneState>(() => ({
-    ...defaultSceneState,
-    quality: qualityForViewport(),
-    reducedMotion: hasReducedMotionPreference(),
-  }));
+  const [unavailable, setUnavailable] = useState(() => !matchMedia(motionQuery).matches && !hasWebGL());
+  const [reducedMotion, setReducedMotion] = useState(() => matchMedia(motionQuery).matches);
+  const useFallback = useCallback(() => setUnavailable(true), []);
 
-  const activeIndex = Math.max(
-    projects.findIndex((project) => project.id === sceneState.activeProjectId),
-    0,
-  );
-  const activeProject = projects[activeIndex];
-  const webglAvailable = useMemo(canUseWebGL, []);
-  const lowPower = useMemo(isLowPowerDevice, []);
-  const useStaticExhibition = !webglAvailable || lowPower || sceneState.reducedMotion;
-  const galleryRef = useRef<HTMLElement>(null);
-  const machineWasOpenRef = useRef(false);
-  const machineAnchorRef = useRef<number | null>(null);
-  const machineCloseFocusRef = useRef<'trigger' | 'none'>('none');
-  const bootSkipRef = useRef<HTMLButtonElement>(null);
-  const bootStartedAtRef = useRef(Date.now());
-  const [bootPhase, setBootPhase] = useState<'active' | 'closing' | 'done'>('active');
-  const [elapsedSeconds, setElapsedSeconds] = useState(0);
-  const bootVisible = !useStaticExhibition && bootPhase !== 'done';
-
-  const finishBoot = useCallback(() => {
-    setBootPhase((current) => (current === 'active' ? 'closing' : current));
+  useEffect(() => {
+    const media = matchMedia(motionQuery);
+    const update = () => setReducedMotion(media.matches);
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
   }, []);
 
-  const measureRunway = useCallback(() => {
-    const gallery = galleryRef.current;
-    if (!gallery) return null;
-    const rect = gallery.getBoundingClientRect();
-    const scrollable = Math.max(rect.height - window.innerHeight, 1);
-    return {
-      top: rect.top + window.scrollY,
-      scrollable,
-    };
-  }, []);
-
-  const scrollToProjectRoom = useCallback(
-    (projectId: ProjectId, behavior: ScrollBehavior = 'instant') => {
-      const index = Math.max(projects.findIndex((project) => project.id === projectId), 0);
-      const metrics = measureRunway();
-      if (!metrics) return window.scrollY;
-      const target = metrics.top + metrics.scrollable * ((index + 1) / projects.length);
-      window.scrollTo({ top: target, behavior });
-      return target;
-    },
-    [measureRunway],
-  );
-
-  const selectProject = useCallback(
-    (projectId: ProjectId) => {
-      if (!useStaticExhibition) scrollToProjectRoom(projectId);
-      machineCloseFocusRef.current = 'none';
-      machineAnchorRef.current = null;
-      const projectIndex = projects.findIndex((project) => project.id === projectId);
-      setSceneState((current) => ({
-        ...current,
-        activeProjectId: projectId,
-        journeyProgress: projectIndex >= 0 ? projectIndex + 1 : current.journeyProgress,
-        scrollProgress: projectIndex >= 0 ? (projectIndex + 1) / projects.length : current.scrollProgress,
-        machineOpen: false,
-        machineStep: 0,
-        entered: true,
-      }));
-    },
-    [scrollToProjectRoom, useStaticExhibition],
-  );
-
-  const scrollStaticProjectIntoView = useCallback(
-    (projectId: ProjectId) => {
-      window.requestAnimationFrame(() => {
-        window.requestAnimationFrame(() => {
-          document.getElementById(`project-${projectId}`)?.scrollIntoView({
-            behavior: sceneState.reducedMotion ? 'instant' : 'smooth',
-            block: 'start',
-          });
-        });
-      });
-    },
-    [sceneState.reducedMotion],
-  );
-
-  const enterGallery = useCallback(() => {
-    selectProject('control-desk');
-  }, [selectProject]);
-
-  const openMachine = useCallback(
-    (projectId?: ProjectId) => {
-      const projectIdToOpen = projectId ?? activeProject.id;
-      if (useStaticExhibition) {
-        selectProject(projectIdToOpen);
-        scrollStaticProjectIntoView(projectIdToOpen);
-        return;
-      }
-
-      const targetScroll = projectId ? scrollToProjectRoom(projectIdToOpen) : window.scrollY;
-      machineAnchorRef.current = targetScroll;
-      setSceneState((current) => ({
-        ...current,
-        activeProjectId: projectIdToOpen,
-        machineOpen: true,
-        machineStep: projectId && projectId !== current.activeProjectId ? 0 : current.machineStep,
-        entered: true,
-      }));
-    },
-    [activeProject.id, scrollToProjectRoom, scrollStaticProjectIntoView, selectProject, useStaticExhibition],
-  );
-
-  const closeMachine = useCallback(() => {
-    machineCloseFocusRef.current = 'trigger';
-    machineAnchorRef.current = null;
-    setSceneState((current) => ({ ...current, machineOpen: false }));
-  }, []);
-
-  const setMachineStep = useCallback((step: number) => {
-    setSceneState((current) => {
-      const project = projects.find((candidate) => candidate.id === current.activeProjectId) ?? projects[0];
-      const maxStep = project.machine.length - 1;
-      return { ...current, machineStep: Math.min(Math.max(step, 0), maxStep) };
-    });
-  }, []);
-
-  const stepMachine = useCallback((direction: -1 | 1) => {
-    setSceneState((current) => {
-      const project = projects.find((candidate) => candidate.id === current.activeProjectId) ?? projects[0];
-      const maxStep = project.machine.length - 1;
-      return { ...current, machineStep: Math.min(Math.max(current.machineStep + direction, 0), maxStep) };
-    });
-  }, []);
-
-  const stepProject = useCallback(
-    (direction: -1 | 1) => {
-      const nextIndex = (activeIndex + direction + projects.length) % projects.length;
-      selectProject(projects[nextIndex].id);
-    },
-    [activeIndex, selectProject],
-  );
-
-  useEffect(() => {
-    if (useStaticExhibition) setBootPhase('done');
-  }, [useStaticExhibition]);
-
-  useEffect(() => {
-    if (bootPhase === 'active') {
-      bootSkipRef.current?.focus({ preventScroll: true });
-      const timeout = window.setTimeout(finishBoot, 620);
-      return () => window.clearTimeout(timeout);
-    }
-    if (bootPhase === 'closing') {
-      const timeout = window.setTimeout(() => setBootPhase('done'), 240);
-      return () => window.clearTimeout(timeout);
-    }
-    return undefined;
-  }, [bootPhase, finishBoot]);
-
-  useEffect(() => {
-    if (useStaticExhibition) return undefined;
-    const updateElapsed = () => {
-      setElapsedSeconds(Math.max(0, Math.floor((Date.now() - bootStartedAtRef.current) / 1000)));
-    };
-    updateElapsed();
-    const interval = window.setInterval(updateElapsed, 1000);
-    return () => window.clearInterval(interval);
-  }, [useStaticExhibition]);
-
-  useEffect(() => {
-    ensureAtriumFavicon();
-  }, []);
-
-  useEffect(() => {
-    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const updateReducedMotion = () => {
-      setSceneState((current) =>
-        current.reducedMotion === media.matches ? current : { ...current, reducedMotion: media.matches },
-      );
-    };
-    updateReducedMotion();
-    media.addEventListener('change', updateReducedMotion);
-    return () => media.removeEventListener('change', updateReducedMotion);
-  }, []);
-
-  useEffect(() => {
-    const updateQuality = () => {
-      const quality = qualityForViewport();
-      setSceneState((current) => (current.quality === quality ? current : { ...current, quality }));
-    };
-    updateQuality();
-    window.addEventListener('resize', updateQuality);
-    return () => window.removeEventListener('resize', updateQuality);
-  }, []);
-
-  useEffect(() => {
-    if (useStaticExhibition) return undefined;
-
-    let frame = 0;
-    const updateJourney = () => {
-      frame = 0;
-      const gallery = galleryRef.current;
-      if (!gallery) return;
-      const rect = gallery.getBoundingClientRect();
-      const scrollable = Math.max(rect.height - window.innerHeight, 1);
-      const scrollProgress = clamp(-rect.top / scrollable, 0, 1);
-      const rawJourneyProgress = scrollProgress * projects.length;
-      const journeyProgress = pacedJourneyProgress(rawJourneyProgress);
-      const nearestIndex = clamp(Math.floor(journeyProgress + 0.08) - 1, 0, projects.length - 1);
-      const nearestProject = projects[nearestIndex];
-      const entered = rawJourneyProgress > 0.18;
-
-      setSceneState((current) => {
-        let machineOpen = current.machineOpen;
-        if (machineOpen) {
-          const anchor = machineAnchorRef.current ?? window.scrollY;
-          // Machine mode is a pinned inspection moment: deliberate scrolling past
-          // a small threshold closes it and returns the visitor to the cinematic runway.
-          if (Math.abs(window.scrollY - anchor) > 96) {
-            machineCloseFocusRef.current = 'none';
-            machineOpen = false;
-            machineAnchorRef.current = null;
-          }
-        }
-
-        const activeProjectId = machineOpen ? current.activeProjectId : nearestProject.id;
-        const nextEntered = machineOpen ? true : entered;
-        if (
-          Math.abs(current.journeyProgress - journeyProgress) < 0.001 &&
-          Math.abs(current.scrollProgress - scrollProgress) < 0.001 &&
-          current.activeProjectId === activeProjectId &&
-          current.machineOpen === machineOpen &&
-          current.entered === nextEntered
-        ) {
-          return current;
-        }
-
-        return {
-          ...current,
-          journeyProgress,
-          scrollProgress,
-          activeProjectId,
-          machineOpen,
-          entered: nextEntered,
-        };
-      });
-    };
-
-    const requestUpdate = () => {
-      if (frame === 0) frame = window.requestAnimationFrame(updateJourney);
-    };
-
-    updateJourney();
-    window.addEventListener('scroll', requestUpdate, { passive: true });
-    window.addEventListener('resize', requestUpdate);
-    return () => {
-      if (frame !== 0) window.cancelAnimationFrame(frame);
-      window.removeEventListener('scroll', requestUpdate);
-      window.removeEventListener('resize', requestUpdate);
-    };
-  }, [useStaticExhibition]);
-
-  useEffect(() => {
-    const machineWasOpen = machineWasOpenRef.current;
-    machineWasOpenRef.current = sceneState.machineOpen;
-    if (!machineWasOpen || sceneState.machineOpen || useStaticExhibition) return;
-
-    if (machineCloseFocusRef.current !== 'trigger') {
-      const activeElement = document.activeElement;
-      if (
-        activeElement instanceof HTMLElement &&
-        activeElement.closest('.museum-label.is-room .museum-actions .primary-action')
-      ) {
-        activeElement.blur();
-      }
-      return;
-    }
-    machineCloseFocusRef.current = 'none';
-
-    const trigger = document.querySelector<HTMLButtonElement>(
-      '.museum-label.is-room .museum-actions .primary-action',
-    );
-    if (!trigger) return;
-
-    const rect = trigger.getBoundingClientRect();
-    const isInViewport = rect.bottom >= 0 && rect.right >= 0 && rect.top <= window.innerHeight && rect.left <= window.innerWidth;
-    if (isInViewport) trigger.focus({ preventScroll: true });
-  }, [sceneState.machineOpen, useStaticExhibition]);
-
-  useEffect(() => {
-    if (useStaticExhibition) return undefined;
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      const gallery = galleryRef.current;
-      if (!gallery) return;
-
-      const galleryBounds = gallery.getBoundingClientRect();
-      if (galleryBounds.bottom < Math.min(galleryBounds.height, window.innerHeight) - 1) return;
-
-      const target = event.target instanceof Element ? event.target : null;
-      if (target && target !== document.body && target !== document.documentElement && !gallery.contains(target)) return;
-
-      if (event.key === 'Escape' && sceneState.machineOpen) {
-        event.preventDefault();
-        closeMachine();
-        return;
-      }
-
-      if (target?.closest('input, textarea, select, [contenteditable]')) return;
-
-      if (event.ctrlKey || event.metaKey || event.altKey) return;
-
-      if (sceneState.machineOpen) {
-        if (event.key.toLowerCase() === 'm') {
-          event.preventDefault();
-          closeMachine();
-        } else if (event.key === 'ArrowRight') {
-          event.preventDefault();
-          stepMachine(1);
-        } else if (event.key === 'ArrowLeft') {
-          event.preventDefault();
-          stepMachine(-1);
-        }
-        return;
-      }
-
-      if (event.key.toLowerCase() === 'm') {
-        event.preventDefault();
-        openMachine();
-      } else if (event.key === 'ArrowRight' || event.key === 'PageDown') {
-        event.preventDefault();
-        stepProject(1);
-      } else if (event.key === 'ArrowLeft' || event.key === 'PageUp') {
-        event.preventDefault();
-        stepProject(-1);
-      } else if (target?.closest('button, a')) {
-        if (event.key === 'Enter' && target.closest('.museum-label.is-room .museum-actions .primary-action')) {
-          event.preventDefault();
-          openMachine();
-        }
-        return;
-      } else if (event.key === 'Enter') {
-        event.preventDefault();
-        openMachine();
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [closeMachine, openMachine, sceneState.machineOpen, stepMachine, stepProject, useStaticExhibition]);
-
-  const inspectProject = useCallback(
-    (projectId: ProjectId) => {
-      selectProject(projectId);
-
-      if (useStaticExhibition) {
-        scrollStaticProjectIntoView(projectId);
-        return;
-      }
-
-      const focusAtriumControl = () => {
-        const gallery = galleryRef.current;
-        const wayfindingControl = gallery?.querySelector<HTMLElement>(`.wayfinding-button[data-project-id="${projectId}"]`);
-        const wayfindingRect = wayfindingControl?.getBoundingClientRect();
-        const wayfindingContainer = wayfindingControl?.closest('.wayfinding-scroll');
-        const containerRect = wayfindingContainer?.getBoundingClientRect();
-        const visibleWidth =
-          wayfindingRect && containerRect
-            ? Math.min(wayfindingRect.right, containerRect.right, window.innerWidth) -
-              Math.max(wayfindingRect.left, containerRect.left, 0)
-            : 0;
-        const wayfindingVisible = Boolean(
-          wayfindingRect &&
-            wayfindingRect.bottom >= 0 &&
-            wayfindingRect.top <= window.innerHeight &&
-            visibleWidth >= wayfindingRect.width * 0.65,
-        );
-        const roomAction = gallery?.querySelector<HTMLElement>('.museum-label.is-room .museum-actions .primary-action');
-        const atriumControl =
-          (wayfindingVisible ? wayfindingControl : null) ??
-          roomAction ??
-          wayfindingControl;
-        if (atriumControl && document.activeElement !== atriumControl) {
-          atriumControl.focus({ preventScroll: true });
-        }
-      };
-
-      window.requestAnimationFrame(() => {
-        window.requestAnimationFrame(() => {
-          focusAtriumControl();
-          window.setTimeout(focusAtriumControl, 120);
-          window.setTimeout(focusAtriumControl, 420);
-        });
-      });
-    },
-    [scrollStaticProjectIntoView, selectProject, useStaticExhibition],
-  );
-
-  const staticExhibition = (
-    <StaticExhibition projects={projects} activeProjectId={sceneState.activeProjectId} onSelectProject={selectProject} />
-  );
-  const journeyRatio = clamp(sceneState.scrollProgress, 0, 1);
-
-  return (
-    <main className="app-shell">
-      <h1 className="visually-hidden">Đặng Tuấn Kiệt — sáu hệ thống phần mềm đang vận hành</h1>
-      <a className="skip-link" href="#system-archive">Bỏ qua tới chỉ mục hệ thống</a>
-      <section
-        ref={galleryRef}
-        className={`atrium-stage${useStaticExhibition ? ' is-static' : ''}`}
-        aria-label="Console cinematic các dự án của Đặng Tuấn Kiệt"
-      >
-        {useStaticExhibition ? (
-          staticExhibition
-        ) : (
-          <div className="atrium-sticky">
-            {bootVisible && (
-              <div className={`boot-console${bootPhase === 'closing' ? ' is-closing' : ''}`} aria-labelledby="boot-title">
-                <div className="boot-console-frame">
-                  <p className="boot-readout">SYS/06 · {totalMachineSteps} BƯỚC · TÍN HIỆU THỦ CÔNG</p>
-                  <h2 id="boot-title">Hiệu chỉnh tín hiệu.</h2>
-                  <div className="boot-sequence" aria-hidden="true">
-                    <span>nguồn</span>
-                    <span>lưới</span>
-                    <span>khóa tín hiệu</span>
-                  </div>
-                  <div className="boot-progress" aria-hidden="true"><span /></div>
-                  <button ref={bootSkipRef} type="button" className="boot-skip" onClick={finishBoot}>
-                    Bỏ qua
-                  </button>
-                </div>
-              </div>
-            )}
-            <SceneErrorBoundary fallback={staticExhibition}>
-              <div className="canvas-wrap">
-                <Suspense fallback={<div className="scene-loading" role="status">Đang mở phòng điều khiển…</div>}>
-                  <AtriumScene sceneState={sceneState} onSelectProject={selectProject} />
-                </Suspense>
-              </div>
-              <GalleryWayfinding
-                projects={projects}
-                activeProjectId={sceneState.activeProjectId}
-                onSelectProject={selectProject}
-                onStepProject={stepProject}
-              />
-              {!sceneState.machineOpen && (
-                <MuseumLabel
-                  entered={sceneState.entered}
-                  activeProject={activeProject}
-                  totalProjects={projects.length}
-                  onEnter={enterGallery}
-                  onOpenMachine={() => openMachine()}
-                />
-              )}
-              {sceneState.machineOpen && (
-                <MachineModePanel
-                  project={activeProject}
-                  machineStep={sceneState.machineStep}
-                  onMachineStep={setMachineStep}
-                  onClose={closeMachine}
-                />
-              )}
-              <div className="atrium-hud" aria-hidden="true">
-                <span>SYS/06</span>
-                <span>{formatElapsed(elapsedSeconds)}</span>
-                <span>{String(activeProject.order).padStart(2, '0')} · {activeProject.shortName}</span>
-                <span>{Math.round(journeyRatio * 100)}%</span>
-              </div>
-              <div className="scroll-instrument" aria-hidden="true">
-                <span className="scroll-instrument-track">
-                  <span style={{ transform: `scaleY(${journeyRatio})` }} />
-                </span>
-                <span className="scroll-instrument-label">cuộn</span>
-              </div>
-              {!sceneState.machineOpen && (
-                <p className="scene-help">Cuộn để chuyển hệ thống; ←/→ chọn nhanh, M mở console máy.</p>
-              )}
-            </SceneErrorBoundary>
-          </div>
-        )}
-      </section>
-      {SystemArchiveLazy && (
-        <Suspense fallback={<div className="system-archive-loading" role="status">Đang mở kho hệ thống…</div>}>
-          <SystemArchiveLazy
-            projects={projects}
-            activeProjectId={sceneState.activeProjectId}
-            onInspectProject={inspectProject}
-            onOpenMachine={openMachine}
-          />
-        </Suspense>
-      )}
-      <AboutClosing />
-    </main>
-  );
+  if (unavailable || reducedMotion) return <StaticRoute />;
+  return <SceneErrorBoundary fallback={<StaticRoute />}><CinematicRoute onUnavailable={useFallback} /></SceneErrorBoundary>;
 }
