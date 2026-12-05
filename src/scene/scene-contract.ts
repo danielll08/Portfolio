@@ -7,6 +7,7 @@ export interface SceneState {
   quality: QualityTier;
   reducedMotion: boolean;
   entered: boolean;
+  journeyProgress: number;
 }
 
 export interface SceneActions {
@@ -24,6 +25,7 @@ export const defaultSceneState: SceneState = {
   quality: 'medium',
   reducedMotion: false,
   entered: false,
+  journeyProgress: 0,
 };
 
 export const qualitySettings: Record<

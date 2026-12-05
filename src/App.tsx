@@ -1,18 +1,26 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
 import { AboutClosing } from './components/AboutClosing';
 import { GalleryWayfinding } from './components/GalleryWayfinding';
 import { MachineModePanel } from './components/MachineModePanel';
 import { MuseumLabel } from './components/MuseumLabel';
 import { SceneErrorBoundary } from './components/SceneErrorBoundary';
 import { StaticExhibition } from './components/StaticExhibition';
+import type { SystemArchiveProps } from './components/system-archive-contract';
 import { projects } from './content/projects';
 import type { ProjectId, QualityTier } from './content/types';
 import { defaultSceneState, type SceneState } from './scene/scene-contract';
 
 const AtriumScene = lazy(() => import('./scene/AtriumScene').then((module) => ({ default: module.AtriumScene })));
 
+type SystemArchiveModule = { SystemArchive: ComponentType<SystemArchiveProps> };
+const systemArchiveLoaders = import.meta.glob<SystemArchiveModule>('./components/SystemArchive.tsx');
+const systemArchiveLoader = systemArchiveLoaders['./components/SystemArchive.tsx'];
+const SystemArchiveLazy = systemArchiveLoader
+  ? lazy(() => systemArchiveLoader().then((module) => ({ default: module.SystemArchive })))
+  : null;
+
 function ensureAtriumFavicon() {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#1f5f5b"/><path d="M16 45h32" stroke="#fffdf7" stroke-width="3" stroke-linecap="round"/><rect x="22" y="17" width="20" height="22" fill="none" stroke="#fffdf7" stroke-width="3"/><path d="M25 36 39 20" stroke="#e9efeb" stroke-width="2" stroke-linecap="round" opacity=".8"/></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#151d24"/><rect x="15" y="14" width="34" height="30" rx="2" fill="none" stroke="#79bdb0" stroke-width="3"/><path d="M18 48h28" stroke="#e7e4da" stroke-width="3" stroke-linecap="round"/><path d="M22 40 42 19" stroke="#c8955f" stroke-width="2" stroke-linecap="round" opacity=".9"/></svg>`;
   const href = `data:image/svg+xml,${encodeURIComponent(svg)}`;
   let link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
   if (!link) {
@@ -61,6 +69,10 @@ function qualityForViewport(): QualityTier {
   return 'high';
 }
 
+function clamp(value: number, min: number, max: number) {
+  return Math.min(Math.max(value, min), max);
+}
+
 export default function App() {
   const [sceneState, setSceneState] = useState<SceneState>(() => ({
     ...defaultSceneState,
@@ -73,31 +85,75 @@ export default function App() {
     0,
   );
   const activeProject = projects[activeIndex];
+  const webglAvailable = useMemo(canUseWebGL, []);
+  const lowPower = useMemo(isLowPowerDevice, []);
+  const useStaticExhibition = !webglAvailable || lowPower || sceneState.reducedMotion;
+  const galleryRef = useRef<HTMLElement>(null);
+  const machineWasOpenRef = useRef(false);
+  const machineAnchorRef = useRef<number | null>(null);
 
-  const selectProject = useCallback((projectId: ProjectId) => {
-    setSceneState((current) => ({
-      ...current,
-      activeProjectId: projectId,
-      machineStep: 0,
-      entered: true,
-    }));
+  const measureRunway = useCallback(() => {
+    const gallery = galleryRef.current;
+    if (!gallery) return null;
+    const rect = gallery.getBoundingClientRect();
+    const scrollable = Math.max(rect.height - window.innerHeight, 1);
+    return {
+      top: rect.top + window.scrollY,
+      scrollable,
+    };
   }, []);
+
+  const scrollToProjectRoom = useCallback(
+    (projectId: ProjectId, behavior: ScrollBehavior = 'instant') => {
+      const index = Math.max(projects.findIndex((project) => project.id === projectId), 0);
+      const metrics = measureRunway();
+      if (!metrics) return window.scrollY;
+      const target = metrics.top + metrics.scrollable * ((index + 1) / projects.length);
+      window.scrollTo({ top: target, behavior });
+      return target;
+    },
+    [measureRunway],
+  );
+
+  const selectProject = useCallback(
+    (projectId: ProjectId) => {
+      if (!useStaticExhibition) scrollToProjectRoom(projectId);
+      machineAnchorRef.current = null;
+      const projectIndex = projects.findIndex((project) => project.id === projectId);
+      setSceneState((current) => ({
+        ...current,
+        activeProjectId: projectId,
+        journeyProgress: projectIndex >= 0 ? projectIndex + 1 : current.journeyProgress,
+        machineOpen: false,
+        machineStep: 0,
+        entered: true,
+      }));
+    },
+    [scrollToProjectRoom, useStaticExhibition],
+  );
 
   const enterGallery = useCallback(() => {
-    setSceneState((current) => ({ ...current, entered: true }));
-  }, []);
+    selectProject('control-desk');
+  }, [selectProject]);
 
-  const openMachine = useCallback((projectId?: ProjectId) => {
-    setSceneState((current) => ({
-      ...current,
-      activeProjectId: projectId ?? current.activeProjectId,
-      machineOpen: true,
-      machineStep: projectId && projectId !== current.activeProjectId ? 0 : current.machineStep,
-      entered: true,
-    }));
-  }, []);
+  const openMachine = useCallback(
+    (projectId?: ProjectId) => {
+      const projectIdToOpen = projectId ?? activeProject.id;
+      const targetScroll = projectId && !useStaticExhibition ? scrollToProjectRoom(projectIdToOpen) : window.scrollY;
+      machineAnchorRef.current = targetScroll;
+      setSceneState((current) => ({
+        ...current,
+        activeProjectId: projectIdToOpen,
+        machineOpen: true,
+        machineStep: projectId && projectId !== current.activeProjectId ? 0 : current.machineStep,
+        entered: true,
+      }));
+    },
+    [activeProject.id, scrollToProjectRoom, useStaticExhibition],
+  );
 
   const closeMachine = useCallback(() => {
+    machineAnchorRef.current = null;
     setSceneState((current) => ({ ...current, machineOpen: false }));
   }, []);
 
@@ -151,11 +207,68 @@ export default function App() {
     return () => window.removeEventListener('resize', updateQuality);
   }, []);
 
-  const webglAvailable = useMemo(canUseWebGL, []);
-  const lowPower = useMemo(isLowPowerDevice, []);
-  const useStaticExhibition = !webglAvailable || lowPower || sceneState.reducedMotion;
-  const galleryRef = useRef<HTMLElement>(null);
-  const machineWasOpenRef = useRef(false);
+  useEffect(() => {
+    if (useStaticExhibition) return undefined;
+
+    let frame = 0;
+    const updateJourney = () => {
+      frame = 0;
+      const gallery = galleryRef.current;
+      if (!gallery) return;
+      const rect = gallery.getBoundingClientRect();
+      const scrollable = Math.max(rect.height - window.innerHeight, 1);
+      const scrollProgress = clamp(-rect.top / scrollable, 0, 1);
+      const journeyProgress = scrollProgress * projects.length;
+      const nearestIndex = clamp(Math.round(journeyProgress) - 1, 0, projects.length - 1);
+      const nearestProject = projects[nearestIndex];
+      const entered = journeyProgress > 0.24;
+
+      setSceneState((current) => {
+        let machineOpen = current.machineOpen;
+        if (machineOpen) {
+          const anchor = machineAnchorRef.current ?? window.scrollY;
+          // Machine mode is a pinned inspection moment: deliberate scrolling past
+          // a small threshold closes it and returns the visitor to the cinematic runway.
+          if (Math.abs(window.scrollY - anchor) > 96) {
+            machineOpen = false;
+            machineAnchorRef.current = null;
+          }
+        }
+
+        const activeProjectId = machineOpen ? current.activeProjectId : nearestProject.id;
+        const nextEntered = machineOpen ? true : entered;
+        if (
+          Math.abs(current.journeyProgress - journeyProgress) < 0.001 &&
+          current.activeProjectId === activeProjectId &&
+          current.machineOpen === machineOpen &&
+          current.entered === nextEntered
+        ) {
+          return current;
+        }
+
+        return {
+          ...current,
+          journeyProgress,
+          activeProjectId,
+          machineOpen,
+          entered: nextEntered,
+        };
+      });
+    };
+
+    const requestUpdate = () => {
+      if (frame === 0) frame = window.requestAnimationFrame(updateJourney);
+    };
+
+    updateJourney();
+    window.addEventListener('scroll', requestUpdate, { passive: true });
+    window.addEventListener('resize', requestUpdate);
+    return () => {
+      if (frame !== 0) window.cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', requestUpdate);
+      window.removeEventListener('resize', requestUpdate);
+    };
+  }, [useStaticExhibition]);
 
   useEffect(() => {
     const machineWasOpen = machineWasOpenRef.current;
@@ -177,7 +290,6 @@ export default function App() {
       const gallery = galleryRef.current;
       if (!gallery) return;
 
-      // Focus can stay on a gallery control after scrolling to the closing section.
       const galleryBounds = gallery.getBoundingClientRect();
       if (galleryBounds.bottom < Math.min(galleryBounds.height, window.innerHeight) - 1) return;
 
@@ -233,9 +345,17 @@ export default function App() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [closeMachine, openMachine, sceneState.machineOpen, stepMachine, stepProject, useStaticExhibition]);
 
+  const inspectProject = useCallback(
+    (projectId: ProjectId) => {
+      selectProject(projectId);
+    },
+    [selectProject],
+  );
+
   const staticExhibition = (
     <StaticExhibition projects={projects} activeProjectId={sceneState.activeProjectId} onSelectProject={selectProject} />
   );
+  const journeyRatio = clamp(sceneState.journeyProgress / projects.length, 0, 1);
 
   return (
     <main className="app-shell">
@@ -248,43 +368,64 @@ export default function App() {
         {useStaticExhibition ? (
           staticExhibition
         ) : (
-          <SceneErrorBoundary fallback={staticExhibition}>
-            <div className="canvas-wrap">
-              <Suspense fallback={<div className="scene-loading" role="status">Đang mở phòng trưng bày…</div>}>
-                <AtriumScene sceneState={sceneState} onSelectProject={selectProject} />
-              </Suspense>
-            </div>
-            <GalleryWayfinding
-              projects={projects}
-              activeProjectId={sceneState.activeProjectId}
-              onSelectProject={selectProject}
-              onStepProject={stepProject}
-            />
-            {!sceneState.machineOpen && (
-              <MuseumLabel
-                entered={sceneState.entered}
-                activeProject={activeProject}
-                totalProjects={projects.length}
-                onEnter={enterGallery}
-                onOpenMachine={() => openMachine()}
+          <div className="atrium-sticky">
+            <SceneErrorBoundary fallback={staticExhibition}>
+              <div className="canvas-wrap">
+                <Suspense fallback={<div className="scene-loading" role="status">Đang mở phòng điều khiển…</div>}>
+                  <AtriumScene sceneState={sceneState} onSelectProject={selectProject} />
+                </Suspense>
+              </div>
+              <GalleryWayfinding
+                projects={projects}
+                activeProjectId={sceneState.activeProjectId}
+                onSelectProject={selectProject}
+                onStepProject={stepProject}
               />
-            )}
-            {sceneState.machineOpen && (
-              <MachineModePanel
-                project={activeProject}
-                machineStep={sceneState.machineStep}
-                onMachineStep={setMachineStep}
-                onClose={closeMachine}
-              />
-            )}
-            <p className="scene-help">
-              {sceneState.machineOpen
-                ? '←/→ đổi bước máy, M hoặc Esc đóng máy.'
-                : 'Mũi tên/PageUp/PageDown đổi phòng, M mở máy.'}
-            </p>
-          </SceneErrorBoundary>
+              {!sceneState.machineOpen && (
+                <MuseumLabel
+                  entered={sceneState.entered}
+                  activeProject={activeProject}
+                  totalProjects={projects.length}
+                  onEnter={enterGallery}
+                  onOpenMachine={() => openMachine()}
+                />
+              )}
+              {sceneState.machineOpen && (
+                <MachineModePanel
+                  project={activeProject}
+                  machineStep={sceneState.machineStep}
+                  onMachineStep={setMachineStep}
+                  onClose={closeMachine}
+                />
+              )}
+              <div className="atrium-hud" aria-hidden="true">
+                <span>ATR/06</span>
+                <span>{String(activeProject.order).padStart(2, '0')} · {activeProject.shortName}</span>
+                <span>{Math.round(journeyRatio * 100)}%</span>
+              </div>
+              <div className="scroll-instrument" aria-hidden="true">
+                <span className="scroll-instrument-track">
+                  <span style={{ transform: `scaleY(${journeyRatio})` }} />
+                </span>
+                <span className="scroll-instrument-label">scroll</span>
+              </div>
+              {!sceneState.machineOpen && (
+                <p className="scene-help">Cuộn để đi qua các phòng; ←/→ chọn nhanh, M mở máy.</p>
+              )}
+            </SceneErrorBoundary>
+          </div>
         )}
       </section>
+      {SystemArchiveLazy && (
+        <Suspense fallback={<div className="system-archive-loading" role="status">Đang mở kho hệ thống…</div>}>
+          <SystemArchiveLazy
+            projects={projects}
+            activeProjectId={sceneState.activeProjectId}
+            onInspectProject={inspectProject}
+            onOpenMachine={openMachine}
+          />
+        </Suspense>
+      )}
       <AboutClosing />
     </main>
   );

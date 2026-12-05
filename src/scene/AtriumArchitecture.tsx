@@ -26,22 +26,58 @@ export function AtriumArchitecture({ sceneState }: AtriumArchitectureProps) {
     return Array.from({ length: count }, (_, index) => -6.3 + (12.6 / (count - 1)) * index);
   }, [detail]);
 
+  const floorGridX = useMemo(() => Array.from({ length: 13 }, (_, index) => -6 + index), []);
+  const floorGridZ = useMemo(() => Array.from({ length: 13 }, (_, index) => -6 + index), []);
+  const amberTicks = useMemo(() => Array.from({ length: 24 }, (_, index) => (index / 24) * Math.PI * 2), []);
+
   return (
     <group>
-      <Environment resolution={64} environmentIntensity={0.4}>
-        <Lightformer form="rect" position={[0, 4, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[6, 3]} intensity={2} />
-        <Lightformer form="rect" position={[-4, 1, 2]} target={[0, 0, 0]} scale={[1.3, 7]} intensity={2.2} />
-        <Lightformer form="rect" position={[3, 2, -4]} target={[0, 0, 0]} scale={[4, 2]} intensity={1.5} />
+      <Environment resolution={64} environmentIntensity={0.38}>
+        <Lightformer form="rect" color="#b9d4cf" position={[0, 4, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[5.5, 2.4]} intensity={1.15} />
+        <Lightformer form="rect" color="#79bdb0" position={[-4, 1.5, 2]} target={[0, 0, 0]} scale={[1.1, 6]} intensity={1.7} />
+        <Lightformer form="rect" color="#c8955f" position={[3, 2, -4]} target={[0, 0, 0]} scale={[3.2, 1.2]} intensity={0.7} />
       </Environment>
+
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.035, 0]} receiveShadow>
         <planeGeometry args={[18, 18]} />
-        <meshStandardMaterial color={atriumPalette.floor} roughness={0.82} metalness={0.02} />
+        <meshStandardMaterial color={atriumPalette.floor} roughness={0.86} metalness={0.04} />
       </mesh>
 
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.002, 0]}>
-        <ringGeometry args={[2.06, 2.09, 112]} />
-        <meshStandardMaterial color={atriumPalette.hairline} roughness={0.55} metalness={0.08} />
+      {floorGridX.map((x) => (
+        <mesh key={`floor-grid-x-${x}`} position={[x, 0.002, 0]}>
+          <boxGeometry args={[0.008, 0.004, 13.6]} />
+          <meshBasicMaterial color={atriumPalette.hairline} transparent opacity={x === 0 ? 0.42 : 0.18} depthWrite={false} />
+        </mesh>
+      ))}
+      {floorGridZ.map((z) => (
+        <mesh key={`floor-grid-z-${z}`} position={[0, 0.003, z]}>
+          <boxGeometry args={[13.6, 0.004, 0.008]} />
+          <meshBasicMaterial color={atriumPalette.hairline} transparent opacity={z === 0 ? 0.42 : 0.18} depthWrite={false} />
+        </mesh>
+      ))}
+
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.004, 0]}>
+        <ringGeometry args={[2.06, 2.085, 112]} />
+        <meshStandardMaterial color={atriumPalette.accent} roughness={0.42} metalness={0.18} emissive={atriumPalette.accent} emissiveIntensity={0.04} />
       </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, 0]}>
+        <ringGeometry args={[4.72, 4.735, 144]} />
+        <meshStandardMaterial color={atriumPalette.hairline} roughness={0.52} metalness={0.12} />
+      </mesh>
+
+      {amberTicks.map((angle, index) => {
+        const radius = index % 2 === 0 ? 4.78 : 4.66;
+        return (
+          <mesh
+            key={`amber-tick-${index}`}
+            position={[Math.cos(angle) * radius, 0.009, Math.sin(angle) * radius]}
+            rotation={[0, -angle, 0]}
+          >
+            <boxGeometry args={[0.018, 0.01, index % 2 === 0 ? 0.19 : 0.1]} />
+            <meshStandardMaterial color={atriumPalette.amber} roughness={0.42} metalness={0.16} emissive={atriumPalette.amber} emissiveIntensity={0.025} />
+          </mesh>
+        );
+      })}
 
       {projects.map((project) => {
         const length = Math.hypot(project.room.x, project.room.z);
@@ -49,11 +85,11 @@ export function AtriumArchitecture({ sceneState }: AtriumArchitectureProps) {
         return (
           <mesh
             key={project.id}
-            position={[project.room.x / 2, 0.006, project.room.z / 2]}
+            position={[project.room.x / 2, 0.008, project.room.z / 2]}
             rotation={[0, Math.atan2(project.room.x, project.room.z), 0]}
           >
-            <boxGeometry args={[0.032, 0.012, length]} />
-            <meshStandardMaterial color={atriumPalette.hairline} roughness={0.5} metalness={0.08} />
+            <boxGeometry args={[0.024, 0.01, length]} />
+            <meshStandardMaterial color={atriumPalette.metal} roughness={0.48} metalness={0.22} transparent opacity={0.55} />
           </mesh>
         );
       })}
@@ -63,49 +99,49 @@ export function AtriumArchitecture({ sceneState }: AtriumArchitectureProps) {
         <meshStandardMaterial
           color={atriumPalette.glass}
           transparent
-          opacity={0.13}
-          roughness={0.08}
-          metalness={0.05}
+          opacity={0.075}
+          roughness={0.12}
+          metalness={0.08}
           depthWrite={false}
         />
       </mesh>
 
       {roofZBeams.map((z) => (
         <mesh key={`roof-z-${z}`} position={[0, 5.16, z]}>
-          <boxGeometry args={[14.4, 0.042, 0.038]} />
-          <meshStandardMaterial color={atriumPalette.metal} roughness={0.34} metalness={0.08} />
+          <boxGeometry args={[14.4, 0.038, 0.034]} />
+          <meshStandardMaterial color={atriumPalette.darkMetal} roughness={0.38} metalness={0.32} />
         </mesh>
       ))}
       {roofXBeams.map((x) => (
         <mesh key={`roof-x-${x}`} position={[x, 5.15, 0]}>
-          <boxGeometry args={[0.038, 0.042, 12.4]} />
-          <meshStandardMaterial color={atriumPalette.metal} roughness={0.34} metalness={0.08} />
+          <boxGeometry args={[0.034, 0.038, 12.4]} />
+          <meshStandardMaterial color={atriumPalette.darkMetal} roughness={0.38} metalness={0.32} />
         </mesh>
       ))}
 
       {[-6.8, 6.8].map((x) =>
         [-4.6, 0, 4.6].map((z) => (
           <mesh key={`column-${x}-${z}`} position={[x, 2.36, z]} castShadow>
-            <boxGeometry args={[0.105, 4.72, 0.105]} />
-            <meshStandardMaterial color={atriumPalette.metal} roughness={0.31} metalness={0.06} />
+            <boxGeometry args={[0.11, 4.72, 0.11]} />
+            <meshStandardMaterial color={atriumPalette.darkMetal} roughness={0.34} metalness={0.42} />
           </mesh>
         )),
       )}
 
       {fins.map((x) => (
         <mesh key={`rear-fin-${x}`} position={[x, 2.28, -6.65]}>
-          <boxGeometry args={[0.045, 4.35, 0.055]} />
-          <meshStandardMaterial color="#cbd5cf" transparent opacity={0.48} roughness={0.24} metalness={0.08} />
+          <boxGeometry args={[0.042, 4.35, 0.05]} />
+          <meshStandardMaterial color={atriumPalette.glass} transparent opacity={0.2} roughness={0.18} metalness={0.1} />
         </mesh>
       ))}
 
       <mesh position={[0, 0.62, -6.72]}>
-        <boxGeometry args={[13.8, 0.048, 0.048]} />
-        <meshStandardMaterial color={atriumPalette.darkMetal} roughness={0.35} metalness={0.06} />
+        <boxGeometry args={[13.8, 0.046, 0.046]} />
+        <meshStandardMaterial color={atriumPalette.darkMetal} roughness={0.35} metalness={0.38} />
       </mesh>
       <mesh position={[0, 4.48, -6.72]}>
-        <boxGeometry args={[13.8, 0.048, 0.048]} />
-        <meshStandardMaterial color={atriumPalette.darkMetal} roughness={0.35} metalness={0.06} />
+        <boxGeometry args={[13.8, 0.046, 0.046]} />
+        <meshStandardMaterial color={atriumPalette.darkMetal} roughness={0.35} metalness={0.38} />
       </mesh>
     </group>
   );

@@ -97,15 +97,15 @@ function MachineStepPlaque({ stepCount, currentStep }: {
       for (let index = 0; index < stepCount; index += 1) {
         const x = index * plaqueRasterCellWidth;
         const status = machineStepStatus(index, currentStep);
-        const color = status === 'waiting' ? atriumPalette.secondaryText : atriumPalette.accent;
+        const color = status === 'waiting' ? '#66736f' : atriumPalette.accentInk;
         if (status === 'current') {
-          ctx.fillStyle = atriumPalette.mutedSurface;
+          ctx.fillStyle = '#cfd8d2';
           ctx.fillRect(x, 0, plaqueRasterCellWidth, canvas.height);
-          ctx.fillStyle = color;
+          ctx.fillStyle = atriumPalette.amber;
           ctx.fillRect(x, canvas.height - 6, plaqueRasterCellWidth, 6);
         }
         if (index > 0) {
-          ctx.fillStyle = atriumPalette.hairline;
+          ctx.fillStyle = '#9aa49e';
           ctx.fillRect(x, 20, 3, 60);
         }
         ctx.fillStyle = color;
@@ -174,21 +174,27 @@ export function Vitrine({
     <group rotation={[0, facingCorrection, 0]} onClick={handleClick}>
       <mesh position={[0, 0.14, 0]} castShadow receiveShadow>
         <boxGeometry args={[2.04, 0.28, 2.04]} />
-        <meshStandardMaterial color={atriumPalette.surface} roughness={0.58} metalness={0.04} />
+        <meshStandardMaterial color={atriumPalette.darkMetal} roughness={0.5} metalness={0.34} />
       </mesh>
       <mesh position={[0, 0.315, 0]} castShadow receiveShadow>
         <boxGeometry args={[1.9, 0.09, 1.9]} />
-        <meshStandardMaterial color={atriumPalette.porcelain} roughness={0.46} metalness={0.08} />
+        <meshStandardMaterial color={atriumPalette.porcelain} roughness={0.42} metalness={0.1} />
       </mesh>
+      {postPositions.map(([x, z], index) => (
+        <mesh key={`plinth-tick-${x}-${z}`} position={[x * 0.92, 0.372, z * 0.92]} rotation={[0, index % 2 === 0 ? 0 : Math.PI / 2, 0]}>
+          <boxGeometry args={[0.18, 0.012, 0.018]} />
+          <meshStandardMaterial color={active ? atriumPalette.amber : atriumPalette.metal} roughness={0.36} metalness={0.2} />
+        </mesh>
+      ))}
 
       <mesh position={[0, 1.26, 0]}>
         <boxGeometry args={[1.82, 1.78, 1.82]} />
         <meshStandardMaterial
           color={atriumPalette.glass}
           transparent
-          opacity={active ? 0.16 : 0.08}
-          roughness={0.06}
-          metalness={0.02}
+          opacity={active ? 0.22 : 0.11}
+          roughness={0.1}
+          metalness={0.06}
           depthWrite={false}
           side={DoubleSide}
         />
@@ -196,11 +202,11 @@ export function Vitrine({
 
       <mesh position={[-0.28, 1.32, 0.916]} rotation={[0, 0, -0.22]}>
         <planeGeometry args={[0.042, 1.42]} />
-        <meshBasicMaterial color="#ffffff" transparent opacity={active ? 0.18 : 0.09} depthWrite={false} side={DoubleSide} />
+        <meshBasicMaterial color="#b8d7d2" transparent opacity={active ? 0.16 : 0.07} depthWrite={false} side={DoubleSide} />
       </mesh>
       <mesh position={[0.45, 1.28, 0.917]} rotation={[0, 0, -0.22]}>
         <planeGeometry args={[0.024, 1.08]} />
-        <meshBasicMaterial color="#ffffff" transparent opacity={active ? 0.13 : 0.06} depthWrite={false} side={DoubleSide} />
+        <meshBasicMaterial color="#b8d7d2" transparent opacity={active ? 0.11 : 0.045} depthWrite={false} side={DoubleSide} />
       </mesh>
 
       {postPositions.map(([x, z]) => (
@@ -233,6 +239,14 @@ export function Vitrine({
           emissiveIntensity={active ? 0.05 : 0}
         />
       </mesh>
+
+      <pointLight
+        position={[0, 1.34, 0.18]}
+        color={accent}
+        intensity={active ? 0.72 : 0.035}
+        distance={2.75}
+        decay={1.9}
+      />
 
       <group position={[0, 0.39, 0]} rotation={[0, -facingCorrection, 0]}>
         {children}

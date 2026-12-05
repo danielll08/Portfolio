@@ -2,27 +2,29 @@ import { DataTexture, LinearFilter, LinearMipmapLinearFilter } from 'three';
 import type { MaterialKey } from '../content/types';
 
 export const projectMaterialColors: Record<MaterialKey, string> = {
-  teal: '#28706b',
-  moss: '#4f7354',
-  clay: '#ad6048',
-  blue: '#3f6f8f',
-  amber: '#a96f2f',
-  graphite: '#4e5250',
+  teal: '#63aa9f',
+  moss: '#7f9b78',
+  clay: '#c47d63',
+  blue: '#6f9bb4',
+  amber: '#c99a62',
+  graphite: '#899492',
 };
 
 export const atriumPalette = {
-  background: '#f7f4ed',
-  porcelain: '#fbfaf6',
-  floor: '#eee9de',
-  surface: '#fffdf7',
-  mutedSurface: '#e9efeb',
-  text: '#171713',
-  secondaryText: '#5e5d59',
-  accent: '#1f5f5b',
-  hairline: '#d9d6cc',
-  metal: '#939d96',
-  darkMetal: '#5f6b66',
-  glass: '#dce9e5',
+  background: '#151d24',
+  porcelain: '#e7e4da',
+  floor: '#18222b',
+  surface: '#202b34',
+  mutedSurface: '#293741',
+  text: '#e8e6df',
+  secondaryText: '#a8b6b2',
+  accent: '#79bdb0',
+  accentInk: '#173f3c',
+  amber: '#c8955f',
+  hairline: '#354550',
+  metal: '#59666f',
+  darkMetal: '#2d3942',
+  glass: '#6f8b94',
 } as const;
 
 function createBrushedAluminiumGrain() {
