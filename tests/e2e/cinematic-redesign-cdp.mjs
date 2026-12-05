@@ -370,6 +370,8 @@ const domSnapshotExpression = String.raw`(() => {
       y: Math.round(window.scrollY),
       innerWidth: window.innerWidth,
       innerHeight: window.innerHeight,
+      clientWidth: document.documentElement.clientWidth,
+      clientHeight: document.documentElement.clientHeight,
       documentWidth: document.documentElement.scrollWidth,
       bodyWidth: document.body.scrollWidth,
       documentHeight: document.documentElement.scrollHeight,
@@ -542,7 +544,7 @@ function assertHudGeometry(snap, width, height, mobile) {
     assert(box, `${name} HUD has no first box`);
     assert(box.position === 'fixed', `${name} HUD position is ${box.position}, not fixed`);
     assert(Math.abs(box.left) <= 2, `${name} HUD is inset horizontally: left=${box.left}`);
-    const layoutViewportWidth = snap.scroll.innerWidth || width;
+    const layoutViewportWidth = snap.scroll.clientWidth || snap.scroll.innerWidth || width;
     assert(box.width >= layoutViewportWidth - 3, `${name} HUD width ${box.width} does not span layout viewport ${layoutViewportWidth}`);
     assert(box.opacity !== '0' && box.visibility !== 'hidden', `${name} HUD is transparent/hidden`);
     const minHeight = mobile ? 40 : 56;
