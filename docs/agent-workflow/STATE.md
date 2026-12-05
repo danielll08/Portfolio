@@ -19,9 +19,21 @@
 7. “https://phonh.io.vn/ Xây dựng cho tôi 1 portfolio giống như này bỏ portfolio cũ lại làm giống như đường link có thể đổi lại xíu nhưng giống gốc.” — close-reference instruction; deployed in the prior wave.
 8. “Nâng cấp thêm đi nhưng mà đừng dùng ảnh tôi trong đó với đổi thành Daniel với lại bạn đã làm tốt rồi làm thiết kế riêng biệt với phong 1 xíu” — newest refinement request; user chose “Daniel làm brand chính” and “Orbital console riêng”: hero/HUD/meta/OG use Daniel, contact keeps factual email/CV and may retain a small legal-name fact; remove the portrait from use; preserve the successful black/green cinematic system but differentiate it through radial/orbital scan signatures, diagonal composition and a Daniel wordmark.
 9. “Thiếu intro với nâng cấp nhiều lên nữa đi cho đẹp và đừng làm y chang như phong nhiều quá thay đổi phong cách khác xíu” — orbital-observatory request: make the intro impossible to miss, upgrade richness/beauty substantially, and differentiate further from Phong while keeping the approved cinematic quality.
+10. “Intro gì ít quá nó dài dài lên xíu”
+11. “Làm intro đẹp hơn nữa đi sắc nét nhieuf thứ hơn nữa đi ý tôi vậy”
+12. “Ý tôi làm nó nhieuf thứ hơn nữa đi nâng cấp thêm đi ấy”
+13. “Nâng cấp hết luôn đi như này chưa đủ với lại tôi có bảo là thiết kế khác phong 1 chút màu cũng nên đổi”
+14. “đúng rồi”
+15. “cái intro còn chưa hay lắm kiểu làm intro như phong ấy hay như vậy mới được”
+16. “Làm nó đặc sắc đẹp hơn đi học từ portfolio của phong nhiều vào sâu hơn đi”
+17. “Phân tích sâu hơn làm kĩ vào hơn đi nhìn phong như nào mà mình sao dở như vậy”
+18. “chưa đẹp lắm nâng cấp nhiều thứ lên nữa đi kiểu đang hơi lệch màu”
+19. “Lỗi quá nhiều bạn xem làm kĩ lại từng cái nâng cấp nhiều lên đừng có làm vội như vậy”
+20. “Bây giờ tôi đi ngủ bạn có mọi quyền quyết định. Nâng cấp cực kì lớn cho tôi siêu lớn làm siêu nhiều dài và đẹp nhiều hiệu ứng”
 
 ## Assumptions and settled choices
 
+- 05/12/2026 Aurora Orbital Cinema supersedes older close-reference black/green assumptions wherever they conflict: active palette is deep navy/ice cyan/steel blue/pearl; intro becomes a long eight-scene directed sequence; the user delegated all decisions while asleep.
 - 05/12/2026 memory lift for the orbital-observatory/intro refinement wave only: user chose “Cho phép 1.2GB wave này”; heavy checks remain serialized through the machine-wide lock.
 - 05/12/2026 orbital-observatory refinement assumption: because the user had already chosen “Orbital console riêng” and now asks only for a stronger/more distinct style, no new taste question is needed. Deepen that approved direction; do not reset to a different design family.
 - 05/12/2026 memory lift for the Daniel/orbital refinement wave only: user again chose “Cho phép 1.2GB wave này”; heavy checks remain serialized through the machine-wide lock.
@@ -59,6 +71,19 @@
 | Cinematic intro + richer orbital shell | Devin shell worker `ctx_b7537383f05f`, `Dev-13-close-reference-shell` | `src/App.tsx`, `src/components/CinematicProjects.tsx`, `src/components/ProjectArt.tsx`, `src/scene/CinematicSignal.tsx`, `src/styles/global.css` | merged through `5c3e722`; leader hardening in `a42a2ec` |
 | Fallback/contact/OG orbital observatory adaptation | Devin sections worker `ctx_41a96a332443`, `Dev-14-close-reference-sections` | `src/content/profile.ts`, `src/components/AboutClosing.tsx`, `src/components/StaticExhibition.tsx`, `src/components/SystemArchive.tsx`, `src/styles/system-archive.css`, `index.html`, `public/assets/og-cover.jpg` | merged through `08962d9`; leader hardening in `a42a2ec` |
 | Acceptance retarget | tester `ctx_b9c49894bfa4` then `ctx_3d8ef9056c14`, `Test-3-close-reference` | `tests/**` | final acceptance passed 64/64 against exact `a42a2ec` |
+
+
+## Aurora Orbital Cinema wave — sleeping-user authorization, 05/12/2026
+
+- Direction check skipped because the user explicitly went to sleep and delegated all decisions. Assumption: implement the recommended Aurora Orbital Cinema direction in `DESIGN.md`; preserve facts/content, skip/auto-complete, keyboard access, reduced-motion and no-WebGL fallback.
+- Mode: Team. Reason: full intro replacement plus cross-page visual harmonization and browser evidence. Split: one UI-owner developer for intro/cinematic shell/project artifacts, one supporting developer for fallback/archive/contact/meta coherence, one tester. Leader owns contracts/docs/integration only.
+- Memory: existing 1.2GB heavy-check floor authorization applies to this Portfolio wave only; browser/build checks remain serialized.
+
+| Assignment | Owner | Files | Status |
+| --- | --- | --- | --- |
+| Aurora intro + cinematic shell + project artifact richness | Codex UI owner, new worker | `src/App.tsx`, `src/components/CinematicProjects.tsx`, `src/components/ProjectArt.tsx`, `src/components/OrbitalIntroCanvas.tsx`, `src/scene/**`, `src/styles/global.css` | queued |
+| Fallback/archive/contact/meta aurora coherence | Devin sections worker, new worker | `src/content/profile.ts`, `src/components/AboutClosing.tsx`, `src/components/StaticExhibition.tsx`, `src/components/SystemArchive.tsx`, `src/styles/system-archive.css`, `index.html`, `public/assets/og-cover.jpg` | queued |
+| Acceptance retarget + visual evidence | tester, new worker | `tests/**`, `.tmp/**` | queued |
 
 ## Verification ledger
 - Orbital-observatory refinement deployed and verified live, 05/12/2026: runtime/leader commit `a42a2ec1a2e56e59b115085138fff4a4761f571c` pushed; GitHub Pages run `47534134675` build/deploy succeeded. Exact-candidate production acceptance passed 64/64 (desktop 24/24, mobile 24/24, reduced-motion 8/8, no-WebGL 8/8) with zero console/page/HTTP/network failures. Live index returned 200 with title “Daniel — Portfolio hệ thống phần mềm”; OG and regenerated public-safe CV returned 200; the removed portrait asset returned 404. Review disclosure: the final surgeon subagent could not start because no API provider was available; coverage came from the prior ship reviews, independent 20-point helpers, leader fixes, and the independent tester’s exact-candidate acceptance.

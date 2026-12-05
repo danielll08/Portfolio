@@ -4,6 +4,11 @@
 
 ## Đã bị chê
 
+- 05/12/2026: “Lỗi quá nhiều bạn xem làm kĩ lại từng cái nâng cấp nhiều lên đừng có làm vội như vậy” — stop hot-patching; audit rendered frames carefully before shipping.
+- 05/12/2026: “Bây giờ tôi đi ngủ bạn có mọi quyền quyết định. Nâng cấp cực kì lớn cho tôi siêu lớn làm siêu nhiều dài và đẹp nhiều hiệu ứng” — full decision authority while the user sleeps; deliver a very large, long, beautiful, effect-rich but carefully choreographed upgrade.
+- 05/12/2026: “chưa đẹp lắm nâng cấp nhiều thứ lên nữa đi kiểu đang hơi lệch màu” — violet/cyan neon mixing reads as disharmonious; use a disciplined cool palette instead of random saturated accents.
+- 05/12/2026: “Phân tích sâu hơn làm kĩ vào hơn đi nhìn phong như nào mà mình sao dở như vậy” — learn the reference’s sequencing, restraint, typography, project-first content and finish; do not mistake simultaneous visual noise for cinematic quality.
+
 - 05/12/2026: “https://phonh.io.vn/ Xây dựng cho tôi 1 portfolio giống như này bỏ portfolio cũ lại làm giống như đường link có thể đổi lại xíu nhưng giống gốc.” — latest direction overrides the looser earlier interpretation: the replacement must feel close to the reference in structure, pacing and cinematic finish, with only small deviations required by Kiệt’s own content and assets.
 - 05/12/2026: “xấu quá học cách làm như phong ấy website portfolio nó phải như vậy” — user rejected the midnight control-atrium as not beautiful enough and required a portfolio much closer to the cinematic/system quality of the Phong reference.
 - 05/12/2026: “https://phonh.io.vn/ không đẹp làm như này nè.” / “Bạn học theo cái đó nhưng đừng làm giống làm cái kiểu của mình” — learn the reference’s craft, clarity and pacing, but do not copy its text, assets, identity, exact layout or proprietary implementation.
@@ -27,6 +32,21 @@ Required signature:
 - Upgrade richness: layered dimensional project artifacts, more deliberate chapter transitions, parallax/scan depth and a more spatial automation orbit. Motion must remain purposeful, performant, keyboard-safe and reduced-motion/no-WebGL fallback-complete.
 - Daniel remains the primary brand; no user photo in UI/data path; factual project copy stays unchanged in truth.
 
+
+## Aurora Orbital Cinema — latest replacement direction
+
+The newest sleeping-user authorization supersedes the earlier black/green and violet-leaning passes. The target is **Aurora Orbital Cinema**: a long, directed, project-first cinematic sequence with many effects, but every effect has a role in the cut. Learn deeply from Phong’s sequencing, negative space, typography, film HUD, scene changes and project-card richness; do not copy his exact scenes, project imagery, copy, assets or identity.
+
+Mandatory direction:
+- Intro length about **11.8 seconds**, skippable and auto-completing. It is a directed sequence of eight scenes defined in `src/content/intro-sequence.ts`, not a boot poster with simultaneous ornaments.
+- First impression must feel expensive through restraint: near-black deep-space background, very subtle grain/vignette/scanline, precise cyan instrumentation and large pearl-white Vietnamese typography.
+- Project scenes inside the intro must show **content-rich procedural browser/system cards** (interface chrome, panels, data blocks, project-specific structure), not just abstract wireframes. The cards are visualizations, not copied screenshots.
+- Transitions use film grammar: hard cut, controlled flash, light leak, iris/handoff. Scenes enter and exit with intent; type appears late in the sequence, after the system story has been established.
+- Palette is disciplined cool aurora: deep navy `#010711`, pearl `#eef6ff`, ice cyan `#55d7ff`, steel blue `#7aa7ff`, muted blue-gray `#6f879e`. Violet is not a primary accent. No phosphor green remains in the new visual system.
+- The final intro handoff must visually connect to the hero orbital instrument. Continuity matters more than adding another unrelated effect.
+- Page chapters keep the strong existing layout skeleton, but every chapter must be harmonized into the same aurora world and enriched: project artifacts become more interface-like and dimensional; automation becomes a legible spatial system flow; contact remains quiet but more composed.
+- Mobile is not an afterthought: intro frames and chapter compositions must be designed for 390px, with no horizontal overflow and no essential text hidden beneath HUD bars.
+
 ## Visual world
 
 **Black-console system walkthrough.** The portfolio is a cinematic operating console for six software systems. The screen is nearly black, quiet and spacious; mono HUD instruments frame a scroll-driven sequence in which each project dominates the viewport as a lit machine artifact. The experience should feel like walking through a high-end systems portfolio: precise, confident, engineered and slightly theatrical.
@@ -35,12 +55,12 @@ This direction intentionally learns from the feel of `phonh.io.vn`: black cinema
 
 ## Palette and materials
 
-- True-black background: `#010402`; deepest black `#000000`.
-- Console surfaces: `#06120b`, `#08160e`, `#0b1a11`; surfaces remain restrained outlines/panels, never heavy glass furniture.
-- Primary text: soft phosphor white `#e9f0e6`; secondary `#a7b9a9`; muted `#89a48d` only where contrast remains sufficient.
-- Primary accent: controlled signal green `#52ff9a`; dim `#2bd477`; deep accent `#0a3d22`; accent ink `#03160c`.
-- Secondary signal: lime `#b8f26f`, used sparingly for progress/readout details.
-- Hairlines: translucent green `rgb(82 255 154 / 0.22–0.46)` or quiet porcelain `rgb(233 240 230 / 0.12)`.
+- Deep-space background: `#010711`; deepest black `#000000`.
+- Console surfaces: `#06111f`, `#0a1a2b`; surfaces remain restrained outlines/panels, never heavy glass furniture.
+- Primary text: pearl white `#eef6ff`; secondary `#a9bdd0`; muted `#6f879e` only where contrast remains sufficient.
+- Primary accent: ice cyan `#55d7ff`; dim `#2497c7`; steel blue `#7aa7ff` for secondary orbital geometry.
+- Hairlines: translucent cyan `rgba(85, 215, 255, 0.18–0.42)` or quiet pearl `rgba(238, 246, 255, 0.10)`.
+- Violet is not a primary accent; phosphor green belongs to superseded iterations and must not remain in active UI.
 - Scene materials: dark technical metal, glowing green instrument edges, porcelain/emissive machine cores, sparse rings and scan pulses. No heavy museum vitrines, no ivory gallery, no amber/teal control-atrium remnants.
 
 ## Typography

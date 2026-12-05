@@ -17,7 +17,8 @@ Người dùng nói:
 Các lựa chọn đã chốt trong hội thoại:
 
 - Mục tiêu chính: **Khoe dự án đẹp**.
-- Thế giới thị giác mới nhất: **close-reference cinematic console** theo `phonh.io.vn` — true-black noisy space, green mono HUD, boot/scan intro, scroll chapters, typography trắng rất lớn, project visual cards và system ledger. Instruction mới nhất của người dùng yêu cầu giống bản gốc hơn, chỉ đổi một chút.
+- Thế giới thị giác mới nhất: **Aurora Orbital Cinema** — deep-navy/ice-cyan cinematic observatory, intro dài khoảng 11.8s gồm 8 scene có biên đạo, project-first procedural system cards, film cuts/flash/light-leak/iris handoff, typography lớn và HUD mono tinh gọn. Học sâu pacing/finish của `phonh.io.vn` nhưng không copy và không dùng màu xanh lá hay violet neon lệch.
+- Direction cũ: **close-reference cinematic console** theo `phonh.io.vn` — true-black noisy space, green mono HUD, boot/scan intro, scroll chapters, typography trắng rất lớn, project visual cards và system ledger. Instruction mới nhất của người dùng yêu cầu giống bản gốc hơn, chỉ đổi một chút.
 - Không copy text, screenshot, assets, code hoặc identity của Phong. Điểm giống nằm ở cấu trúc trải nghiệm, nhịp scroll, typography, màu sắc, HUD và cảm giác cinematic; nội dung và visual là của Kiệt.
 - Bỏ cấu trúc tủ kính/bảo tàng nặng nề và bỏ layout black-console hiện tại nếu nó cản trở sự giống reference; dự án chiếm trung tâm bằng cinematic scene/visual lớn.
 - Trải nghiệm chính: boot/intro cinematic ngắn rồi **scroll-driven chapters** qua hero, project showcase, system/automation ledger và contact close.
