@@ -1925,7 +1925,7 @@ html {
   }
 
   .film-chapter--systems .system-archive {
-    padding-block: 28px;
+    padding-block: 10px;
   }
 
   .system-archive__header {
@@ -1933,16 +1933,38 @@ html {
     margin-bottom: 16px;
   }
 
+  .film-chapter--systems .system-archive__header {
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
   .system-archive__title {
     font-size: clamp(2.35rem, 11.4vw, 3.45rem);
+  }
+
+  .film-chapter--systems .system-archive__title {
+    font-size: clamp(2rem, 9.4vw, 2.65rem);
   }
 
   .system-archive__lede {
     font-size: 0.86rem;
   }
 
+  .film-chapter--systems .system-archive__lede {
+    font-size: 0.78rem;
+    line-height: 1.42;
+  }
+
+  .system-archive__meta div {
+    padding-block: 6px;
+  }
+
   .system-archive__meta dd {
-    font-size: 0.62rem;
+    overflow: visible;
+    font-size: 0.58rem;
+    line-height: 1.3;
+    text-overflow: clip;
+    white-space: normal;
   }
 
   .system-archive__ledger::before {
@@ -1955,17 +1977,44 @@ html {
     padding: 11px 0;
   }
 
+  .film-chapter--systems .archive-row {
+    grid-template-columns: 30px 12px minmax(0, 1fr);
+    gap: 8px;
+    min-height: 60px;
+    padding: 6px 0;
+  }
+
   .archive-row__number {
     padding-left: 8px;
     font-size: 0.66rem;
+  }
+
+  .film-chapter--systems .archive-row__number {
+    padding-left: 6px;
+    font-size: 0.58rem;
   }
 
   .archive-row__name {
     font-size: 1.18rem;
   }
 
+  .film-chapter--systems .archive-row__name {
+    font-size: 0.98rem;
+    line-height: 1.05;
+  }
+
   .archive-row__role {
     font-size: 0.74rem;
+  }
+
+  .film-chapter--systems .archive-row__role {
+    font-size: 0.66rem;
+    line-height: 1.22;
+  }
+
+  .film-chapter--systems .archive-row__summary,
+  .film-chapter--systems .archive-row__steps {
+    display: none;
   }
 
   .archive-row__role,
@@ -1979,6 +2028,16 @@ html {
     grid-column: 3;
     grid-row: 2;
     margin-top: 4px;
+  }
+
+  .film-chapter--systems .archive-row__technologies {
+    gap: 3px;
+    margin-top: 3px;
+  }
+
+  .film-chapter--systems .archive-row__tech {
+    padding: 1px 4px;
+    font-size: 0.48rem;
   }
 
   .archive-row__steps {
@@ -2096,6 +2155,78 @@ html {
   .about-closing {
     grid-template-columns: 1fr;
     padding: 58px 14px 62px;
+  }
+
+  .film-chapter--contact .about-closing {
+    gap: 18px;
+    padding-block: 12px;
+  }
+
+  .film-chapter--contact .about-statement {
+    padding-block: 0;
+  }
+
+  .film-chapter--contact .about-statement h2 {
+    max-width: 9.5ch;
+    font-size: clamp(2.15rem, 9.8vw, 2.7rem);
+    line-height: 0.96;
+  }
+
+  .film-chapter--contact .about-statement p {
+    margin-top: 12px;
+    font-size: 0.9rem;
+    line-height: 1.48;
+  }
+
+  .film-chapter--contact .about-statement .about-closing-note {
+    padding-top: 10px;
+    margin-top: 12px;
+    font-size: 0.82rem;
+    line-height: 1.45;
+  }
+
+  .film-chapter--contact .about-statement::after {
+    margin-top: 14px;
+  }
+
+  .film-chapter--contact .about-facts {
+    display: grid;
+    padding: 12px 12px 8px;
+  }
+
+  .film-chapter--contact .contact-links {
+    margin-top: 0;
+    border-top: 0;
+  }
+
+  .film-chapter--contact .about-facts::after {
+    display: none;
+  }
+
+  .film-chapter--contact .contact-links a {
+    min-height: 44px;
+  }
+
+  .film-chapter--contact .about-identity {
+    grid-template-columns: 52px minmax(0, 1fr);
+    padding: 10px 0;
+    margin-top: 10px;
+    border-top: 1px solid var(--aurora-line-quiet);
+  }
+
+  .film-chapter--contact .about-orbit {
+    width: 48px;
+    height: 48px;
+  }
+
+  .film-chapter--contact .about-facts dl > div {
+    grid-template-columns: 76px minmax(0, 1fr);
+    gap: 10px;
+    padding-block: 8px;
+  }
+
+  .film-chapter--contact .about-facts dd {
+    font-size: 0.82rem;
   }
 
   .about-closing::before {
