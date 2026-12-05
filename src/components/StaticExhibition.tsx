@@ -78,11 +78,20 @@ export function StaticExhibition({ projects, activeProjectId, onSelectProject }:
           <p className="museum-owner">{profile.name}</p>
           <p className="static-positioning">{profile.positioning.vi}</p>
           <p className="fallback-note">
-            Bản xem tĩnh này vẫn là một portfolio đầy đủ: {formatOrder(projects.length)} hệ thống, {totalSteps} bước máy
-            và liên hệ thật, ổn định khi trình duyệt giảm chuyển động hoặc không có WebGL.
+            Bản quan sát tĩnh này vẫn là một portfolio đầy đủ: {formatOrder(projects.length)} hệ thống, {totalSteps} bước máy
+            và liên hệ thật, ổn định khi trình duyệt giảm chuyển động hoặc không có WebGL, nhưng vẫn giữ nhịp observatory cinematic.
           </p>
         </div>
         <div className="static-hero__console">
+          <div className="static-observatory" aria-hidden="true">
+            <span className="static-observatory__orbit static-observatory__orbit--outer" />
+            <span className="static-observatory__orbit static-observatory__orbit--inner" />
+            <span className="static-observatory__scan" />
+            <span className="static-observatory__core" />
+            {projects.map((project) => (
+              <span key={project.id} className={`static-observatory__node static-observatory__node--${project.order}`}>{formatOrder(project.order)}</span>
+            ))}
+          </div>
           <dl className="static-readout" aria-label="Thông số portfolio tĩnh">
             <div>
               <dt>Hệ thống</dt>
