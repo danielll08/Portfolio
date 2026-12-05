@@ -21,17 +21,17 @@ Vietnamese-first, public-safe, mobile and keyboard usable, reduced-motion/no-Web
 
 ## Direction contract
 
-THESIS: The portfolio becomes a cinematic midnight control-atrium: a scroll-driven journey through living software machines, followed by a precise system archive. It keeps the original “working machines in vitrines” idea but replaces the quiet daylight museum with a darker observatory/control-room atmosphere inspired only in spirit by the reference, never copied.
+THESIS: The portfolio is a black console/cinematic system walkthrough, much closer in spirit to the Phong reference while using only Kiệt’s content and original implementation. It is not a museum and not a clone: projects dominate the frame as cinematic specimens inside a precise dark operating-console world.
 
-OWN-WORLD: deep blue-charcoal graphite, smoked glass, porcelain machine parts, brushed dark aluminium, muted teal instrument light and restrained warm amber measurement marks. Fine grid lines, tiny HUD metadata and large editorial Vietnamese typography in Be Vietnam Pro. No green-terminal clone, no neon-noise skin, no copied layout.
+OWN-WORLD: true black/near-black space, neon-green instrument accents, clean off-white type, mono HUD metadata, faint scan/grid/noise texture, timer/counter instrumentation, large quiet negative space. Be Vietnam Pro remains for Vietnamese display/body; a mono font may be added for HUD. No ivory museum, no heavy glass vitrine boxes, no large opaque beige/blue panel covering the scene.
 
-STORY: the visitor enters a short calibration/opening scene, then scroll drives the camera through six project rooms as a cinematic sequence. Each room has a giant title, compact factual museum copy, HUD state, artifact emphasis and machine mode. After the atrium, a system archive lets the visitor scan all six projects as indexed machines with flow diagrams and jump back into the atrium.
+STORY: a short boot/calibration intro leads into a scroll-driven cinematic sequence of project scenes. Each project owns the frame: giant name, compact factual metadata, central visual/machine artifact, system state and machine flow. After the project sequence, a console-style system index/archive and compact contact close the walkthrough.
 
-FIRST VIEWPORT: full-viewport dark control-atrium, artifact already visible and lit, oversized Vietnamese display copy, owner identity, concise premise, one primary action and subtle scroll/HUD instrumentation. The first viewport must feel alive before any scrolling.
+FIRST VIEWPORT: pure black cinematic console. Sparse HUD top/bottom, boot/scanner or central signal visual, owner identity and concise premise. The interface feels like a high-end portfolio walkthrough immediately, with skip/accessibility support and no sound requirement.
 
-FORM: replacement world, self-answered after user direction check: Q1 color may be different, Q2 scroll-driven cinematic yes, Q3 system archive yes. Preserve the prior raises that still serve the machines: orizuru step discipline, jackfield state clarity, darkroom timed emergence, ikebana negative space. Deco threshold only where it helps the cinematic route.
+FORM: user-confirmed closer-to-Phong replacement direction on 05/12/2026 after rejecting the midnight control-atrium as “xấu quá”. Learn the reference’s black-console clarity, pacing, mono HUD, negative space and project-first composition; do not copy names, text, assets, exact arrangement or proprietary implementation.
 
-FINISH: unreviewed and undocumented is unfinished; this redesign ends with a fresh finish review, verdict, DESIGN.md replacement, evidence.json, and updated OG capture/provenance.
+FINISH: unreviewed and undocumented is unfinished; this rebuild ends with fresh screenshots, finish review, DESIGN.md replacement, evidence.json, harness verification and updated OG capture/provenance.
 
 ## Unresolved decisions
 

@@ -11,13 +11,15 @@ Người dùng nói:
 3. “tieeps tujc di”
 4. “https://phonh.io.vn/ không đẹp làm như này nè.”
 5. “Bạn học theo cái đó nhưng đừng làm giống làm cái kiểu của mình”
+6. “xấu quá học cách làm như phong ấy website portfolio nó phải như vậy”
 
 Các lựa chọn đã chốt trong hội thoại:
 
 - Mục tiêu chính: **Khoe dự án đẹp**.
-- Thế giới thị giác ban đầu: **Phòng trưng bày 3D**; redesign mới: **midnight control-atrium** với màu riêng, không sao chép tham chiếu.
-- Trải nghiệm chính: **scroll-driven cinematic** qua các phòng máy.
-- Sau atrium có **system archive** để quét nhanh dự án, công nghệ và luồng vận hành.
+- Thế giới thị giác đã chốt lại sau critique: **black console/cinematic system walkthrough**, gần tinh thần Phong hơn nhưng vẫn là implementation/nội dung riêng của Kiệt.
+- Bỏ cấu trúc tủ kính/bảo tàng nặng nề; dự án chiếm trung tâm bằng cinematic scene/visual lớn.
+- Trải nghiệm chính: boot/intro ngắn rồi **scroll-driven cinematic** qua các project scenes.
+- Sau sequence có console-style system index/archive để quét nhanh dự án, công nghệ và luồng vận hành.
 - Người dùng cho phép agent phát triển thêm ý tưởng mới dựa trên gợi ý đó.
 
 ## 2. Mục tiêu sản phẩm

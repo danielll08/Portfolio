@@ -18,7 +18,7 @@
 6. “xấu quá học cách làm như phong ấy website portfolio nó phải như vậy”
 
 ## Assumptions and settled choices
-- New redesign request settled by user answers: Q1 color may be different; Q2 scroll-driven cinematic yes; Q3 system archive yes. Replacement direction: midnight control-atrium with its own deep blue-charcoal/porcelain/teal/amber language, never copying `phonh.io.vn`.
+- Redirected again after user rejected midnight control-atrium: “đúng” confirmed Q1 black console/cinematic near-Phong yes, Q2 remove heavy vitrine museum yes, Q3 closely learn reference but no copied text/assets/layout yes. Replacement direction: black console/cinematic system walkthrough using Kiệt content.
 - Replace/redesign the existing public portfolio in `danielll08/Portfolio`; preserve factual identity, contact and CV assets where useful.
 - Featured lineup: Control Desk, DuoSync, Reel Desk, IELTS Tutor, LexiNote, Dynamic Taskbar. Older student projects may appear only as a compact foundations note.
 - Vietnamese-first; structure copy for English support.
@@ -45,6 +45,8 @@
 | 11 | Redesign tester: adapt production harness, validate scroll journey/archive/mobile/reduced/no-WebGL and report bugs | Devin worker, `Test-2-cinematic-redesign` | `tests/e2e/**`, `.tmp/**` only | 1,2,4,5 | rows 9–10 integration | `danielll08/Test-2-cinematic-redesign` | merged locally from `2028f77`; verdict FAIL with 2 P1 focus defects + P2 fallback dead actions; harness preserved |
 
 | 12 | Redesign P1/P2 fixes: machine focus containment/restoration, archive destination focus, fallback archive actions | Devin worker, `Dev-10-redesign-focus-fixes` | `src/App.tsx`, `src/components/MachineModePanel.tsx`, `src/components/SystemArchive.tsx`, `src/styles/global.css` if needed | 1,2,4,5 | row 11 merged harness | `danielll08/Dev-10-redesign-focus-fixes` | merged locally from `2976003`; typecheck/unit/build pass; aggregate 60/1 then targeted P1 retests reported pass, full aggregate blocked by Chromium/memory |
+
+| 13 | Black-console cinematic rebuild: boot intro, true-black console world, mono HUD, project-first scroll scenes, simplified artifact presentation, console archive restyle | Devin worker, `Dev-11-black-console-rebuild` | `src/App.tsx`, `src/components/**`, `src/scene/**`, `src/styles/**`, `package*.json` for font dependency only | 1,2,4,5,6 | user confirmed closer Phong direction | `danielll08/Dev-11-black-console-rebuild` | queued for memory floor |
 
 ## Verification ledger
 - Deployment verification, 05/12/2026: pushed `main` at `36ff4df`; GitHub Actions run `47484422151` build+deploy succeeded. Live `https://danielll08.github.io/Portfolio/` returned the redesigned title, no legacy Font Awesome/style.css, and 200 responses for redesigned OG cover, portrait, CV and favicon.
