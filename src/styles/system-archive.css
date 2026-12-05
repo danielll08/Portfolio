@@ -1425,18 +1425,17 @@
     font-size: 0.74rem;
   }
 
+  .archive-row__role,
   .archive-row__summary {
-    display: none;
+    overflow: visible;
+    white-space: normal;
+    text-overflow: clip;
   }
 
   .archive-row__technologies {
     grid-column: 3;
     grid-row: 2;
     margin-top: 4px;
-  }
-
-  .archive-row__tech:nth-child(3) {
-    display: none;
   }
 
   .archive-row__steps {
