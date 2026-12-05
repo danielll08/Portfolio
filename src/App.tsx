@@ -73,6 +73,23 @@ function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), max);
 }
 
+function smootherstep(value: number) {
+  const x = clamp(value, 0, 1);
+  return x * x * x * (x * (x * 6 - 15) + 10);
+}
+
+function pacedJourneyProgress(rawProgress: number) {
+  const progress = clamp(rawProgress, 0, projects.length);
+  if (progress >= projects.length) return projects.length;
+  const segment = Math.floor(progress);
+  const local = progress - segment;
+  const transitionStart = 0.32;
+  const transitionEnd = 0.72;
+  if (local <= transitionStart) return segment;
+  if (local >= transitionEnd) return segment + 1;
+  return segment + smootherstep((local - transitionStart) / (transitionEnd - transitionStart));
+}
+
 function formatElapsed(totalSeconds: number) {
   const hours = Math.floor(totalSeconds / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
@@ -144,6 +161,7 @@ export default function App() {
         ...current,
         activeProjectId: projectId,
         journeyProgress: projectIndex >= 0 ? projectIndex + 1 : current.journeyProgress,
+        scrollProgress: projectIndex >= 0 ? (projectIndex + 1) / projects.length : current.scrollProgress,
         machineOpen: false,
         machineStep: 0,
         entered: true,
@@ -229,11 +247,11 @@ export default function App() {
   useEffect(() => {
     if (bootPhase === 'active') {
       bootSkipRef.current?.focus({ preventScroll: true });
-      const timeout = window.setTimeout(finishBoot, 1150);
+      const timeout = window.setTimeout(finishBoot, 620);
       return () => window.clearTimeout(timeout);
     }
     if (bootPhase === 'closing') {
-      const timeout = window.setTimeout(() => setBootPhase('done'), 360);
+      const timeout = window.setTimeout(() => setBootPhase('done'), 240);
       return () => window.clearTimeout(timeout);
     }
     return undefined;
@@ -286,10 +304,11 @@ export default function App() {
       const rect = gallery.getBoundingClientRect();
       const scrollable = Math.max(rect.height - window.innerHeight, 1);
       const scrollProgress = clamp(-rect.top / scrollable, 0, 1);
-      const journeyProgress = scrollProgress * projects.length;
-      const nearestIndex = clamp(Math.round(journeyProgress) - 1, 0, projects.length - 1);
+      const rawJourneyProgress = scrollProgress * projects.length;
+      const journeyProgress = pacedJourneyProgress(rawJourneyProgress);
+      const nearestIndex = clamp(Math.floor(journeyProgress + 0.08) - 1, 0, projects.length - 1);
       const nearestProject = projects[nearestIndex];
-      const entered = journeyProgress > 0.24;
+      const entered = rawJourneyProgress > 0.18;
 
       setSceneState((current) => {
         let machineOpen = current.machineOpen;
@@ -308,6 +327,7 @@ export default function App() {
         const nextEntered = machineOpen ? true : entered;
         if (
           Math.abs(current.journeyProgress - journeyProgress) < 0.001 &&
+          Math.abs(current.scrollProgress - scrollProgress) < 0.001 &&
           current.activeProjectId === activeProjectId &&
           current.machineOpen === machineOpen &&
           current.entered === nextEntered
@@ -318,6 +338,7 @@ export default function App() {
         return {
           ...current,
           journeyProgress,
+          scrollProgress,
           activeProjectId,
           machineOpen,
           entered: nextEntered,
@@ -454,17 +475,21 @@ export default function App() {
             wayfindingRect.top <= window.innerHeight &&
             visibleWidth >= wayfindingRect.width * 0.65,
         );
+        const roomAction = gallery?.querySelector<HTMLElement>('.museum-label.is-room .museum-actions .primary-action');
         const atriumControl =
           (wayfindingVisible ? wayfindingControl : null) ??
-          gallery?.querySelector<HTMLElement>('.museum-label.is-room .museum-actions .primary-action') ??
+          roomAction ??
           wayfindingControl;
-        atriumControl?.focus({ preventScroll: true });
+        if (atriumControl && document.activeElement !== atriumControl) {
+          atriumControl.focus({ preventScroll: true });
+        }
       };
 
       window.requestAnimationFrame(() => {
         window.requestAnimationFrame(() => {
           focusAtriumControl();
           window.setTimeout(focusAtriumControl, 120);
+          window.setTimeout(focusAtriumControl, 420);
         });
       });
     },
@@ -474,7 +499,7 @@ export default function App() {
   const staticExhibition = (
     <StaticExhibition projects={projects} activeProjectId={sceneState.activeProjectId} onSelectProject={selectProject} />
   );
-  const journeyRatio = clamp(sceneState.journeyProgress / projects.length, 0, 1);
+  const journeyRatio = clamp(sceneState.scrollProgress, 0, 1);
 
   return (
     <main className="app-shell">
@@ -492,8 +517,8 @@ export default function App() {
             {bootVisible && (
               <div className={`boot-console${bootPhase === 'closing' ? ' is-closing' : ''}`} aria-labelledby="boot-title">
                 <div className="boot-console-frame">
-                  <p className="boot-readout">SYS/06 · {totalMachineSteps} BƯỚC · KHÔNG ÂM THANH</p>
-                  <h2 id="boot-title">Đang hiệu chỉnh tín hiệu hệ thống.</h2>
+                  <p className="boot-readout">SYS/06 · {totalMachineSteps} BƯỚC · TÍN HIỆU THỦ CÔNG</p>
+                  <h2 id="boot-title">Hiệu chỉnh tín hiệu.</h2>
                   <div className="boot-sequence" aria-hidden="true">
                     <span>nguồn</span>
                     <span>lưới</span>
@@ -501,7 +526,7 @@ export default function App() {
                   </div>
                   <div className="boot-progress" aria-hidden="true"><span /></div>
                   <button ref={bootSkipRef} type="button" className="boot-skip" onClick={finishBoot}>
-                    Bỏ qua intro
+                    Bỏ qua
                   </button>
                 </div>
               </div>

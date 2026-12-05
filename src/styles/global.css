@@ -337,7 +337,7 @@ svg {
   height: 100%;
   background: var(--accent);
   transform-origin: left;
-  animation: boot-progress 1150ms cubic-bezier(0.16, 0.84, 0.32, 1) both;
+  animation: boot-progress 1050ms cubic-bezier(0.16, 0.84, 0.32, 1) both;
 }
 
 @keyframes boot-progress {
@@ -1659,5 +1659,411 @@ svg {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+  }
+}
+
+.atrium-sticky {
+  background:
+    radial-gradient(circle at 66% 42%, rgb(82 255 154 / 0.05), transparent 32%),
+    var(--bg);
+}
+
+.atrium-sticky::before {
+  background:
+    repeating-linear-gradient(0deg, rgb(233 240 230 / 0.018) 0 1px, transparent 1px 5px),
+    radial-gradient(circle at 50% 50%, transparent 48%, rgb(0 0 0 / 0.34) 100%);
+  opacity: 0.38;
+}
+
+.canvas-wrap::after {
+  background:
+    linear-gradient(90deg, rgb(1 4 2 / 0.9), rgb(1 4 2 / 0.52) 29%, transparent 52%, transparent 82%, rgb(1 4 2 / 0.28)),
+    linear-gradient(0deg, rgb(1 4 2 / 0.7), transparent 38%);
+}
+
+.boot-console {
+  display: block;
+  padding: 0;
+  background:
+    repeating-linear-gradient(0deg, rgb(82 255 154 / 0.018) 0 1px, transparent 1px 6px),
+    rgb(0 0 0 / 0.78);
+}
+
+.boot-console-frame {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  width: auto;
+  padding: clamp(22px, 4.5vw, 58px);
+  flex-direction: column;
+  justify-content: flex-end;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.boot-readout {
+  max-width: 72ch;
+  margin: 0 0 18px;
+  color: var(--accent);
+  font-size: clamp(0.64rem, 1vw, 0.76rem);
+}
+
+.boot-console h2 {
+  max-width: 18ch;
+  font-size: clamp(1.85rem, 4.2vw, 3.9rem);
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.boot-sequence {
+  width: min(560px, 64vw);
+  margin-top: 22px;
+  color: var(--text-secondary);
+}
+
+.boot-progress {
+  width: min(560px, 64vw);
+  margin-top: 18px;
+}
+
+.boot-skip {
+  position: absolute;
+  right: clamp(18px, 4vw, 54px);
+  bottom: clamp(18px, 5vh, 48px);
+  margin: 0;
+  background: rgb(1 4 2 / 0.48);
+}
+
+.gallery-wayfinding {
+  width: min(900px, calc(100vw - 48px));
+  background: rgb(1 4 2 / 0.48);
+}
+
+.wayfinding-core {
+  min-width: 0;
+  width: 100%;
+}
+
+.wayfinding-scroll {
+  width: 100%;
+}
+
+.wayfinding-current {
+  display: none;
+}
+
+.museum-label {
+  bottom: clamp(34px, 7vh, 74px);
+  width: min(560px, 40vw);
+}
+
+.museum-entry-title {
+  max-width: 8.7ch;
+  font-size: clamp(3rem, 5.2vw, 5.2rem);
+  line-height: 0.94;
+}
+
+.museum-label.is-room {
+  width: min(545px, 40vw);
+}
+
+.museum-label.is-room h2 {
+  max-width: 8.8ch;
+  font-size: clamp(2.85rem, 5vw, 5.05rem);
+  line-height: 0.92;
+}
+
+.project-role {
+  max-width: 48ch;
+}
+
+.project-summary {
+  max-width: 49ch;
+}
+
+.machine-panel {
+  width: min(420px, calc(100vw - 32px));
+  background:
+    repeating-linear-gradient(0deg, rgb(82 255 154 / 0.018) 0 1px, transparent 1px 6px),
+    rgb(1 4 2 / 0.93);
+}
+
+.about-closing {
+  padding: clamp(52px, 8vw, 92px) clamp(20px, 6vw, 88px) clamp(48px, 7vw, 84px);
+}
+
+@media (max-width: 760px) {
+  .canvas-wrap::after {
+    background:
+      linear-gradient(0deg, rgb(1 4 2 / 0.88), rgb(1 4 2 / 0.36) 36%, transparent 58%),
+      linear-gradient(90deg, rgb(1 4 2 / 0.28), transparent 38%, transparent 78%, rgb(1 4 2 / 0.22));
+  }
+
+  .boot-console-frame {
+    padding: 20px;
+    padding-bottom: 76px;
+  }
+
+  .boot-console h2 {
+    font-size: clamp(1.9rem, 9.5vw, 2.8rem);
+  }
+
+  .boot-sequence,
+  .boot-progress {
+    width: min(100%, 320px);
+  }
+
+  .boot-skip {
+    right: 20px;
+    bottom: 20px;
+  }
+
+  .gallery-wayfinding {
+    top: 40px;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    gap: 4px;
+    width: calc(100vw - 20px);
+    background: rgb(1 4 2 / 0.76);
+  }
+
+  .wayfinding-core {
+    display: grid;
+    min-width: 0;
+  }
+
+  .wayfinding-current {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    height: 25px;
+    margin: 0;
+    overflow: hidden;
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    border-bottom: 1px solid rgb(82 255 154 / 0.14);
+  }
+
+  .wayfinding-current strong {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--text);
+    font-size: 0.64rem;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .wayfinding-scroll {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    overflow: visible;
+  }
+
+  .wayfinding-button {
+    gap: 2px;
+    width: 100%;
+    min-width: 0;
+    padding: 0 2px;
+    font-size: 0.58rem;
+  }
+
+  .wayfinding-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .museum-label {
+    right: 12px;
+    bottom: 10px;
+    left: 12px;
+    width: auto;
+  }
+
+  .museum-entry-title {
+    font-size: clamp(2.25rem, 10.5vw, 3.25rem);
+  }
+
+  .museum-label.is-room {
+    width: auto;
+  }
+
+  .museum-label.is-room h2 {
+    max-width: 9.2ch;
+    font-size: clamp(2.05rem, 9.2vw, 3.05rem);
+    line-height: 0.94;
+  }
+
+  .room-meta {
+    margin-top: 8px;
+    font-size: 0.62rem;
+  }
+
+  .project-role {
+    margin-top: 8px;
+    font-size: 0.85rem;
+    line-height: 1.34;
+  }
+
+  .project-summary {
+    max-width: 47ch;
+    margin-top: 6px;
+    font-size: 0.79rem;
+    line-height: 1.42;
+  }
+
+  .project-technologies {
+    gap: 4px 8px;
+    margin-top: 8px;
+    font-size: 0.55rem;
+  }
+
+  .visualization-note {
+    margin-top: 6px;
+    font-size: 0.66rem;
+    line-height: 1.32;
+  }
+
+  .museum-actions {
+    margin-top: 10px;
+  }
+
+  .entry-readout div:nth-child(3) {
+    display: none;
+  }
+
+  .machine-panel {
+    max-height: min(52svh, 450px);
+  }
+
+  .scroll-instrument {
+    display: none;
+  }
+}
+
+.boot-console:not(.is-closing) {
+  animation: boot-console-auto 1.28s ease-out 0.08s forwards;
+}
+
+.boot-console-frame {
+  justify-content: flex-start;
+  padding-top: clamp(112px, 21vh, 190px);
+}
+
+.boot-console h2 {
+  max-width: 24ch;
+  font-family: var(--font-mono);
+  font-size: clamp(1.05rem, 2vw, 1.62rem);
+  font-weight: 500;
+  letter-spacing: 0.015em;
+  line-height: 1.15;
+  text-transform: uppercase;
+}
+
+.boot-sequence,
+.boot-progress {
+  width: min(430px, 52vw);
+}
+
+.about-closing {
+  padding: clamp(44px, 6.5vw, 76px) clamp(20px, 6vw, 88px) clamp(42px, 6vw, 70px);
+}
+
+@keyframes boot-console-auto {
+  0%, 68% {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@media (max-width: 760px) {
+  .boot-console-frame {
+    padding-top: 136px;
+  }
+
+  .boot-sequence,
+  .boot-progress {
+    width: min(100%, 300px);
+  }
+}
+
+@media (min-width: 761px) and (max-width: 900px) {
+  .gallery-wayfinding {
+    top: 40px;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    gap: 4px;
+    width: calc(100vw - 40px);
+    background: rgb(1 4 2 / 0.76);
+  }
+
+  .wayfinding-core {
+    display: grid;
+    min-width: 0;
+  }
+
+  .wayfinding-current {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    height: 25px;
+    margin: 0;
+    overflow: hidden;
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    border-bottom: 1px solid rgb(82 255 154 / 0.14);
+  }
+
+  .wayfinding-current strong {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--text);
+    font-size: 0.64rem;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .wayfinding-scroll {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    overflow: visible;
+  }
+
+  .wayfinding-button {
+    gap: 2px;
+    width: 100%;
+    min-width: 0;
+    padding: 0 2px;
+    font-size: 0.58rem;
+  }
+
+  .wayfinding-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
 }

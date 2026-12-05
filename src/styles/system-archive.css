@@ -1,6 +1,6 @@
 .system-archive {
   position: relative;
-  padding: clamp(72px, 11vw, 132px) clamp(18px, 5vw, 72px);
+  padding: clamp(56px, 8vw, 96px) clamp(18px, 5vw, 72px) clamp(42px, 6vw, 72px);
   color: var(--text);
   background:
     repeating-linear-gradient(0deg, rgb(82 255 154 / 0.018) 0 1px, transparent 1px 7px),
@@ -18,7 +18,7 @@
   grid-template-columns: minmax(0, 0.9fr) minmax(300px, 0.72fr);
   gap: clamp(28px, 6vw, 96px);
   align-items: end;
-  margin-bottom: clamp(34px, 6vw, 70px);
+  margin-bottom: clamp(26px, 4vw, 46px);
 }
 
 .system-archive__title {
@@ -104,8 +104,8 @@
   gap: clamp(14px, 2vw, 26px);
   align-items: center;
   width: 100%;
-  min-height: 92px;
-  padding: 17px 0;
+  min-height: 84px;
+  padding: 15px 0;
   color: var(--text-secondary);
   text-align: left;
   border-top: 1px solid var(--hairline-quiet);
@@ -476,7 +476,7 @@
 
 @media (max-width: 760px) {
   .system-archive {
-    padding: 64px 14px;
+    padding: 54px 14px 44px;
   }
 
   .system-archive__title {
