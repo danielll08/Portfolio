@@ -13,6 +13,20 @@ export function AboutClosing() {
         </p>
       </div>
       <div className="about-facts">
+        <div className="contact-links" aria-label="Liên hệ và hồ sơ">
+          <a href={`mailto:${profile.email}`}>
+            <span>Email</span>
+            <strong>{profile.email.split('@')[0]}@<wbr />{profile.email.split('@')[1]}</strong>
+          </a>
+          <a href={profile.githubUrl} target="_blank" rel="noreferrer">
+            <span>GitHub</span>
+            <strong>danielll08</strong>
+          </a>
+          <a href={profile.cvUrl}>
+            <span>CV</span>
+            <strong>Tải CV Daniel</strong>
+          </a>
+        </div>
         <div className="about-identity">
           <div className="about-orbit" aria-hidden="true"><span /></div>
           <div>
@@ -34,20 +48,6 @@ export function AboutClosing() {
             <dd>{profile.education.vi}</dd>
           </div>
         </dl>
-        <div className="contact-links" aria-label="Liên hệ và hồ sơ">
-          <a href={`mailto:${profile.email}`}>
-            <span>Email</span>
-            <strong>{profile.email}</strong>
-          </a>
-          <a href={profile.githubUrl} target="_blank" rel="noreferrer">
-            <span>GitHub</span>
-            <strong>danielll08</strong>
-          </a>
-          <a href={profile.cvUrl}>
-            <span>CV</span>
-            <strong>Tải CV Daniel</strong>
-          </a>
-        </div>
       </div>
     </section>
   );
