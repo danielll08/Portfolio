@@ -7,6 +7,7 @@
   color-scheme: dark;
   --bg: #01040a;
   --bg-deep: #000000;
+  --scrollbar-thumb: #173c5b;
   --surface: #06101d;
   --surface-strong: #0b1828;
   --surface-soft: #081422;
@@ -39,7 +40,7 @@ html {
   min-width: 320px;
   scroll-behavior: smooth;
   background: var(--bg);
-  scrollbar-color: #285239 var(--bg-deep);
+  scrollbar-color: var(--scrollbar-thumb) var(--bg-deep);
 }
 
 body,
@@ -76,7 +77,7 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #285239;
+  background: var(--scrollbar-thumb);
   border: 3px solid var(--bg-deep);
   border-radius: 999px;
 }
@@ -869,7 +870,7 @@ svg {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 18px;
-  margin-top: clamp(30px, 5vw, 72px);
+  margin-top: clamp(12px, 2.1svh, 22px);
 }
 .project-index-grid > a {
   position: relative;
@@ -1085,9 +1086,9 @@ html:has([data-booting]) { overflow: hidden; }
   font-size: clamp(2.6rem, 5vw, 4rem);
   letter-spacing: -0.036em;
 }
-.project-index-grid { margin-top: clamp(20px, 3vw, 36px); }
 
 .film-chapter--project-index {
+  padding-block: calc(var(--film-bar) + clamp(12px, 2.4svh, 24px));
   background:
     radial-gradient(ellipse at 50% 35%, #15344acc, #010711a1 65%),
     repeating-linear-gradient(90deg, transparent 0 46px, #7cdaf110 47px 48px),
@@ -1310,6 +1311,7 @@ html:has([data-booting]) { overflow: hidden; }
 [data-intro-scene='automation-flow'] .intro-field { inset: 24% 0 10%; }
 .intro-ledger { display: grid; grid-template-columns: 1fr 1.1fr; align-items: center; gap: 24px; }
 [data-intro-scene='system-index'] .intro-field { transform: translateX(-28%); opacity: .62; }
+.intro-ledger h3 span { display: block; }
 .intro-ledger ol {
   margin: 0;
   padding: 0;
@@ -1466,6 +1468,11 @@ html:has([data-booting]) { overflow: hidden; }
 .artifact-rows span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .artifact-rows small { flex-shrink: 0; color: var(--accent); font-size: .88em; }
 .project-index-grid > a { border-color: var(--hairline); padding-bottom: 0; background: var(--surface); }
+.project-index-grid .aurora-artifact { padding: clamp(5px, 1vw, 12px); }
+.project-index-grid .artifact-content { padding: clamp(6px, 1.8cqw, 12px); gap: 4px; }
+.project-index-grid .artifact-preview svg { height: clamp(20px, 10cqw, 52px); }
+.project-index-grid .artifact-slate { height: clamp(17px, 7cqw, 42px); }
+.project-index-grid .artifact-rows div { padding-block: 2px; }
 .project-index-grid > a:hover .artifact-window { border-color: var(--accent); }
 .project-index-label { background: var(--surface); }
 .feature-stage {
@@ -1531,7 +1538,7 @@ html:has([data-booting]) { overflow: hidden; }
   .intro-reel-caption { padding-block: 6px; font-size: .84rem; }
   .intro-reel-caption span:last-child { font-size: .66rem; }
   .intro-ledger { grid-template-columns: minmax(0, 1fr); }
-  .intro-ledger h3 br { display: none; }
+  .intro-ledger h3 span { display: inline; }
   .intro-flow { gap: clamp(90px, 23vh, 188px); }
   [data-intro-scene='automation-flow'] .intro-field { inset: 20% 0 15%; }
   .feature-details p { flex: 0 1 auto; }
@@ -1547,13 +1554,12 @@ html:has([data-booting]) { overflow: hidden; }
   [data-intro-scene='handoff'] .intro-field { transform: translateY(-20%); }
   .intro-handoff { align-self: center; padding-top: 13%; }
   .film-hero-orbit { inset: -73% -6% 26%; opacity: .72; }
-  .film-chapter--project-index .film-chapter-inner { align-self: start; }
-  .project-index-grid .artifact-rows div { padding-block: 2px; }
-  .project-index-grid .artifact-rows div:last-child { display: none; }
-  .project-index-grid .artifact-content { padding: 5px; gap: 4px; }
+  .project-index-grid .artifact-rows div:not(:first-child) { display: none; }
+  .project-index-grid .artifact-content { padding: 5px; }
   .project-index-grid .artifact-preview { padding: 4px; }
   .project-index-grid .artifact-preview svg { height: 20px; }
   .project-index-grid .artifact-slate { height: 17px; }
+  .project-index-grid .project-index-label { min-height: 44px; padding-block: 5px; }
   .feature-stage { grid-template-columns: minmax(0, 1fr); gap: 10px; padding-block: 0; }
   .feature-stage .film-title { font-size: clamp(2.3rem, 10vw, 4.25rem); }
   .feature-stage .aurora-artifact { grid-column: 1; grid-row: 2; }

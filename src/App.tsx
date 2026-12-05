@@ -132,7 +132,7 @@ function FilmHud({ chapter, booting, progress, onSkip }: {
         <span className="film-status"><i aria-hidden="true" />3D<span className="film-status-word"> đang chạy</span></span>
         <button type="button" className="film-sound" aria-label="Âm thanh chuyển cảnh" aria-pressed={sound}
           onClick={toggleSound}><FilmIcon name={sound ? 'sound' : 'muted'} /> <span className="film-sound-label">Âm thanh</span></button>
-        {booting || chapter.order < 3 ? (
+        {booting ? (
           <button type="button" className="film-hud-action" data-skip-intro onClick={onSkip}
             onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); onSkip(); } }}>Bỏ qua intro <FilmIcon name="downRight" /></button>
         ) : (
@@ -219,13 +219,9 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
   }
 
   const skipIntro = useCallback(() => {
-    if (showBoot) {
-      afterBoot.current = { id: 'hero', headingId: 'hero-title' };
-      setShowBoot(false);
-    } else {
-      goToChapter('hero', 'hero-title');
-    }
-  }, [showBoot]);
+    afterBoot.current = { id: 'hero', headingId: 'hero-title' };
+    setShowBoot(false);
+  }, []);
 
   useEffect(() => {
     if (!showBoot) return;
