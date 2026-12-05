@@ -5,8 +5,12 @@ export function AboutClosing() {
   return (
     <section className="about-closing" id="loi-ket" aria-labelledby="about-title">
       <div className="about-statement">
-        <h2 id="about-title">{profile.name}</h2>
+        <h2 id="about-title">Mở tín hiệu cho hệ thống tiếp theo.</h2>
         <p>{profile.positioning.vi}</p>
+        <p className="about-closing-note">
+          Nếu bạn muốn trao đổi về frontend, AI workflows hoặc một công cụ cần trở thành sản phẩm dùng được,
+          email là đường trực tiếp nhất; GitHub và CV nằm trong cùng bảng liên hệ.
+        </p>
       </div>
       <div className="about-facts">
         <div className="about-identity">

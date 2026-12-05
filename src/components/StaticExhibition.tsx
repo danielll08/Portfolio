@@ -1,7 +1,6 @@
 import type { CSSProperties } from 'react';
 import { profile } from '../content/profile';
 import type { ProjectContent, ProjectId } from '../content/types';
-import { projectMaterialColors } from '../scene/materials';
 import '../styles/system-archive.css';
 
 interface StaticExhibitionProps {
@@ -12,11 +11,24 @@ interface StaticExhibitionProps {
 
 const formatOrder = (order: number) => String(order).padStart(2, '0');
 
+const auroraProjectAccents: Record<ProjectId, string> = {
+  'control-desk': '#55d7ff',
+  duosync: '#7aa7ff',
+  'reel-desk': '#8be4ff',
+  'ielts-tutor': '#62c8ff',
+  lexinote: '#9db9ff',
+  'dynamic-taskbar': '#38bcea',
+};
+
 function StaticProjectVisual({ project }: { project: ProjectContent }) {
   return (
     <div className="fallback-visual" aria-hidden="true">
       <div className="fallback-console" data-static-visual={project.id} data-order={formatOrder(project.order)}>
         <div className="fallback-console-scan" />
+        <div className="fallback-console-readout">
+          <span>Mô phỏng hệ thống</span>
+          <span>{formatOrder(project.machine.length)} bước máy</span>
+        </div>
         <div className={`fallback-schematic fallback-schematic--${project.id}`}>
           <span />
           <span />
@@ -46,6 +58,7 @@ function StaticProjectVisual({ project }: { project: ProjectContent }) {
                 {project.machine.map((step, index) => (
                   <div className="fallback-node" key={step.id}>
                     <span>{formatOrder(index + 1)}</span>
+                    <strong>{step.title.vi}</strong>
                     <i />
                   </div>
                 ))}
@@ -130,8 +143,9 @@ export function StaticExhibition({ projects, activeProjectId, onSelectProject }:
           <article
             key={project.id}
             id={`project-${project.id}`}
+            data-order={formatOrder(project.order)}
             className={`static-project${index % 2 === 1 ? ' is-reversed' : ''}${project.id === activeProjectId ? ' is-active' : ''}`}
-            style={{ '--project-accent': projectMaterialColors[project.material] } as CSSProperties}
+            style={{ '--project-accent': auroraProjectAccents[project.id] } as CSSProperties}
           >
             <div className="static-copy">
               <h2>{project.name}</h2>

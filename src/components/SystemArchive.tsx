@@ -228,12 +228,22 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
                 </div>
               </div>
 
-              {outputStep ? (
-                <p className="archive-command__outcome">
-                  <span>Kết quả</span>
-                  {outputStep.output.vi}
-                </p>
-              ) : null}
+              <div className="archive-command__result">
+                {outputStep ? (
+                  <p className="archive-command__outcome">
+                    <span>Kết quả</span>
+                    {outputStep.output.vi}
+                  </p>
+                ) : null}
+                <ol className="archive-command__flow" aria-label="Chuỗi máy tóm tắt">
+                  {selectedProject.machine.map((step, index) => (
+                    <li key={step.id}>
+                      <b>{formatOrder(index + 1)}</b>
+                      {step.title.vi}
+                    </li>
+                  ))}
+                </ol>
+              </div>
 
               <div className="archive-detail__actions">
                 <button
