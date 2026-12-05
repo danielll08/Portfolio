@@ -1148,6 +1148,14 @@ svg {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+.artifact-echo {
+  opacity: 0.16;
+  transform: translate(9px, 8px) scale(0.985);
+  transform-origin: 50% 50%;
+  filter: blur(0.45px);
+}
+.artifact-echo .art-metal { fill: currentColor; fill-opacity: 0.08; }
+.artifact-primary { filter: drop-shadow(0 7px 12px #0000007a); }
 .art-metal { fill: var(--art-fill); }
 .art-depth { opacity: 0.29; stroke-dasharray: 2 4; }
 .art-orbit { opacity: 0.2; stroke-width: 0.8; }

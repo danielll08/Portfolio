@@ -207,7 +207,8 @@ export function ProjectArt({ project, featured = false }: { project: ProjectCont
           </linearGradient>
         </defs>
         <OrbitalArtifactScan />
-        <g style={{ '--art-fill': `url(#${gradient})` } as CSSProperties}><Artifact /></g>
+        <g className="artifact-echo" aria-hidden="true"><Artifact /></g>
+        <g className="artifact-primary" style={{ '--art-fill': `url(#${gradient})` } as CSSProperties}><Artifact /></g>
       </svg>
       {featured && <figcaption className="visual-caption">Mô phỏng hệ thống</figcaption>}
     </figure>
