@@ -81,7 +81,7 @@
 
 | Assignment | Owner | Files | Status |
 | --- | --- | --- | --- |
-| Aurora intro + cinematic shell + project artifact richness | Codex UI owner `ctx_a6a00d09213f`, task `task_28026a555a07`, terminal `term_9d6eff3c-4b8f-4f96-8db4-4f4520f42209`, worktree `/home/daniel/orca/workspaces/portfolio/aurora-shell-portfolio` | `src/App.tsx`, `src/components/CinematicProjects.tsx`, `src/components/ProjectArt.tsx`, `src/components/OrbitalIntroCanvas.tsx`, `src/scene/**`, `src/styles/global.css` | started ready; earlier misnested control-desk start `ctx_74a47506f610` was confirmed stopped before work |
+| Aurora intro + cinematic shell + project artifact richness | Codex UI owner `ctx_a6a00d09213f`, task `task_28026a555a07`, terminal `term_9d6eff3c-4b8f-4f96-8db4-4f4520f42209`, worktree `/home/daniel/orca/workspaces/portfolio/aurora-shell-portfolio` | `src/App.tsx`, `src/components/CinematicProjects.tsx`, `src/components/ProjectArt.tsx`, `src/components/OrbitalIntroCanvas.tsx`, `src/scene/**`, `src/styles/global.css` | worker reported succeeded at `5259b7b` (`danielll08/aurora-shell-portfolio`); typecheck/unit/build and 30 browser captures passed; leader visual review/integration pending. Earlier misnested control-desk start `ctx_74a47506f610` was confirmed stopped before work |
 | Fallback/archive/contact/meta aurora coherence | Devin sections worker `ctx_2ea1505ebcb2`, task `task_14a1877ec4fd`, terminal `term_fe4ea6aa-6593-429c-92a2-62a38b46d99d`, worktree `/home/daniel/orca/workspaces/portfolio/aurora-sections-portfolio` | `src/content/profile.ts`, `src/components/AboutClosing.tsx`, `src/components/StaticExhibition.tsx`, `src/components/SystemArchive.tsx`, `src/styles/system-archive.css`, `index.html`, `public/assets/og-cover.jpg` | started ready |
 | Acceptance retarget + visual evidence | Devin tester `ctx_1ac963db2436`, task `task_5835c44720e6`, terminal `term_85b8bd9c-605b-448d-af94-7f67eb118cfc`, worktree `/home/daniel/orca/workspaces/portfolio/aurora-tester-portfolio` | `tests/**`, `.tmp/**` | started ready; preparing harness until exact integrated SHA |
 
@@ -94,6 +94,7 @@
 - Baseline facts preserved from the archived wave: GitHub Pages workflow deploys `main`; live site is `https://danielll08.github.io/Portfolio/`; owner identity/assets are `public/assets/cv-dang-tuan-kiet.pdf`, `public/favicon.svg` and `public/assets/og-cover.jpg`; `public/assets/dang-tuan-kiet.jpg` was intentionally removed in `a42a2ec` so no portrait ships in the deployed React asset set.
 
 ## Open questions / risks
+- Aurora shell review disclosure: leader attempted independent surgeon and Impeccable finish subagents for `5259b7b`, but both failed to start because no API providers were available. Final review coverage must therefore come from leader visual/code inspection, developer cross-review where possible, and the independent tester acceptance.
 - No copied Phong assets or implementation may ship. Similarity must come from independently implemented layout, pacing, typography, color and interaction patterns.
 - 3D/canvas effects must remain within the weak-laptop budget: reduced-motion/no-WebGL fallback, capped DPR, no heavy postprocessing.
 - Heavy checks still serialize through `~/.cache/orca-heavy-check.lock`; measure RAM first and keep temporary profiles under `.tmp/`.
