@@ -1125,10 +1125,10 @@ html:has([data-booting]) { overflow: hidden; }
 .film-hud .film-icon { width: 12px; height: 12px; }
 .film-hero-caption .hero-location { margin-top: 9px; font: 500 0.66rem/1.5 var(--font-mono); }
 
-:where(#hero-title, #blueprint-title, #project-feature-title):focus {
+:where(#hero-title, #blueprint-title, #project-feature-title, .film-chapter h2[tabindex="-1"]):focus {
   outline: none;
 }
-:where(#hero-title, #blueprint-title, #project-feature-title):focus-visible {
+:where(#hero-title, #blueprint-title, #project-feature-title, .film-chapter h2[tabindex="-1"]):focus-visible {
   box-shadow: -2px 0 0 var(--accent);
   padding-inline-start: 12px;
 }
