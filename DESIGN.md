@@ -4,6 +4,7 @@
 
 ## Đã bị chê
 
+- 05/12/2026: “xấu quá học cách làm như phong ấy website portfolio nó phải như vậy” — user rejects the midnight control-atrium result as not beautiful enough and now wants the portfolio quality/direction much closer to the Phong reference; reconcile with the earlier anti-copy instruction before rebuilding.
 - 05/12/2026: “https://phonh.io.vn/ không đẹp làm như này nè.” / “Bạn học theo cái đó nhưng đừng làm giống làm cái kiểu của mình” — học cảm giác cinematic/system của tham chiếu nhưng tuyệt đối không sao chép layout, màu xanh terminal, typography hay nhịp trình bày nguyên bản.
 - 04/12/2026: user asked the portfolio to be “cực kì đẹp 3d sắc nét”; do not dilute the exhibition into a flat template, but keep colour harmonious and easy on the eyes.
 

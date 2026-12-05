@@ -15,6 +15,7 @@
 3. “tieeps tujc di” — continue without another question round; user delegated unsettled implementation details.
 4. “https://phonh.io.vn/ không đẹp làm như này nè.”
 5. “Bạn học theo cái đó nhưng đừng làm giống làm cái kiểu của mình”
+6. “xấu quá học cách làm như phong ấy website portfolio nó phải như vậy”
 
 ## Assumptions and settled choices
 - New redesign request settled by user answers: Q1 color may be different; Q2 scroll-driven cinematic yes; Q3 system archive yes. Replacement direction: midnight control-atrium with its own deep blue-charcoal/porcelain/teal/amber language, never copying `phonh.io.vn`.
