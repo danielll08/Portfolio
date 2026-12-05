@@ -1500,3 +1500,79 @@ html:has([data-booting]) { overflow: hidden; }
     radial-gradient(circle at 65% 82%, #276b3d23 0 1.1%, transparent 4%);
 }
 .film-chapter--automation .film-chapter-inner { position: relative; }
+
+/* Orbital intro craft pass: sharper instrumentation and denser signal depth. */
+.orbital-intro::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 18% 24%, #e9fff0 0 1px, transparent 1.7px),
+    radial-gradient(circle at 73% 18%, #52ff9a 0 1px, transparent 1.6px),
+    radial-gradient(circle at 82% 71%, #b8f26f 0 1px, transparent 1.8px),
+    radial-gradient(circle at 31% 78%, #e9fff0 0 1px, transparent 1.5px),
+    linear-gradient(115deg, transparent 43%, #52ff9a12 49%, transparent 56%);
+  background-size: 240px 240px, 310px 310px, 270px 270px, 350px 350px, 100% 100%;
+  opacity: .72;
+  animation: intro-star-drift 5.8s linear both;
+}
+.orbital-intro-rings::before,
+.orbital-intro-rings::after {
+  content: '';
+  position: absolute;
+  inset: -5%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, #e9fff0a8 0 .45deg, transparent .45deg 9deg);
+  mask-image: radial-gradient(circle, transparent 0 48%, #000 49% 51%, transparent 53%);
+  opacity: .48;
+  animation: intro-tick-spin 5.8s cubic-bezier(.24,.68,.18,1) both;
+}
+.orbital-intro-rings::after {
+  inset: 7%;
+  opacity: .28;
+  animation-direction: reverse;
+  background: repeating-conic-gradient(from 3deg, #52ff9aa0 0 .7deg, transparent .7deg 15deg);
+}
+.orbital-scan-arc {
+  filter: drop-shadow(0 0 10px #52ff9a88) drop-shadow(0 0 28px #52ff9a44);
+}
+.orbital-scan-arc::before {
+  content: '';
+  position: absolute;
+  inset: 13%;
+  border-radius: inherit;
+  background: conic-gradient(from 35deg, transparent 0 72%, #e9fff090 79%, transparent 86%);
+  mask-image: radial-gradient(circle, transparent 0 50%, #000 52% 54%, transparent 57%);
+  opacity: .75;
+}
+.orbital-assembly::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  width: min(48vmin, 470px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, #52ff9a2c 0 12%, #52ff9a12 28%, transparent 67%);
+  filter: blur(2px);
+  animation: intro-core-pulse 2.9s ease-in-out infinite alternate;
+}
+.orbital-assembly strong {
+  color: #f4fff6;
+  text-shadow: 0 1px 0 #ffffff70, 0 0 18px #b8f26f42, 0 0 54px #52ff9a52;
+}
+.orbital-nodes li {
+  text-shadow: 0 0 9px #52ff9a80;
+}
+.orbital-nodes li::after {
+  content: '';
+  position: absolute;
+  top: -7px;
+  width: 24px;
+  aspect-ratio: 1;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  opacity: .28;
+}
+@keyframes intro-star-drift { from { opacity: 0; transform: scale(1.04); } 18% { opacity: .72; } to { opacity: .72; transform: scale(1); } }
+@keyframes intro-tick-spin { from { opacity: 0; transform: rotate(-110deg) scale(.8); } 25% { opacity: .48; } to { opacity: .48; transform: rotate(32deg) scale(1); } }
+@keyframes intro-core-pulse { from { opacity: .48; transform: scale(.94); } to { opacity: .9; transform: scale(1.04); } }
