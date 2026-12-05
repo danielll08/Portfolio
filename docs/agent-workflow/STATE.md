@@ -21,6 +21,7 @@
 
 ## Assumptions and settled choices
 
+- 05/12/2026 memory lift for the orbital-observatory/intro refinement wave only: user chose “Cho phép 1.2GB wave này”; heavy checks remain serialized through the machine-wide lock.
 - 05/12/2026 orbital-observatory refinement assumption: because the user had already chosen “Orbital console riêng” and now asks only for a stronger/more distinct style, no new taste question is needed. Deepen that approved direction; do not reset to a different design family.
 - 05/12/2026 memory lift for the Daniel/orbital refinement wave only: user again chose “Cho phép 1.2GB wave này”; heavy checks remain serialized through the machine-wide lock.
 - 05/12/2026 memory lift for this Portfolio wave only: user chose “Cho phép 1.2GB wave này” when asked how to handle the blocked heavy-check floor. Heavy checks remain one at a time through the machine-wide lock; no killing user processes or other projects’ agents.
