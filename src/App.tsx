@@ -120,9 +120,10 @@ function FilmHud({ chapter, booting, progress, onSkip }: {
         <span className="film-clock" aria-hidden="true">{orderLabel(Math.floor(elapsed / 60))}:{orderLabel(elapsed % 60)}</span>
         <span className="film-status"><i aria-hidden="true" />3D<span className="film-status-word"> đang chạy</span></span>
         <button type="button" className="film-sound" aria-label="Âm thanh chuyển cảnh" aria-pressed={sound}
-          onClick={toggleSound}><FilmIcon name={sound ? 'sound' : 'muted'} /> Âm thanh</button>
+          onClick={toggleSound}><FilmIcon name={sound ? 'sound' : 'muted'} /> <span className="film-sound-label">Âm thanh</span></button>
         {booting || chapter.order < 3 ? (
-          <button type="button" className="film-hud-action" data-skip-intro onClick={onSkip}>Bỏ qua intro <FilmIcon name="downRight" /></button>
+          <button type="button" className="film-hud-action" data-skip-intro onClick={onSkip}
+            onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); onSkip(); } }}>Bỏ qua intro <FilmIcon name="downRight" /></button>
         ) : (
           <a className="film-hud-action" href="#project-index">Hồ sơ dự án <FilmIcon name="downRight" /></a>
         )}

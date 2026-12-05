@@ -797,7 +797,8 @@ svg {
 .orbital-intro {
   position: absolute;
   inset: var(--film-bar) 0;
-  overflow: hidden;
+  overflow: clip;
+  contain: paint;
   pointer-events: none;
 }
 .orbital-intro::before {
@@ -1117,7 +1118,8 @@ svg {
   position: relative;
   isolation: isolate;
   container-type: inline-size;
-  overflow: hidden;
+  overflow: clip;
+  contain: paint;
   margin: 0;
   aspect-ratio: 1.92;
   color: var(--project-color);
@@ -1252,7 +1254,7 @@ svg {
   animation: artifact-parallax 7s ease-in-out infinite alternate;
 }
 @keyframes artifact-parallax { from { transform: translate3d(-0.8%, 0.8%, 0) rotate(-0.45deg); } to { transform: translate3d(0.9%, -0.9%, 0) rotate(0.5deg); } }
-.feature-stage .visual-caption { z-index: 1; }
+.feature-stage .visual-caption { z-index: 1; top: 7%; right: 9%; }
 .feature-stage .film-title {
   position: relative;
   width: fit-content;
@@ -1334,8 +1336,10 @@ body:has(.film-dialog[open]) { overflow: hidden; }
   .film-hud-counter span + span { margin-left: 0; }
   .film-brand .daniel-mark { display: none; }
   .film-chapter { padding-block: calc(var(--film-bar) + 28px); }
-  .orbital-intro-rings { width: 112vmin; }
-  .orbital-scan-arc { width: 122vmin; }
+  .orbital-intro-rings { width: 70vmin; }
+  .orbital-scan-arc { width: 78vmin; }
+  [data-booting] .film-sound-label { display: none; }
+  [data-booting] .film-hud-action { padding-inline: 8px; }
   .orbital-assembly strong { font-size: clamp(2.8rem, 15vw, 4.7rem); }
   .orbital-nodes small { display: none; }
   .orbital-nodes li { min-width: 34px; }
@@ -1352,7 +1356,8 @@ body:has(.film-dialog[open]) { overflow: hidden; }
   .film-blueprint-label { bottom: calc(var(--film-bar) + 65px); }
   .film-blueprint-coordinates span:nth-child(3) { bottom: 80px; }
   .film-hero-copy .film-title { font-size: clamp(3.2rem, 12.4vw, 4.9rem); }
-  .film-hero-trace { width: 105vw; top: 19%; }
+  .film-blueprint-grid { transform: none; }
+  .film-hero-trace { width: 72vmin; right: 0; top: 19%; }
   .film-hero-caption { align-items: stretch; flex-direction: column; }
   .film-hero-caption .film-button { align-self: flex-start; }
   .project-index-grid { gap: 12px; }
@@ -1363,7 +1368,7 @@ body:has(.film-dialog[open]) { overflow: hidden; }
   .feature-arrows { display: none; }
   .feature-stage { min-height: clamp(275px, 42svh, 390px); }
   .feature-stage .project-visual { inset: 0 -5px 11% 0; }
-  .feature-stage .project-art { inset: -1% -8% auto auto; width: 118%; height: 96%; }
+  .feature-stage .project-art { inset: 0; width: 100%; height: 100%; }
   .feature-stage .film-title { font-size: clamp(3rem, 13vw, 5rem); }
   .feature-details { flex-direction: column; align-items: flex-start; gap: 12px; }
   .automation-labels { padding-inline: 8px; gap: 7px; }
