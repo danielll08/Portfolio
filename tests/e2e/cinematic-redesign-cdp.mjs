@@ -1148,6 +1148,19 @@ async function testDirectedIntroSequence(cdp, results, info, screenshots, label,
       throw new Error(`intro did not auto-complete into page content within ${Math.round(deadline - clockZero)}ms; last evidence=${JSON.stringify(introCompletionEvidence(lastState))}, skip=${JSON.stringify(lastState.skip)}, hud=${lastState.hudText}`);
     }
 
+    const handoffSynchronized = (state) => {
+      const hud = state?.hudText ?? '';
+      const contentVisible = Boolean(state?.blueprint?.visible || state?.hero?.visible || (state?.scrollY ?? 0) > 80);
+      return contentVisible && (/0[23]\s*\/\s*08/.test(hud) || /bản vẽ|blueprint|giới thiệu|intro|hero/i.test(hud));
+    };
+    let handoffState = completion.state;
+    let handoffSyncWaitMs = 0;
+    while (!handoffSynchronized(handoffState) && handoffSyncWaitMs < 660) {
+      await sleep(110);
+      handoffSyncWaitMs += 110;
+      handoffState = await evaluate(cdp, introSnapshotExpression);
+    }
+    const synchronizedCompletion = { ...completion, state: handoffState };
     const completionShot = await capture(screenshots, cdp, `${label}-intro-09-auto-complete-handoff`);
     const completionMs = completion.elapsedMs;
     const earliest = introContract.durationMs - 1700;
@@ -1178,8 +1191,7 @@ async function testDirectedIntroSequence(cdp, results, info, screenshots, label,
       throw new Error(`page journey is still locked after intro auto-completion: y ${beforeJourney.scroll.y} → ${afterJourney.scroll.y}, active ${beforeJourney.activeChapter?.key} → ${afterJourney.activeChapter?.key}`);
     }
 
-    const settledHandoffState = await evaluate(cdp, introSnapshotExpression);
-    const synchronization = analyzeSceneSynchronization(samples, { ...completion, state: settledHandoffState });
+    const synchronization = analyzeSceneSynchronization(samples, synchronizedCompletion);
     if (synchronization.metadataChecked >= 3) {
       const requiredHits = Math.ceil(synchronization.metadataChecked * 0.65);
       if (synchronization.metadataCoherent < requiredHits) {
@@ -1206,6 +1218,7 @@ async function testDirectedIntroSequence(cdp, results, info, screenshots, label,
       contractDurationMs: introContract.durationMs,
       completionMs: Math.round(completionMs),
       completionEvidence: completion.evidence,
+      handoffSyncWaitMs,
       completionScreenshot: completionShot.relativePath,
       synchronization,
       frameComparisons,
