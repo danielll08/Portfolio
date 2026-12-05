@@ -19,6 +19,8 @@
 7. “https://phonh.io.vn/ Xây dựng cho tôi 1 portfolio giống như này bỏ portfolio cũ lại làm giống như đường link có thể đổi lại xíu nhưng giống gốc.” — newest instruction; it overrides the earlier loose “đừng làm giống” direction in favor of close structural/interaction parity, still using Kiệt's own factual content and no copied text/assets/code.
 
 ## Assumptions and settled choices
+
+- 05/12/2026 memory lift for this Portfolio wave only: user chose “Cho phép 1.2GB wave này” when asked how to handle the blocked heavy-check floor. Heavy checks remain one at a time through the machine-wide lock; no killing user processes or other projects’ agents.
 - Replace the current black-console portfolio again; do not preserve the old visual structure merely because it is recent.
 - Match the reference's recognizable experience: true-black noisy cinematic space, green mono HUD top/bottom, short boot/scan sequence, scroll-driven chapters, oversized white Vietnamese typography, project-first layered visual cards, system/automation ledger, compact contact close.
 - Use Kiệt's own six projects, facts, copy, portrait/CV links and procedural/generated visuals. Do not copy Phong's text, screenshots, assets, code, exact project ordering or identity.
