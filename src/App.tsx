@@ -13,7 +13,7 @@ import type { CinematicChapterId, ProjectId } from './content/types';
 
 const CinematicSignal = lazy(() => import('./scene/CinematicSignal'));
 const motionQuery = '(prefers-reduced-motion: reduce)';
-const bootDuration = 3300;
+const bootDuration = 5800;
 
 function Chapter({ id, title, children }: { id: CinematicChapterId; title: string; children: ReactNode }) {
   return (
