@@ -12,7 +12,7 @@
 }
 
 .film-chapter--systems .system-archive {
-  padding-block: clamp(28px, 4vh, 52px);
+  padding-block: clamp(18px, 2.5vh, 26px);
 }
 
 .system-archive::before {
@@ -38,7 +38,7 @@
   grid-template-columns: minmax(0, 1fr);
   gap: clamp(16px, 2.6vw, 28px);
   align-items: end;
-  margin-bottom: clamp(18px, 2.8vw, 30px);
+  margin-bottom: clamp(14px, 2vw, 22px);
 }
 
 .system-archive__heading-copy {
@@ -132,8 +132,8 @@
   gap: clamp(10px, 1.5vw, 20px);
   align-items: center;
   width: 100%;
-  min-height: 74px;
-  padding: 11px 0;
+  min-height: 58px;
+  padding: 3px 0;
   color: var(--text-secondary);
   text-align: left;
   border-top: 1px solid var(--hairline-quiet);
@@ -204,7 +204,7 @@
 
 .archive-row__main {
   display: grid;
-  gap: 3px;
+  gap: 2px;
   min-width: 0;
 }
 
@@ -326,7 +326,7 @@
   grid-template-columns: minmax(170px, 0.34fr) minmax(280px, 1fr) auto;
   gap: clamp(14px, 2.4vw, 28px);
   align-items: center;
-  padding: 14px clamp(14px, 2vw, 20px);
+  padding: 8px clamp(14px, 2vw, 20px);
 }
 
 .archive-command__identity {
@@ -351,7 +351,7 @@
   margin: 0;
   overflow: hidden;
   color: var(--text);
-  font-size: clamp(1.35rem, 2.3vw, 2rem);
+  font-size: clamp(1.22rem, 1.75vw, 1.5rem);
   font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1;
