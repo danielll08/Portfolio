@@ -41,42 +41,46 @@ This direction intentionally learns from the feel of `phonh.io.vn`: black cinema
 
 ## Composition and route
 
-1. **Boot/calibration intro:** a fast sparse signal console reads “HIỆU CHỈNH TÍN HIỆU.”, with SYS/06, total machine steps, a thin progress line and a small skip control. It must feel like a lightweight system calibration overlay, never a bulky centered card; it auto-completes quickly, does not require sound and must not trap keyboard users.
-2. **Opening viewport:** pure black cinematic console. The first lit artifact is visible behind a very large Vietnamese headline: “Kiệt xây những cỗ máy phần mềm.” The HUD shows SYS/06, elapsed time, active system and journey percentage. One primary action starts the walkthrough.
-3. **Scroll-driven project sequence:** scrolling continuously moves the camera through six systems. Each project owns the frame with giant type, compact role/summary, technology readout, central machine visual and one machine action.
-4. **Machine console:** opening a project overlays a precise machine panel. It preserves the exact chain **đầu vào → xử lý → kết quả** and state vocabulary **Đã xong / Hiện tại / Đang chờ**. On mobile the artifact remains visible above the sheet and all three flow cards are visible initially.
-5. **System index:** after the cinematic sequence, “Chỉ mục hệ thống.” presents all six systems as a console ledger with order, name, role, summary, technologies and machine-step count. A detail panel exposes flow and actions back into the journey or machine console.
-6. **About/contact:** compact and factual after the index; it must not interrupt the project-first sequence.
+The cinematic route is an eight-chapter film reel. Each chapter is a full viewport or intentionally compact console scene; the fixed top/bottom HUD carries owner identity, section label, ordinal, elapsed time, sound control and the next journey action.
+
+1. **Boot:** a fast sparse calibration frame with scope marks, progress line and a keyboard-operable skip control. It must never become a bulky centered card or trap focus.
+2. **Blueprint:** a dimensional signal drawing bridges boot and identity, with sparse coordinates and the line “Từ bản vẽ đến vận hành.”
+3. **Hero:** pure black opening frame, oversized owner typography “Đặng Tuấn Kiệt.”, compact role/location caption and one clear project action.
+4. **Project index:** all six systems appear as an editorial numbered index with project-specific procedural visual cards and direct controls.
+5. **Project feature:** one selected project owns the cinematic frame through giant type, factual copy, technologies, layered artifact and machine-console action; the other systems remain selectable without losing the filmic composition.
+6. **Automation:** a signal-flow diagram makes **đầu vào → xử lý → đầu ra** spatial and kinetic, labelled as a mô phỏng rather than live data.
+7. **System index:** “Chỉ mục hệ thống.” compresses all six systems into one readable ledger with order, name, role/outcome, technologies and machine-step count. Its command strip exposes the selected outcome plus actions back into the feature journey or machine console; it does not need to repeat the full three-step flow inside the strip.
+8. **About/contact:** compact factual close after the index; it must not interrupt the project-first sequence.
 
 ## Motion and interaction
 
-- Scroll is the primary cinematic control; keyboard wayfinding remains available.
-- Camera movement is continuous and eased. Machines animate only to communicate scanning, state, flow or process.
-- Machine mode is a pinned inspection state. Deliberate page scrolling beyond a small threshold closes it without reverse-scroll jumps.
-- Explicit close (`Esc`, `M`, close button) restores focus to the visible room trigger with `preventScroll`.
-- Archive inspect actions move both visual scene and keyboard focus into the journey; focus must never remain on an invisible offscreen control.
+- Scroll is the primary cinematic control. Chapters feel cut/composed like film frames rather than a continuous camera ride; HUD counters and progress remain synchronized.
+- Keyboard wayfinding, project selection, machine dialog controls, archive actions and contact links remain fully operable without a pointer.
+- Machine mode is a focused dialog preserving the exact chain **đầu vào → xử lý → kết quả** and state vocabulary **Đã xong / Hiện tại / Đang chờ**. Explicit close restores focus to its trigger.
+- Archive inspect actions move both visual scene and keyboard focus into the project feature; focus must never remain on an invisible offscreen control or beneath either fixed HUD. The page uses scroll padding matched to the HUD height.
+- Sound is optional and off by default. WebGL signal scenes are lazy, low-power and destroyed when far outside the viewport; weak software WebGL, reduced motion, low-memory devices or context loss delegate to the complete static exhibition.
 - Scanline/noise treatment is extremely subtle and atmospheric. It must never reduce text readability or turn the page into a noisy terminal parody.
 
 ## Accessibility and fallback
 
 - Keyboard: room navigation, machine open/close, machine-step controls, archive selection and action buttons are operable without a pointer.
 - Machine dialog uses `role="dialog"`/`aria-modal="true"` and contains Tab/Shift+Tab focus while open.
-- Canvas has the accessible name “Bản đồ console 3D các hệ thống phần mềm của Đặng Tuấn Kiệt”. Project facts exist in DOM text, not only inside WebGL.
-- One stable document `h1` remains outside changing visual states.
-- Measured redesign contrast: body/hero 17.73:1, secondary 9.96:1, accent 15.82:1, primary button 14.35:1.
+- WebGL scenes are decorative signal material; project facts, machine steps, ledger and contact exist in DOM text, not only inside canvas.
+- One stable document `h1` remains outside changing visual states in both cinematic and static routes.
+- Every UI-gate run records measured text/background/accent contrast in `.ui-gate/evidence.json`; failing contrast below WCAG AA is a blocking defect.
 - Reduced-motion, no-WebGL and low-power modes use the static exhibition. It preserves all six project facts and all 18 machine steps; archive actions scroll to the relevant static project rather than appearing dead.
 - Mobile evidence must show no horizontal overflow and no interactive target below 40 px.
 
 ## Artifact language
 
-The six procedural artifacts remain the product proof, now presented as lit machines inside the console rather than objects inside museum furniture:
+The six project visuals are independent procedural artifacts, not copied reference imagery. They appear as layered editorial cards/schematics inside the black filmic space and must remain recognizably different per system:
 
-- **Control Desk:** central control cylinder, orbiting agents, scan pulses, queue rail and permission gate.
-- **DuoSync:** two workspace/human nodes linked by a contextual thread and reopenable milestone objects.
-- **Reel Desk:** script stack, vertical video frame/timeline, QA gate and approval/publish path.
-- **IELTS Tutor:** layered learning objects for passage, practice and review/vocabulary retention.
-- **LexiNote:** Markdown note/vocabulary machine with lookup/enrichment and spaced review.
-- **Dynamic Taskbar:** compact system-status instrument with desktop/taskbar modules and contextual state flow.
+- **Control Desk:** control-room/dashboard geometry with queue, permission and agent-signal structure.
+- **DuoSync:** paired workspace/browser planes linked by contextual milestones and reopenable state.
+- **Reel Desk:** vertical video/pipeline composition with script, QA gate and publish path.
+- **IELTS Tutor:** layered learning objects for reading, practice and vocabulary retention.
+- **LexiNote:** notebook/Markdown planes with lookup/enrichment and spaced-review structure.
+- **Dynamic Taskbar:** compact desktop/taskbar instrument geometry with contextual system-state modules.
 
 Artifacts are visualizations of system shape and behavior. Copy must continue to say they are simulations/mô phỏng, not live operational data.
 
@@ -85,8 +89,8 @@ Artifacts are visualizations of system shape and behavior. Copy must continue to
 - `public/assets/dang-tuan-kiet.jpg` — owner portrait copied byte-identically from the legacy public portfolio asset `legacy/5.jpg`; owner-supplied legacy material.
 - `public/assets/cv-dang-tuan-kiet.pdf` — owner CV copied byte-identically from `legacy/CV Professionnel Minimaliste Bleu.pdf`; owner-supplied legacy document.
 - `public/favicon.svg` — hand-authored vector console signal mark, updated visually through the inline favicon in the app shell.
-- `public/assets/og-cover.jpg` — 1200×630 JPEG regenerated from the black-console production opening viewport capture (`.ui-gate/desktop-1440-first-viewport.png` in the Dev-11 evidence), cropped/resized locally with ImageMagick; no external imagery.
-- No stock photography, AI-generated raster texture or third-party image asset ships in the React app. Scene imagery is procedural React Three Fiber geometry.
+- `public/assets/og-cover.jpg` — authored 1200×630 in-world social card generated locally for the close-reference system: black/green console field, owner name, six-system strip and input/process/output signal diagram; no external imagery or copied reference assets.
+- No stock photography, copied reference imagery or third-party image asset ships in the React app. Project artifacts are procedural DOM/CSS geometry; only the sparse blueprint/automation signal scenes use lazy Three.js/WebGL.
 
 ## Finish review ledger
 
