@@ -108,31 +108,32 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
     );
   }
 
-  const inputStep = selectedProject.machine[0];
-  const outputStep = selectedProject.machine[selectedProject.machine.length - 1] ?? inputStep;
+  const outputStep = selectedProject.machine[selectedProject.machine.length - 1];
 
   return (
     <section className="system-archive" id="system-archive" aria-labelledby={`${idPrefix}-title`}>
       <div className="system-archive__frame">
         <header className="system-archive__header">
-          <h2 id={`${idPrefix}-title`} className="system-archive__title">
-            <span>Chỉ mục</span>
-            <span>hệ thống.</span>
-          </h2>
-          <p className="system-archive__lede">
-            Sáu hệ thống được xếp như một console index: số thứ tự, tên, vai trò, công nghệ và luồng máy. Chọn một hàng
-            để đọc hồ sơ chi tiết hoặc quay lại đúng đoạn cinematic.
-          </p>
+          <div className="system-archive__heading-copy">
+            <h2 id={`${idPrefix}-title`} className="system-archive__title">
+              <span>Chỉ mục</span>
+              <span>hệ thống.</span>
+            </h2>
+            <p className="system-archive__lede">
+              Sáu hệ thống xếp thành một console index gọn: số hiệu, tín hiệu, vai trò, kết quả và công nghệ. Chọn một
+              hàng để mở đúng hành trình hoặc chuỗi máy.
+            </p>
+          </div>
           <dl className="system-archive__meta" aria-label="Thông tin chỉ mục hệ thống">
             <div>
               <dt>Hệ thống</dt>
               <dd>
-                {formatOrder(firstOrder)}–{formatOrder(lastOrder)}
+                {formatOrder(firstOrder)}—{formatOrder(lastOrder)}
               </dd>
             </div>
             <div>
               <dt>Chuỗi máy</dt>
-              <dd>{totalSteps} bước</dd>
+              <dd>{formatOrder(totalSteps)} bước</dd>
             </div>
             <div>
               <dt>Điều khiển</dt>
@@ -140,7 +141,7 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
             </div>
             <div>
               <dt>Dữ liệu</dt>
-              <dd>Mô phỏng minh họa, không phải dữ liệu thật</dd>
+              <dd>Mô phỏng minh họa</dd>
             </div>
           </dl>
         </header>
@@ -156,6 +157,9 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
               const selected = project.id === selectedProject.id;
               const inAtrium = project.id === activeProjectId;
               const tabId = `${idPrefix}-archive-tab-${project.id}`;
+              const outcome = project.machine[project.machine.length - 1]?.output.vi;
+              const visibleTechnologies = project.technologies.slice(0, 3);
+              const hiddenTechnologyCount = project.technologies.length - visibleTechnologies.length;
 
               return (
                 <button
@@ -178,20 +182,31 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
                   <span className="archive-row__number" aria-hidden="true">
                     {formatOrder(project.order)}
                   </span>
+                  <span className="archive-row__signal" aria-hidden="true" />
                   <span className="archive-row__main">
                     <span className="archive-row__name">{project.name}</span>
                     <span className="archive-row__role">{project.role.vi}</span>
-                    <span className="archive-row__summary">{project.summary.vi}</span>
+                    {outcome ? (
+                      <span className="archive-row__summary">
+                        <span>Kết quả</span>
+                        {outcome}
+                      </span>
+                    ) : null}
                   </span>
-                  <span className="archive-row__technologies">{project.technologies.join(' · ')}</span>
+                  <span className="archive-row__technologies" title={project.technologies.join(', ')}>
+                    {visibleTechnologies.map((technology) => (
+                      <span className="archive-row__tech" key={technology}>{technology}</span>
+                    ))}
+                    {hiddenTechnologyCount > 0 ? <span className="archive-row__tech">+{hiddenTechnologyCount}</span> : null}
+                  </span>
                   <span className="archive-row__steps">
-                    {inAtrium && <span className="archive-row__location">Trong hành trình</span>}
+                    {inAtrium && <span className="archive-row__location">Đang chiếu</span>}
                     <span className="archive-row__stepmeter" aria-hidden="true">
                       {project.machine.map((step) => (
                         <i key={step.id} />
                       ))}
                     </span>
-                    <span className="archive-row__stepcount">{project.machine.length} bước máy</span>
+                    <span className="archive-row__stepcount">{formatOrder(project.machine.length)} bước</span>
                   </span>
                 </button>
               );
@@ -204,17 +219,21 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
             role="tabpanel"
             aria-labelledby={`${idPrefix}-archive-tab-${selectedProject.id}`}
           >
-            <div className="archive-detail__inner" key={selectedProject.id}>
-              <div className="archive-detail__register" aria-label="Thông tin hồ sơ đang chọn">
-                <span>Hệ thống {formatOrder(selectedProject.order)}</span>
-                <span>{selectedProject.machine.length} bước máy</span>
-                <span>
-                  Máy {formatOrder(selectedProject.order)}/{formatOrder(lastOrder)}
-                </span>
+            <div className="archive-detail__inner archive-command" key={selectedProject.id}>
+              <div className="archive-command__identity">
+                <div className="archive-detail__register" aria-label="Thông tin hồ sơ đang chọn">
+                  <span>Hệ thống {formatOrder(selectedProject.order)}</span>
+                  <span>{formatOrder(selectedProject.machine.length)} bước máy</span>
+                </div>
+                <h3>{selectedProject.name}</h3>
               </div>
 
-              <h3>{selectedProject.name}</h3>
-              <p className="archive-detail__role">{selectedProject.role.vi}</p>
+              {outputStep ? (
+                <p className="archive-command__outcome">
+                  <span>Kết quả</span>
+                  {outputStep.output.vi}
+                </p>
+              ) : null}
 
               <div className="archive-detail__actions">
                 <button
@@ -234,44 +253,6 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
                   <span>Mở cách hoạt động</span>
                 </button>
               </div>
-
-              <p className="archive-detail__copy">{selectedProject.detail.vi}</p>
-
-              <ul className="archive-detail__technologies" aria-label={`Công nghệ chính của ${selectedProject.name}`}>
-                {selectedProject.technologies.map((technology) => (
-                  <li key={technology}>{technology}</li>
-                ))}
-              </ul>
-
-              {inputStep && outputStep ? (
-                <div className="archive-flow" aria-label={`Luồng đầu vào, xử lý và kết quả của ${selectedProject.name}`}>
-                  <div className="archive-flow__node">
-                    <span className="archive-flow__label">Đầu vào</span>
-                    <strong>{inputStep.input.vi}</strong>
-                  </div>
-                  <div className="archive-flow__connector" aria-hidden="true" />
-                  <div className="archive-flow__node is-process">
-                    <span className="archive-flow__label">Xử lý · {selectedProject.machine.length} bước</span>
-                    <ol>
-                      {selectedProject.machine.map((step, index) => (
-                        <li key={step.id}>
-                          <span>{formatOrder(index + 1)}</span>
-                          <strong>{step.title.vi}</strong>
-                        </li>
-                      ))}
-                    </ol>
-                  </div>
-                  <div className="archive-flow__connector" aria-hidden="true" />
-                  <div className="archive-flow__node is-output">
-                    <span className="archive-flow__label">Kết quả</span>
-                    <strong>{outputStep.output.vi}</strong>
-                  </div>
-                </div>
-              ) : (
-                <p className="archive-flow__empty">Chưa có chuỗi máy cho hồ sơ này.</p>
-              )}
-
-              <p className="archive-detail__note">{selectedProject.visualizationNote.vi}</p>
             </div>
           </aside>
         </div>

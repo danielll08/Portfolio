@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 import { profile } from '../content/profile';
 import type { ProjectContent, ProjectId } from '../content/types';
 import { projectMaterialColors } from '../scene/materials';
+import '../styles/system-archive.css';
 
 interface StaticExhibitionProps {
   projects: ProjectContent[];
@@ -9,29 +10,111 @@ interface StaticExhibitionProps {
   onSelectProject(projectId: ProjectId): void;
 }
 
+const formatOrder = (order: number) => String(order).padStart(2, '0');
+
+function StaticProjectVisual({ project }: { project: ProjectContent }) {
+  return (
+    <div className="fallback-visual" aria-hidden="true">
+      <div className="fallback-console" data-static-visual={project.id} data-order={formatOrder(project.order)}>
+        <div className="fallback-console-scan" />
+        <div className={`fallback-schematic fallback-schematic--${project.id}`}>
+          <span />
+          <span />
+          <span />
+          <span />
+          <span />
+        </div>
+        <div className="fallback-window">
+          <div className="fallback-window__bar">
+            <span className="fallback-window__dots"><i /><i /><i /></span>
+            <span>{project.shortName}</span>
+            <span>{formatOrder(project.order)}</span>
+          </div>
+          <div className="fallback-window__body">
+            <div className="fallback-window__rail">
+              {project.technologies.slice(0, 4).map((technology) => (
+                <span key={technology}>{technology}</span>
+              ))}
+            </div>
+            <div className="fallback-window__workspace">
+              <div className="fallback-window__signal">
+                <i />
+                <i />
+                <i />
+              </div>
+              <div className="fallback-window__nodes">
+                {project.machine.map((step, index) => (
+                  <div className="fallback-node" key={step.id}>
+                    <span>{formatOrder(index + 1)}</span>
+                    <strong>{step.title.vi}</strong>
+                    <i />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+        <ol className="fallback-console-steps">
+          {project.machine.map((step, stepIndex) => (
+            <li key={step.id}>
+              <span>{formatOrder(stepIndex + 1)}</span>
+              <strong>{step.title.vi}</strong>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </div>
+  );
+}
+
 export function StaticExhibition({ projects, activeProjectId, onSelectProject }: StaticExhibitionProps) {
+  const totalSteps = projects.reduce((total, project) => total + project.machine.length, 0);
+
   return (
     <div className="static-exhibition">
       <header className="static-hero">
-        <div>
-          <h2 className="static-entry-title">Kiệt xây những cỗ máy phần mềm.</h2>
+        <div className="static-hero__copy">
+          <h1 className="static-entry-title">Kiệt xây những cỗ máy phần mềm.</h1>
           <p className="museum-owner">{profile.name}</p>
-          <p>{profile.positioning.vi}</p>
-          <p className="fallback-note">Phiên bản console tĩnh: đầy đủ dự án và chuỗi máy, không cần WebGL hoặc chuyển động liên tục.</p>
+          <p className="static-positioning">{profile.positioning.vi}</p>
+          <p className="fallback-note">
+            Bản xem tĩnh này vẫn là một portfolio đầy đủ: {formatOrder(projects.length)} hệ thống, {totalSteps} bước máy
+            và liên hệ thật, ổn định khi trình duyệt giảm chuyển động hoặc không có WebGL.
+          </p>
         </div>
-        <nav className="static-nav" aria-label="Danh sách dự án dạng tĩnh">
-          {projects.map((project) => (
-            <a
-              key={project.id}
-              href={`#project-${project.id}`}
-              className={project.id === activeProjectId ? 'is-active' : ''}
-              onClick={() => onSelectProject(project.id)}
-            >
-              <span>{String(project.order).padStart(2, '0')}</span>
-              {project.shortName}
-            </a>
-          ))}
-        </nav>
+        <div className="static-hero__console">
+          <dl className="static-readout" aria-label="Thông số portfolio tĩnh">
+            <div>
+              <dt>Hệ thống</dt>
+              <dd>{formatOrder(projects.length)}</dd>
+            </div>
+            <div>
+              <dt>Bước máy</dt>
+              <dd>{formatOrder(totalSteps)}</dd>
+            </div>
+            <div>
+              <dt>Chế độ</dt>
+              <dd>Console tĩnh</dd>
+            </div>
+            <div>
+              <dt>Nội dung</dt>
+              <dd>Tiếng Việt</dd>
+            </div>
+          </dl>
+          <nav className="static-nav" aria-label="Danh sách dự án dạng tĩnh">
+            {projects.map((project) => (
+              <a
+                key={project.id}
+                href={`#project-${project.id}`}
+                className={project.id === activeProjectId ? 'is-active' : ''}
+                onClick={() => onSelectProject(project.id)}
+              >
+                <span>{formatOrder(project.order)}</span>
+                <strong>{project.shortName}</strong>
+              </a>
+            ))}
+          </nav>
+        </div>
       </header>
 
       <div className="static-project-list">
@@ -42,50 +125,40 @@ export function StaticExhibition({ projects, activeProjectId, onSelectProject }:
             className={`static-project${index % 2 === 1 ? ' is-reversed' : ''}${project.id === activeProjectId ? ' is-active' : ''}`}
             style={{ '--project-accent': projectMaterialColors[project.material] } as CSSProperties}
           >
-            <div className="fallback-visual" aria-hidden="true">
-              <div className="fallback-console">
-                <div className="fallback-console-scan" />
-                <div className="fallback-console-core">
-                  <span />
-                  <span />
-                  <span />
-                </div>
-                <ol className="fallback-console-steps">
-                  {project.machine.map((step, stepIndex) => (
-                    <li key={step.id}>
-                      <span>{String(stepIndex + 1).padStart(2, '0')}</span>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-            </div>
-
             <div className="static-copy">
+              <p className="room-meta">
+                SYS/{formatOrder(project.order)} · {formatOrder(project.machine.length)} bước máy
+              </p>
               <h2>{project.name}</h2>
-              <p className="room-meta">Hệ thống {String(project.order).padStart(2, '0')} / {String(projects.length).padStart(2, '0')}</p>
               <p className="project-role">{project.role.vi}</p>
-              <p>{project.summary.vi}</p>
+              <p className="static-summary">{project.summary.vi}</p>
               <p className="static-detail">{project.detail.vi}</p>
               <ul className="project-technologies" aria-label={`Công nghệ chính của ${project.name}`}>
                 {project.technologies.map((technology) => (
                   <li key={technology}>{technology}</li>
                 ))}
               </ul>
-              <ol className="static-machine-steps">
-                {project.machine.map((step) => (
-                  <li key={step.id}>
+            </div>
+
+            <StaticProjectVisual project={project} />
+
+            <ol className="static-machine-steps">
+              {project.machine.map((step, stepIndex) => (
+                <li key={step.id}>
+                  <span className="static-machine-index">{formatOrder(stepIndex + 1)}</span>
+                  <div>
                     <h3>{step.title.vi}</h3>
                     <p>{step.body.vi}</p>
                     <p className="static-io">
-                      <span>Đầu vào: {step.input.vi}</span>
-                      <span>Xử lý: {step.title.vi}</span>
-                      <span>Kết quả: {step.output.vi}</span>
+                      <span><b>Đầu vào</b>{step.input.vi}</span>
+                      <span><b>Xử lý</b>{step.title.vi}</span>
+                      <span><b>Kết quả</b>{step.output.vi}</span>
                     </p>
-                  </li>
-                ))}
-              </ol>
-              <p className="visualization-note">{project.visualizationNote.vi}</p>
-            </div>
+                  </div>
+                </li>
+              ))}
+            </ol>
+            <p className="visualization-note">{project.visualizationNote.vi}</p>
           </article>
         ))}
       </div>
