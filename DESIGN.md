@@ -61,7 +61,7 @@ This direction intentionally learns from the feel of `phonh.io.vn`: black cinema
 - Primary accent: ice cyan `#55d7ff`; dim `#2497c7`; steel blue `#7aa7ff` for secondary orbital geometry.
 - Hairlines: translucent cyan `rgba(85, 215, 255, 0.18–0.42)` or quiet pearl `rgba(238, 246, 255, 0.10)`.
 - Violet is not a primary accent; phosphor green belongs to superseded iterations and must not remain in active UI.
-- Scene materials: dark technical metal, glowing green instrument edges, porcelain/emissive machine cores, sparse rings and scan pulses. No heavy museum vitrines, no ivory gallery, no amber/teal control-atrium remnants.
+- Scene materials: dark technical metal, ice-cyan instrument edges, porcelain/emissive machine cores, sparse steel-blue rings and scan pulses. No heavy museum vitrines, no ivory gallery, no amber/teal control-atrium remnants.
 
 ## Typography
 
@@ -119,8 +119,8 @@ Artifacts are visualizations of system shape and behavior. Copy must continue to
 
 - Owner portrait assets are intentionally absent from the React public asset set; the portfolio and social image use typography/orbital marks instead.
 - `public/assets/cv-dang-tuan-kiet.pdf` — regenerated public-safe Vietnamese CV: selectable text, correct metadata, no portrait, no phone number, no full birth date and no third-party reference contact details.
-- `public/favicon.svg` — hand-authored vector console signal mark, updated visually through the inline favicon in the app shell.
-- `public/assets/og-cover.jpg` — authored 1200×630 in-world social card generated locally for the orbital-observatory system: black/green console field, Daniel identity, Vietnamese-first system premise, six-system strip and orbital input/process/result diagram; no portrait, external imagery or copied reference assets.
+- `public/favicon.svg` — hand-authored Aurora orbital Daniel mark: deep-navy field, ice-cyan orbital ring, steel-blue ellipse and pearl D signal glyph.
+- `public/assets/og-cover.jpg` — authored 1200×630 in-world social card generated locally for the orbital-observatory system: deep-navy aurora console field, Daniel identity, Vietnamese-first system premise, six-system strip and orbital input/process/result diagram; no portrait, external imagery or copied reference assets.
 - No stock photography, copied reference imagery or third-party image asset ships in the React app. Project artifacts are procedural DOM/CSS geometry; only the sparse blueprint/automation signal scenes use lazy Three.js/WebGL.
 
 ## Finish review ledger

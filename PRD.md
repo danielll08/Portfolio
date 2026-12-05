@@ -26,12 +26,12 @@ Các lựa chọn đã chốt trong hội thoại:
 
 ## 2. Mục tiêu sản phẩm
 
-Portfolio phải khiến người xem cảm nhận ngay các dự án của Kiệt là hệ thống thật, có chiều sâu kỹ thuật và cảm giác “đang sống”, thay vì một CV tĩnh. Trải nghiệm chính là đi qua một phòng trưng bày 3D, dừng ở từng cụm máy/dự án, xem nó hoạt động theo sơ đồ input → xử lý → kết quả.
+Portfolio phải khiến người xem cảm nhận ngay các dự án của Kiệt là hệ thống thật, có chiều sâu kỹ thuật và cảm giác “đang sống”, thay vì một CV tĩnh. Trải nghiệm chính là một cinematic orbital console: intro có biên đạo, scroll-driven chapters, project-first procedural system cards và machine flow input → xử lý → kết quả.
 
 Thành công tối thiểu:
 
-1. Viewport đầu tiên đã có cảm giác 3D rõ, sắc nét, khác biệt; không giống template portfolio thường.
-2. Mỗi dự án chính có artifact 3D riêng, mô tả đúng sự thật, và một chuỗi “cách hoạt động” bằng chuyển động hoặc sơ đồ tương tác.
+1. Viewport đầu tiên đã có cảm giác cinematic/orbital rõ, sắc nét, khác biệt; không giống template portfolio thường.
+2. Mỗi dự án chính có procedural system card/artifact riêng, mô tả đúng sự thật, và một chuỗi “cách hoạt động” bằng chuyển động hoặc sơ đồ tương tác.
 3. Người xem không cần hiểu kỹ thuật vẫn nắm được dự án làm gì; người kỹ thuật thấy đủ chiều sâu để tò mò.
 4. Mobile 390 px không vỡ layout, không cuộn ngang, vẫn có artifact/visual riêng.
 5. Có fallback không WebGL và reduced-motion với đầy đủ nội dung.
@@ -63,18 +63,14 @@ Thành công tối thiểu:
 
 ## 4. Trải nghiệm và IA
 
-### 4.1 Exhibition home
+### 4.1 Aurora Orbital Cinema home
 
-1. **Atrium opening**: canvas/scene 3D toàn màn hình trong thế giới midnight control-atrium, artifact trung tâm, tên “Đặng Tuấn Kiệt”, typography lớn, một câu positioning, CTA và HUD/scroll instrumentation.
-2. **Cinematic gallery route**: cuộn trang điều khiển camera tiến qua 6 project rooms như một hành trình; vẫn có index/keyboard controls. Machine mode giữ input → process → output và trạng thái rõ ràng.
-2b. **System archive**: sau atrium, một archive/control-room section cho phép quét nhanh 6 dự án theo số thứ tự, công nghệ, luồng máy và nhảy ngược vào đúng phòng/machine.
-3. **Project room**: mỗi project có:
-   - artifact 3D riêng;
-   - museum label: tên, vai trò của Kiệt, mô tả 1–2 câu, công nghệ chính;
-   - nút “Xem cách hoạt động”;
-   - evidence/caption rõ là visualization khi mô phỏng.
-4. **Machine mode**: overlay hoặc scene state có 3–5 bước input → process → output, mỗi bước ngắn, liên kết với chuyển động artifact.
-5. **About/contact**: ngắn gọn, tin cậy, link email/GitHub/CV.
+1. **Directed intro**: khoảng 11.8 giây, tám cảnh có biên đạo theo `src/content/intro-sequence.ts`; mở tín hiệu, orbital blueprint, hai project-reel scenes, automation flow, system index, convergence và handoff vào hero. Có skip pointer/Escape, auto-complete và không bẫy keyboard.
+2. **Cinematic chapter route**: scroll đi qua blueprint, hero Daniel, project index, project feature, automation, system archive và contact; HUD mono giữ chapter counter, timer, trạng thái 3D, âm thanh và điều hướng.
+3. **Project-first presentation**: mỗi project có procedural browser/system card riêng, tên/vai trò/mô tả/công nghệ factual, nút “Xem cách hoạt động” và caption rõ là mô phỏng khi visualize.
+4. **Machine mode**: dialog tập trung giữ chuỗi input → process → output, keyboard operable, Escape đóng và trả focus về trigger.
+5. **System archive**: một orbital console index cho phép quét/chọn cả 6 dự án bằng pointer hoặc keyboard, với detail/actions nhảy vào hành trình hoặc machine console.
+6. **About/contact**: đóng gọn, factual, Daniel làm brand chính; email/GitHub/CV ưu tiên nhìn thấy rõ trên mobile và desktop.
 
 ### 4.2 Project artifact direction
 
