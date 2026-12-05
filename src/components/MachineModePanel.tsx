@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import type { ProjectContent } from '../content/types';
 import { machineStepStates, machineStepStatus } from '../scene/materials';
 import { ArrowIcon, CloseIcon } from './icons';
@@ -11,17 +11,75 @@ interface MachineModePanelProps {
 }
 
 export function MachineModePanel({ project, machineStep, onMachineStep, onClose }: MachineModePanelProps) {
+  const panelRef = useRef<HTMLElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const maxStep = project.machine.length - 1;
   const currentStepIndex = Math.min(Math.max(machineStep, 0), maxStep);
   const step = project.machine[currentStepIndex];
 
-  useEffect(() => {
-    closeButtonRef.current?.focus();
+  const containTabFocus = useCallback((event: ReactKeyboardEvent<HTMLElement> | KeyboardEvent) => {
+    if (event.key !== 'Tab') return;
+
+    const focusableSelector = [
+      'a[href]',
+      'button:not([disabled])',
+      'input:not([disabled])',
+      'select:not([disabled])',
+      'textarea:not([disabled])',
+      '[tabindex]:not([tabindex="-1"])',
+    ].join(', ');
+    const elements = [...(panelRef.current?.querySelectorAll<HTMLElement>(focusableSelector) ?? [])].filter(
+      (element) => element.getClientRects().length > 0,
+    );
+    if (elements.length === 0) {
+      event.preventDefault();
+      return;
+    }
+
+    const first = elements[0];
+    const last = elements[elements.length - 1];
+    const activeElement = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const activeIndex = activeElement ? elements.indexOf(activeElement) : -1;
+
+    if (activeIndex === -1) {
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus({ preventScroll: true });
+    } else if (!event.shiftKey && activeElement === last) {
+      event.preventDefault();
+      first.focus({ preventScroll: true });
+    } else if (event.shiftKey && activeElement === first) {
+      event.preventDefault();
+      last.focus({ preventScroll: true });
+    }
   }, []);
 
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    closeButtonRef.current?.focus({ preventScroll: true });
+
+    return () => {
+      const activeElement = document.activeElement;
+      if (activeElement instanceof HTMLElement && panel?.contains(activeElement)) {
+        activeElement.blur();
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    document.addEventListener('keydown', containTabFocus, true);
+    return () => document.removeEventListener('keydown', containTabFocus, true);
+  }, [containTabFocus]);
+
   return (
-    <aside className="machine-panel" role="dialog" aria-labelledby="machine-title" aria-describedby="machine-description">
+    <aside
+      ref={panelRef}
+      className="machine-panel"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="machine-title"
+      aria-describedby="machine-description"
+      onKeyDown={containTabFocus}
+    >
       <div className="machine-panel-header">
         <div>
           <h2 id="machine-title">{project.name} vận hành thế nào?</h2>

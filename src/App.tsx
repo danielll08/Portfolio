@@ -91,6 +91,7 @@ export default function App() {
   const galleryRef = useRef<HTMLElement>(null);
   const machineWasOpenRef = useRef(false);
   const machineAnchorRef = useRef<number | null>(null);
+  const machineCloseFocusRef = useRef<'trigger' | 'none'>('none');
 
   const measureRunway = useCallback(() => {
     const gallery = galleryRef.current;
@@ -118,6 +119,7 @@ export default function App() {
   const selectProject = useCallback(
     (projectId: ProjectId) => {
       if (!useStaticExhibition) scrollToProjectRoom(projectId);
+      machineCloseFocusRef.current = 'none';
       machineAnchorRef.current = null;
       const projectIndex = projects.findIndex((project) => project.id === projectId);
       setSceneState((current) => ({
@@ -132,6 +134,20 @@ export default function App() {
     [scrollToProjectRoom, useStaticExhibition],
   );
 
+  const scrollStaticProjectIntoView = useCallback(
+    (projectId: ProjectId) => {
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => {
+          document.getElementById(`project-${projectId}`)?.scrollIntoView({
+            behavior: sceneState.reducedMotion ? 'instant' : 'smooth',
+            block: 'start',
+          });
+        });
+      });
+    },
+    [sceneState.reducedMotion],
+  );
+
   const enterGallery = useCallback(() => {
     selectProject('control-desk');
   }, [selectProject]);
@@ -139,7 +155,13 @@ export default function App() {
   const openMachine = useCallback(
     (projectId?: ProjectId) => {
       const projectIdToOpen = projectId ?? activeProject.id;
-      const targetScroll = projectId && !useStaticExhibition ? scrollToProjectRoom(projectIdToOpen) : window.scrollY;
+      if (useStaticExhibition) {
+        selectProject(projectIdToOpen);
+        scrollStaticProjectIntoView(projectIdToOpen);
+        return;
+      }
+
+      const targetScroll = projectId ? scrollToProjectRoom(projectIdToOpen) : window.scrollY;
       machineAnchorRef.current = targetScroll;
       setSceneState((current) => ({
         ...current,
@@ -149,10 +171,11 @@ export default function App() {
         entered: true,
       }));
     },
-    [activeProject.id, scrollToProjectRoom, useStaticExhibition],
+    [activeProject.id, scrollToProjectRoom, scrollStaticProjectIntoView, selectProject, useStaticExhibition],
   );
 
   const closeMachine = useCallback(() => {
+    machineCloseFocusRef.current = 'trigger';
     machineAnchorRef.current = null;
     setSceneState((current) => ({ ...current, machineOpen: false }));
   }, []);
@@ -230,6 +253,7 @@ export default function App() {
           // Machine mode is a pinned inspection moment: deliberate scrolling past
           // a small threshold closes it and returns the visitor to the cinematic runway.
           if (Math.abs(window.scrollY - anchor) > 96) {
+            machineCloseFocusRef.current = 'none';
             machineOpen = false;
             machineAnchorRef.current = null;
           }
@@ -273,14 +297,28 @@ export default function App() {
   useEffect(() => {
     const machineWasOpen = machineWasOpenRef.current;
     machineWasOpenRef.current = sceneState.machineOpen;
-    if (!machineWasOpen || sceneState.machineOpen || useStaticExhibition) return undefined;
+    if (!machineWasOpen || sceneState.machineOpen || useStaticExhibition) return;
 
-    const frame = window.requestAnimationFrame(() => {
-      document
-        .querySelector<HTMLButtonElement>('.museum-label.is-room .museum-actions .primary-action')
-        ?.focus();
-    });
-    return () => window.cancelAnimationFrame(frame);
+    if (machineCloseFocusRef.current !== 'trigger') {
+      const activeElement = document.activeElement;
+      if (
+        activeElement instanceof HTMLElement &&
+        activeElement.closest('.museum-label.is-room .museum-actions .primary-action')
+      ) {
+        activeElement.blur();
+      }
+      return;
+    }
+    machineCloseFocusRef.current = 'none';
+
+    const trigger = document.querySelector<HTMLButtonElement>(
+      '.museum-label.is-room .museum-actions .primary-action',
+    );
+    if (!trigger) return;
+
+    const rect = trigger.getBoundingClientRect();
+    const isInViewport = rect.bottom >= 0 && rect.right >= 0 && rect.top <= window.innerHeight && rect.left <= window.innerWidth;
+    if (isInViewport) trigger.focus({ preventScroll: true });
   }, [sceneState.machineOpen, useStaticExhibition]);
 
   useEffect(() => {
@@ -348,8 +386,44 @@ export default function App() {
   const inspectProject = useCallback(
     (projectId: ProjectId) => {
       selectProject(projectId);
+
+      if (useStaticExhibition) {
+        scrollStaticProjectIntoView(projectId);
+        return;
+      }
+
+      const focusAtriumControl = () => {
+        const gallery = galleryRef.current;
+        const wayfindingControl = gallery?.querySelector<HTMLElement>(`.wayfinding-button[data-project-id="${projectId}"]`);
+        const wayfindingRect = wayfindingControl?.getBoundingClientRect();
+        const wayfindingContainer = wayfindingControl?.closest('.wayfinding-scroll');
+        const containerRect = wayfindingContainer?.getBoundingClientRect();
+        const visibleWidth =
+          wayfindingRect && containerRect
+            ? Math.min(wayfindingRect.right, containerRect.right, window.innerWidth) -
+              Math.max(wayfindingRect.left, containerRect.left, 0)
+            : 0;
+        const wayfindingVisible = Boolean(
+          wayfindingRect &&
+            wayfindingRect.bottom >= 0 &&
+            wayfindingRect.top <= window.innerHeight &&
+            visibleWidth >= wayfindingRect.width * 0.65,
+        );
+        const atriumControl =
+          (wayfindingVisible ? wayfindingControl : null) ??
+          gallery?.querySelector<HTMLElement>('.museum-label.is-room .museum-actions .primary-action') ??
+          wayfindingControl;
+        atriumControl?.focus({ preventScroll: true });
+      };
+
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => {
+          focusAtriumControl();
+          window.setTimeout(focusAtriumControl, 120);
+        });
+      });
     },
-    [selectProject],
+    [scrollStaticProjectIntoView, selectProject, useStaticExhibition],
   );
 
   const staticExhibition = (
