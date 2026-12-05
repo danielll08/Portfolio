@@ -256,6 +256,11 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
         node && node.getBoundingClientRect().top <= center ? order : active, 0);
       setCurrentChapter(showBoot ? 0 : Math.max(0, index));
       setProgress(scrollRange > 0 ? Math.min(1, Math.max(0, window.scrollY / scrollRange)) : 0);
+      const active = document.activeElement;
+      if (active instanceof HTMLElement && /^(?:hero|blueprint|project-feature)-title$/.test(active.id)) {
+        const rect = active.getBoundingClientRect();
+        if (rect.bottom < 0 || rect.top > window.innerHeight) active.blur();
+      }
     }
     function schedule() {
       if (!frame) frame = requestAnimationFrame(update);

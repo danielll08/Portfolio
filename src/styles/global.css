@@ -126,9 +126,9 @@ svg {
   width: 1px !important;
   height: 1px !important;
   padding: 0 !important;
-  margin: -1px !important;
   overflow: hidden !important;
   clip: rect(0 0 0 0) !important;
+  clip-path: inset(50%) !important;
   white-space: nowrap !important;
   border: 0 !important;
 }
@@ -1206,6 +1206,7 @@ svg {
   min-width: 0;
   min-height: clamp(320px, 52svh, 580px);
   align-items: end;
+  overflow: clip;
 }
 .feature-plane {
   position: absolute;
@@ -1336,6 +1337,7 @@ body:has(.film-dialog[open]) { overflow: hidden; }
   .film-hud-counter span + span { margin-left: 0; }
   .film-brand .daniel-mark { display: none; }
   .film-chapter { padding-block: calc(var(--film-bar) + 28px); }
+  .orbital-intro::before { inset: 0; }
   .orbital-intro-rings { width: 70vmin; }
   .orbital-scan-arc { width: 78vmin; }
   [data-booting] .film-sound-label { display: none; }
@@ -1357,7 +1359,7 @@ body:has(.film-dialog[open]) { overflow: hidden; }
   .film-blueprint-coordinates span:nth-child(3) { bottom: 80px; }
   .film-hero-copy .film-title { font-size: clamp(3.2rem, 12.4vw, 4.9rem); }
   .film-blueprint-grid { transform: none; }
-  .film-hero-trace { width: 72vmin; right: 0; top: 19%; }
+  .film-hero-trace { width: 72vmin; right: 36px; top: 19%; }
   .film-hero-caption { align-items: stretch; flex-direction: column; }
   .film-hero-caption .film-button { align-self: flex-start; }
   .project-index-grid { gap: 12px; }
@@ -1367,7 +1369,8 @@ body:has(.film-dialog[open]) { overflow: hidden; }
   .feature-ticks { gap: clamp(1px, 1vw, 5px); }
   .feature-arrows { display: none; }
   .feature-stage { min-height: clamp(275px, 42svh, 390px); }
-  .feature-stage .project-visual { inset: 0 -5px 11% 0; }
+  .feature-stage::before { inset: -4% 4% 8%; }
+  .feature-stage .project-visual { inset: 0 0 11% 0; }
   .feature-stage .project-art { inset: 0; width: 100%; height: 100%; }
   .feature-stage .film-title { font-size: clamp(3rem, 13vw, 5rem); }
   .feature-details { flex-direction: column; align-items: flex-start; gap: 12px; }
