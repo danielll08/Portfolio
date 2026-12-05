@@ -22,6 +22,8 @@
   --hairline-strong: rgb(82 255 154 / 0.46);
   --hairline-quiet: rgb(233 240 230 / 0.12);
   --shadow: 0 24px 90px rgb(0 0 0 / 0.58);
+  --film-bar: clamp(62px, 10.5svh, 96px);
+  --film-focus-gap: clamp(10px, 1.8svh, 18px);
   --font-display: 'Be Vietnam Pro', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
   font-family: var(--font-display);
@@ -38,6 +40,11 @@ html {
   scroll-behavior: smooth;
   background: var(--bg);
   scrollbar-color: #285239 var(--bg-deep);
+}
+
+html:has([data-cinematic-shell]) {
+  scroll-padding-block-start: calc(var(--film-bar) + var(--film-focus-gap));
+  scroll-padding-block-end: calc(var(--film-bar) + var(--film-focus-gap));
 }
 
 body,
@@ -591,7 +598,6 @@ svg {
 
 .cinematic-shell {
   --film-gutter: clamp(24px, 5vw, 80px);
-  --film-bar: clamp(62px, 10.5svh, 96px);
   --film-max: 1440px;
   --film-white: #f3f4f0;
   position: relative;
@@ -636,6 +642,7 @@ svg {
   align-items: center;
   justify-content: center;
   gap: 9px;
+  min-width: 44px;
   min-height: 44px;
   text-decoration: none;
 }
@@ -1002,7 +1009,8 @@ body:has(.film-dialog[open]) { overflow: hidden; }
 }
 
 @media (max-width: 620px) {
-  .cinematic-shell { --film-gutter: 18px; --film-bar: 55px; }
+  :root { --film-bar: 55px; }
+  .cinematic-shell { --film-gutter: 18px; }
   .film-hud { gap: 10px; font-size: 0.56rem; letter-spacing: 0.025em; }
   .film-hud-nav { gap: 10px; }
   .film-hud-counter span:first-child, .film-status-word { display: none; }

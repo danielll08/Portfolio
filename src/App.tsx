@@ -327,19 +327,41 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
   );
 }
 
-function hasWebGL() {
+const softwareRendererPattern = /swiftshader|llvmpipe|softpipe|subzero|software|basic render|virgl/i;
+
+function isVeryWeakDevice() {
+  const cores = navigator.hardwareConcurrency ?? 4;
+  const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 4;
+  return cores <= 2 || memory <= 2;
+}
+
+function hasPerformantWebGL() {
   try {
     const canvas = document.createElement('canvas');
-    const context = canvas.getContext('webgl2');
-    context?.getExtension('WEBGL_lose_context')?.loseContext();
-    return Boolean(context);
+    const context = canvas.getContext('webgl2', {
+      failIfMajorPerformanceCaveat: true,
+      powerPreference: 'low-power',
+    });
+    if (!context) return false;
+    const debugInfo = context.getExtension('WEBGL_debug_renderer_info');
+    const rendererName = String(
+      (debugInfo
+        ? context.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL)
+        : context.getParameter(context.RENDERER)) ?? '',
+    );
+    context.getExtension('WEBGL_lose_context')?.loseContext();
+    return !softwareRendererPattern.test(rendererName);
   } catch {
     return false;
   }
 }
 
+function hasCinematicCapability() {
+  return !isVeryWeakDevice() && hasPerformantWebGL();
+}
+
 export default function App() {
-  const [unavailable, setUnavailable] = useState(() => !matchMedia(motionQuery).matches && !hasWebGL());
+  const [unavailable, setUnavailable] = useState(() => !matchMedia(motionQuery).matches && !hasCinematicCapability());
   const [reducedMotion, setReducedMotion] = useState(() => matchMedia(motionQuery).matches);
   const useFallback = useCallback(() => setUnavailable(true), []);
 
