@@ -1069,7 +1069,7 @@ async function testKeyboardAccessibility(cdp, results, info, screenshots, label)
 }
 
 async function runInteractiveViewport({ label, width, height, mobile }) {
-  const browser = await launchChromium({ name: label, tmpDir, width, height });
+  const browser = await launchChromium({ name: label, tmpDir, width, height, extraArgs: ['--use-angle=gl'] });
   const results = [];
   const screenshots = [];
   const info = { label, width, height, mobile, browserVersion: browser.browserVersion };
