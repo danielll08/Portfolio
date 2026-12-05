@@ -83,7 +83,7 @@ export function MachineModePanel({ project, machineStep, onMachineStep, onClose 
       <div className="machine-panel-header">
         <div>
           <h2 id="machine-title">{project.name} vận hành thế nào?</h2>
-          <p className="machine-step-count">Step {String(currentStepIndex + 1).padStart(2, '0')} / {String(project.machine.length).padStart(2, '0')}</p>
+          <p className="machine-step-count">Bước {String(currentStepIndex + 1).padStart(2, '0')} / {String(project.machine.length).padStart(2, '0')}</p>
         </div>
         <button ref={closeButtonRef} type="button" className="icon-button" aria-label="Đóng chế độ máy" onClick={onClose}>
           <CloseIcon />

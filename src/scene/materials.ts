@@ -12,18 +12,18 @@ export const projectMaterialColors: Record<MaterialKey, string> = {
 
 export const atriumPalette = {
   background: '#010402',
-  porcelain: '#213328',
+  porcelain: '#75897b',
   floor: '#020704',
   surface: '#06120b',
-  mutedSurface: '#122219',
+  mutedSurface: '#24392d',
   text: '#e9f0e6',
   secondaryText: '#a7b9a9',
   accent: '#52ff9a',
   accentInk: '#03160c',
   amber: '#b8f26f',
   hairline: '#173326',
-  metal: '#4f6659',
-  darkMetal: '#16241b',
+  metal: '#6f8577',
+  darkMetal: '#223329',
   glass: '#10281a',
 } as const;
 

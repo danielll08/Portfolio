@@ -62,7 +62,7 @@ export function StaticExhibition({ projects, activeProjectId, onSelectProject }:
 
             <div className="static-copy">
               <h2>{project.name}</h2>
-              <p className="room-meta">System {String(project.order).padStart(2, '0')} / {String(projects.length).padStart(2, '0')}</p>
+              <p className="room-meta">Hệ thống {String(project.order).padStart(2, '0')} / {String(projects.length).padStart(2, '0')}</p>
               <p className="project-role">{project.role.vi}</p>
               <p>{project.summary.vi}</p>
               <p className="static-detail">{project.detail.vi}</p>

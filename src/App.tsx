@@ -492,12 +492,12 @@ export default function App() {
             {bootVisible && (
               <div className={`boot-console${bootPhase === 'closing' ? ' is-closing' : ''}`} aria-labelledby="boot-title">
                 <div className="boot-console-frame">
-                  <p className="boot-readout">SYS/06 · {totalMachineSteps} STEPS · NO AUDIO</p>
+                  <p className="boot-readout">SYS/06 · {totalMachineSteps} BƯỚC · KHÔNG ÂM THANH</p>
                   <h2 id="boot-title">Đang hiệu chỉnh tín hiệu hệ thống.</h2>
                   <div className="boot-sequence" aria-hidden="true">
-                    <span>power</span>
-                    <span>grid</span>
-                    <span>signal lock</span>
+                    <span>nguồn</span>
+                    <span>lưới</span>
+                    <span>khóa tín hiệu</span>
                   </div>
                   <div className="boot-progress" aria-hidden="true"><span /></div>
                   <button ref={bootSkipRef} type="button" className="boot-skip" onClick={finishBoot}>
@@ -545,10 +545,10 @@ export default function App() {
                 <span className="scroll-instrument-track">
                   <span style={{ transform: `scaleY(${journeyRatio})` }} />
                 </span>
-                <span className="scroll-instrument-label">scroll</span>
+                <span className="scroll-instrument-label">cuộn</span>
               </div>
               {!sceneState.machineOpen && (
-                <p className="scene-help">Cuộn để chuyển system; ←/→ chọn nhanh, M mở console máy.</p>
+                <p className="scene-help">Cuộn để chuyển hệ thống; ←/→ chọn nhanh, M mở console máy.</p>
               )}
             </SceneErrorBoundary>
           </div>

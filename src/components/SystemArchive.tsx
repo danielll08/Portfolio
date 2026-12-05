@@ -125,7 +125,7 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
           </p>
           <dl className="system-archive__meta" aria-label="Thông tin chỉ mục hệ thống">
             <div>
-              <dt>System</dt>
+              <dt>Hệ thống</dt>
               <dd>
                 {formatOrder(firstOrder)}–{formatOrder(lastOrder)}
               </dd>
@@ -206,7 +206,7 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
           >
             <div className="archive-detail__inner" key={selectedProject.id}>
               <div className="archive-detail__register" aria-label="Thông tin hồ sơ đang chọn">
-                <span>System {formatOrder(selectedProject.order)}</span>
+                <span>Hệ thống {formatOrder(selectedProject.order)}</span>
                 <span>{selectedProject.machine.length} bước máy</span>
                 <span>
                   Máy {formatOrder(selectedProject.order)}/{formatOrder(lastOrder)}

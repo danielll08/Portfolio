@@ -23,7 +23,7 @@ export function MuseumLabel({ entered, activeProject, totalProjects, onEnter, on
           </div>
           <div>
             <dt>Chế độ</dt>
-            <dd>Input → Process → Output</dd>
+            <dd>Đầu vào → Xử lý → Kết quả</dd>
           </div>
           <div>
             <dt>Tín hiệu</dt>
@@ -43,7 +43,7 @@ export function MuseumLabel({ entered, activeProject, totalProjects, onEnter, on
     <section className="museum-label is-room" aria-live="polite" aria-labelledby="room-title">
       <h2 id="room-title">{activeProject.name}</h2>
       <p className="room-meta">
-        System {String(activeProject.order).padStart(2, '0')} / {String(totalProjects).padStart(2, '0')}
+        Hệ thống {String(activeProject.order).padStart(2, '0')} / {String(totalProjects).padStart(2, '0')}
       </p>
       <p className="project-role">{activeProject.role.vi}</p>
       <p className="project-summary">{activeProject.summary.vi}</p>
