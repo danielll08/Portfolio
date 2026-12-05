@@ -137,7 +137,7 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
             </div>
             <div>
               <dt>Điều khiển</dt>
-              <dd>Chạm, rê hoặc phím mũi tên</dd>
+              <dd>Chạm, nhấp hoặc phím mũi tên</dd>
             </div>
             <div>
               <dt>Dữ liệu</dt>
@@ -176,7 +176,6 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
                   className="archive-row"
                   onClick={() => selectProject(project.id)}
                   onFocus={() => selectProject(project.id)}
-                  onMouseEnter={() => selectProject(project.id)}
                   onKeyDown={(event) => handleTabKeyDown(event, index)}
                 >
                   <span className="archive-row__number" aria-hidden="true">
