@@ -164,7 +164,7 @@ function Automation({ onUnavailable }: { onUnavailable(): void }) {
         <figcaption className="film-mono">Mô phỏng luồng điều phối của Control Desk</figcaption>
       </figure>
       <div className="film-automation-intro">
-        <h2 id="automation-title">Công việc tự chuyển động.</h2>
+        <h2 id="automation-title">Hệ thống tự vận hành.</h2>
       </div>
     </Chapter>
   );
