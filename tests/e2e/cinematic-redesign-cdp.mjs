@@ -648,6 +648,76 @@ const introSnapshotExpression = String.raw`(() => {
   };
 })()`;
 
+const explosiveIntroSnapshotExpression = String.raw`(() => {
+  const norm = (value) => (value ?? '').replace(/\s+/g, ' ').trim();
+  const number = (value) => Math.round(value * 100) / 100;
+  const rectOf = (element) => {
+    if (!element) return null;
+    const rect = element.getBoundingClientRect();
+    return {
+      left: number(rect.left),
+      top: number(rect.top),
+      right: number(rect.right),
+      bottom: number(rect.bottom),
+      width: number(rect.width),
+      height: number(rect.height),
+    };
+  };
+  const styleOf = (element) => {
+    if (!element) return null;
+    const style = getComputedStyle(element);
+    return {
+      animationName: style.animationName,
+      animationDuration: style.animationDuration,
+      animationDelay: style.animationDelay,
+      opacity: style.opacity,
+      display: style.display,
+      visibility: style.visibility,
+    };
+  };
+  const cinema = document.querySelector('.intro-cinema');
+  const shot = document.querySelector('.intro-shot');
+  const burst = document.querySelector('.intro-burst');
+  const burstItems = [...document.querySelectorAll('.intro-burst i')];
+  const signal = document.querySelector('.intro-signal strong');
+  const signalCore = document.querySelector('.intro-signal > i');
+  const reelIndexItems = [...document.querySelectorAll('.intro-reel-index li')];
+  const lockframe = document.querySelector('.intro-lockframe');
+  const convergeWord = document.querySelector('.intro-convergence strong');
+  const scan = document.querySelector('.intro-handoff-scan');
+  return {
+    scene: cinema?.getAttribute('data-intro-scene') ?? null,
+    cut: cinema?.getAttribute('data-intro-cut') ?? null,
+    viewport: { width: window.innerWidth, height: window.innerHeight },
+    overflow: { scrollWidth: document.documentElement.scrollWidth, clientWidth: document.documentElement.clientWidth },
+    shot: { rect: rectOf(shot), style: styleOf(shot) },
+    burst: {
+      rect: rectOf(burst),
+      count: burstItems.length,
+      items: burstItems.map((element) => ({ rect: rectOf(element), style: styleOf(element) })),
+    },
+    signal: {
+      text: norm(signal?.innerText ?? signal?.textContent),
+      rect: rectOf(signal),
+      style: styleOf(signal),
+      core: { rect: rectOf(signalCore), style: styleOf(signalCore) },
+    },
+    reelIndex: {
+      rect: rectOf(document.querySelector('.intro-reel-index')),
+      count: reelIndexItems.length,
+      names: reelIndexItems.map((element) => norm(element.textContent)),
+      active: reelIndexItems.filter((element) => element.hasAttribute('data-active')).map((element) => norm(element.textContent)),
+    },
+    lockframe: { rect: rectOf(lockframe), style: styleOf(lockframe) },
+    convergeWord: {
+      text: norm(convergeWord?.innerText ?? convergeWord?.textContent),
+      rect: rectOf(convergeWord),
+      style: styleOf(convergeWord),
+    },
+    scan: { rect: rectOf(scan), style: styleOf(scan) },
+  };
+})()`;
+
 async function snapshot(cdp) {
   return evaluate(cdp, domSnapshotExpression);
 }
@@ -1098,7 +1168,113 @@ function compareIntroFrames(samples, mobile) {
   });
 }
 
+function animationRuns(style, expectedName) {
+  if (!style) return false;
+  const names = String(style.animationName ?? '').split(',').map((name) => name.trim());
+  const durations = String(style.animationDuration ?? '').split(',').map((duration) => Number.parseFloat(duration));
+  return names.includes(expectedName) && durations.some((duration) => duration > 0);
+}
+
+function analyzeExplosiveIntroSamples(samples) {
+  const issues = [];
+  const digest = [];
+  const expectedProjectNames = expectedProjects.map((project) => project.name);
+  const addIssue = (sceneId, message) => issues.push(`${sceneId}: ${message}`);
+
+  for (const sample of samples) {
+    const sceneId = sample.scene.id;
+    const explosive = sample.explosive;
+    if (!explosive) {
+      addIssue(sceneId, 'missing explosive-frame probe');
+      continue;
+    }
+    if (explosive.scene !== sceneId) addIssue(sceneId, `active intro scene is ${explosive.scene ?? 'missing'}`);
+    if (!animationRuns(explosive.shot?.style, 'intro-shot-impact')) addIssue(sceneId, `shot impact animation missing: ${JSON.stringify(explosive.shot?.style)}`);
+    if (!explosive.shot?.rect || explosive.shot.rect.width < explosive.viewport.width * 0.72 || explosive.shot.rect.height < explosive.viewport.height * 0.58) {
+      addIssue(sceneId, `shot frame does not occupy the intro cinema viewport: ${JSON.stringify({ shot: explosive.shot?.rect, viewport: explosive.viewport })}`);
+    }
+    if (explosive.burst?.count !== 2) addIssue(sceneId, `expected two shockwave rings, got ${explosive.burst?.count ?? 0}`);
+    const badRings = (explosive.burst?.items ?? []).filter((item) => !animationRuns(item.style, 'intro-shockwave'));
+    if (badRings.length > 0) addIssue(sceneId, `shockwave rings lack intro-shockwave animation: ${JSON.stringify(badRings)}`);
+    if (explosive.overflow.scrollWidth > explosive.overflow.clientWidth + 1) {
+      addIssue(sceneId, `explosive frame causes horizontal document overflow: ${JSON.stringify(explosive.overflow)}`);
+    }
+
+    if (sceneId === 'boot-signal') {
+      const signalText = normalizeText(explosive.signal?.text ?? '');
+      if (!/tín hiệu đã mở\.?/i.test(signalText)) addIssue(sceneId, `boot detonation headline missing or concatenated incorrectly: ${JSON.stringify(signalText)}`);
+      if (!animationRuns(explosive.signal?.style, 'intro-word-impact')) addIssue(sceneId, `boot headline lacks intro-word-impact: ${JSON.stringify(explosive.signal?.style)}`);
+      if (!animationRuns(explosive.signal?.core?.style, 'intro-detonate')) addIssue(sceneId, `boot core lacks intro-detonate: ${JSON.stringify(explosive.signal?.core?.style)}`);
+      const minimumDimension = Math.min(explosive.viewport.width, explosive.viewport.height);
+      if (!explosive.signal?.rect || explosive.signal.rect.width < 80 || explosive.signal.rect.height < 50) {
+        addIssue(sceneId, `boot headline is not materially visible: ${JSON.stringify(explosive.signal?.rect)}`);
+      }
+      if (!explosive.signal?.core?.rect || explosive.signal.core.rect.width < minimumDimension * 0.25 || explosive.signal.core.rect.height < minimumDimension * 0.25) {
+        addIssue(sceneId, `boot detonation core is not materially visible: ${JSON.stringify(explosive.signal?.core?.rect)}`);
+      }
+    }
+
+    if (sceneId === 'project-reel-one' || sceneId === 'project-reel-two') {
+      const expectedActive = sceneId === 'project-reel-one' ? ['Control Desk', 'DuoSync'] : ['Reel Desk', 'IELTS Tutor'];
+      if (explosive.reelIndex.count !== expectedProjects.length) addIssue(sceneId, `reel index count is ${explosive.reelIndex.count}, not six`);
+      if (JSON.stringify(explosive.reelIndex.names) !== JSON.stringify(expectedProjectNames)) {
+        addIssue(sceneId, `reel index project order mismatch: ${JSON.stringify(explosive.reelIndex.names)}`);
+      }
+      if (JSON.stringify(explosive.reelIndex.active) !== JSON.stringify(expectedActive)) {
+        addIssue(sceneId, `reel index active pair mismatch: ${JSON.stringify(explosive.reelIndex.active)}`);
+      }
+      if (!explosive.reelIndex.rect || explosive.reelIndex.rect.bottom <= 0 || explosive.reelIndex.rect.top >= explosive.viewport.height) {
+        addIssue(sceneId, `reel index is not visible in the intro frame: ${JSON.stringify(explosive.reelIndex.rect)}`);
+      }
+    }
+
+    if (sceneId === 'converge') {
+      if (!animationRuns(explosive.lockframe?.style, 'intro-lockframe')) addIssue(sceneId, `converge lockframe animation missing: ${JSON.stringify(explosive.lockframe?.style)}`);
+      if (!animationRuns(explosive.convergeWord?.style, 'intro-lock-word')) addIssue(sceneId, `converge wordmark animation missing: ${JSON.stringify(explosive.convergeWord?.style)}`);
+      const settled = sample.explosiveSettled?.scene === 'converge' ? sample.explosiveSettled : null;
+      if (!settled) {
+        addIssue(sceneId, `settled in-scene probe missing or left converge too early: ${JSON.stringify(sample.explosiveSettled?.scene ?? null)}`);
+      } else {
+        if (!/daniel\.?/i.test(normalizeText(settled.convergeWord?.text ?? ''))) {
+          addIssue(sceneId, `converge wordmark copy missing: ${JSON.stringify(settled.convergeWord?.text)}`);
+        }
+        if (!settled.convergeWord?.rect || settled.convergeWord.rect.width < 100 || settled.convergeWord.rect.height < 35 || Number.parseFloat(settled.convergeWord.style?.opacity ?? '0') < 0.2) {
+          addIssue(sceneId, `converge wordmark is not materially visible inside the scene: ${JSON.stringify(settled.convergeWord)}`);
+        }
+        if (!settled.lockframe?.rect || settled.lockframe.rect.width < 100 || settled.lockframe.rect.height < 70 || Number.parseFloat(settled.lockframe.style?.opacity ?? '0') < 0.05) {
+          addIssue(sceneId, `converge lockframe is not materially visible inside the scene: ${JSON.stringify(settled.lockframe)}`);
+        }
+      }
+    }
+
+    if (sceneId === 'handoff') {
+      if (!animationRuns(explosive.scan?.style, 'intro-handoff-scan')) addIssue(sceneId, `handoff scan animation missing: ${JSON.stringify(explosive.scan?.style)}`);
+      if (!explosive.scan?.rect || explosive.scan.rect.width < 100 || explosive.scan.rect.height < 60 || Number.parseFloat(explosive.scan.style?.opacity ?? '0') < 0.05) {
+        addIssue(sceneId, `handoff scan is not materially visible: ${JSON.stringify(explosive.scan)}`);
+      }
+    }
+
+    digest.push({
+      sceneId,
+      cut: explosive.cut,
+      shotAnimation: explosive.shot?.style?.animationName ?? null,
+      shockwaveCount: explosive.burst?.count ?? 0,
+      reelActive: explosive.reelIndex.active,
+      bootSignal: explosive.signal?.text ?? '',
+      lockframeVisible: Boolean((sample.explosiveSettled ?? explosive).lockframe?.rect),
+      lockframeOpacity: (sample.explosiveSettled ?? explosive).lockframe?.style?.opacity ?? null,
+      convergeWord: (sample.explosiveSettled ?? explosive).convergeWord?.text ?? '',
+      convergeWordOpacity: (sample.explosiveSettled ?? explosive).convergeWord?.style?.opacity ?? null,
+      handoffScanVisible: Boolean(explosive.scan?.rect),
+      overflow: explosive.overflow,
+    });
+  }
+
+  return { issues, digest };
+}
+
 async function testDirectedIntroSequence(cdp, results, info, screenshots, label, mobile) {
+  let explosiveIntroSamples = null;
   await attempt(results, `${label}:aurora-intro-eight-scene-auto-completion`, async () => {
     const first = await evaluate(cdp, introSnapshotExpression);
     if (!first.boot?.visible && !first.shellBooting) {
@@ -1120,15 +1296,24 @@ async function testDirectedIntroSequence(cdp, results, info, screenshots, label,
       const targetTime = clockZero + midpointMs;
       await waitUntilPageTime(cdp, targetTime);
       const state = await evaluate(cdp, introSnapshotExpression);
+      const explosive = await evaluate(cdp, explosiveIntroSnapshotExpression);
       const shot = await capture(screenshots, cdp, `${label}-intro-${String(index + 1).padStart(2, '0')}-${scene.id}`);
+      let explosiveSettled = null;
+      if (scene.id === 'converge') {
+        await sleep(340);
+        explosiveSettled = await evaluate(cdp, explosiveIntroSnapshotExpression);
+      }
       samples.push({
         scene,
         state,
+        explosive,
+        explosiveSettled,
         shot,
         elapsedMs: state.performanceNow - clockZero,
         targetLagMs: state.performanceNow - targetTime,
       });
     }
+    explosiveIntroSamples = samples.map((sample) => ({ scene: sample.scene, explosive: sample.explosive, explosiveSettled: sample.explosiveSettled }));
 
     const deadline = clockZero + introContract.durationMs + 3400;
     let completion = null;
@@ -1237,6 +1422,27 @@ async function testDirectedIntroSequence(cdp, results, info, screenshots, label,
         beforeChapter: beforeJourney.activeChapter?.key,
         afterChapter: afterJourney.activeChapter?.key,
       },
+    };
+  });
+
+  await attempt(results, `${label}:explosive-intro-frame-sequence`, async () => {
+    if (!explosiveIntroSamples || explosiveIntroSamples.length !== introContract.scenes.length) {
+      throw new Error(`explosive intro probe did not capture all eight scenes: ${explosiveIntroSamples?.length ?? 0}`);
+    }
+    const analysis = analyzeExplosiveIntroSamples(explosiveIntroSamples);
+    if (analysis.issues.length > 0) {
+      throw new Error(`explosive intro frame contract failed: ${analysis.issues.join(' | ')}; digest=${JSON.stringify(analysis.digest)}`);
+    }
+    return {
+      sceneCount: explosiveIntroSamples.length,
+      shockwaveScenes: analysis.digest.filter((item) => item.shockwaveCount === 2).length,
+      reelIndexActive: analysis.digest.filter((item) => item.reelActive.length > 0).map((item) => ({ sceneId: item.sceneId, active: item.reelActive })),
+      bootSignal: analysis.digest.find((item) => item.sceneId === 'boot-signal')?.bootSignal,
+      lockframeVisible: analysis.digest.find((item) => item.sceneId === 'converge')?.lockframeVisible,
+      convergeWord: analysis.digest.find((item) => item.sceneId === 'converge')?.convergeWord,
+      convergeWordOpacity: analysis.digest.find((item) => item.sceneId === 'converge')?.convergeWordOpacity,
+      handoffScanVisible: analysis.digest.find((item) => item.sceneId === 'handoff')?.handoffScanVisible,
+      digest: analysis.digest,
     };
   });
 }
