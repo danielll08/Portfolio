@@ -94,6 +94,39 @@ function ArtifactPanel({ project, language }: { project: ProjectContent; languag
       <div className="artifact-timeline"><i /><i /><i /></div>
     </div>;
   }
+  if (project.id === 'dynamic-taskbar') {
+    return <div className="artifact-preview artifact-preview--taskbar">
+      <div className="taskbar-desktop-glow" aria-hidden="true" />
+      <div className="taskbar-strip" aria-hidden="true">
+        <div className="taskbar-pill taskbar-stats">
+          <span><b>CPU</b> 42° <small>18%</small></span>
+          <span><b>GPU</b> 39° <small>11%</small></span>
+          <span><b>RAM</b> 3.8/7.7 <small>49%</small></span>
+          <span><b>SSD</b> 182/476 <small>38%</small></span>
+        </div>
+        <div className="taskbar-island">
+          <i className="taskbar-media-dot" />
+          <strong>21:48</strong>
+          <span>Working 2</span>
+        </div>
+        <div className="taskbar-pill taskbar-status">
+          <span className="taskbar-workspaces"><b>1</b><i>2</i><i>3</i><i>4</i><i>5</i></span>
+          <span className="taskbar-icons">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6.5c3.6-3.2 8.4-3.2 12 0M4.5 9c2.1-1.8 4.9-1.8 7 0M8 11.7h.01" /></svg>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11.8 9.8A4.8 4.8 0 0 1 6.2 4.2 4.8 4.8 0 1 0 11.8 9.8Z" /></svg>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8.8 1.8 4 8.7h3.2l-.8 5.5L11.2 7H8l.8-5.2Z" /></svg>
+          </span>
+          <span className="taskbar-battery">84%</span>
+          <span className="taskbar-date">laptop · 07/12</span>
+        </div>
+      </div>
+      <div className="taskbar-menu" aria-hidden="true">
+        <div><span>CPU</span><svg viewBox="0 0 96 24" preserveAspectRatio="none"><path d="M0 18 10 16 20 17 30 11 40 14 50 8 60 12 70 7 80 10 96 5" /></svg></div>
+        <div><span>RAM</span><svg viewBox="0 0 96 24" preserveAspectRatio="none"><path d="M0 15 12 14 24 15 36 12 48 13 60 10 72 11 84 9 96 8" /></svg></div>
+        <div><span>Agents</span><strong>2 running · 1 waiting</strong></div>
+      </div>
+    </div>;
+  }
   if (project.id === 'ielts-tutor' || project.id === 'lexinote') {
     return <div className="artifact-preview artifact-preview--reading">
       <span>{project.id === 'ielts-tutor' ? 'READING / 01' : 'REVIEW / 01'}</span>
@@ -126,20 +159,28 @@ export function ProjectArt({ project, featured = false }: { project: ProjectCont
         <div className="artifact-chrome">
           <span className="artifact-lights"><i /><i /><i /></span>
           <span className="artifact-address">{localized(ui.route, language)}</span>
-          <span className="artifact-window-indicator">SIM</span>
+          <span className="artifact-window-indicator">{project.visualAsset ? 'REAL' : 'SIM'}</span>
         </div>
         <div className="artifact-workspace">
           <div className="artifact-rail">{ui.tabs.map((tab) => <span key={tab.en}>{localized(tab, language)}</span>)}</div>
           <div className="artifact-content">
             <strong className="artifact-heading">{localized(ui.title, language)}</strong>
-            <ArtifactPanel project={project} language={language} />
+            {project.visualAsset ? (
+              <div className="artifact-realshot">
+                <img src={project.visualAsset.src} width={project.visualAsset.width} height={project.visualAsset.height}
+                  alt={localized(project.visualAsset.alt, language)} loading="lazy" decoding="async" />
+                <span className="artifact-realshot__scan" aria-hidden="true" />
+                <span className="artifact-realshot__glint" aria-hidden="true" />
+                <span className="artifact-realshot__badge film-mono">{project.visualAsset.caption[language]}</span>
+              </div>
+            ) : <ArtifactPanel project={project} language={language} />}
             <div className="artifact-rows">
               {ui.rows.map((row, index) => <div key={row.en}><span>{localized(row, language)}</span><small>{localized(ui.status[index], language)}</small></div>)}
             </div>
           </div>
         </div>
       </div>
-      {featured && <figcaption className="visual-caption">{copy.common.systemSimulation}</figcaption>}
+      {featured && <figcaption className="visual-caption">{project.visualAsset ? localized(project.visualAsset.caption, language) : copy.common.systemSimulation}</figcaption>}
     </figure>
   );
 }

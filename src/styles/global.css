@@ -4677,3 +4677,512 @@ body {
   outline-offset: 3px;
   opacity: 1;
 }
+
+/* Chromeless ocean intro: only the skip control exists until the handoff completes. */
+.cinematic-shell[data-booting] .film-hud,
+.cinematic-shell[data-booting] .chapter-rail {
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transform: none !important;
+  transition: none !important;
+}
+
+.intro-skip-control {
+  position: fixed;
+  right: max(18px, calc(var(--film-gutter) * 0.48));
+  bottom: max(18px, calc(env(safe-area-inset-bottom) + 18px));
+  z-index: 32;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 9px 15px;
+  border: 1px solid rgb(111 200 255 / 0.48);
+  border-radius: var(--radius-pill);
+  color: var(--aurora-ice);
+  background: linear-gradient(180deg, rgb(8 34 57 / 0.74), rgb(1 9 18 / 0.62));
+  box-shadow: 0 18px 48px rgb(0 0 0 / 0.36), 0 0 28px rgb(111 200 255 / 0.13), inset 0 1px 0 rgb(242 248 255 / 0.09);
+  font: 700 0.64rem/1 var(--font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  backdrop-filter: blur(12px);
+}
+
+.intro-skip-control:hover {
+  border-color: rgb(111 200 255 / 0.78);
+  color: #fff;
+  box-shadow: 0 20px 54px rgb(0 0 0 / 0.42), 0 0 34px rgb(111 200 255 / 0.22), inset 0 1px 0 rgb(242 248 255 / 0.12);
+}
+
+.intro-skip-control:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.intro-cinema--ocean .intro-register,
+.intro-cinema--ocean .intro-timeline {
+  display: none !important;
+}
+
+/* Real product imagery inside the observatory artifact language. */
+.artifact-realshot {
+  position: relative;
+  isolation: isolate;
+  min-height: clamp(118px, 28cqw, 286px);
+  overflow: hidden;
+  border: 1px solid rgb(111 200 255 / 0.22);
+  border-radius: var(--radius-sm);
+  background: #020b14;
+  box-shadow: inset 0 0 0 1px rgb(242 248 255 / 0.035), 0 12px 34px rgb(0 0 0 / 0.28);
+}
+
+.artifact-realshot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: inherit;
+  object-fit: cover;
+  object-position: 50% 0%;
+  filter: saturate(0.92) contrast(1.04) brightness(0.9);
+  transform: scale(1.012);
+}
+
+.artifact-realshot::before {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  content: '';
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgb(1 7 17 / 0.02) 42%, rgb(1 7 17 / 0.54)),
+    radial-gradient(circle at 78% 12%, rgb(111 200 255 / 0.2), transparent 34%),
+    repeating-linear-gradient(0deg, rgb(255 255 255 / 0.025) 0 1px, transparent 1px 5px);
+  mix-blend-mode: screen;
+}
+
+.artifact-realshot::after {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  content: '';
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow: inset 0 0 42px rgb(1 7 17 / 0.42), inset 0 -1px 0 rgb(111 200 255 / 0.22);
+}
+
+.artifact-realshot__scan {
+  position: absolute;
+  inset: -28% -8%;
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 38%, rgb(231 245 255 / 0.12) 48%, rgb(111 200 255 / 0.22) 52%, transparent 64%);
+  transform: translateX(-120%);
+  animation: artifact-scanline 6.4s ease-in-out infinite;
+}
+
+.artifact-realshot__glint {
+  position: absolute;
+  right: 9px;
+  top: 9px;
+  z-index: 3;
+  width: 7px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 16px rgb(111 200 255 / 0.82), 0 0 34px rgb(138 184 255 / 0.28);
+}
+
+.artifact-realshot__badge {
+  position: absolute;
+  left: 9px;
+  bottom: 8px;
+  z-index: 3;
+  max-width: calc(100% - 18px);
+  overflow: hidden;
+  padding: 4px 7px;
+  border: 1px solid rgb(111 200 255 / 0.28);
+  border-radius: var(--radius-pill);
+  color: var(--aurora-ice);
+  background: rgb(1 7 17 / 0.74);
+  font-size: 0.48rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  backdrop-filter: blur(8px);
+}
+
+/* Further interior richness: dimensional material lighting, caustic echoes and telemetry life. */
+.feature-panel,
+.automation-system-panel,
+.project-index-grid > a,
+.film-dialog {
+  box-shadow: 0 34px 96px rgb(0 0 0 / 0.34), inset 0 1px 0 rgb(242 248 255 / 0.055), inset 0 -1px 0 rgb(0 0 0 / 0.28);
+}
+
+.feature-panel .feature-stage::before {
+  opacity: 0.92;
+  filter: drop-shadow(0 0 18px rgb(111 200 255 / 0.08));
+}
+
+.artifact-window {
+  position: relative;
+  border-color: rgb(111 200 255 / 0.26);
+  background:
+    linear-gradient(180deg, rgb(13 42 68 / 0.72), rgb(3 15 28 / 0.94)),
+    var(--surface);
+  box-shadow: 0 24px 58px rgb(0 0 0 / 0.4), 0 0 32px rgb(111 200 255 / 0.07), inset 0 1px 0 rgb(242 248 255 / 0.08);
+}
+
+.artifact-window::before {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  content: '';
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 18% 6%, rgb(242 248 255 / 0.08), transparent 25%),
+    linear-gradient(115deg, transparent 20%, rgb(111 200 255 / 0.07) 47%, transparent 72%);
+  opacity: 0.8;
+}
+
+.artifact-window > * {
+  position: relative;
+  z-index: 2;
+}
+
+.artifact-chrome {
+  background: linear-gradient(180deg, rgb(26 58 89 / 0.88), rgb(9 28 47 / 0.84));
+  box-shadow: inset 0 -1px 0 rgb(111 200 255 / 0.14);
+}
+
+.artifact-workspace {
+  background:
+    radial-gradient(circle at 72% 0%, rgb(111 200 255 / 0.06), transparent 34%),
+    linear-gradient(180deg, transparent, rgb(0 0 0 / 0.08));
+}
+
+.feature-machine-strip li,
+.automation-chain li,
+.automation-node {
+  box-shadow: inset 0 1px 0 rgb(242 248 255 / 0.045), 0 12px 30px rgb(0 0 0 / 0.18);
+}
+
+.feature-machine-strip li {
+  background:
+    linear-gradient(180deg, rgb(10 36 58 / 0.64), rgb(1 7 17 / 0.56)),
+    rgb(1 7 17 / 0.54);
+}
+
+.feature-machine-strip li::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 2px;
+  content: '';
+  border-radius: inherit;
+  background: linear-gradient(var(--panel-accent), transparent);
+  opacity: 0.58;
+}
+
+.automation-system-panel__header {
+  position: relative;
+}
+
+.automation-system-panel__header::after {
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 1px;
+  content: '';
+  background: linear-gradient(90deg, var(--accent), transparent 42%, rgb(138 184 255 / 0.48));
+  opacity: 0.48;
+}
+
+.automation-node strong,
+.feature-machine-strip strong {
+  text-shadow: 0 0 14px rgb(111 200 255 / 0.13);
+}
+
+.film-chapter--project-feature,
+.film-chapter--automation,
+.film-chapter--systems,
+.film-chapter--contact {
+  position: relative;
+  overflow: hidden;
+}
+
+.film-chapter--project-feature::after,
+.film-chapter--automation::after,
+.film-chapter--systems::after,
+.film-chapter--contact::after {
+  position: absolute;
+  inset: -20%;
+  content: '';
+  pointer-events: none;
+  opacity: 0.18;
+  background:
+    radial-gradient(ellipse at 28% 20%, rgb(111 200 255 / 0.14), transparent 28%),
+    radial-gradient(ellipse at 78% 72%, rgb(138 184 255 / 0.11), transparent 34%);
+  transform: translate3d(calc(var(--parallax, 0) * 0.32px), calc(var(--parallax, 0) * 0.18px), 0);
+}
+
+@media (max-width: 720px) {
+  .intro-skip-control {
+    right: 14px;
+    bottom: 14px;
+    padding-inline: 12px;
+    font-size: 0.56rem;
+  }
+
+  .artifact-realshot {
+    min-height: clamp(120px, 38vw, 190px);
+  }
+
+  .artifact-realshot__badge {
+    max-width: calc(100% - 30px);
+    font-size: 0.42rem;
+  }
+}
+
+/* Faithful Dynamic Taskbar mirror: the real bar cannot be captured without exposing the user's desktop. */
+.artifact-preview--taskbar {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-height: clamp(150px, 24cqw, 250px);
+  padding: 14px 12px;
+  overflow: hidden;
+  border: 1px solid rgb(111 200 255 / 0.18);
+  border-radius: var(--radius-sm);
+  background:
+    radial-gradient(circle at 68% 12%, rgb(111 200 255 / 0.13), transparent 32%),
+    linear-gradient(145deg, #07192a, #020a13 70%);
+}
+
+.taskbar-desktop-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 18% 88%, rgb(138 184 255 / 0.1), transparent 28%),
+    repeating-linear-gradient(90deg, transparent 0 42px, rgb(111 200 255 / 0.025) 43px, transparent 44px);
+}
+
+.taskbar-strip {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.22fr) auto minmax(0, 1.08fr);
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.taskbar-pill,
+.taskbar-island {
+  display: flex;
+  align-items: center;
+  min-height: 24px;
+  border: 1px solid rgb(231 245 255 / 0.11);
+  border-radius: var(--radius-pill);
+  background: linear-gradient(180deg, rgb(33 45 57 / 0.88), rgb(14 22 30 / 0.86));
+  box-shadow: 0 10px 24px rgb(0 0 0 / 0.34), inset 0 1px 0 rgb(255 255 255 / 0.07);
+  color: rgb(237 237 237 / 0.92);
+  font-family: var(--font-ui);
+  backdrop-filter: blur(10px);
+}
+
+.taskbar-stats {
+  justify-content: space-evenly;
+  gap: 5px;
+  padding: 3px 7px;
+  font-size: clamp(0.36rem, 1.1cqw, 0.54rem);
+  white-space: nowrap;
+}
+
+.taskbar-stats span + span {
+  padding-left: 5px;
+  border-left: 1px solid rgb(255 255 255 / 0.12);
+}
+
+.taskbar-stats b {
+  margin-right: 2px;
+  color: rgb(255 255 255 / 0.62);
+  font-size: 0.82em;
+  font-weight: 600;
+}
+
+.taskbar-stats small {
+  margin-left: 2px;
+  color: rgb(255 255 255 / 0.48);
+  font-size: 0.86em;
+}
+
+.taskbar-island {
+  position: relative;
+  gap: 7px;
+  min-width: clamp(104px, 18cqw, 150px);
+  justify-content: center;
+  padding: 3px 10px;
+  background: linear-gradient(180deg, #20262c, #111920);
+  font-size: clamp(0.4rem, 1.25cqw, 0.58rem);
+}
+
+.taskbar-island::before {
+  position: absolute;
+  inset: -4px 18% auto;
+  height: 3px;
+  content: '';
+  border-radius: 0 0 999px 999px;
+  background: rgb(2 8 13 / 0.9);
+}
+
+.taskbar-island strong {
+  color: #f5f5f5;
+  font-weight: 650;
+  letter-spacing: 0.03em;
+}
+
+.taskbar-island span {
+  color: rgb(188 188 188 / 0.9);
+}
+
+.taskbar-media-dot {
+  width: 12px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #e7f5ff, #6fc8ff 48%, #12466f);
+  box-shadow: 0 0 12px rgb(111 200 255 / 0.48);
+}
+
+.taskbar-status {
+  justify-content: flex-end;
+  gap: 7px;
+  padding: 3px 7px;
+  font-size: clamp(0.35rem, 1.05cqw, 0.52rem);
+}
+
+.taskbar-workspaces {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.taskbar-workspaces b,
+.taskbar-workspaces i {
+  display: grid;
+  place-items: center;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  font-style: normal;
+  font-size: 0.78em;
+}
+
+.taskbar-workspaces b {
+  color: #101820;
+  background: #ededed;
+}
+
+.taskbar-workspaces i {
+  border: 1px solid rgb(255 255 255 / 0.18);
+  color: rgb(255 255 255 / 0.56);
+}
+
+.taskbar-icons {
+  display: inline-flex;
+  gap: 4px;
+  color: rgb(188 188 188 / 0.8);
+}
+
+.taskbar-battery {
+  color: rgb(237 237 237 / 0.9);
+  font-weight: 600;
+}
+
+.taskbar-date {
+  color: rgb(188 188 188 / 0.8);
+}
+
+.taskbar-menu {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: min(88%, 420px);
+  margin-top: 4px;
+  margin-left: 8px;
+  padding: 8px;
+  border: 1px solid rgb(231 245 255 / 0.1);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgb(25 25 25 / 0.9), rgb(12 15 19 / 0.88));
+  box-shadow: 0 18px 40px rgb(0 0 0 / 0.34), inset 0 1px 0 rgb(255 255 255 / 0.06);
+}
+
+.taskbar-menu div {
+  display: grid;
+  gap: 5px;
+  min-height: 42px;
+  padding: 7px;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.035);
+}
+
+.taskbar-menu span {
+  color: rgb(188 188 188 / 0.78);
+  font-size: 0.52rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.taskbar-menu strong {
+  color: rgb(237 237 237 / 0.86);
+  font-size: 0.52rem;
+  line-height: 1.25;
+}
+
+.taskbar-menu svg {
+  width: 100%;
+  height: 24px;
+}
+
+.taskbar-menu path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  filter: drop-shadow(0 0 4px rgb(111 200 255 / 0.52));
+}
+
+@media (max-width: 720px) {
+  .taskbar-strip {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .taskbar-island {
+    order: -1;
+    justify-self: center;
+  }
+  .taskbar-stats span:nth-child(2),
+  .taskbar-stats span:nth-child(4),
+  .taskbar-date {
+    display: none;
+  }
+  .taskbar-menu {
+    width: 100%;
+    margin-left: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.taskbar-icons svg {
+  width: 10px;
+  height: 10px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.35;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

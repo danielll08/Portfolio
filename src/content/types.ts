@@ -31,6 +31,14 @@ export interface ProjectLink {
   kind: 'github' | 'demo' | 'cv' | 'email';
 }
 
+export interface ProjectVisualAsset {
+  src: string;
+  width: number;
+  height: number;
+  alt: LocalizedText;
+  caption: LocalizedText;
+}
+
 export interface ProjectContent {
   id: ProjectId;
   order: number;
@@ -49,6 +57,7 @@ export interface ProjectContent {
   };
   machine: ProjectMachineStep[];
   visualizationNote: LocalizedText;
+  visualAsset?: ProjectVisualAsset;
   links: ProjectLink[];
 }
 

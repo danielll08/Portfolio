@@ -59,6 +59,13 @@ export const projects: ProjectContent[] = [
       },
     ],
     visualizationNote: visualization,
+    visualAsset: {
+      src: 'assets/project-captures/control-desk.webp',
+      width: 1440,
+      height: 900,
+      alt: { vi: 'Giao diện Control Desk thật với dữ liệu mẫu', en: 'Real Control Desk interface with demo data' },
+      caption: { vi: 'Giao diện thật · dữ liệu an toàn', en: 'Real interface · safe data' },
+    },
     links: [],
   },
   {
@@ -114,6 +121,13 @@ export const projects: ProjectContent[] = [
       },
     ],
     visualizationNote: visualization,
+    visualAsset: {
+      src: 'assets/project-captures/duosync.webp',
+      width: 1280,
+      height: 950,
+      alt: { vi: 'Giao diện DuoSync thật trong kịch bản fixture an toàn', en: 'Real DuoSync interface in a safe fixture scenario' },
+      caption: { vi: 'Giao diện thật · dữ liệu an toàn', en: 'Real interface · safe data' },
+    },
     links: [],
   },
   {
@@ -169,6 +183,13 @@ export const projects: ProjectContent[] = [
       },
     ],
     visualizationNote: visualization,
+    visualAsset: {
+      src: 'assets/project-captures/reel-desk.webp',
+      width: 1440,
+      height: 900,
+      alt: { vi: 'Giao diện Reel Desk thật với hàng chờ video mẫu an toàn', en: 'Real Reel Desk interface with a safe sample video queue' },
+      caption: { vi: 'Giao diện thật · dữ liệu mẫu an toàn', en: 'Real interface · safe sample data' },
+    },
     links: [],
   },
   {
@@ -224,6 +245,13 @@ export const projects: ProjectContent[] = [
       },
     ],
     visualizationNote: visualization,
+    visualAsset: {
+      src: 'assets/project-captures/ielts-tutor.webp',
+      width: 1440,
+      height: 900,
+      alt: { vi: 'Giao diện IELTS Tutor thật với nội dung học tập công khai', en: 'Real IELTS Tutor interface with public learning content' },
+      caption: { vi: 'Giao diện thật · dữ liệu an toàn', en: 'Real interface · safe data' },
+    },
     links: [],
   },
   {
@@ -279,6 +307,13 @@ export const projects: ProjectContent[] = [
       },
     ],
     visualizationNote: visualization,
+    visualAsset: {
+      src: 'assets/project-captures/lexinote.webp',
+      width: 1440,
+      height: 900,
+      alt: { vi: 'Giao diện LexiNote thật với ghi chú và thẻ từ vựng mẫu', en: 'Real LexiNote interface with sample notes and vocabulary cards' },
+      caption: { vi: 'Giao diện thật · dữ liệu mẫu an toàn', en: 'Real interface · safe sample data' },
+    },
     links: [],
   },
   {

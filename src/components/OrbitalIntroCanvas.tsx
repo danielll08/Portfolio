@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { useLanguage } from '../content/language';
-import { auroraIntroPalette, introDurationMs, introSceneCount, introScenes } from '../content/intro-sequence';
+import { auroraIntroPalette, introDurationMs, introScenes } from '../content/intro-sequence';
 import { projects } from '../content/projects';
 import { ProjectArt } from './ProjectArt';
 
@@ -12,7 +12,6 @@ export const auroraColors = Object.fromEntries(
 ) as CSSProperties;
 
 const workflow = projects[0].machine;
-const countLabel = String(introSceneCount).padStart(2, '0');
 
 export function AutomationSteps() {
   const { copy, localize } = useLanguage();
@@ -189,7 +188,12 @@ void main() {
   surface += vec3(0.2, 0.58, 0.95) * glitter * 0.3;
   surface += vec3(0.12, 0.44, 0.76) * refractionGlint;
   float microGlints = surfaceGlints(p, t);
+  float microFacet = pow(max(dot(normalize(vec3(-hx / e * 0.21, -hy / e * 0.21, 1.0)), halfVector), 0.0), 620.0);
   surface += vec3(0.66, 0.9, 1.0) * microGlints * (0.16 + reflectionColumn * 1.35);
+  surface += vec3(0.86, 0.97, 1.0) * microFacet * 0.92;
+  surface.r += specular * 0.075;
+  surface.g += specular * 0.028;
+  surface.b += specular * 0.18;
   surface += vec3(0.78, 0.93, 1.0) * foam * 0.58;
   surface.r += normal.x * 0.018;
   surface.b += normal.y * 0.025;
@@ -206,7 +210,8 @@ void main() {
   float shaftB = exp(-pow((uv.x - 0.52 + uv.y * 0.1 + (rayNoise2 - 0.5) * 0.045) * 33.0, 2.0));
   float shaftC = exp(-pow((uv.x - 0.78 + uv.y * 0.24 + (rayNoise - 0.5) * 0.035) * 28.0, 2.0));
   float rayFade = pow(max(uv.y, 0.0), 1.18) * (1.0 - smoothstep(0.5, 0.96, descent));
-  float rayFlicker = 0.74 + 0.26 * noise(vec2(t * 0.08, uv.x * 2.0));
+  float rayFlicker = 0.7 + 0.3 * noise(vec2(t * 0.08, uv.x * 2.0));
+  rayFlicker *= 0.86 + 0.14 * sin(t * 0.31 + uv.x * 9.0);
   vec3 rays = vec3(0.17, 0.55, 0.92) * (shaftA * 0.56 + shaftB * 0.38 + shaftC * 0.3) * rayFade * rayFlicker;
 
   float causticWarp = fbm(p * 6.4 + vec2(t * 0.045, -t * 0.03)) * 1.1;
@@ -225,8 +230,11 @@ void main() {
   float plumeNoise = fbm(vec2(p.x * 12.0, p.y * 8.0 + t * 1.4));
   float plume = plunge * smoothstep(0.34, 0.82, plumeNoise) * exp(-abs(p.x) * 2.2) * exp(-abs(p.y + 0.04) * 1.35);
   float bubbleColumn = particleLayer(vec2(p.x * 0.8, p.y + 0.12), 16.0, 0.12, 0.8, 47.0, 0.58) * plunge;
+  float reboundSpray = particleLayer(vec2(p.x * 1.35, p.y - plunge * 0.18), 29.0, 0.34, 0.5, 83.0, 0.72) * plunge;
+  float interference = pow(max(0.0, sin((r - front * 0.82) * 118.0) * sin((r - front * 0.54) * 74.0)), 2.0) * exp(-impactTime * 0.7) * exp(-r * 1.8);
   vec3 color = mix(surface, water, dive);
-  color += vec3(0.62, 0.88, 1.0) * (plume * 0.48 + bubbleColumn * 0.55);
+  color += vec3(0.62, 0.88, 1.0) * (plume * 0.48 + bubbleColumn * 0.55 + reboundSpray * 0.42);
+  color += vec3(0.32, 0.74, 1.0) * interference * 0.13;
   color += vec3(0.06, 0.24, 0.5) * exp(-r * 3.6) * exp(-impactTime * 0.32) * 0.34;
 
   float pressureVignette = 1.0 - smoothstep(0.28, 1.32, length(p * vec2(0.76, 1.0)));
@@ -361,7 +369,7 @@ function introCameraAt(seconds: number) {
     }
   }
   const last = midpoint.at(-1) ?? total;
-  return introSceneCount - 1 + continuityEase(Math.min((seconds - last) / Math.max(total - last, 0.001), 1)) * 0.18;
+  return introScenes.length - 1 + continuityEase(Math.min((seconds - last) / Math.max(total - last, 0.001), 1)) * 0.18;
 }
 
 function clamp01(value: number) {
@@ -378,10 +386,8 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
   onUnavailable(): void;
 }) {
   const host = useRef<HTMLDivElement>(null);
-  const introPercent = useRef<HTMLSpanElement>(null);
-  const introTimecode = useRef<HTMLSpanElement>(null);
   const [active, setActive] = useState(0);
-  const { copy, language } = useLanguage();
+  const { copy } = useLanguage();
   const scene = introScenes[active];
 
   useEffect(() => {
@@ -423,8 +429,6 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
         panel.style.filter = `blur(${blur.toFixed(2)}px) brightness(${brightness.toFixed(3)})`;
         panel.style.visibility = opacity < 0.012 ? 'hidden' : 'visible';
       }
-      if (introPercent.current) introPercent.current.textContent = `${String(Math.round(progress * 100)).padStart(3, '0')}%`;
-      if (introTimecode.current) introTimecode.current.textContent = `00:${String(Math.floor(elapsed / 1000)).padStart(2, '0')}.${String(Math.floor((elapsed % 1000) / 10)).padStart(2, '0')}`;
       const next = introScenes.findIndex(({ end }) => elapsed < end * 1000);
       if (next !== -1 && next !== index) {
         setActive(next);
@@ -495,15 +499,6 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
       </div>
       <div className="intro-cut" />
       <div className="intro-burst"><i /><i /></div>
-      <div className="intro-register film-mono">
-        <span>{String(active + 1).padStart(2, '0')} / {countLabel}</span>
-        <span>{language === 'vi' ? scene.titleVi : scene.titleEn}</span>
-        <span ref={introTimecode}>00:00.00</span>
-        <span ref={introPercent}>000%</span>
-      </div>
-      <div className="intro-timeline">
-        {introScenes.map(({ id, start, end }) => <i key={id} style={{ flexGrow: end - start }} />)}
-      </div>
     </div>
   );
 }
