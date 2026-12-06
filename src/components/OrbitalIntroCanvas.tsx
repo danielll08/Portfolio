@@ -50,6 +50,51 @@ function Reel({ second }: { second: boolean }) {
   );
 }
 
+
+function WaterDropOpening() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const w = 112, h = 63;
+    canvas.width = w; canvas.height = h;
+    const maybeCtx = canvas.getContext('2d');
+    if (!maybeCtx) return;
+    const ctx = maybeCtx;
+    let cur = new Float32Array(w*h), prev = new Float32Array(w*h), next = new Float32Array(w*h);
+    const img = ctx.createImageData(w,h);
+    const start = performance.now();
+    let frame = 0, impacted = false;
+    const cx = Math.floor(w*.5), cy = Math.floor(h*.58);
+    function tick(now: number) {
+      const t = (now-start)/1000;
+      if (t > 1.22 && !impacted) {
+        impacted = true;
+        for (let y=0;y<h;y++) for (let x=0;x<w;x++) {
+          const d=Math.hypot(x-cx,y-cy); if (d<5) cur[y*w+x]+=Math.cos(d/5*Math.PI/2)*8;
+        }
+      }
+      for (let y=1;y<h-1;y++) for (let x=1;x<w-1;x++) {
+        const i=y*w+x;
+        next[i]=(cur[i-1]+cur[i+1]+cur[i-w]+cur[i+w])*.5-prev[i];
+        next[i]*=.986;
+      }
+      [prev,cur,next]=[cur,next,prev];
+      const data=img.data;
+      for (let y=0;y<h;y++) for (let x=0;x<w;x++) {
+        const i=y*w+x, v=cur[i], shade=Math.max(0,Math.min(1,(y/h)*.45+.22+v*.06));
+        const spec=Math.max(0,Math.min(1,v*.22));
+        data[i*4]=2+spec*90; data[i*4+1]=20+shade*34+spec*118; data[i*4+2]=43+shade*58+spec*98; data[i*4+3]=255;
+      }
+      ctx.putImageData(img,0,0);
+      if (t < 3.05) frame=requestAnimationFrame(tick);
+    }
+    frame=requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  return <div className="water-opening"><canvas ref={canvasRef}/><div className="water-drop"/><div className="water-morph-ring"/><span className="film-mono">Một giọt nước / một hệ thống mở ra</span></div>;
+}
+
 function continuityEase(value: number) {
   return value - Math.sin(value * Math.PI * 2) * 0.0875;
 }
@@ -121,6 +166,7 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
       </div>
       <div className="intro-light-sweep" />
       <div className="intro-film-track">
+        <section className="intro-shot intro-shot-panel" data-panel="water-drop"><WaterDropOpening /></section>
         <section className="intro-shot intro-shot-panel" data-panel="boot-signal">
           <div className="intro-signal"><i /><span className="film-mono">{copy.intro.signalReceived}</span><strong>{copy.intro.signalOpenTop}<br /><em>{copy.intro.signalOpenBottom}</em></strong></div>
         </section>

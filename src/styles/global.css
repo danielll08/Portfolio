@@ -4053,3 +4053,36 @@ body {
   .intro-cinema .intro-field,
   .intro-light-sweep { transform: none !important; }
 }
+.intro-film-track { width: 900vw; }
+.intro-shot-panel[data-panel='water-drop'] { overflow:hidden; background:linear-gradient(#010b16,#041a2c 58%,#010b16); }
+.water-opening,.water-opening canvas{position:absolute;inset:0;width:100%;height:100%}
+.water-opening canvas{image-rendering:auto;filter:contrast(1.12) saturate(1.18);transform:scale(1.02)}
+.water-drop{position:absolute;left:50%;top:-4%;width:13px;height:22px;border-radius:50% 50% 58% 58%;background:radial-gradient(circle at 35% 22%,#e7f5ff 0 12%,#6fc8ff 32%,#145d92 76%);box-shadow:0 0 18px #6fc8ff;animation:water-fall 1.25s cubic-bezier(.45,0,.8,.45) both}
+.water-morph-ring{position:absolute;left:50%;top:58%;width:70vmin;aspect-ratio:1;border:1px solid #6fc8ff88;border-radius:50%;box-shadow:0 0 30px #6fc8ff44,inset 0 0 30px #8ab8ff22;opacity:0;transform:translate(-50%,-50%) scale(.08);animation:water-morph 2.9s 1.18s cubic-bezier(.2,.7,.25,1) both}
+.water-opening>.film-mono{position:absolute;left:50%;bottom:12%;transform:translateX(-50%);color:#bdd0e3;letter-spacing:.12em;text-transform:uppercase;animation:water-caption 2.5s .35s both}
+@keyframes water-fall{0%{opacity:0;transform:translate(-50%,-20vh) scale(.7)}12%{opacity:1}78%{transform:translate(-50%,48vh) scale(1.02,1.18)}100%{opacity:0;transform:translate(-50%,55vh) scale(1.35,.32)}}
+@keyframes water-morph{0%,24%{opacity:0;transform:translate(-50%,-50%) scale(.08)}35%{opacity:.9}70%{opacity:.56;transform:translate(-50%,-50%) scale(.68) rotate(18deg)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.12) rotate(38deg)}}
+@keyframes water-caption{0%,18%{opacity:0;transform:translate(-50%,18px)}38%,72%{opacity:.8}100%{opacity:0;transform:translate(-50%,-10px)}}
+@media (prefers-reduced-motion: reduce){.water-drop,.water-morph-ring,.water-opening>.film-mono{animation:none!important}.water-drop{opacity:0}.water-morph-ring{opacity:.28;transform:translate(-50%,-50%) scale(.55)}}
+@media (prefers-reduced-motion: reduce){.intro-cinema[data-intro-scene='water-drop'] [data-panel='water-drop']{opacity:1}}
+/* Rich observatory interiors: living instruments, travelling energy and caustic depth. */
+@keyframes artifact-dash{to{stroke-dashoffset:-180}}
+@keyframes artifact-scanline{0%{transform:translateX(-120%);opacity:0}18%,72%{opacity:.65}100%{transform:translateX(130%);opacity:0}}
+@keyframes node-energy{0%,100%{box-shadow:0 0 10px rgb(111 200 255/.12)}50%{box-shadow:0 0 28px rgb(111 200 255/.42),0 0 64px rgb(138 184 255/.16)}}
+@keyframes caustic-drift{to{transform:translate3d(-4%,3%,0) rotate(1deg)}}
+.artifact-preview{position:relative;overflow:hidden}
+.artifact-preview::after{content:'';position:absolute;inset:-20%;pointer-events:none;background:linear-gradient(105deg,transparent 34%,rgb(231 245 255/.12) 48%,rgb(111 200 255/.2) 52%,transparent 67%);animation:artifact-scanline 4.8s ease-in-out infinite}
+.artifact-plot{stroke-dasharray:9 5;animation:artifact-dash 5.5s linear infinite;filter:drop-shadow(0 0 5px rgb(111 200 255/.75))}
+.artifact-timeline i,.artifact-preview--reading i{animation:node-energy 2.8s ease-in-out infinite}
+.artifact-timeline i:nth-child(2),.artifact-preview--reading i:nth-child(2){animation-delay:.45s}.artifact-timeline i:nth-child(3),.artifact-preview--reading i:nth-child(3){animation-delay:.9s}
+.artifact-window{transform-style:preserve-3d}.feature-panel[data-active] .artifact-window,.project-index-grid>a:hover .artifact-window{transform:perspective(1100px) rotateX(1.4deg) rotateY(-1.8deg) translateY(-2px)}
+.feature-stage::after,.project-index-grid>a::after{content:'';position:absolute;inset:-18%;pointer-events:none;opacity:.28;background:radial-gradient(ellipse at 24% 22%,rgb(111 200 255/.18),transparent 30%),radial-gradient(ellipse at 78% 70%,rgb(138 184 255/.12),transparent 34%);animation:caustic-drift 9s ease-in-out infinite alternate}
+.automation-node{position:relative;overflow:hidden}.automation-node::after{content:'';position:absolute;inset:0;background:linear-gradient(100deg,transparent 22%,rgb(111 200 255/.22) 48%,transparent 72%);transform:translateX(-130%);animation:artifact-scanline 3.7s ease-in-out infinite}
+.automation-system-panel[data-active] .automation-node:nth-child(2)::after{animation-delay:.35s}.automation-system-panel[data-active] .automation-node:nth-child(3)::after{animation-delay:.7s}
+.automation-system-panel[data-active] .automation-node{border-color:rgb(111 200 255/.62);animation:node-energy 2.6s ease-in-out infinite}
+.hero-orbit,.film-hero-orbit{filter:drop-shadow(0 0 24px rgb(111 200 255/.16)) saturate(1.18)}
+.film-chapter--hero::after{content:'';position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(circle at 18% 28%,#e7f5ff66 0 1px,transparent 1.7px),radial-gradient(circle at 71% 38%,#6fc8ff66 0 1px,transparent 1.8px),radial-gradient(circle at 48% 79%,#8ab8ff55 0 1px,transparent 1.8px);background-size:170px 170px,230px 230px,140px 140px;opacity:.5;animation:caustic-drift 14s linear infinite alternate}
+.film-chapter{box-shadow:inset 0 1px 0 rgb(111 200 255/.08),inset 0 -1px 0 rgb(1 11 22/.7)}
+.system-ledger tbody tr,.contact-links a,.archive-action,.film-button{transition:box-shadow .22s ease,border-color .22s ease,transform .22s ease,background-color .22s ease}
+.system-ledger tbody tr:hover,.contact-links a:hover{box-shadow:inset 0 0 0 1px rgb(111 200 255/.22),0 0 24px rgb(111 200 255/.08)}
+@media (prefers-reduced-motion:reduce){.artifact-preview::after,.artifact-plot,.artifact-timeline i,.artifact-preview--reading i,.feature-stage::after,.project-index-grid>a::after,.automation-node::after,.automation-system-panel[data-active] .automation-node,.film-chapter--hero::after{animation:none!important}}

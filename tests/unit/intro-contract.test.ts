@@ -4,6 +4,7 @@ import { auroraIntroPalette, introDurationMs, introScenes } from '../../src/cont
 describe('Aurora Orbital Cinema intro contract', () => {
   it('defines eight directed scenes in the approved order', () => {
     expect(introScenes.map((scene) => scene.id)).toEqual([
+      'water-drop',
       'boot-signal',
       'orbital-blueprint',
       'project-reel-one',
@@ -15,8 +16,8 @@ describe('Aurora Orbital Cinema intro contract', () => {
     ]);
   });
 
-  it('keeps the sequence contiguous and approximately 11.8 seconds', () => {
-    expect(introDurationMs).toBe(11_800);
+  it('keeps the sequence contiguous and approximately 14.8 seconds', () => {
+    expect(introDurationMs).toBe(14_800);
     expect(introScenes[0].start).toBe(0);
     for (let index = 0; index < introScenes.length; index += 1) {
       const scene = introScenes[index];
