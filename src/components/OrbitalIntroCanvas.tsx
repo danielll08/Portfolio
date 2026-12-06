@@ -50,6 +50,24 @@ function Reel({ second }: { second: boolean }) {
   );
 }
 
+function continuityEase(value: number) {
+  return value - Math.sin(value * Math.PI * 2) * 0.0875;
+}
+
+function introCameraAt(seconds: number) {
+  const midpoint = introScenes.map(({ start, end }) => (start + end) / 2);
+  const total = introDurationMs / 1000;
+  if (seconds <= midpoint[0]) return -0.18 + continuityEase(seconds / midpoint[0]) * 0.18;
+  for (let index = 0; index < midpoint.length - 1; index += 1) {
+    if (seconds <= midpoint[index + 1]) {
+      const local = (seconds - midpoint[index]) / (midpoint[index + 1] - midpoint[index]);
+      return index + continuityEase(local);
+    }
+  }
+  const last = midpoint.at(-1) ?? total;
+  return introSceneCount - 1 + continuityEase(Math.min((seconds - last) / Math.max(total - last, 0.001), 1)) * 0.18;
+}
+
 export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
   onComplete(): void;
   onUnavailable(): void;
@@ -71,8 +89,13 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
     function tick(now: number) {
       if (!element) return;
       const elapsed = Math.min(introDurationMs, now - start);
-      element.style.setProperty('--intro-progress', String(elapsed / introDurationMs));
-      if (introPercent.current) introPercent.current.textContent = `${String(Math.round((elapsed / introDurationMs) * 100)).padStart(3, '0')}%`;
+      const progress = elapsed / introDurationMs;
+      const camera = introCameraAt(elapsed / 1000);
+      element.style.setProperty('--intro-progress', String(progress));
+      element.style.setProperty('--intro-camera-x', `${(-camera * 100).toFixed(3)}vw`);
+      element.style.setProperty('--intro-parallax-x', `${(-camera * 5).toFixed(3)}vw`);
+      element.style.setProperty('--intro-sweep-x', `${(-82 + progress * 214).toFixed(3)}vw`);
+      if (introPercent.current) introPercent.current.textContent = `${String(Math.round(progress * 100)).padStart(3, '0')}%`;
       if (introTimecode.current) introTimecode.current.textContent = `00:${String(Math.floor(elapsed / 1000)).padStart(2, '0')}.${String(Math.floor((elapsed % 1000) / 10)).padStart(2, '0')}`;
       const next = introScenes.findIndex(({ end }) => elapsed < end * 1000);
       if (next !== -1 && next !== index) {
@@ -90,23 +113,30 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
     };
   }, [onComplete]);
 
-  const flow = scene.id === 'automation-flow';
-  const instrument = scene.id !== 'project-reel-one' && scene.id !== 'project-reel-two' && !flow;
-
   return (
     <div ref={host} className="intro-cinema" data-intro-scene={scene.id} data-intro-cut={scene.cut}
       style={auroraColors} aria-hidden="true">
       <div className="intro-field">
-        {instrument && <Suspense fallback={null}><CinematicSignal variant="blueprint" onUnavailable={onUnavailable} /></Suspense>}
-        {flow && <Suspense fallback={null}><CinematicSignal variant="flow" onUnavailable={onUnavailable} /></Suspense>}
+        <Suspense fallback={null}><CinematicSignal variant="blueprint" onUnavailable={onUnavailable} /></Suspense>
       </div>
-      <div className="intro-shot" key={`${scene.id}-${language}`}>
-        {scene.id === 'boot-signal' && <div className="intro-signal"><i /><span className="film-mono">{copy.intro.signalReceived}</span><strong>{copy.intro.signalOpenTop}<br /><em>{copy.intro.signalOpenBottom}</em></strong></div>}
-        {scene.id === 'orbital-blueprint' && <div className="intro-blueprint"><h3>{copy.intro.blueprintTitleTop}<br />{copy.intro.blueprintTitleBottom}</h3></div>}
-        {scene.id === 'project-reel-one' && <Reel second={false} />}
-        {scene.id === 'project-reel-two' && <Reel second />}
-        {flow && <div className="intro-flow"><h3>{copy.intro.flowTitleTop}<br />{copy.intro.flowTitleBottom}</h3><AutomationSteps /></div>}
-        {scene.id === 'system-index' && (
+      <div className="intro-light-sweep" />
+      <div className="intro-film-track">
+        <section className="intro-shot intro-shot-panel" data-panel="boot-signal">
+          <div className="intro-signal"><i /><span className="film-mono">{copy.intro.signalReceived}</span><strong>{copy.intro.signalOpenTop}<br /><em>{copy.intro.signalOpenBottom}</em></strong></div>
+        </section>
+        <section className="intro-shot intro-shot-panel" data-panel="orbital-blueprint">
+          <div className="intro-blueprint"><h3>{copy.intro.blueprintTitleTop}<br />{copy.intro.blueprintTitleBottom}</h3></div>
+        </section>
+        <section className="intro-shot intro-shot-panel" data-panel="project-reel-one"><Reel second={false} /></section>
+        <section className="intro-shot intro-shot-panel" data-panel="project-reel-two"><Reel second /></section>
+        <section className="intro-shot intro-shot-panel" data-panel="automation-flow">
+          <div className="intro-flow">
+            <h3>{copy.intro.flowTitleTop}<br />{copy.intro.flowTitleBottom}</h3>
+            <div className="intro-flow-lines" aria-hidden="true">{projects.map((project) => <i key={project.id} />)}</div>
+            <AutomationSteps />
+          </div>
+        </section>
+        <section className="intro-shot intro-shot-panel" data-panel="system-index">
           <div className="intro-ledger">
             <h3>{copy.intro.ledgerTitleTop} <span>{copy.intro.ledgerTitleBottom}</span></h3>
             <ol>{projects.map((project) => <li key={project.id}>
@@ -114,24 +144,24 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
               <strong>{project.name}</strong><span>{project.technologies[0]}</span>
             </li>)}</ol>
           </div>
-        )}
-        {scene.id === 'converge' && (
+        </section>
+        <section className="intro-shot intro-shot-panel" data-panel="converge">
           <div className="intro-convergence">
             <div className="intro-beacons">{projects.map((project) => <i key={project.id} />)}</div>
             <div className="intro-lockframe" />
             <strong>DANIEL<em>.</em></strong>
           </div>
-        )}
-        {scene.id === 'handoff' && (
+        </section>
+        <section className="intro-shot intro-shot-panel" data-panel="handoff">
           <div className="intro-handoff">
             <strong>DANIEL<em>.</em></strong>
             <span>{copy.hero.roleTop}<br />{copy.hero.roleBottom}</span>
             <div className="intro-handoff-scan" />
           </div>
-        )}
-        <div className="intro-cut" />
-        <div className="intro-burst"><i /><i /></div>
+        </section>
       </div>
+      <div className="intro-cut" />
+      <div className="intro-burst"><i /><i /></div>
       <div className="intro-register film-mono">
         <span>{String(active + 1).padStart(2, '0')} / {countLabel}</span>
         <span>{language === 'vi' ? scene.titleVi : scene.titleEn}</span>

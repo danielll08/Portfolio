@@ -27,10 +27,10 @@ describe('Aurora Orbital Cinema intro contract', () => {
     expect(introScenes.at(-1)?.end).toBeCloseTo(introDurationMs / 1000, 3);
   });
 
-  it('locks the luminous azure palette contract to deep azure, pearl, ice cyan and steel blue', () => {
-    expect(auroraIntroPalette.background).toBe('#081e33');
+  it('locks the deep-radiance palette contract to ocean black-blue, pearl, azure and steel blue', () => {
+    expect(auroraIntroPalette.background).toBe('#041a2c');
     expect(auroraIntroPalette.text).toBe('#f2f8ff');
-    expect(auroraIntroPalette.signal).toBe('#63e7ff');
+    expect(auroraIntroPalette.signal).toBe('#6fc8ff');
     expect(auroraIntroPalette.steel).toBe('#8ab8ff');
   });
 });

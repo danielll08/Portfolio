@@ -45,30 +45,30 @@ The newest sleeping-user authorization supersedes the earlier black/green and vi
 
 Mandatory direction:
 - Intro length about **11.8 seconds**, skippable and auto-completing. It is a directed sequence of eight scenes defined in `src/content/intro-sequence.ts`, not a boot poster with simultaneous ornaments.
-- First impression must feel expensive through restraint: a luminous azure deep-space background, very subtle grain/vignette/scanline, living cyan instrumentation and large pearl-white Vietnamese typography. It must read as a radiant observatory cockpit at dusk, never as a funereal void.
+- First impression must feel expensive through restraint: a deep black-blue dimensional background, very subtle grain/vignette/scanline, living ocean-azure instrumentation and large pearl-white Vietnamese typography. It must read as a deep-space observatory at night: moody base layers with stronger radiant light contrast, never a flat funereal void.
 - Project scenes inside the intro must show **content-rich procedural browser/system cards** (interface chrome, panels, data blocks, project-specific structure), not just abstract wireframes. The cards are visualizations, not copied screenshots.
 - Transitions use film grammar: hard cut, controlled flash, light leak, iris/handoff. Scenes enter and exit with intent; type appears late in the sequence, after the system story has been established.
-- Palette is disciplined luminous azure: deep azure `#081e33`, pearl `#f2f8ff`, ice cyan `#63e7ff`, steel blue `#8ab8ff`, muted blue-gray `#9fb4ca`. Violet is not a primary accent. No phosphor green or purple-neon mixing remains in the new visual system.
+- Palette is disciplined deep ocean azure: deep azure `#041a2c`, pearl `#f2f8ff`, ocean azure `#6fc8ff`, steel blue `#8ab8ff`, muted blue-gray `#9fb4ca`. Violet is not a primary accent. No phosphor green, teal drift or purple-neon mixing remains in the new visual system.
 - The final intro handoff must visually connect to the hero orbital instrument. Continuity matters more than adding another unrelated effect.
 - Page chapters keep the strong existing layout skeleton, but every chapter must be harmonized into the same aurora world and enriched: project artifacts become more interface-like and dimensional; automation becomes a legible spatial system flow; contact remains quiet but more composed.
 - Mobile is not an afterthought: intro frames and chapter compositions must be designed for 390px, with no horizontal overflow and no essential text hidden beneath HUD bars.
 
 ## Visual world
 
-**Luminous-console system walkthrough.** The portfolio is a cinematic operating console for six software systems. The screen is deep azure rather than black, quiet and spacious; mono HUD instruments frame a scroll-driven sequence in which each project dominates the viewport as a lit machine artifact. The experience should feel like walking through a high-end systems portfolio: precise, confident, engineered and slightly theatrical.
+**Luminous-console system walkthrough.** The portfolio is a cinematic operating console for six software systems. The screen is deep black-blue rather than flat black, quiet and spacious; mono HUD instruments frame a scroll-driven sequence in which each project dominates the viewport as a lit machine artifact. The experience should feel like walking through a high-end systems portfolio: precise, confident, engineered and slightly theatrical.
 
 This direction intentionally learns from the feel of `phonh.io.vn`: black cinematic space, disciplined neon signal color, mono HUD, timer/counter/section numbers, strong negative space, project-first pacing and a console-style index. It must remain Daniel’s own portfolio: Vietnamese-first factual copy, different project content, different artifact forms, different archive composition, no copied assets or text.
 
 ## Palette and materials
 
-- Deep-space background: luminous azure `#081e33`; deepest shadow `#03101e` rather than pure black.
-- Console surfaces: `#0c2942`, `#123a58`; surfaces remain restrained outlines/panels with consistent soft corners, never heavy glass furniture or sharp brutalist boxes.
+- Deep-space background: ocean black-blue `#041a2c`; deepest shadow `#010b16` rather than pure black. Large quiet areas stay moody while instrument glow remains radiant.
+- Console surfaces: `#0a243a`, `#10344f`; surfaces remain restrained outlines/panels with consistent soft corners, never heavy glass furniture or sharp brutalist boxes.
 - Primary text: pearl white `#f2f8ff`; secondary `#bdd0e3`; muted `#9fb4ca` only where contrast remains sufficient.
-- Primary accent: luminous ice cyan `#63e7ff`; dim `#38c6ec`; steel blue `#8ab8ff` for secondary orbital geometry.
-- Hairlines: translucent cyan `rgba(99, 231, 255, 0.18–0.42)` or quiet pearl `rgba(242, 248, 255, 0.10)`.
+- Primary accent: luminous ocean azure `#6fc8ff`; dim `#3eb2f2`; steel blue `#8ab8ff` for secondary orbital geometry.
+- Hairlines: translucent azure `rgba(111, 200, 255, 0.18–0.42)` or quiet pearl `rgba(242, 248, 255, 0.10)`.
 - Violet is not a primary accent; phosphor green belongs to superseded iterations and must not remain in active UI.
 - Radius system: small HUD controls use pill geometry; ordinary controls and chips use 10–14px; cards and machine artifacts use 14–20px; large feature/automation/contact panels use 20–28px. Mixed square leftovers are defects.
-- Scene materials: dark technical metal, ice-cyan instrument edges, porcelain/emissive machine cores, sparse steel-blue rings and scan pulses. No heavy museum vitrines, no ivory gallery, no amber/teal control-atrium remnants.
+- Scene materials: dark technical metal, ocean-azure instrument edges, porcelain/emissive machine cores, sparse steel-blue rings and scan pulses. No heavy museum vitrines, no ivory gallery, no amber/teal control-atrium remnants.
 
 ## Typography
 
