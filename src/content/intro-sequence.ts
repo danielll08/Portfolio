@@ -9,7 +9,7 @@
  * auto-complete.
  */
 
-export const introDurationMs = 11_800;
+export const introDurationMs = 14_800;
 
 export type IntroCut = 'cut' | 'flash' | 'leak' | 'iris';
 
@@ -25,11 +25,20 @@ export interface IntroSceneContract {
 
 export const introScenes: IntroSceneContract[] = [
   {
+    id: 'water-drop',
+    titleVi: 'Giọt nước',
+    titleEn: 'Water drop',
+    start: 0,
+    end: 3,
+    cut: 'leak',
+    purpose: 'A realistic drop falls into the dark ocean; impact rings propagate across the water and resolve into the orbital instrument.',
+  },
+  {
     id: 'boot-signal',
     titleVi: 'Mở máy',
     titleEn: 'Roll',
-    start: 0,
-    end: 1.2,
+    start: 3,
+    end: 4.2,
     cut: 'cut',
     purpose: 'Near-black opening, sparse aurora bokeh/particles and one precise signal ping; establish cinematic quiet before information appears.',
   },
@@ -37,8 +46,8 @@ export const introScenes: IntroSceneContract[] = [
     id: 'orbital-blueprint',
     titleVi: 'Bản vẽ quỹ đạo',
     titleEn: 'Orbital blueprint',
-    start: 1.2,
-    end: 2.9,
+    start: 4.2,
+    end: 5.9,
     cut: 'flash',
     purpose: 'Large Vietnamese typography on the left and a precise orbital measurement instrument on the right; typography carries the scene.',
   },
@@ -46,8 +55,8 @@ export const introScenes: IntroSceneContract[] = [
     id: 'project-reel-one',
     titleVi: 'Hệ thống một',
     titleEn: 'Systems I',
-    start: 2.9,
-    end: 4.7,
+    start: 5.9,
+    end: 7.7,
     cut: 'cut',
     purpose: 'Project-first reel frame: big heading plus two rich procedural browser/system cards for Control Desk and DuoSync.',
   },
@@ -55,8 +64,8 @@ export const introScenes: IntroSceneContract[] = [
     id: 'project-reel-two',
     titleVi: 'Hệ thống hai',
     titleEn: 'Systems II',
-    start: 4.7,
-    end: 6.3,
+    start: 7.7,
+    end: 9.3,
     cut: 'leak',
     purpose: 'Second project reel frame for Reel Desk and IELTS Tutor; cards slide/recompose rather than merely fading.',
   },
@@ -64,8 +73,8 @@ export const introScenes: IntroSceneContract[] = [
     id: 'automation-flow',
     titleVi: 'Tự động hóa',
     titleEn: 'Automation',
-    start: 6.3,
-    end: 8.0,
+    start: 9.3,
+    end: 11,
     cut: 'leak',
     purpose: 'Input → process → output becomes a spatial network with labeled nodes, moving packets and a controlled light leak.',
   },
@@ -73,8 +82,8 @@ export const introScenes: IntroSceneContract[] = [
     id: 'system-index',
     titleVi: 'Chỉ mục',
     titleEn: 'Systems index',
-    start: 8.0,
-    end: 9.7,
+    start: 11,
+    end: 12.7,
     cut: 'cut',
     purpose: 'A compressed six-system ledger plus constellation/index geometry; dense but still readable.',
   },
@@ -82,8 +91,8 @@ export const introScenes: IntroSceneContract[] = [
     id: 'converge',
     titleVi: 'Hội tụ',
     titleEn: 'Converge',
-    start: 9.7,
-    end: 10.9,
+    start: 12.7,
+    end: 13.9,
     cut: 'flash',
     purpose: 'Particles, project nodes and scan arcs converge into the Daniel signal core; the wordmark assembles late, not at the start.',
   },
@@ -91,8 +100,8 @@ export const introScenes: IntroSceneContract[] = [
     id: 'handoff',
     titleVi: 'Trao tay',
     titleEn: 'Handoff',
-    start: 10.9,
-    end: 11.8,
+    start: 13.9,
+    end: 14.8,
     cut: 'iris',
     purpose: 'A final white/cyan flash or iris resolves into the hero; the intro must feel continuous with the page rather than a separate poster.',
   },
