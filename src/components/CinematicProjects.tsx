@@ -14,13 +14,19 @@ export function ProjectIndex({ projects, onSelect }: {
   projects: ProjectContent[];
   onSelect(projectId: ProjectId): void;
 }) {
-  const { copy } = useLanguage();
+  const { copy, localize } = useLanguage();
+  const totalSteps = projects.reduce((total, project) => total + project.machine.length, 0);
   return (
     <>
       <h2 id="project-index-title" className="film-title">{copy.projects.indexTitleLead} <em>{copy.projects.indexTitleAccent}</em></h2>
+      <div className="project-index-instrument film-mono">
+        <span>{formatCopy(copy.projects.indexSystems, { count: orderLabel(projects.length) })}</span>
+        <span>{formatCopy(copy.projects.indexSteps, { count: orderLabel(totalSteps) })}</span>
+        <span>{copy.projects.indexHint}</span>
+      </div>
       <div className="project-index-grid" aria-describedby="project-visual-note">
         {projects.map((project) => (
-          <a href="#project-feature" key={project.id} data-project-card={project.id}
+          <a href="#project-feature" key={project.id} data-project-card={project.id} data-cursor={copy.cursor.openProject}
             onClick={(event) => {
               if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
               event.preventDefault();
@@ -31,6 +37,11 @@ export function ProjectIndex({ projects, onSelect }: {
               <span className="film-mono">{orderLabel(project.order)}</span>
               <strong>{project.name}</strong>
               <span className="project-arrow"><FilmIcon name="upRight" /></span>
+            </span>
+            <span className="project-index-detail">
+              <span className="project-index-role">{localize(project.role)}</span>
+              <span className="project-index-tech">{project.technologies.slice(0, 3).join(' · ')}</span>
+              <span className="project-index-chain">{project.machine.map((step) => localize(step.title)).join(' → ')}</span>
             </span>
           </a>
         ))}
@@ -87,12 +98,24 @@ export function ProjectFeature({ projects, project, onSelect, onOpen }: {
           <ProjectArt project={project} featured />
         </div>
         <div className="feature-details">
-          <p>{localize(project.summary)}</p>
+          <div className="feature-copy">
+            <p>{localize(project.summary)}</p>
+            <p className="feature-detail-copy">{localize(project.detail)}</p>
+          </div>
           <dl className="feature-readout" aria-label={copy.projects.techAndChainAria}>
-            <div><dt>{copy.common.technologies}</dt><dd>{project.technologies.slice(0, 3).join(' · ')}</dd></div>
+            <div><dt>{copy.common.technologies}</dt><dd>{project.technologies.join(' · ')}</dd></div>
             <div><dt>{copy.common.machineChain}</dt><dd>{formatCopy(copy.projects.simulatedStepCount, { count: project.machine.length })}</dd></div>
           </dl>
-          <button type="button" className="film-button" onClick={onOpen}>{copy.projects.viewHow} <FilmIcon name="upRight" /></button>
+          <ol className="feature-machine-strip" aria-label={formatCopy(copy.projects.featureChainAria, { name: project.name })}>
+            {project.machine.map((step, stepIndex) => (
+              <li key={step.id}>
+                <span className="film-mono">{orderLabel(stepIndex + 1)}</span>
+                <strong>{localize(step.title)}</strong>
+                <small>{localize(step.input)} → {localize(step.output)}</small>
+              </li>
+            ))}
+          </ol>
+          <button type="button" className="film-button" data-cursor={copy.cursor.openMachine} onClick={onOpen}>{copy.projects.viewHow} <FilmIcon name="upRight" /></button>
         </div>
       </article>
     </>

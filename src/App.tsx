@@ -1,9 +1,11 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, MouseEvent, ReactNode } from 'react';
-import OrbitalIntroCanvas, { auroraColors, AutomationSteps } from './components/OrbitalIntroCanvas';
+import OrbitalIntroCanvas, { auroraColors } from './components/OrbitalIntroCanvas';
 import { FilmIcon } from './components/FilmIcon';
 import { AboutClosing } from './components/AboutClosing';
+import { AutomationObservatory } from './components/AutomationObservatory';
 import { ProjectDialog, ProjectFeature, ProjectIndex, orderLabel } from './components/CinematicProjects';
+import { OrbitalCursor } from './components/OrbitalCursor';
 import { LanguageToggle } from './components/LanguageToggle';
 import { SceneErrorBoundary } from './components/SceneErrorBoundary';
 import { StaticExhibition } from './components/StaticExhibition';
@@ -39,6 +41,34 @@ function DanielMark() {
         <circle className="daniel-mark-satellite" cx="26.7" cy="8.7" r="1.55" />
       </svg>
     </span>
+  );
+}
+
+function ChapterRail({ currentChapter, progress, booting, onNavigate }: {
+  currentChapter: number;
+  progress: number;
+  booting: boolean;
+  onNavigate(id: CinematicChapterId): void;
+}) {
+  const { copy, localize } = useLanguage();
+  return (
+    <nav className="chapter-rail" aria-label={copy.hud.chapterRailAria} inert={booting}>
+      <span className="chapter-rail__line" style={{ '--chapter-progress': progress } as CSSProperties} aria-hidden="true" />
+      {cinematicChapters.map((chapter, index) => (
+        <button
+          key={chapter.id}
+          type="button"
+          data-active={index === currentChapter ? '' : undefined}
+          aria-current={index === currentChapter ? 'location' : undefined}
+          aria-label={`${orderLabel(chapter.order)} — ${localize(chapter.label)}`}
+          onClick={() => onNavigate(chapter.id)}
+        >
+          <i aria-hidden="true" />
+          <span className="film-mono">{orderLabel(chapter.order)}</span>
+          <em>{localize(chapter.label)}</em>
+        </button>
+      ))}
+    </nav>
   );
 }
 
@@ -133,9 +163,12 @@ function FilmHud({ chapter, booting, progress, onSkip, onNavigate }: {
             aria-label={menuOpen ? copy.hud.closeMenu : copy.hud.openMenu} disabled={booting}
             onClick={() => setMenuOpen((open) => !open)}>{copy.hud.menu}</button>
           <nav id="film-mobile-nav" className="film-hud-mobile-menu" aria-label={copy.hud.mobileNavAria} hidden={!menuOpen} inert={booting}>
-            <a href="#project-index" onClick={(event) => followMenuLink(event, 'project-index')}>{copy.hud.projects}</a>
-            <a href="#systems" onClick={(event) => followMenuLink(event, 'systems')}>{copy.hud.systems}</a>
-            <a href="#contact" onClick={(event) => followMenuLink(event, 'contact')}>{copy.hud.contact}</a>
+            {cinematicChapters.filter((item) => item.id !== 'boot').map((item) => (
+              <a key={item.id} href={`#${item.id}`} data-active={item.id === chapter.id ? '' : undefined} onClick={(event) => followMenuLink(event, item.id)}>
+                <span className="film-mono">{orderLabel(item.order)}</span>
+                <strong>{localize(item.label)}</strong>
+              </a>
+            ))}
           </nav>
         </div>
         <div className="film-hud-language"><LanguageToggle /></div>
@@ -145,7 +178,8 @@ function FilmHud({ chapter, booting, progress, onSkip, onNavigate }: {
         </div>
       </header>
       <div className="film-hud film-hud--bottom" data-hud-bottom>
-        <span className="film-hud-meter" style={{ '--film-progress': progress } as CSSProperties} aria-hidden="true" />
+        <span className="film-hud-meter" style={{ '--film-progress': progress } as CSSProperties} role="progressbar" aria-label={copy.hud.scrollProgress} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)} />
+        <span className="film-progress-value film-mono" aria-hidden="true">{orderLabel(Math.round(progress * 100))}%</span>
         <span className="film-clock" aria-hidden="true">{orderLabel(Math.floor(elapsed / 60))}:{orderLabel(elapsed % 60)}</span>
         <span className="film-status"><i aria-hidden="true" />3D<span className="film-status-word"> {copy.hud.running}</span></span>
         <button type="button" className="film-sound" aria-label={copy.hud.soundAria} aria-pressed={sound}
@@ -165,7 +199,7 @@ function Blueprint({ onUnavailable }: { onUnavailable(): void }) {
   const { copy } = useLanguage();
   return (
     <Chapter id="blueprint" title="blueprint-title">
-      <div className="film-blueprint-grid" aria-hidden="true" />
+      <div className="film-blueprint-grid" data-parallax="28" aria-hidden="true" />
       <Suspense fallback={null}><CinematicSignal variant="blueprint" onUnavailable={onUnavailable} /></Suspense>
       <div className="film-blueprint-coordinates film-mono" aria-hidden="true">
         <span>DNL / ORBIT</span><span>SAT 05</span><span>SCAN −13°</span><span>SYNC +Y</span>
@@ -183,11 +217,10 @@ function Automation({ onUnavailable }: { onUnavailable(): void }) {
   return (
     <Chapter id="automation" title="automation-title">
       <figure className="automation-diagram" data-automation-flow>
-        <div className="automation-canvas">
+        <div className="automation-canvas" data-parallax="30">
           <Suspense fallback={null}><CinematicSignal variant="flow" onUnavailable={onUnavailable} /></Suspense>
         </div>
-        <AutomationSteps />
-        <figcaption className="film-mono">{copy.automation.caption}</figcaption>
+        <AutomationObservatory projects={projects} />
       </figure>
       <div className="film-automation-intro">
         <h2 id="automation-title">{copy.automation.title}</h2>
@@ -295,6 +328,7 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
 
   useEffect(() => {
     const nodes = cinematicChapters.map(({ id }) => document.getElementById(id));
+    const parallaxNodes = [...document.querySelectorAll<HTMLElement>('[data-parallax]')];
     let frame = 0;
     function update() {
       frame = 0;
@@ -305,6 +339,11 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
         node && node.getBoundingClientRect().top <= center ? order : active, 0);
       setCurrentChapter(showBoot ? 0 : Math.max(0, index));
       setProgress(scrollRange > 0 ? Math.min(1, Math.max(0, window.scrollY / scrollRange)) : 0);
+      for (const node of parallaxNodes) {
+        const rect = node.getBoundingClientRect();
+        const distance = (rect.top + rect.height / 2 - window.innerHeight / 2) / Math.max(1, window.innerHeight);
+        node.style.setProperty('--parallax', (distance * Number(node.dataset.parallax ?? 0)).toFixed(2));
+      }
       const active = document.activeElement;
       if (active instanceof HTMLElement && /^(?:hero|blueprint|project-feature)-title$/.test(active.id)) {
         const rect = active.getBoundingClientRect();
@@ -325,16 +364,19 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
   }, [showBoot]);
 
   useEffect(() => {
-    if (!currentChapter) return;
-    const section = document.getElementById(cinematicChapters[currentChapter].id);
-    if (section && Math.abs(section.getBoundingClientRect().top) < 24) {
-      const transition = document.querySelector('.film-cut')?.animate(
-        [{ opacity: 0.35 }, { opacity: 0 }],
-        { duration: 290, easing: 'ease-out' },
-      );
-      return () => transition?.cancel();
+    const nodes = [...document.querySelectorAll<HTMLElement>('[data-cinematic-chapter]')];
+    if (!('IntersectionObserver' in window)) {
+      nodes.forEach((node) => node.setAttribute('data-inview', ''));
+      return;
     }
-  }, [currentChapter]);
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) entry.target.setAttribute('data-inview', '');
+      }
+    }, { threshold: 0.18, rootMargin: '0px 0px -8% 0px' });
+    nodes.forEach((node) => observer.observe(node));
+    return () => observer.disconnect();
+  }, [showBoot]);
 
   function inspectProject(id: ProjectId) {
     setProjectId(id);
@@ -347,9 +389,11 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
   }
 
   return (
-    <div data-cinematic-shell data-booting={showBoot ? '' : undefined} className="cinematic-shell" style={auroraColors}>
-      <div className="film-cut" aria-hidden="true" />
+    <div data-cinematic-shell data-active-chapter={cinematicChapters[currentChapter].id} data-booting={showBoot ? '' : undefined} className="cinematic-shell" style={auroraColors}>
+      <div key={currentChapter} className="film-cut" aria-hidden="true" />
+      <OrbitalCursor />
       <FilmHud chapter={cinematicChapters[currentChapter]} progress={progress} booting={showBoot} onSkip={skipIntro} onNavigate={navigateFromMenu} />
+      <ChapterRail currentChapter={currentChapter} progress={progress} booting={showBoot} onNavigate={navigateFromMenu} />
       <main>
         <Chapter id="boot" title="boot-title">
           <h2 id="boot-title" className="visually-hidden">{copy.intro.bootTitle}</h2>
@@ -366,7 +410,7 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
         <div inert={showBoot}>
           <Blueprint onUnavailable={onUnavailable} />
           <Chapter id="hero" title="hero-title">
-            <div className="film-hero-orbit" aria-hidden="true">
+            <div className="film-hero-orbit" data-parallax="-38" aria-hidden="true">
               <Suspense fallback={null}><CinematicSignal variant="blueprint" onUnavailable={onUnavailable} /></Suspense>
             </div>
             <div className="film-hero-copy">
@@ -376,7 +420,19 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
                   <p>{copy.hero.roleTop}<br />{copy.hero.roleBottom}</p>
                   <p className="film-mono hero-location">{localize(profile.location)} · {copy.hero.privateConsole}</p>
                 </div>
-                <a className="film-button" href="#project-index">{copy.hero.viewProjects} <FilmIcon name="downRight" /></a>
+                <a className="film-button" href="#project-index" data-cursor={copy.cursor.openProject}>{copy.hero.viewProjects} <FilmIcon name="downRight" /></a>
+              </div>
+              <div className="hero-tech-belt" aria-label={copy.hero.technologyAria}>
+                <span className="hero-tech-label film-mono">{copy.hero.technologyLabel}</span>
+                <div className="hero-tech-track">
+                  {[false, true].map((duplicate) => (
+                    <ul key={String(duplicate)} aria-hidden={duplicate || undefined}>
+                      {[...new Set(projects.flatMap((item) => item.technologies))].map((technology) => (
+                        <li key={technology}>{technology}</li>
+                      ))}
+                    </ul>
+                  ))}
+                </div>
               </div>
             </div>
           </Chapter>
@@ -395,7 +451,7 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
           </Chapter>
           <Chapter id="contact" title="contact-title">
             <h2 id="contact-title" className="visually-hidden">{copy.hero.contactTitle}</h2>
-            <AboutClosing />
+            <AboutClosing cinematic />
           </Chapter>
         </div>
       </main>

@@ -173,10 +173,12 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
                   aria-controls={panelId}
                   tabIndex={selected ? 0 : -1}
                   className="archive-row"
+                  data-cursor={copy.cursor.choose}
                   onClick={() => selectProject(project.id)}
                   onFocus={() => selectProject(project.id)}
                   onKeyDown={(event) => handleTabKeyDown(event, index)}
                 >
+                  <span className="archive-row__scan" aria-hidden="true" />
                   <span className="archive-row__number" aria-hidden="true">
                     {formatOrder(project.order)}
                   </span>
@@ -241,6 +243,14 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
                     </li>
                   ))}
                 </ol>
+              </div>
+
+              <div className="archive-command__telemetry">
+                <p>{localize(selectedProject.summary)}</p>
+                <ul aria-label={copy.common.technologies}>
+                  {selectedProject.technologies.map((technology) => <li key={technology}>{technology}</li>)}
+                </ul>
+                <p className="archive-command__visualnote">{localize(selectedProject.visualizationNote)}</p>
               </div>
 
               <div className="archive-detail__actions">
