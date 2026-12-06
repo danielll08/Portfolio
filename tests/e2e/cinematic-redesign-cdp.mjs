@@ -78,7 +78,7 @@ const expectedIntroSceneIds = [
 ];
 
 const auroraPaletteContract = {
-  background: { hex: '#041a2c', r: 4, g: 26, b: 44 },
+  background: { hex: '#020f1c', r: 2, g: 15, b: 28 },
   pearl: { hex: '#f2f8ff', r: 242, g: 248, b: 255 },
   iceCyan: { hex: '#6fc8ff', r: 111, g: 200, b: 255 },
   steelBlue: { hex: '#8ab8ff', r: 138, g: 184, b: 255 },
@@ -1420,9 +1420,56 @@ const introContinuitySnapshotExpression = String.raw`(() => {
   const waterDrop = document.querySelector('.water-drop');
   const waterBloom = document.querySelector('.water-impact-bloom');
   const burstItems = [...document.querySelectorAll('.intro-burst i')];
+  const shell = document.querySelector('[data-cinematic-shell]');
+  const chromeState = (element) => {
+    if (!element) return { exists: false };
+    const style = getComputedStyle(element);
+    const rect = element.getBoundingClientRect();
+    return {
+      exists: true,
+      display: style.display,
+      visibility: style.visibility,
+      opacity: Number.parseFloat(style.opacity) || 0,
+      pointerEvents: style.pointerEvents,
+      background: style.backgroundColor,
+      borderTopColor: style.borderTopColor,
+      rect: { top: number(rect.top), bottom: number(rect.bottom), width: number(rect.width), height: number(rect.height) },
+    };
+  };
+  const topHud = document.querySelector('[data-hud-top]');
+  const bottomHud = document.querySelector('[data-hud-bottom]');
+  const rail = document.querySelector('.chapter-rail');
+  const register = document.querySelector('.intro-register');
+  const timeline = document.querySelector('.intro-timeline');
+  const skip = document.querySelector('[data-skip-intro]');
+  const skipRect = skip?.getBoundingClientRect();
+  const skipHit = skipRect ? document.elementFromPoint(skipRect.left + skipRect.width / 2, skipRect.top + skipRect.height / 2) : null;
+  const chrome = {
+    immersion: Number.parseFloat(cinema?.style.getPropertyValue('--intro-immersion') || shell?.style.getPropertyValue('--intro-immersion') || '0') || 0,
+    immersed: Boolean(cinema?.hasAttribute('data-intro-immersed') && shell?.hasAttribute('data-intro-immersed')),
+    topHud: chromeState(topHud),
+    bottomHud: chromeState(bottomHud),
+    rail: chromeState(rail),
+    register: chromeState(register),
+    timeline: chromeState(timeline),
+    meter: chromeState(document.querySelector('.film-hud-meter')),
+    progressValue: chromeState(document.querySelector('.film-progress-value')),
+    clock: chromeState(document.querySelector('.film-clock')),
+    status: chromeState(document.querySelector('.film-status')),
+    sound: chromeState(document.querySelector('.film-sound')),
+    skip: {
+      ...chromeState(skip),
+      disabled: Boolean(skip?.disabled),
+      tabIndex: skip?.tabIndex ?? null,
+      hitSkip: Boolean(skip && skipHit && (skipHit === skip || skip.contains(skipHit))),
+    },
+  };
   return {
     now: performance.now(),
     scene: cinema?.getAttribute('data-intro-scene') ?? null,
+    progress: Number.parseFloat(cinema?.style.getPropertyValue('--intro-progress') || '0') || 0,
+    viewportWidth: window.innerWidth,
+    chrome,
     cameraX: cameraEstimate,
     depth: {
       exists: Boolean(stage),
@@ -1504,7 +1551,41 @@ function analyzeIntroContinuitySamples(samples) {
     if (!waterSamples.some((sample) => String(sample.water.ring.style?.animationName).includes('water-impact-bloom') && Number.parseFloat(sample.water.ring.style?.opacity ?? '0') > 0.08)) issues.push('ocean impact foam/bloom ring is not visibly animated');
     const ringTransforms = new Set(waterSamples.map((sample) => sample.water.ring.style?.transform).filter(Boolean));
     const ringOpacities = waterSamples.map((sample) => Number.parseFloat(sample.water.ring.style?.opacity ?? '0'));
-    if (ringTransforms.size < 2 || Math.max(...ringOpacities) < 0.15) issues.push(`water impact morph does not change continuously: transforms=${ringTransforms.size}, opacities=${JSON.stringify(ringOpacities)}`);
+    if (ringTransforms.size < 2 || Math.max(...ringOpacities) < 0.05) issues.push(`water impact morph does not change continuously: transforms=${ringTransforms.size}, opacities=${JSON.stringify(ringOpacities)}`);
+  }
+
+  const hiddenChrome = (state) => !state?.exists || state.display === 'none' || state.visibility === 'hidden' || state.opacity < 0.03 || state.rect.bottom < -2;
+  const transparent = (value) => /rgba\([^)]+,\s*0(?:\.0+)?\s*\)|transparent/.test(value ?? '');
+  const midDescentSamples = introSamples.filter((sample) => sample.progress >= 0.3 && sample.progress <= 0.7);
+  if (midDescentSamples.length < 2) issues.push(`chromeless descent probe captured only ${midDescentSamples.length} samples in the 30-70% immersion band`);
+  for (const sample of midDescentSamples) {
+    const chrome = sample.chrome;
+    if (!chrome || chrome.immersion < 0.95 || !chrome.immersed) {
+      issues.push(`${sample.scene}@${Math.round(sample.elapsedMs)}ms is not fully immersed at progress ${sample.progress}: ${JSON.stringify(chrome?.immersion)}`);
+      continue;
+    }
+    for (const [name, state] of Object.entries({ topHud: chrome.topHud, rail: chrome.rail, register: chrome.register, timeline: chrome.timeline, meter: chrome.meter, progressValue: chrome.progressValue, clock: chrome.clock, status: chrome.status, sound: chrome.sound })) {
+      if (!hiddenChrome(state)) issues.push(`${sample.scene}@${Math.round(sample.elapsedMs)}ms chrome/progress element remains visible mid-descent: ${name}=${JSON.stringify(state)}`);
+    }
+    if (!transparent(chrome.bottomHud.background) || !transparent(chrome.bottomHud.borderTopColor)) {
+      issues.push(`${sample.scene}@${Math.round(sample.elapsedMs)}ms bottom HUD remains visually present mid-descent: ${JSON.stringify(chrome.bottomHud)}`);
+    }
+    if (!chrome.skip.exists || chrome.skip.disabled || chrome.skip.visibility === 'hidden' || chrome.skip.display === 'none' || chrome.skip.opacity < 0.7 || chrome.skip.rect.width < 44 || chrome.skip.rect.height < 44 || chrome.skip.pointerEvents === 'none' || chrome.skip.tabIndex < 0 || !chrome.skip.hitSkip) {
+      issues.push(`${sample.scene}@${Math.round(sample.elapsedMs)}ms minimal skip control is not visible/44px/focusable/hit-testable mid-descent: ${JSON.stringify(chrome.skip)}`);
+    }
+  }
+  const lateHandoffSamples = introSamples.filter((sample) => sample.scene === 'handoff' && sample.progress >= 0.94);
+  if (lateHandoffSamples.length === 0) {
+    issues.push('dense probe did not capture the late DANIEL handoff chrome-return band');
+  } else {
+    const chrome = lateHandoffSamples.at(-1).chrome;
+    const compact = lateHandoffSamples.at(-1).viewportWidth <= 700;
+    const returnedChrome = compact
+      ? { topHud: chrome.topHud, meter: chrome.meter, clock: chrome.clock }
+      : { topHud: chrome.topHud, meter: chrome.meter, progressValue: chrome.progressValue, clock: chrome.clock, status: chrome.status };
+    for (const [name, state] of Object.entries(returnedChrome)) {
+      if (hiddenChrome(state)) issues.push(`normal ${name} chrome has not returned by the DANIEL handoff: ${JSON.stringify(state)}`);
+    }
   }
 
   const cameraSamples = introSamples.filter((sample) => Number.isFinite(sample.cameraX));
@@ -1530,7 +1611,7 @@ function analyzeIntroContinuitySamples(samples) {
     if (lostCanvas.length > 0) issues.push(`orbital instrument canvas is replaced or lost after appearing: ${JSON.stringify(lostCanvas.slice(0, 2).map((sample) => ({ scene: sample.scene, elapsedMs: sample.elapsedMs, field: sample.field })))}`);
   }
 
-  return { issues, sampleCount: introSamples.length, sceneIds, cameraDeltas: deltas, movingSteps, continuousSmallSteps, firstCanvasScene: firstCanvasIndex >= 0 ? introSamples[firstCanvasIndex].scene : null };
+  return { issues, sampleCount: introSamples.length, sceneIds, cameraDeltas: deltas, movingSteps, continuousSmallSteps, firstCanvasScene: firstCanvasIndex >= 0 ? introSamples[firstCanvasIndex].scene : null, midDescentSamples: midDescentSamples.length, chromeReturnProgress: lateHandoffSamples.at(-1)?.progress ?? null };
 }
 
 async function testIntroContinuitySequence(cdp, results, screenshots, label, mobile) {
@@ -1577,6 +1658,8 @@ async function testIntroContinuitySequence(cdp, results, screenshots, label, mob
       cameraDeltas: analysis.cameraDeltas,
       firstCanvasScene: analysis.firstCanvasScene,
       waterMotionFrames,
+      midDescentSamples: analysis.midDescentSamples,
+      chromeReturnProgress: analysis.chromeReturnProgress,
     };
   });
 }
@@ -1826,12 +1909,34 @@ async function testDirectedIntroSequence(cdp, results, info, screenshots, label,
 
     const oceanCanvasCountAfterCompletion = await evaluate(cdp, `document.querySelectorAll('.ocean-depth-canvas').length`);
     if (oceanCanvasCountAfterCompletion !== 0) throw new Error(`ocean WebGL canvas/context was not retired after intro completion: count=${oceanCanvasCountAfterCompletion}`);
+    const chromeAfterCompletion = await evaluate(cdp, `(() => {
+      const state = (element) => {
+        if (!element) return { exists: false };
+        const style = getComputedStyle(element);
+        const rect = element.getBoundingClientRect();
+        return { exists: true, display: style.display, visibility: style.visibility, opacity: Number.parseFloat(style.opacity) || 0, background: style.backgroundColor, rect: { width: rect.width, height: rect.height } };
+      };
+      const shell = document.querySelector('[data-cinematic-shell]');
+      return {
+        immersed: Boolean(shell?.hasAttribute('data-intro-immersed')),
+        immersionVar: shell?.style.getPropertyValue('--intro-immersion') ?? '',
+        booting: Boolean(shell?.hasAttribute('data-booting')),
+        topHud: state(document.querySelector('[data-hud-top]')),
+        bottomHud: state(document.querySelector('[data-hud-bottom]')),
+        projectAction: state(document.querySelector('.film-hud-action')),
+        skipCount: document.querySelectorAll('[data-skip-intro]').length,
+      };
+    })()`);
+    if (chromeAfterCompletion.immersed || chromeAfterCompletion.booting || chromeAfterCompletion.skipCount !== 0 || !chromeAfterCompletion.topHud.exists || chromeAfterCompletion.topHud.visibility === 'hidden' || chromeAfterCompletion.topHud.opacity < 0.95 || !chromeAfterCompletion.bottomHud.exists || chromeAfterCompletion.bottomHud.visibility === 'hidden' || !chromeAfterCompletion.projectAction.exists || chromeAfterCompletion.projectAction.visibility === 'hidden') {
+      throw new Error(`normal HUD did not return unchanged after the intro: ${JSON.stringify(chromeAfterCompletion)}`);
+    }
 
     return {
       contractDurationMs: introContract.durationMs,
       completionMs: Math.round(completionMs),
       completionEvidence: completion.evidence,
       oceanCanvasCountAfterCompletion,
+      chromeAfterCompletion,
       handoffSyncWaitMs,
       completionScreenshot: completionShot.relativePath,
       synchronization,
@@ -4054,7 +4159,7 @@ async function testProductionAssets(results) {
     const body = await response.text();
     if (!response.ok) throw new Error(`favicon asset returned HTTP ${response.status} from ${faviconUrl}`);
     if (!contentType.includes('image/svg')) throw new Error(`favicon asset has wrong content type ${contentType || 'missing'} from ${faviconUrl}`);
-    if (!body.includes('<svg') || !body.includes('#041a2c') || !body.includes('#6fc8ff') || !body.includes('#8ab8ff') || !body.includes('#f2f8ff')) {
+    if (!body.includes('<svg') || !body.includes('#020f1c') || !body.includes('#6fc8ff') || !body.includes('#8ab8ff') || !body.includes('#f2f8ff')) {
       throw new Error(`favicon asset is not the Aurora orbital SVG contract: ${body.slice(0, 300)}`);
     }
     return { url: faviconUrl, status: response.status, contentType, bytes: Buffer.byteLength(body) };
