@@ -2572,6 +2572,87 @@ async function clickCenteredSelector(cdp, selector, index = 0) {
   return clickSelector(cdp, selector, index, { scrollIntoView: false });
 }
 
+async function exerciseWheelSequence(cdp, chapterKey, panelSelector, expectedIds, mobile) {
+  await scrollToChapter(cdp, chapterKey);
+  await sleep(420);
+  const visible = new Set();
+  const activated = new Set();
+  const languageHints = {
+    vi: chapterKey === 'project-feature' ? 'Cuộn là cách xem chính' : 'Cuộn là đường chính',
+    en: chapterKey === 'project-feature' ? 'Scrolling is the primary path' : 'Scrolling is the primary path',
+  };
+  const samples = [];
+  for (let step = 0; step < 30; step += 1) {
+    const state = await evaluate(cdp, `(() => {
+      const bandTop = innerHeight * 0.32;
+      const bandBottom = innerHeight * 0.68;
+      const panels = [...document.querySelectorAll(${JSON.stringify(panelSelector)})].map((element) => {
+        const rect = element.getBoundingClientRect();
+        return {
+          id: element.id,
+          active: element.hasAttribute('data-active'),
+          inview: element.hasAttribute('data-sequence-inview'),
+          bandVisible: rect.top < bandBottom && rect.bottom > bandTop,
+          viewportVisible: rect.top < innerHeight && rect.bottom > 0,
+          chainCount: element.querySelectorAll('.feature-machine-strip > li, .automation-chain > li').length,
+        };
+      });
+      return {
+        lang: document.documentElement.lang,
+        hint: document.body.textContent ?? '',
+        panels,
+        scrollY,
+        maxScroll: document.documentElement.scrollHeight - innerHeight,
+      };
+    })()`);
+    for (const panel of state.panels) {
+      if ((panel.bandVisible || panel.inview) && panel.chainCount === 3) visible.add(panel.id);
+      if (panel.active) activated.add(panel.id);
+    }
+    samples.push({ step, scrollY: Math.round(state.scrollY), active: state.panels.find((panel) => panel.active)?.id ?? null });
+    if (expectedIds.every((id) => visible.has(id) && activated.has(id))) break;
+    await dispatchWheel(cdp, { x: mobile ? 195 : 720, y: mobile ? 430 : 450, deltaY: mobile ? 520 : 560 });
+    await sleep(170);
+  }
+  return {
+    lang: (await evaluate(cdp, 'document.documentElement.lang')),
+    visible: [...visible],
+    activated: [...activated],
+    missingVisible: expectedIds.filter((id) => !visible.has(id)),
+    missingActivated: expectedIds.filter((id) => !activated.has(id)),
+    samples: samples.slice(-8),
+    hints: languageHints,
+    hintText: await evaluate(cdp, 'document.body.textContent'),
+  };
+}
+
+async function testScrollFirstSequences(cdp, results, screenshots, label, mobile, language) {
+  const expectedProjectPanelIds = expectedProjects.map((project) => `project-feature-${project.id}`);
+  const expectedAutomationPanelIds = expectedProjects.map((project) => `automation-system-${project.id}`);
+  await attempt(results, `${label}:project-feature-wheel-scroll-sequence-${language}`, async () => {
+    const outcome = await exerciseWheelSequence(cdp, 'project-feature', '[data-project-feature-panel]', expectedProjectPanelIds, mobile);
+    const expectedHint = language === 'vi' ? 'Cuộn là cách xem chính' : 'Scrolling is the primary path';
+    assert(outcome.lang === language, `project scroll sequence ran in wrong language: expected ${language}, got ${outcome.lang}`);
+    assert(outcome.hintText.includes(expectedHint), `project scroll sequence missing ${language} scroll-first hint`);
+    assert(outcome.missingVisible.length === 0, `wheel/scroll did not reveal every project feature panel in ${language}: missing=${JSON.stringify(outcome.missingVisible)}, samples=${JSON.stringify(outcome.samples)}`);
+    assert(outcome.missingActivated.length === 0, `wheel/scroll did not activate every project feature panel in ${language}: missing=${JSON.stringify(outcome.missingActivated)}, samples=${JSON.stringify(outcome.samples)}`);
+    assertResponsiveSafety(await snapshot(cdp));
+    await capture(screenshots, cdp, `${label}-${language}-project-scroll-sequence`);
+    return { panels: outcome.visible.length, activated: outcome.activated.length };
+  });
+
+  await attempt(results, `${label}:automation-wheel-scroll-sequence-${language}`, async () => {
+    const outcome = await exerciseWheelSequence(cdp, 'automation', '[data-automation-system-panel]', expectedAutomationPanelIds, mobile);
+    const expectedHint = language === 'vi' ? 'Cuộn là đường chính' : 'Scrolling is the primary path';
+    assert(outcome.lang === language, `automation scroll sequence ran in wrong language: expected ${language}, got ${outcome.lang}`);
+    assert(outcome.hintText.includes(expectedHint), `automation scroll sequence missing ${language} scroll-first hint`);
+    assert(outcome.missingVisible.length === 0, `wheel/scroll did not reveal every automation flow in ${language}: missing=${JSON.stringify(outcome.missingVisible)}, samples=${JSON.stringify(outcome.samples)}`);
+    assertResponsiveSafety(await snapshot(cdp));
+    await capture(screenshots, cdp, `${label}-${language}-automation-scroll-sequence`);
+    return { panels: outcome.visible.length, activated: outcome.activated.length };
+  });
+}
+
 async function testRichnessContract(cdp, results, info, screenshots, label, mobile) {
   await attempt(results, `${label}:chapter-rail-mobile-navigation-richness`, async () => {
     await scrollToChapter(cdp, 'hero');
@@ -2710,6 +2791,8 @@ async function testRichnessContract(cdp, results, info, screenshots, label, mobi
     assert(state.automation.selectedIndex === 3 && state.automation.selectedCount === 1, `clicking the fourth automation shortcut did not select exactly it: ${JSON.stringify(state.automation.tabs)}`);
     assert(state.automation.chainCount === 3 && (state.automation.selectedName !== initialName || state.automation.chainText !== initialChainText), `automation observatory readout did not change after shortcut selection: ${JSON.stringify(state.automation)}`);
 
+    await evaluate(cdp, `document.querySelectorAll('.automation-system-tabs button')[3]?.focus()`);
+    await sleep(80);
     await pressKey(cdp, 'ArrowRight');
     await sleep(1500);
     state = await richnessState(cdp);
@@ -3264,7 +3347,9 @@ async function runInteractiveViewport({ label, width, height, mobile }) {
     await testSystemsAndContact(browser.cdp, results, screenshots, label, mobile);
     await testRichnessContract(browser.cdp, results, info, screenshots, label, mobile);
     await testKeyboardAccessibility(browser.cdp, results, info, screenshots, label);
+    await testScrollFirstSequences(browser.cdp, results, screenshots, label, mobile, 'vi');
     await testEnglishLanguageContract(browser.cdp, results, screenshots, label, mobile);
+    await testScrollFirstSequences(browser.cdp, results, screenshots, label, mobile, 'en');
 
     info.final = await snapshot(browser.cdp);
     await attempt(results, `${label}:final-responsive-regression`, async () => {

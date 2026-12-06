@@ -65,3 +65,4 @@ Against the pre-Aurora baseline this harness is expected to fail at least the 11
 ## Daniel-primary refinement notes
 
 Portrait assertions must continue to expect `profile.portraitUrl` to be absent because the user does not want the photo used. Owner-facing hero/HUD/meta assertions use the primary brand “Daniel”; factual contact copy may retain the legal name Đặng Tuấn Kiệt where the content contract does so; the current de-CV contract permits only the Gmail and GitHub actions. Do not weaken DOM, project-fact, fallback, responsive, palette, keyboard, or runtime-cleanliness assertions while making branding updates.
+- Scroll-first sequence independence: wheel/scroll alone reveals all six project-feature panels and all six automation flows in VI and EN at desktop/mobile, while shortcut buttons and keyboard navigation remain direct routes.
