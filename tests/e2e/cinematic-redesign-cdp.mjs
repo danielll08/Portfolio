@@ -77,9 +77,9 @@ const expectedIntroSceneIds = [
 ];
 
 const auroraPaletteContract = {
-  background: { hex: '#081e33', r: 8, g: 30, b: 51 },
+  background: { hex: '#041a2c', r: 4, g: 26, b: 44 },
   pearl: { hex: '#f2f8ff', r: 242, g: 248, b: 255 },
-  iceCyan: { hex: '#63e7ff', r: 99, g: 231, b: 255 },
+  iceCyan: { hex: '#6fc8ff', r: 111, g: 200, b: 255 },
   steelBlue: { hex: '#8ab8ff', r: 138, g: 184, b: 255 },
 };
 
@@ -816,9 +816,12 @@ const explosiveIntroSnapshotExpression = String.raw`(() => {
   const shot = document.querySelector('.intro-shot');
   const burst = document.querySelector('.intro-burst');
   const burstItems = [...document.querySelectorAll('.intro-burst i')];
-  const signal = document.querySelector('.intro-signal strong');
-  const signalCore = document.querySelector('.intro-signal > i');
-  const reelIndexItems = [...document.querySelectorAll('.intro-reel-index li')];
+  const activePanel = cinema?.getAttribute('data-intro-scene')
+    ? document.querySelector('[data-panel="' + cinema.getAttribute('data-intro-scene') + '"]')
+    : null;
+  const signal = activePanel?.querySelector('.intro-signal strong') ?? document.querySelector('.intro-signal strong');
+  const signalCore = activePanel?.querySelector('.intro-signal > i') ?? document.querySelector('.intro-signal > i');
+  const reelIndexItems = [...(activePanel?.querySelectorAll('.intro-reel-index li') ?? [])];
   const lockframe = document.querySelector('.intro-lockframe');
   const convergeWord = document.querySelector('.intro-convergence strong');
   const scan = document.querySelector('.intro-handoff-scan');
@@ -840,7 +843,7 @@ const explosiveIntroSnapshotExpression = String.raw`(() => {
       core: { rect: rectOf(signalCore), style: styleOf(signalCore) },
     },
     reelIndex: {
-      rect: rectOf(document.querySelector('.intro-reel-index')),
+      rect: rectOf(activePanel?.querySelector('.intro-reel-index')),
       count: reelIndexItems.length,
       names: reelIndexItems.map((element) => norm(element.textContent)),
       active: reelIndexItems.filter((element) => element.hasAttribute('data-active')).map((element) => norm(element.textContent)),
@@ -954,6 +957,19 @@ function isSteelBlueLike(color) {
     color.b >= 190 && color.b >= color.g + 22 && color.g >= color.r + 5;
 }
 
+function rgbHue({ r, g, b }) {
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const delta = max - min;
+  if (delta === 0) return 0;
+  let hue;
+  if (max === r) hue = ((g - b) / delta) % 6;
+  else if (max === g) hue = (b - r) / delta + 2;
+  else hue = (r - g) / delta + 4;
+  hue *= 60;
+  return hue < 0 ? hue + 360 : hue;
+}
+
 function isPhosphorGreen(color) {
   return color.alpha > 0.18 && color.g >= 120 && color.g > color.r * 1.18 && color.g > color.b * 1.08;
 }
@@ -972,17 +988,25 @@ function analyzeColors(colors) {
     const maxChannel = Math.max(bodyBackground.r, bodyBackground.g, bodyBackground.b);
     const minChannel = Math.min(bodyBackground.r, bodyBackground.g, bodyBackground.b);
     const backgroundDistance = colorDistance(bodyBackground, auroraPaletteContract.background);
-    const luminousAzure = backgroundDistance <= 24 || (
-      maxChannel >= 42 &&
-      bodyBackground.b >= 38 &&
-      bodyBackground.b > bodyBackground.r + 18 &&
-      bodyBackground.g > bodyBackground.r + 8 &&
-      bodyBackground.b >= bodyBackground.g
+    const backgroundHue = rgbHue(bodyBackground);
+    const deepOcean = backgroundDistance <= 8 || (
+      maxChannel >= 34 &&
+      maxChannel <= 76 &&
+      bodyBackground.b >= 32 &&
+      bodyBackground.b > bodyBackground.r + 16 &&
+      bodyBackground.g > bodyBackground.r + 6 &&
+      bodyBackground.b >= bodyBackground.g &&
+      backgroundHue >= 200 &&
+      backgroundHue <= 235
     );
-    if (!luminousAzure) {
+    if (!deepOcean) {
       const nearBlackNote = maxChannel <= 30 ? ' near-black' : '';
-      problems.push(`body background is not luminous azure aurora space near ${auroraPaletteContract.background.hex}:${nearBlackNote} ${colors.bodyBackground} distance=${Math.round(backgroundDistance)}`);
+      problems.push(`body background is not deep-ocean blue near ${auroraPaletteContract.background.hex} with hue 200-235:${nearBlackNote} ${colors.bodyBackground} distance=${Math.round(backgroundDistance)} hue=${Math.round(backgroundHue)}`);
     }
+    if (backgroundHue < 198 || backgroundHue > 238) {
+      problems.push(`body background hue drifts outside the deep-ocean blue band: hue=${Math.round(backgroundHue)} ${colors.bodyBackground}`);
+    }
+    if (bodyBackground.g >= bodyBackground.b - 2) problems.push(`body background has teal/green drift: ${colors.bodyBackground} hue=${Math.round(backgroundHue)}`);
     if (bodyBackground.g > bodyBackground.b + 10) problems.push(`body background has a green cast: ${colors.bodyBackground}`);
     if (bodyBackground.r > bodyBackground.b + 10) problems.push(`body background has a violet/red cast: ${colors.bodyBackground}`);
   }
@@ -1010,6 +1034,15 @@ function analyzeColors(colors) {
 
   const steelMatches = allEvidence.filter((color) => colorDistance(color, auroraPaletteContract.steelBlue) <= 54 || isSteelBlueLike(color));
   if (steelMatches.length === 0) problems.push(`no steel-blue orbital accent near ${auroraPaletteContract.steelBlue.hex} measured`);
+
+  const radiantMatches = allEvidence.filter((color) => {
+    const maxChannel = Math.max(color.r, color.g, color.b);
+    const hue = rgbHue(color);
+    return color.alpha > 0.18 && hue >= 198 && hue <= 238 && maxChannel >= 145 &&
+      color.b >= color.r + 45 && color.g >= color.r + 20 &&
+      (!bodyBackground || maxChannel - Math.max(bodyBackground.r, bodyBackground.g, bodyBackground.b) >= 70);
+  });
+  if (radiantMatches.length === 0) problems.push('no visibly radiant blue glow/accent measured against the deep-ocean base');
 
   const phosphor = allEvidence.filter(isPhosphorGreen).slice(0, 5);
   if (phosphor.length > 0) {
@@ -1318,6 +1351,184 @@ function animationRuns(style, expectedName) {
   return names.includes(expectedName) && durations.some((duration) => duration > 0);
 }
 
+const introContinuitySnapshotExpression = String.raw`(() => {
+  const number = (value) => Math.round(value * 1000) / 1000;
+  const parseVw = (value) => {
+    const parsed = Number.parseFloat(value);
+    return Number.isFinite(parsed) ? parsed : null;
+  };
+  const rectOf = (element) => {
+    if (!element) return null;
+    const rect = element.getBoundingClientRect();
+    return { width: number(rect.width), height: number(rect.height), top: number(rect.top), left: number(rect.left) };
+  };
+  const styleOf = (element) => {
+    if (!element) return null;
+    const style = getComputedStyle(element);
+    return {
+      display: style.display,
+      visibility: style.visibility,
+      opacity: Number.parseFloat(style.opacity) || 0,
+      animationName: style.animationName,
+      animationDuration: style.animationDuration,
+      transform: style.transform,
+    };
+  };
+  const cinema = document.querySelector('.intro-cinema');
+  const track = document.querySelector('.intro-film-track');
+  const field = document.querySelector('.intro-field');
+  const canvas = field?.querySelector('canvas') ?? null;
+  if (field && !window.__introContinuityField) window.__introContinuityField = field;
+  if (canvas && !window.__introContinuityCanvas) window.__introContinuityCanvas = canvas;
+  const cut = document.querySelector('.intro-cut');
+  const burstItems = [...document.querySelectorAll('.intro-burst i')];
+  const cinemaStyle = cinema ? getComputedStyle(cinema) : null;
+  const trackStyle = track ? getComputedStyle(track) : null;
+  const trackRect = track?.getBoundingClientRect();
+  const panels = track ? [...track.querySelectorAll('[data-panel]')] : [];
+  return {
+    now: performance.now(),
+    scene: cinema?.getAttribute('data-intro-scene') ?? null,
+    cameraX: cinemaStyle ? parseVw(cinemaStyle.getPropertyValue('--intro-camera-x')) : null,
+    parallaxX: cinemaStyle ? parseVw(cinemaStyle.getPropertyValue('--intro-parallax-x')) : null,
+    sweepX: cinemaStyle ? parseVw(cinemaStyle.getPropertyValue('--intro-sweep-x')) : null,
+    track: {
+      exists: Boolean(track),
+      display: trackStyle?.display ?? null,
+      width: number(trackRect?.width ?? 0),
+      widthViewportRatio: trackRect ? number(trackRect.width / Math.max(1, window.innerWidth)) : 0,
+      height: number(trackRect?.height ?? 0),
+      transform: trackStyle?.transform ?? null,
+      panelCount: panels.length,
+      panelWidths: panels.slice(0, 8).map((panel) => number(panel.getBoundingClientRect().width / Math.max(1, window.innerWidth))),
+    },
+    field: {
+      exists: Boolean(field),
+      same: Boolean(field && window.__introContinuityField === field),
+      visible: Boolean(field && rectOf(field).width > 0 && rectOf(field).height > 0 && styleOf(field).display !== 'none' && styleOf(field).opacity > 0.08),
+      opacity: styleOf(field)?.opacity ?? 0,
+      transform: styleOf(field)?.transform ?? null,
+      canvasCount: field ? field.querySelectorAll('canvas').length : 0,
+      canvasSame: canvas ? window.__introContinuityCanvas === canvas : true,
+    },
+    cut: {
+      display: styleOf(cut)?.display ?? 'missing',
+      opacity: styleOf(cut)?.opacity ?? 0,
+      animationName: styleOf(cut)?.animationName ?? null,
+    },
+    burst: {
+      count: burstItems.length,
+      displayedCount: burstItems.filter((element) => styleOf(element).display !== 'none').length,
+      animatedCount: burstItems.filter((element) => String(styleOf(element).animationName).includes('intro-shockwave')).length,
+      opacities: burstItems.map((element) => styleOf(element).opacity),
+    },
+  };
+})()`;
+
+function analyzeIntroContinuitySamples(samples) {
+  const issues = [];
+  const introSamples = samples.filter((sample) => sample.scene);
+  const sceneIds = [...new Set(introSamples.map((sample) => sample.scene))];
+  if (introSamples.length < 16) issues.push(`dense continuity probe captured only ${introSamples.length} in-intro samples`);
+  for (const scene of introContract.scenes) {
+    if (!sceneIds.includes(scene.id)) issues.push(`dense continuity probe missed scene ${scene.id}`);
+  }
+
+  for (const sample of introSamples) {
+    if (!sample.track.exists || sample.track.display !== 'flex' || sample.track.panelCount !== introContract.scenes.length || sample.track.widthViewportRatio < 7.75 || sample.track.widthViewportRatio > 8.25) {
+      issues.push(`${sample.scene}@${Math.round(sample.elapsedMs)}ms film strip missing/not continuous: ${JSON.stringify(sample.track)}`);
+    }
+    if (!sample.field.exists || !sample.field.same || !sample.field.visible) {
+      issues.push(`${sample.scene}@${Math.round(sample.elapsedMs)}ms orbital instrument does not persist visibly: ${JSON.stringify(sample.field)}`);
+    }
+    const effectsAllowed = sample.scene === 'converge' || sample.scene === 'handoff';
+    if (!effectsAllowed && (sample.cut.display !== 'none' || sample.burst.displayedCount > 0)) {
+      issues.push(`${sample.scene}@${Math.round(sample.elapsedMs)}ms flash/shockwave leaks outside converge/handoff: cut=${JSON.stringify(sample.cut)} burst=${JSON.stringify(sample.burst)}`);
+    }
+    if (effectsAllowed && (sample.cut.display !== 'block' || sample.burst.displayedCount !== 2 || sample.burst.animatedCount !== 2)) {
+      issues.push(`${sample.scene}@${Math.round(sample.elapsedMs)}ms expected flash plus two shockwave rings: cut=${JSON.stringify(sample.cut)} burst=${JSON.stringify(sample.burst)}`);
+    }
+  }
+
+  const cameraSamples = introSamples.filter((sample) => Number.isFinite(sample.cameraX));
+  if (cameraSamples.length < 14) {
+    issues.push(`intro camera variable missing in too many samples: ${cameraSamples.length}/${introSamples.length}`);
+  }
+  const deltas = [];
+  let backwardSteps = 0;
+  for (let index = 1; index < cameraSamples.length; index += 1) {
+    const delta = cameraSamples[index - 1].cameraX - cameraSamples[index].cameraX;
+    deltas.push(Math.round(delta * 100) / 100);
+    if (delta < -0.8) backwardSteps += 1;
+  }
+  const movingSteps = deltas.filter((delta) => delta > 1.5).length;
+  const continuousSmallSteps = deltas.filter((delta) => delta > 1.5 && delta < 64).length;
+  if (backwardSteps > 0) issues.push(`intro film-strip camera moves backward in ${backwardSteps} samples: deltas=${JSON.stringify(deltas)}`);
+  if (movingSteps < 10 || continuousSmallSteps < 8) {
+    issues.push(`intro film-strip does not move continuously between beats: movingSteps=${movingSteps}, continuousSmallSteps=${continuousSmallSteps}, deltas=${JSON.stringify(deltas)}`);
+  }
+
+  const firstCanvasIndex = introSamples.findIndex((sample) => sample.field.canvasCount > 0);
+  if (firstCanvasIndex === -1) {
+    issues.push('orbital instrument canvas never appeared during the dense intro probe');
+  } else {
+    const lostCanvas = introSamples.slice(firstCanvasIndex).filter((sample) => sample.field.canvasCount < 1 || !sample.field.canvasSame);
+    if (lostCanvas.length > 0) {
+      issues.push(`orbital instrument canvas is replaced or lost after appearing: ${JSON.stringify(lostCanvas.slice(0, 3).map((sample) => ({ scene: sample.scene, elapsedMs: sample.elapsedMs, field: sample.field })))}`);
+    }
+  }
+
+  return {
+    issues,
+    sampleCount: introSamples.length,
+    sceneIds,
+    cameraDeltas: deltas,
+    movingSteps,
+    continuousSmallSteps,
+    firstCanvasScene: firstCanvasIndex >= 0 ? introSamples[firstCanvasIndex].scene : null,
+  };
+}
+
+async function testIntroContinuitySequence(cdp, results, screenshots, label, mobile) {
+  await attempt(results, `${label}:intro-continuity-dense-film-strip`, async () => {
+    const restartToken = `continuity-intro-${Date.now()}`;
+    const continuityUrl = new URL(appUrl);
+    continuityUrl.searchParams.set('restart', restartToken);
+    await cdp.send('Page.navigate', { url: continuityUrl.toString() });
+    await waitFor(
+      cdp,
+      `location.search.includes(${JSON.stringify(restartToken)}) && Boolean(document.querySelector('[data-intro-scene]'))`,
+      'fresh continuity intro',
+      5000,
+    );
+    const startNow = await evaluate(cdp, 'performance.now()');
+    const samples = [];
+    for (let index = 0; index < 34; index += 1) {
+      const continuity = await evaluate(cdp, introContinuitySnapshotExpression);
+      continuity.elapsedMs = continuity.now - startNow;
+      continuity.sequenceIndex = index;
+      if (!continuity.scene && samples.length > 12) break;
+      if (continuity.scene) {
+        const shot = await capture(screenshots, cdp, `${label}-intro-continuity-${String(index + 1).padStart(2, '0')}-${continuity.scene}`);
+        continuity.screenshot = shot.relativePath;
+        samples.push(continuity);
+      }
+      if (continuity.scene === 'handoff' && continuity.elapsedMs > introContract.durationMs - 180) break;
+      await sleep(235);
+    }
+    const analysis = analyzeIntroContinuitySamples(samples);
+    assert(analysis.issues.length === 0, `intro continuity contract failed: ${analysis.issues.join(' | ')}`);
+    return {
+      denseFrames: samples.length,
+      scenes: analysis.sceneIds,
+      movingSteps: analysis.movingSteps,
+      continuousSmallSteps: analysis.continuousSmallSteps,
+      cameraDeltas: analysis.cameraDeltas,
+      firstCanvasScene: analysis.firstCanvasScene,
+    };
+  });
+}
+
 function analyzeExplosiveIntroSamples(samples) {
   const issues = [];
   const digest = [];
@@ -1332,12 +1543,16 @@ function analyzeExplosiveIntroSamples(samples) {
       continue;
     }
     if (explosive.scene !== sceneId) addIssue(sceneId, `active intro scene is ${explosive.scene ?? 'missing'}`);
-    if (!animationRuns(explosive.shot?.style, 'intro-shot-impact')) addIssue(sceneId, `shot impact animation missing: ${JSON.stringify(explosive.shot?.style)}`);
+    if (explosive.shot?.style?.animationName !== 'none') addIssue(sceneId, `continuous film-strip shot still uses a discrete shot-impact animation: ${JSON.stringify(explosive.shot?.style)}`);
     if (!explosive.shot?.rect || explosive.shot.rect.width < explosive.viewport.width * 0.72 || explosive.shot.rect.height < explosive.viewport.height * 0.58) {
       addIssue(sceneId, `shot frame does not occupy the intro cinema viewport: ${JSON.stringify({ shot: explosive.shot?.rect, viewport: explosive.viewport })}`);
     }
-    if (explosive.burst?.count !== 2) addIssue(sceneId, `expected two shockwave rings, got ${explosive.burst?.count ?? 0}`);
-    const badRings = (explosive.burst?.items ?? []).filter((item) => !animationRuns(item.style, 'intro-shockwave'));
+    if (explosive.burst?.count !== 2) addIssue(sceneId, `expected two shockwave rings in the DOM contract, got ${explosive.burst?.count ?? 0}`);
+    const effectsAllowed = sceneId === 'converge' || sceneId === 'handoff';
+    const displayedRings = (explosive.burst?.items ?? []).filter((item) => item.style?.display !== 'none');
+    if (!effectsAllowed && displayedRings.length > 0) addIssue(sceneId, `shockwave rings are visible outside converge/handoff: ${JSON.stringify(displayedRings)}`);
+    if (effectsAllowed && displayedRings.length !== 2) addIssue(sceneId, `expected two visible shockwave rings, got ${displayedRings.length}`);
+    const badRings = effectsAllowed ? displayedRings.filter((item) => !animationRuns(item.style, 'intro-shockwave')) : [];
     if (badRings.length > 0) addIssue(sceneId, `shockwave rings lack intro-shockwave animation: ${JSON.stringify(badRings)}`);
     if (explosive.overflow.scrollWidth > explosive.overflow.clientWidth + 1) {
       addIssue(sceneId, `explosive frame causes horizontal document overflow: ${JSON.stringify(explosive.overflow)}`);
@@ -2594,7 +2809,7 @@ async function exerciseWheelSequence(cdp, chapterKey, panelSelector, expectedIds
     en: chapterKey === 'project-feature' ? 'Scrolling is the primary path' : 'Scrolling is the primary path',
   };
   const samples = [];
-  for (let step = 0; step < 30; step += 1) {
+  for (let step = 0; step < 44; step += 1) {
     const state = await evaluate(cdp, `(() => {
       const bandTop = innerHeight * 0.32;
       const bandBottom = innerHeight * 0.68;
@@ -2623,7 +2838,7 @@ async function exerciseWheelSequence(cdp, chapterKey, panelSelector, expectedIds
     }
     samples.push({ step, scrollY: Math.round(state.scrollY), active: state.panels.find((panel) => panel.active)?.id ?? null });
     if (expectedIds.every((id) => visible.has(id) && activated.has(id))) break;
-    await dispatchWheel(cdp, { x: mobile ? 195 : 720, y: mobile ? 430 : 450, deltaY: mobile ? 520 : 560 });
+    await dispatchWheel(cdp, { x: mobile ? 195 : 720, y: mobile ? 430 : 450, deltaY: mobile ? 360 : 320 });
     await sleep(170);
   }
   return {
@@ -2659,9 +2874,10 @@ async function testScrollFirstSequences(cdp, results, screenshots, label, mobile
     assert(outcome.lang === language, `automation scroll sequence ran in wrong language: expected ${language}, got ${outcome.lang}`);
     assert(outcome.hintText.includes(expectedHint), `automation scroll sequence missing ${language} scroll-first hint`);
     assert(outcome.missingVisible.length === 0, `wheel/scroll did not reveal every automation flow in ${language}: missing=${JSON.stringify(outcome.missingVisible)}, samples=${JSON.stringify(outcome.samples)}`);
+    assert(outcome.missingActivated.length === 0, `wheel/scroll did not activate every automation flow in ${language}: missing=${JSON.stringify(outcome.missingActivated)}, samples=${JSON.stringify(outcome.samples)}`);
     assertResponsiveSafety(await snapshot(cdp));
     await capture(screenshots, cdp, `${label}-${language}-automation-scroll-sequence`);
-    return { panels: outcome.visible.length, activated: outcome.activated.length };
+    return { panels: outcome.visible.length, activated: outcome.activated.length, missingVisible: outcome.missingVisible, missingActivated: outcome.missingActivated };
   });
 }
 
@@ -3492,6 +3708,7 @@ async function runInteractiveViewport({ label, width, height, mobile }) {
 
     await testDefaultVietnameseContract(browser.cdp, results, label);
     await testDirectedIntroSequence(browser.cdp, results, info, screenshots, label, mobile);
+    await testIntroContinuitySequence(browser.cdp, results, screenshots, label, mobile);
     await testContractAndOpening(browser.cdp, results, info, screenshots, label, width, height, mobile);
     await testBootSkip(browser.cdp, results, info, screenshots, label);
     await testChapterJourney(browser.cdp, results, info, screenshots, label, width, height, mobile);
@@ -3703,7 +3920,7 @@ async function testProductionAssets(results) {
     const body = await response.text();
     if (!response.ok) throw new Error(`favicon asset returned HTTP ${response.status} from ${faviconUrl}`);
     if (!contentType.includes('image/svg')) throw new Error(`favicon asset has wrong content type ${contentType || 'missing'} from ${faviconUrl}`);
-    if (!body.includes('<svg') || !body.includes('#081e33') || !body.includes('#63e7ff') || !body.includes('#8ab8ff') || !body.includes('#f2f8ff')) {
+    if (!body.includes('<svg') || !body.includes('#041a2c') || !body.includes('#6fc8ff') || !body.includes('#8ab8ff') || !body.includes('#f2f8ff')) {
       throw new Error(`favicon asset is not the Aurora orbital SVG contract: ${body.slice(0, 300)}`);
     }
     return { url: faviconUrl, status: response.status, contentType, bytes: Buffer.byteLength(body) };
