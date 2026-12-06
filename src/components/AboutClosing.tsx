@@ -9,7 +9,7 @@ export function AboutClosing() {
         <p>{profile.positioning.vi}</p>
         <p className="about-closing-note">
           Nếu bạn muốn trao đổi về frontend, AI workflows hoặc một công cụ cần trở thành sản phẩm dùng được,
-          email là đường trực tiếp nhất; GitHub và CV nằm trong cùng bảng liên hệ.
+          email là đường trực tiếp nhất; GitHub nằm trong cùng bảng liên hệ.
         </p>
       </div>
       <div className="about-facts">
@@ -21,10 +21,6 @@ export function AboutClosing() {
           <a href={profile.githubUrl} target="_blank" rel="noreferrer">
             <span>GitHub</span>
             <strong>danielll08</strong>
-          </a>
-          <a href={profile.cvUrl}>
-            <span>CV</span>
-            <strong>Tải CV Daniel</strong>
           </a>
         </div>
         <div className="about-identity">
@@ -42,10 +38,6 @@ export function AboutClosing() {
           <div>
             <dt>Nơi ở</dt>
             <dd>{profile.location.vi}</dd>
-          </div>
-          <div>
-            <dt>Học vấn</dt>
-            <dd>{profile.education.vi}</dd>
           </div>
         </dl>
       </div>
