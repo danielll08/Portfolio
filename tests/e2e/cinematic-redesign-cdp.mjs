@@ -1276,6 +1276,16 @@ function analyzeExplosiveIntroSamples(samples) {
 async function testDirectedIntroSequence(cdp, results, info, screenshots, label, mobile) {
   let explosiveIntroSamples = null;
   await attempt(results, `${label}:aurora-intro-eight-scene-auto-completion`, async () => {
+    const restartToken = `directed-intro-${Date.now()}`;
+    const directedIntroUrl = new URL(appUrl);
+    directedIntroUrl.searchParams.set('restart', restartToken);
+    await cdp.send('Page.navigate', { url: directedIntroUrl.toString() });
+    await waitFor(
+      cdp,
+      `location.search.includes(${JSON.stringify(restartToken)}) && Boolean(document.querySelector('[data-cinematic-shell]')) && Boolean(document.querySelector('[data-intro-scene]'))`,
+      'fresh directed intro scene',
+      5000,
+    );
     const first = await evaluate(cdp, introSnapshotExpression);
     if (!first.boot?.visible && !first.shellBooting) {
       throw new Error(`boot/intro presence is missing at opening: boot=${JSON.stringify(first.boot)}, shellBooting=${first.shellBooting}`);
@@ -1826,7 +1836,7 @@ async function testProjectInteractions(cdp, results, screenshots, label) {
         tag: button.tagName.toLowerCase(),
         id: button.id || null,
         className: typeof button.className === 'string' ? button.className : '',
-        text: button.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+        text: button.textContent?.replace(/\\s+/g, ' ').trim() ?? '',
       };
     })()`);
     if (!trigger?.focused) throw new Error(`machine dialog trigger is not focusable: ${JSON.stringify(trigger)}`);
@@ -1837,9 +1847,9 @@ async function testProjectInteractions(cdp, results, screenshots, label) {
       const active = document.activeElement;
       return {
         open: Boolean(dialog),
-        title: dialog?.querySelector('h2')?.textContent?.replace(/\s+/g, ' ').trim() ?? null,
+        title: dialog?.querySelector('h2')?.textContent?.replace(/\\s+/g, ' ').trim() ?? null,
         activeInside: Boolean(dialog && active && dialog.contains(active)),
-        activeText: active?.textContent?.replace(/\s+/g, ' ').trim().slice(0, 120) ?? null,
+        activeText: active?.textContent?.replace(/\\s+/g, ' ').trim().slice(0, 120) ?? null,
       };
     })()`);
     if (!openState.open) throw new Error(`machine dialog did not open after trigger click: ${JSON.stringify(openState)}`);
@@ -1855,7 +1865,7 @@ async function testProjectInteractions(cdp, results, screenshots, label) {
           tag: active.tagName.toLowerCase(),
           id: active.id || null,
           className: typeof active.className === 'string' ? active.className : '',
-          text: active.textContent?.replace(/\s+/g, ' ').trim().slice(0, 160) ?? '',
+          text: active.textContent?.replace(/\\s+/g, ' ').trim().slice(0, 160) ?? '',
         } : null,
       };
     })()`);
@@ -1957,7 +1967,7 @@ async function measureProjectIndexHudClearance(cdp) {
   if (!scrollProbe) throw new Error('project-index chapter or bottom HUD missing for HUD-clearance measurement');
   await sleep(240);
   return evaluate(cdp, `(() => {
-    const norm = (value) => (value ?? '').replace(/\s+/g, ' ').trim();
+    const norm = (value) => (value ?? '').replace(/\\s+/g, ' ').trim();
     const number = (value) => Math.round(value * 100) / 100;
     const box = (element) => {
       const rect = element.getBoundingClientRect();
@@ -2031,7 +2041,7 @@ async function measureChapterGutters(cdp, key) {
 
 async function measureChapterArrivalComposition(cdp, key) {
   return evaluate(cdp, `(() => {
-    const norm = (value) => (value ?? '').replace(/\s+/g, ' ').trim();
+    const norm = (value) => (value ?? '').replace(/\\s+/g, ' ').trim();
     const number = (value) => Math.round(value * 100) / 100;
     const rectOf = (element) => {
       if (!element) return null;
@@ -2092,7 +2102,7 @@ async function measureChapterArrivalComposition(cdp, key) {
 
 async function archiveTabsSnapshot(cdp) {
   return evaluate(cdp, `(() => {
-    const norm = (value) => (value ?? '').replace(/\s+/g, ' ').trim();
+    const norm = (value) => (value ?? '').replace(/\\s+/g, ' ').trim();
     const tabs = [...document.querySelectorAll('.archive-row[role="tab"]')];
     const detail = document.querySelector('.system-archive__detail');
     const active = document.activeElement;
@@ -2124,7 +2134,7 @@ async function focusArchiveTab(cdp, index) {
     if (!tab) return null;
     tab.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
     tab.focus({ preventScroll: true });
-    return { focused: document.activeElement === tab, index: ${index}, text: tab.textContent?.replace(/\s+/g, ' ').trim().slice(0, 160) };
+    return { focused: document.activeElement === tab, index: ${index}, text: tab.textContent?.replace(/\\s+/g, ' ').trim().slice(0, 160) };
   })()`);
   if (!result?.focused) throw new Error(`archive tab ${index} is not focusable: ${JSON.stringify(result)}`);
   await sleep(180);
@@ -2134,11 +2144,279 @@ async function focusArchiveTab(cdp, index) {
 function validateContactLinks(links) {
   const mail = links.find((link) => link.href.startsWith('mailto:'));
   const github = links.find((link) => link.href.replace(/\/$/, '') === 'https://github.com/danielll08');
-  const cv = links.find((link) => link.href.includes('/Portfolio/assets/cv-dang-tuan-kiet.pdf') || link.href.endsWith('/assets/cv-dang-tuan-kiet.pdf'));
-  assert(mail?.href.includes('dangtuankiet1121008@gmail.com'), `wrong or missing email link: ${JSON.stringify(mail)}`);
+  const cv = links.find((link) => /(?:^|\/)cv(?:-|\.|$)/i.test(link.href) || link.href.toLowerCase().endsWith('.pdf'));
+  assert(links.length === 2, `contact must expose exactly the Gmail and GitHub actions after de-CV simplification, got ${links.length}: ${JSON.stringify(links)}`);
+  assert(mail?.href.includes('dangtuankiet1121008@gmail.com'), `wrong or missing Gmail link: ${JSON.stringify(mail)}`);
   assert(github, `wrong or missing GitHub link: ${JSON.stringify(links)}`);
-  assert(cv, `wrong or missing CV link: ${JSON.stringify(links)}`);
-  return { mail, github, cv };
+  assert(!cv, `retired CV/PDF action is still present: ${JSON.stringify(cv)}`);
+  return { mail, github };
+}
+
+const bilingualContract = {
+  vi: {
+    lang: 'vi',
+    locale: 'vi_VN',
+    groupLabel: 'Ngôn ngữ',
+    useVietnamese: 'Chuyển sang tiếng Việt',
+    useEnglish: 'Chuyển sang tiếng Anh',
+    descriptionNeedle: 'Sáu hệ thống phần mềm vận hành thật',
+    imageAltNeedle: 'Thẻ giới thiệu Aurora Orbital Cinema',
+    copyNeedles: [
+      'Một trạm điều khiển cho nhiều dự án và agent AI',
+      'Sáu hệ thống xếp thành một orbital console index gọn',
+      'email là đường trực tiếp nhất',
+    ],
+    absentNeedles: [
+      'A control center for multiple software projects and AI agents',
+      'Six systems compressed into a precise orbital console index',
+      'email is the most direct route',
+    ],
+  },
+  en: {
+    lang: 'en',
+    locale: 'en_US',
+    groupLabel: 'Language',
+    useVietnamese: 'Switch to Vietnamese',
+    useEnglish: 'Switch to English',
+    descriptionNeedle: 'Six operational software systems',
+    imageAltNeedle: 'Daniel’s Aurora Orbital Cinema card',
+    copyNeedles: [
+      'A control center for multiple software projects and AI agents',
+      'Six systems compressed into a precise orbital console index',
+      'email is the most direct route',
+    ],
+    absentNeedles: [
+      'Một trạm điều khiển cho nhiều dự án và agent AI',
+      'Sáu hệ thống xếp thành một orbital console index gọn',
+      'email là đường trực tiếp nhất',
+    ],
+  },
+};
+
+async function languageState(cdp) {
+  return evaluate(cdp, String.raw`(() => {
+    const norm = (value) => (value ?? '').replace(/\s+/g, ' ').trim();
+    const meta = (selector) => document.head.querySelector(selector)?.getAttribute('content') ?? null;
+    const toggles = [...document.querySelectorAll('[data-language-toggle]')];
+    const buttons = toggles.flatMap((toggle) => [...toggle.querySelectorAll('button')]).map((button) => ({
+      text: norm(button.textContent),
+      lang: button.getAttribute('lang'),
+      ariaLabel: button.getAttribute('aria-label'),
+      ariaPressed: button.getAttribute('aria-pressed'),
+      disabled: Boolean(button.disabled),
+    }));
+    const links = [...document.querySelectorAll('.contact-links a')].map((link) => ({
+      text: norm(link.textContent),
+      href: link.href,
+    }));
+    return {
+      lang: document.documentElement.lang,
+      title: document.title,
+      storage: window.localStorage.getItem('portfolio-language'),
+      description: meta('meta[name="description"]'),
+      ogLocale: meta('meta[property="og:locale"]'),
+      ogTitle: meta('meta[property="og:title"]'),
+      ogDescription: meta('meta[property="og:description"]'),
+      ogImageAlt: meta('meta[property="og:image:alt"]'),
+      twitterTitle: meta('meta[name="twitter:title"]'),
+      twitterDescription: meta('meta[name="twitter:description"]'),
+      twitterImageAlt: meta('meta[name="twitter:image:alt"]'),
+      toggleCount: toggles.length,
+      groupLabels: toggles.map((toggle) => toggle.getAttribute('aria-label')),
+      buttons,
+      contactLinks: links,
+      bodyText: norm(document.body.innerText).slice(0, 80000),
+      hash: location.hash,
+      url: location.href,
+    };
+  })()`);
+}
+
+function assertNoCvOrEducationFraming(state, context) {
+  const forbiddenPatterns = [
+    /\bcv\b/i,
+    /curriculum\s+vitae/i,
+    /\bresume\b/i,
+    /\beducation\b/i,
+    /học\s+vấn/i,
+  ];
+  const offenders = forbiddenPatterns
+    .map((pattern) => ({ pattern: pattern.source, match: pattern.exec(state.bodyText)?.[0] ?? null }))
+    .filter((item) => item.match);
+  assert(offenders.length === 0, `${context} still contains CV/education framing in visible copy: ${JSON.stringify(offenders)}`);
+  const cvLinks = state.contactLinks.filter((link) => /(?:^|\/)cv(?:-|\.|$)/i.test(link.href) || link.href.toLowerCase().endsWith('.pdf') || /\bcv\b|tải cv|download cv/i.test(link.text));
+  assert(cvLinks.length === 0, `${context} still exposes a CV/PDF action: ${JSON.stringify(cvLinks)}`);
+}
+
+function assertLanguageState(state, language, context) {
+  const expected = bilingualContract[language];
+  assert(state.lang === expected.lang, `${context} document lang must be ${expected.lang}, got ${state.lang}`);
+  assert(state.storage === expected.lang, `${context} persisted portfolio-language must be ${expected.lang}, got ${state.storage}`);
+  assert(state.title === 'Daniel — Aurora Orbital Cinema', `${context} wrong document title: ${state.title}`);
+  assert(state.description?.includes(expected.descriptionNeedle), `${context} meta description is not ${language}: ${state.description}`);
+  assert(state.ogLocale === expected.locale, `${context} og:locale must be ${expected.locale}, got ${state.ogLocale}`);
+  assert(state.ogTitle === state.title, `${context} og:title does not match the document title: ${state.ogTitle}`);
+  assert(state.ogDescription?.includes(expected.descriptionNeedle), `${context} og:description is not ${language}: ${state.ogDescription}`);
+  assert(state.ogImageAlt?.includes(expected.imageAltNeedle), `${context} og:image:alt is not ${language}: ${state.ogImageAlt}`);
+  assert(state.twitterTitle === state.title, `${context} twitter:title does not match the document title: ${state.twitterTitle}`);
+  assert(state.twitterDescription?.includes(expected.descriptionNeedle), `${context} twitter:description is not ${language}: ${state.twitterDescription}`);
+  assert(state.twitterImageAlt?.includes(expected.imageAltNeedle), `${context} twitter:image:alt is not ${language}: ${state.twitterImageAlt}`);
+  assert(state.toggleCount === 1, `${context} expected one language toggle, got ${state.toggleCount}`);
+  assert(state.groupLabels[0] === expected.groupLabel, `${context} wrong language toggle group label: ${JSON.stringify(state.groupLabels)}`);
+  assert(state.buttons.length === 2, `${context} expected VI/EN buttons, got ${JSON.stringify(state.buttons)}`);
+  for (const option of ['vi', 'en']) {
+    const button = state.buttons.find((item) => item.lang === option);
+    assert(button, `${context} missing ${option} language button: ${JSON.stringify(state.buttons)}`);
+    assert(button.text === option.toUpperCase(), `${context} ${option} language button text mismatch: ${JSON.stringify(button)}`);
+    assert(button.ariaLabel === (option === 'vi' ? expected.useVietnamese : expected.useEnglish), `${context} ${option} language button aria-label mismatch: ${JSON.stringify(button)}`);
+    assert(button.ariaPressed === String(option === language), `${context} ${option} language pressed state mismatch: ${JSON.stringify(button)}`);
+    assert(!button.disabled, `${context} ${option} language button is disabled`);
+  }
+  for (const needle of expected.copyNeedles) {
+    assert(state.bodyText.includes(needle), `${context} missing ${language} localized copy needle ${JSON.stringify(needle)}`);
+  }
+  for (const needle of expected.absentNeedles) {
+    assert(!state.bodyText.includes(needle), `${context} leaked inactive-language copy needle ${JSON.stringify(needle)}`);
+  }
+  validateContactLinks(state.contactLinks);
+  assertNoCvOrEducationFraming(state, context);
+}
+
+async function testDefaultVietnameseContract(cdp, results, label) {
+  await attempt(results, `${label}:language-default-vi-contract`, async () => {
+    const state = await languageState(cdp);
+    assertLanguageState(state, 'vi', `${label} initial interactive experience`);
+    return {
+      lang: state.lang,
+      storage: state.storage,
+      ogLocale: state.ogLocale,
+      buttons: state.buttons,
+      contactActions: state.contactLinks.map((link) => link.text.split(' ')[0]),
+    };
+  });
+}
+
+async function testEnglishLanguageContract(cdp, results, screenshots, label, mobile) {
+  await attempt(results, `${label}:language-toggle-en-persistence-metadata-layout`, async () => {
+    await clickSelector(cdp, '[data-language-toggle] button[lang="en"]', 0, { scrollIntoView: false });
+    await sleep(420);
+    const switched = await languageState(cdp);
+    assertLanguageState(switched, 'en', `${label} after English toggle`);
+
+    const layout = [];
+    const layoutProblems = [];
+    for (const key of ['hero', 'project-index', 'project-feature', 'automation', 'systems', 'contact']) {
+      const snap = await scrollToChapter(cdp, key);
+      const target = snap.chapters.find((chapter) => chapter.key === key);
+      if (!(target?.visible || target?.centerInViewport)) layoutProblems.push(`English ${key} chapter is not visible after scrolling`);
+      try {
+        assertResponsiveSafety(snap);
+      } catch (error) {
+        layoutProblems.push(`${key}: ${error instanceof Error ? error.message : String(error)}`);
+      }
+      layout.push({ key, active: snap.activeChapter?.key, overflow: snap.scroll.xOverflow, smallTargets: snap.smallTargets.length });
+      if (['hero', 'project-index', 'systems', 'contact'].includes(key)) {
+        await capture(screenshots, cdp, `${label}-en-${key}`);
+      }
+    }
+
+    let mobileComposition = null;
+    if (mobile) {
+      await scrollToChapter(cdp, 'systems');
+      const archive = await measureChapterArrivalComposition(cdp, 'systems');
+      const control = archive.archiveMeta.find((item) => item.term === 'Control');
+      const expectedControlCopy = 'Tap, click or arrow keys';
+      assert(control?.text === expectedControlCopy && control.renderedText === expectedControlCopy, `English archive control copy missing/untruthful: ${JSON.stringify(archive.archiveMeta)}`);
+      assert(!control.text.includes('…') && control.textOverflow !== 'ellipsis', `English archive control copy is ellipsized: ${JSON.stringify(control)}`);
+      assert(
+        archive.rows.length === expectedProjects.length && archive.rows.every((row) => row.rect &&
+          row.rect.top >= archive.hudTop.bottom - 1 &&
+          row.rect.bottom <= archive.hudBottom.top - 2 &&
+          row.rect.height >= 40),
+        `English mobile archive rows do not arrive fully between the HUDs: ${JSON.stringify({ rows: archive.rows, hudTop: archive.hudTop, hudBottom: archive.hudBottom })}`,
+      );
+
+      await scrollToChapter(cdp, 'contact');
+      const contact = await measureChapterArrivalComposition(cdp, 'contact');
+      validateContactLinks(contact.contactLinks);
+      assert(
+        contact.contactLinks.every((link) => link.rect &&
+          link.rect.top >= contact.hudTop.bottom - 1 &&
+          link.rect.bottom <= contact.hudBottom.top - 2 &&
+          link.rect.height >= 40),
+        `English mobile contact actions do not arrive fully between the HUDs: ${JSON.stringify({ links: contact.contactLinks, hudTop: contact.hudTop, hudBottom: contact.hudBottom })}`,
+      );
+      mobileComposition = {
+        archiveRows: archive.rows.length,
+        archiveLastBottom: archive.rows.at(-1)?.rect.bottom,
+        archiveControlCopy: control.text,
+        contactActions: contact.contactLinks.length,
+        contactLastBottom: contact.contactLinks.at(-1)?.rect.bottom,
+        bottomHudTop: contact.hudBottom.top,
+      };
+    }
+
+    const reloadUrl = new URL(appUrl);
+    reloadUrl.searchParams.set('acceptance-language-persistence', String(Date.now()));
+    reloadUrl.hash = 'project-index';
+    await navigate(cdp, reloadUrl.href);
+    await waitForCinematicShell(cdp);
+    await sleep(260);
+    const persisted = await languageState(cdp);
+    assertLanguageState(persisted, 'en', `${label} after same-browser reload`);
+    const persistedSnap = await snapshot(cdp);
+    try {
+      assertResponsiveSafety(persistedSnap);
+    } catch (error) {
+      layoutProblems.push(`persisted reload: ${error instanceof Error ? error.message : String(error)}`);
+    }
+    const projectIndex = persistedSnap.chapters.find((chapter) => chapter.key === 'project-index');
+    assert(projectIndex?.visible || projectIndex?.centerInViewport || persistedSnap.hash === '#project-index', `English reload did not restore the project-index route: hash=${persistedSnap.hash}`);
+    if (layoutProblems.length > 0) {
+      throw new Error(`English layout safety failed: ${layoutProblems.join(' | ')}; layout=${JSON.stringify(layout)}; mobileComposition=${JSON.stringify(mobileComposition)}`);
+    }
+
+    return {
+      toggled: { lang: switched.lang, storage: switched.storage, ogLocale: switched.ogLocale },
+      persisted: { lang: persisted.lang, storage: persisted.storage, ogLocale: persisted.ogLocale, hash: persisted.hash },
+      layout,
+      mobileComposition,
+    };
+  });
+}
+
+async function testFallbackBilingualContract(cdp, results, screenshots, label, mode) {
+  await attempt(results, `${label}:fallback-language-toggle-en-contract`, async () => {
+    const initial = await languageState(cdp);
+    assertLanguageState(initial, 'vi', `${label} initial ${mode} fallback`);
+    assert(initial.bodyText.includes('Bản quan sát tĩnh này vẫn là một portfolio đầy đủ'), `${label} fallback missing Vietnamese static explanatory copy`);
+
+    await clickSelector(cdp, '[data-language-toggle] button[lang="en"]', 0, { scrollIntoView: false });
+    await sleep(420);
+    const english = await languageState(cdp);
+    assertLanguageState(english, 'en', `${label} English ${mode} fallback`);
+    assert(english.bodyText.includes('This static orbital view is still a complete portfolio'), `${label} fallback missing English static explanatory copy`);
+    const englishSnap = await snapshot(cdp);
+    await capture(screenshots, cdp, `${label}-english-static`);
+    assertFallbackContent(englishSnap, mode);
+
+    const reloadUrl = new URL(appUrl);
+    reloadUrl.searchParams.set('acceptance-fallback-language-persistence', String(Date.now()));
+    await navigate(cdp, reloadUrl.href);
+    await waitForCinematicOrStaticExperience(cdp, 10000);
+    await sleep(260);
+    const persisted = await languageState(cdp);
+    assertLanguageState(persisted, 'en', `${label} reloaded ${mode} fallback`);
+
+    return {
+      initialLang: initial.lang,
+      englishLang: english.lang,
+      persistedStorage: persisted.storage,
+      ogLocale: persisted.ogLocale,
+      staticProjects: englishSnap.staticProjectCount,
+      staticSteps: englishSnap.staticStepCount,
+    };
+  });
 }
 
 async function testSystemsAndContact(cdp, results, screenshots, label, mobile) {
@@ -2187,10 +2465,10 @@ async function testSystemsAndContact(cdp, results, screenshots, label, mobile) {
       await scrollToChapter(cdp, 'contact');
       const measurement = await measureChapterArrivalComposition(cdp, 'contact');
       if (!measurement.hudBottom || !measurement.hudTop) throw new Error(`missing HUD geometry for contact arrival measurement: ${JSON.stringify(measurement)}`);
-      if (measurement.contactLinks.length !== 3) {
-        throw new Error(`contact arrival expected three actions, got ${measurement.contactLinks.length}: ${JSON.stringify(measurement.contactLinks)}`);
+      if (measurement.contactLinks.length !== 2) {
+        throw new Error(`contact arrival expected exactly the Gmail and GitHub actions, got ${measurement.contactLinks.length}: ${JSON.stringify(measurement.contactLinks)}`);
       }
-      const missingLabels = ['Email', 'GitHub', 'CV'].filter((labelText) =>
+      const missingLabels = ['Email', 'GitHub'].filter((labelText) =>
         !measurement.contactLinks.some((link) => link.text.toLowerCase().includes(labelText.toLowerCase()))
       );
       if (missingLabels.length > 0) throw new Error(`contact actions missing labels ${missingLabels.join(', ')}: ${JSON.stringify(measurement.contactLinks)}`);
@@ -2203,7 +2481,7 @@ async function testSystemsAndContact(cdp, results, screenshots, label, mobile) {
         link.rect.height < 40
       );
       if (linksOutsideHudSafeArea.length > 0) {
-        throw new Error(`Email/GitHub/CV do not all arrive fully visible above the bottom HUD: ${JSON.stringify({ hudTop: measurement.hudTop, hudBottom: measurement.hudBottom, linksOutsideHudSafeArea, contactLinks: measurement.contactLinks })}`);
+        throw new Error(`Email/GitHub do not both arrive fully visible above the bottom HUD: ${JSON.stringify({ hudTop: measurement.hudTop, hudBottom: measurement.hudBottom, linksOutsideHudSafeArea, contactLinks: measurement.contactLinks })}`);
       }
       const clippedLinks = measurement.contactLinks.filter((link) => link.scrollWidth > link.clientWidth + 2);
       if (clippedLinks.length > 0) throw new Error(`contact action copy is horizontally clipped: ${JSON.stringify(clippedLinks)}`);
@@ -2340,10 +2618,10 @@ async function testSystemsAndContact(cdp, results, screenshots, label, mobile) {
     assert(contact?.visible || contact?.centerInViewport, 'contact chapter is not visible');
     assert(contact.text.includes('Daniel'), `contact chapter lacks owner identity: ${contact.text.slice(0, 240)}`);
     const links = snap.contactLinks;
-    const { mail, github, cv } = validateContactLinks(links);
+    const { mail, github } = validateContactLinks(links);
     assertResponsiveSafety(snap);
     await capture(screenshots, cdp, `${label}-contact-close`);
-    return { links, mail: mail.href, github: github.href, cv: cv.href };
+    return { links, mail: mail.href, github: github.href };
   });
 }
 
@@ -2446,7 +2724,7 @@ async function testKeyboardAccessibility(cdp, results, info, screenshots, label)
         return {
           focused: document.activeElement === button,
           visible: rect.width > 0 && rect.height > 0 && rect.bottom >= 0 && rect.top <= innerHeight,
-          text: button.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+          text: button.textContent?.replace(/\\s+/g, ' ').trim() ?? '',
         };
       })()`);
       if (!menuButton?.focused || !menuButton.visible) throw new Error(`mobile menu button is not visible/focusable after boot: ${JSON.stringify(menuButton)}`);
@@ -2461,7 +2739,7 @@ async function testKeyboardAccessibility(cdp, results, info, screenshots, label)
           expanded: button?.getAttribute('aria-expanded') === 'true',
           hidden: menu?.hidden !== false,
           activeInMenu: Boolean(menu && active && menu.contains(active)),
-          activeText: active?.textContent?.replace(/\s+/g, ' ').trim().slice(0, 120) ?? null,
+          activeText: active?.textContent?.replace(/\\s+/g, ' ').trim().slice(0, 120) ?? null,
         };
       })()`);
       if (!state.expanded || state.hidden) throw new Error(`Enter did not open the mobile menu: ${JSON.stringify(state)}`);
@@ -2473,7 +2751,7 @@ async function testKeyboardAccessibility(cdp, results, info, screenshots, label)
         const active = document.activeElement;
         return {
           activeInMenu: Boolean(menu && active && menu.contains(active)),
-          activeText: active?.textContent?.replace(/\s+/g, ' ').trim().slice(0, 120) ?? null,
+          activeText: active?.textContent?.replace(/\\s+/g, ' ').trim().slice(0, 120) ?? null,
           activeTag: active?.tagName.toLowerCase() ?? null,
         };
       })()`);
@@ -2488,7 +2766,7 @@ async function testKeyboardAccessibility(cdp, results, info, screenshots, label)
           expanded: button?.getAttribute('aria-expanded') === 'true',
           hidden: menu?.hidden !== false,
           focusReturnedToButton: document.activeElement === button,
-          focusText: document.activeElement?.textContent?.replace(/\s+/g, ' ').trim().slice(0, 120) ?? null,
+          focusText: document.activeElement?.textContent?.replace(/\\s+/g, ' ').trim().slice(0, 120) ?? null,
         };
       })()`);
       if (state.expanded || state.hidden === false) throw new Error(`Escape did not close the mobile menu: ${JSON.stringify(state)}`);
@@ -2510,7 +2788,7 @@ async function testKeyboardAccessibility(cdp, results, info, screenshots, label)
           menuHidden: menu?.hidden !== false,
           activeId: active?.id || null,
           activeTag: active?.tagName.toLowerCase() ?? null,
-          activeText: active?.textContent?.replace(/\s+/g, ' ').trim().slice(0, 140) ?? null,
+          activeText: active?.textContent?.replace(/\\s+/g, ' ').trim().slice(0, 140) ?? null,
           projectIndexVisible: Boolean(rect && rect.top < innerHeight && rect.bottom > 0),
           projectIndexTop: rect ? Math.round(rect.top) : null,
         };
@@ -2593,6 +2871,7 @@ async function runInteractiveViewport({ label, width, height, mobile }) {
     info.colors = await evaluate(browser.cdp, colorSnapshotExpression);
     info.colorAnalysis = analyzeColors(info.colors);
 
+    await testDefaultVietnameseContract(browser.cdp, results, label);
     await testDirectedIntroSequence(browser.cdp, results, info, screenshots, label, mobile);
     await testContractAndOpening(browser.cdp, results, info, screenshots, label, width, height, mobile);
     await testBootSkip(browser.cdp, results, info, screenshots, label);
@@ -2602,6 +2881,7 @@ async function runInteractiveViewport({ label, width, height, mobile }) {
     await testAutomationFlow(browser.cdp, results, screenshots, label);
     await testSystemsAndContact(browser.cdp, results, screenshots, label, mobile);
     await testKeyboardAccessibility(browser.cdp, results, info, screenshots, label);
+    await testEnglishLanguageContract(browser.cdp, results, screenshots, label, mobile);
 
     info.final = await snapshot(browser.cdp);
     await attempt(results, `${label}:final-responsive-regression`, async () => {
@@ -2742,6 +3022,7 @@ async function runFallbackViewport({ label, width, height, mobile, mode }) {
       };
     });
     await capture(screenshots, browser.cdp, `${label}-01-fallback-opening`);
+    await testFallbackBilingualContract(browser.cdp, results, screenshots, label, mode);
 
     const usesChapterFallback = info.initial.shellCount === 1 && info.initial.chapterCount === 8;
     if (usesChapterFallback) {
@@ -2799,6 +3080,16 @@ async function testProductionAssets(results) {
       throw new Error(`favicon asset is not the Aurora orbital SVG contract: ${body.slice(0, 300)}`);
     }
     return { url: faviconUrl, status: response.status, contentType, bytes: Buffer.byteLength(body) };
+  });
+
+  await attempt(results, 'production:cv-asset-retired', async () => {
+    const cvUrl = new URL('assets/cv-dang-tuan-kiet.pdf', appUrl).href;
+    const response = await fetch(cvUrl, { cache: 'no-store' });
+    const contentType = response.headers.get('content-type') ?? '';
+    const bodyStart = Buffer.from(await response.arrayBuffer()).subarray(0, 32).toString('latin1');
+    const servedPdf = response.ok && (contentType.includes('application/pdf') || bodyStart.startsWith('%PDF'));
+    if (servedPdf) throw new Error(`retired CV asset is still served as a PDF with HTTP ${response.status} from ${cvUrl}`);
+    return { url: cvUrl, status: response.status, contentType, bodyStart: bodyStart.slice(0, 24) };
   });
 }
 
