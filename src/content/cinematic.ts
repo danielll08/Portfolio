@@ -30,13 +30,13 @@ export const cinematicChapters: CinematicChapterContract[] = [
   {
     id: 'project-feature',
     order: 5,
-    label: { vi: 'Dự án', en: 'Work' },
+    label: { vi: 'Dòng dự án', en: 'Work sequence' },
     totalOrderLabel: '05 / 08',
   },
   {
     id: 'automation',
     order: 6,
-    label: { vi: 'Tự động hoá', en: 'Automation' },
+    label: { vi: 'Luồng máy', en: 'Machine flows' },
     totalOrderLabel: '06 / 08',
   },
   {

@@ -267,7 +267,6 @@ const domSnapshotExpression = String.raw`(() => {
       disabled: Boolean(element.disabled),
       tabIndex: element.tabIndex,
       role: element.getAttribute('role'),
-      ariaSelected: element.getAttribute('aria-selected'),
       ariaExpanded: element.getAttribute('aria-expanded'),
       ariaCurrent: element.getAttribute('aria-current'),
       className: className.slice(0, 240),
@@ -506,9 +505,9 @@ const richnessSnapshotExpression = String.raw`(() => {
   const heroLists = [...document.querySelectorAll('.hero-tech-track ul')];
   const firstHeroList = heroLists[0];
   const projectCards = [...document.querySelectorAll('.project-index-grid [data-project-card]')];
-  const feature = document.querySelector('.feature-article');
-  const automationTabs = [...document.querySelectorAll('.automation-system-tabs [role="tab"]')];
-  const automationPanel = document.querySelector('.automation-readout[role="tabpanel"]');
+  const feature = document.querySelector('[data-project-feature-panel][data-active]') ?? document.querySelector('[data-project-feature-panel]');
+  const automationTabs = [...document.querySelectorAll('.automation-system-tabs button')];
+  const automationPanel = document.querySelector('[data-automation-system-panel][data-active]') ?? document.querySelector('[data-automation-system-panel]');
   const archiveRows = [...document.querySelectorAll('.archive-row')];
   const archiveDetail = document.querySelector('.system-archive__detail');
   const telemetry = document.querySelector('.archive-command__telemetry');
@@ -560,21 +559,21 @@ const richnessSnapshotExpression = String.raw`(() => {
       cursorCount: projectCards.filter((card) => card.hasAttribute('data-cursor')).length,
       detailedCount: projectCards.filter((card) => ['.project-index-role', '.project-index-tech', '.project-index-chain'].every((selector) => norm(card.querySelector(selector)?.textContent).length > 3)).length,
       featureArtifactCount: feature?.querySelectorAll('.project-visual .artifact-window').length ?? 0,
-      featureMachineCount: document.querySelectorAll('.feature-machine-strip > li').length,
-      featureReadout: norm(document.querySelector('.feature-readout')?.textContent),
-      featureCaption: norm(document.querySelector('.visual-caption')?.textContent),
+      featureMachineCount: feature?.querySelectorAll('.feature-machine-strip > li').length ?? 0,
+      featureReadout: norm(feature?.querySelector('.feature-readout')?.textContent),
+      featureCaption: norm(feature?.querySelector('.visual-caption')?.textContent),
     },
     automation: {
       tabCount: automationTabs.length,
-      selectedIndex: automationTabs.findIndex((element) => element.getAttribute('aria-selected') === 'true'),
-      selectedCount: automationTabs.filter((element) => element.getAttribute('aria-selected') === 'true').length,
-      tabs: automationTabs.map((element) => ({ text: norm(element.textContent), ...box(element), ariaSelected: element.getAttribute('aria-selected'), tabIndex: element.tabIndex })),
+      selectedIndex: automationTabs.findIndex((element) => element.getAttribute('aria-current') === 'location'),
+      selectedCount: automationTabs.filter((element) => element.getAttribute('aria-current') === 'location').length,
+      tabs: automationTabs.map((element) => ({ text: norm(element.textContent), ...box(element), ariaCurrent: element.getAttribute('aria-current'), tabIndex: element.tabIndex })),
       panelRole: automationPanel?.getAttribute('role') ?? null,
       panelLabelledBy: automationPanel?.getAttribute('aria-labelledby') ?? null,
-      selectedName: norm(document.querySelector('.automation-selected strong')?.textContent),
-      flowNodeCount: document.querySelectorAll('.automation-flow-cards .automation-node').length,
-      chainCount: document.querySelectorAll('.automation-chain > li').length,
-      chainText: norm(document.querySelector('.automation-chain')?.textContent),
+      selectedName: norm(automationPanel?.querySelector('.automation-selected strong')?.textContent),
+      flowNodeCount: automationPanel?.querySelectorAll('.automation-flow-cards .automation-node').length ?? 0,
+      chainCount: automationPanel?.querySelectorAll('.automation-chain > li').length ?? 0,
+      chainText: norm(automationPanel?.querySelector('.automation-chain')?.textContent),
       caption: norm(document.querySelector('.automation-diagram figcaption')?.textContent),
     },
     archive: {
@@ -2695,7 +2694,7 @@ async function testRichnessContract(cdp, results, info, screenshots, label, mobi
   await attempt(results, `${label}:automation-observatory-contract`, async () => {
     await scrollToChapter(cdp, 'automation');
     let state = await richnessState(cdp);
-    assert(state.automation.tabCount === expectedProjects.length, `automation observatory exposes ${state.automation.tabCount} system tabs, not six`);
+    assert(state.automation.tabCount === expectedProjects.length, `automation observatory exposes ${state.automation.tabCount} direct system shortcuts, not six`);
     assert(state.automation.selectedCount === 1 && state.automation.selectedIndex === 0, `automation observatory initial tab selection invalid: ${JSON.stringify(state.automation.tabs)}`);
     assert(state.automation.flowNodeCount === 3, `automation observatory flow expected input/process/output cards, got ${state.automation.flowNodeCount}`);
     assert(state.automation.chainCount === 3, `automation observatory selected machine chain expected three steps, got ${state.automation.chainCount}`);
@@ -2705,14 +2704,14 @@ async function testRichnessContract(cdp, results, info, screenshots, label, mobi
 
     const initialName = state.automation.selectedName;
     const initialChainText = state.automation.chainText;
-    await clickSelector(cdp, '.automation-system-tabs [role="tab"]', 3);
-    await sleep(360);
+    await clickSelector(cdp, '.automation-system-tabs button', 3);
+    await sleep(1500);
     state = await richnessState(cdp);
-    assert(state.automation.selectedIndex === 3 && state.automation.selectedCount === 1, `clicking the fourth automation tab did not select exactly it: ${JSON.stringify(state.automation.tabs)}`);
-    assert(state.automation.chainCount === 3 && (state.automation.selectedName !== initialName || state.automation.chainText !== initialChainText), `automation observatory readout did not change after tab selection: ${JSON.stringify(state.automation)}`);
+    assert(state.automation.selectedIndex === 3 && state.automation.selectedCount === 1, `clicking the fourth automation shortcut did not select exactly it: ${JSON.stringify(state.automation.tabs)}`);
+    assert(state.automation.chainCount === 3 && (state.automation.selectedName !== initialName || state.automation.chainText !== initialChainText), `automation observatory readout did not change after shortcut selection: ${JSON.stringify(state.automation)}`);
 
     await pressKey(cdp, 'ArrowRight');
-    await sleep(280);
+    await sleep(1500);
     state = await richnessState(cdp);
     assert(state.automation.selectedIndex === 4 && state.automation.selectedCount === 1, `ArrowRight did not move automation observatory selection/focus to the next system: ${JSON.stringify(state.automation.tabs)}`);
     const snap = await snapshot(cdp);
@@ -2746,7 +2745,7 @@ async function testRichnessContract(cdp, results, info, screenshots, label, mobi
         visible: Boolean(rect && rect.top < innerHeight * 0.72 && rect.bottom > innerHeight * 0.18),
       };
     })()`);
-    assert(handoff.visible && handoff.focusId === 'project-feature-title', `archive inspect action did not hand off to project-feature: active=${snap.activeChapter?.key}, handoff=${JSON.stringify(handoff)}`);
+    assert(handoff.visible && /^project-feature-title(-|$)/.test(handoff.focusId ?? ''), `archive inspect action did not hand off to project-feature: active=${snap.activeChapter?.key}, handoff=${JSON.stringify(handoff)}`);
 
     await scrollToChapter(cdp, 'systems');
     await clickCenteredSelector(cdp, '.archive-action--secondary', 0);
