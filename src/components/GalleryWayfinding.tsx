@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useLanguage } from '../content/language';
 import type { ProjectContent, ProjectId } from '../content/types';
 import { ArrowIcon } from './icons';
 
@@ -16,6 +17,7 @@ export function GalleryWayfinding({
   onStepProject,
 }: GalleryWayfindingProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const { copy } = useLanguage();
   const activeProject = projects.find((project) => project.id === activeProjectId) ?? projects[0];
 
   useEffect(() => {
@@ -27,8 +29,8 @@ export function GalleryWayfinding({
   }, [activeProjectId]);
 
   return (
-    <nav className="gallery-wayfinding" aria-label="Chỉ mục cinematic các hệ thống">
-      <button type="button" className="wayfinding-step" aria-label="Hệ thống trước" onClick={() => onStepProject(-1)}>
+    <nav className="gallery-wayfinding" aria-label={copy.wayfinding.aria}>
+      <button type="button" className="wayfinding-step" aria-label={copy.wayfinding.previous} onClick={() => onStepProject(-1)}>
         <ArrowIcon direction="left" />
       </button>
       <div className="wayfinding-core">
@@ -55,7 +57,7 @@ export function GalleryWayfinding({
           <strong>{activeProject.shortName}</strong>
         </p>
       </div>
-      <button type="button" className="wayfinding-step" aria-label="Hệ thống tiếp theo" onClick={() => onStepProject(1)}>
+      <button type="button" className="wayfinding-step" aria-label={copy.wayfinding.next} onClick={() => onStepProject(1)}>
         <ArrowIcon direction="right" />
       </button>
     </nav>

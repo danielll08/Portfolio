@@ -1,4 +1,5 @@
 import { Canvas, type RootState } from '@react-three/fiber';
+import { useLanguage } from '../content/language';
 import { projects } from '../content/projects';
 import type { ProjectId } from '../content/types';
 import { artifactRegistry } from '../projects/registry';
@@ -14,8 +15,6 @@ interface AtriumSceneProps {
   onSelectProject(projectId: ProjectId): void;
 }
 
-const consoleCanvasLabel = 'Bản đồ console 3D các hệ thống phần mềm của Đặng Tuấn Kiệt';
-
 const preferredStageRotations: Record<string, number> = {
   'control-desk': 0,
   duosync: -1.72,
@@ -25,18 +24,19 @@ const preferredStageRotations: Record<string, number> = {
   'dynamic-taskbar': Math.PI + 0.58,
 };
 
-function applyCanvasAccessibility(state: RootState) {
+function applyCanvasAccessibility(state: RootState, label: string) {
   state.gl.domElement.setAttribute('role', 'img');
-  state.gl.domElement.setAttribute('aria-label', consoleCanvasLabel);
+  state.gl.domElement.setAttribute('aria-label', label);
 }
 
 export function AtriumScene({ sceneState, onSelectProject }: AtriumSceneProps) {
+  const { copy } = useLanguage();
   const quality = qualitySettings[sceneState.quality];
   const lightCenter = stageCenter(sceneState.machineOpen, sceneState.quality === 'low');
 
   return (
     <Canvas
-      onCreated={applyCanvasAccessibility}
+      onCreated={(state) => applyCanvasAccessibility(state, copy.scene.canvasLabel)}
       camera={{ position: [4.3, 2.85, 10.2], fov: 41, near: 0.1, far: 42 }}
       dpr={quality.dpr}
       shadows={quality.shadows}

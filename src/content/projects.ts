@@ -2,7 +2,7 @@ import type { ProjectContent } from './types';
 
 const visualization = {
   vi: 'Mô phỏng cách hoạt động; không phải dữ liệu vận hành thật.',
-  en: 'A visualization of how the system works, not live operational data.',
+  en: 'This is a visualization of how the system works, not live operational data.',
 };
 
 export const projects: ProjectContent[] = [
@@ -21,7 +21,7 @@ export const projects: ProjectContent[] = [
     },
     detail: {
       vi: 'Control Desk biến nhiều luồng làm việc rời rạc thành một bảng điều phối có trạng thái rõ ràng. Điểm đáng khoe nhất là cách hệ thống giữ con người ở các cổng quyết định thay vì để automation tự ý gây tác động ra ngoài.',
-      en: 'Control Desk turns fragmented agent work into one legible operations surface. Its strongest idea is keeping a person at decision gates instead of letting automation create outside effects by itself.',
+      en: 'Control Desk turns fragmented agent work into one legible operations surface. Its strongest idea is keeping a person at decision gates instead of letting automation produce real-world side effects on its own.',
     },
     technologies: ['TypeScript', 'Node.js', 'SQLite', 'React', 'MCP'],
     material: 'teal',
@@ -155,7 +155,7 @@ export const projects: ProjectContent[] = [
           en: 'Voice, visuals and subtitles become a vertical video that passes technical quality measurements.',
         },
         input: { vi: 'Kịch bản + assets', en: 'Script + assets' },
-        output: { vi: 'Video qua QA', en: 'QA-passed video' },
+        output: { vi: 'Video qua QA', en: 'Video that passes QA' },
       },
       {
         id: 'publish',
@@ -164,8 +164,8 @@ export const projects: ProjectContent[] = [
           vi: 'Bản đạt chuẩn được đóng dấu, chờ duyệt và chỉ sau đó mới đi tới bước đăng theo quyền của kênh.',
           en: 'A passing cut is fingerprinted, waits for approval and only then proceeds toward publishing within channel permissions.',
         },
-        input: { vi: 'Video qua QA', en: 'QA-passed video' },
-        output: { vi: 'Lịch/đăng có kiểm soát', en: 'Controlled schedule/publish' },
+        input: { vi: 'Video qua QA', en: 'Video that passes QA' },
+        output: { vi: 'Lịch/đăng có kiểm soát', en: 'Controlled publishing' },
       },
     ],
     visualizationNote: visualization,
@@ -210,7 +210,7 @@ export const projects: ProjectContent[] = [
           en: 'Questions, hints, cue cards, recordings and sentence analysis give the session a clear rhythm.',
         },
         input: { vi: 'Phiên luyện', en: 'Practice session' },
-        output: { vi: 'Câu trả lời/bài làm', en: 'Answer or attempt' },
+        output: { vi: 'Câu trả lời/bài làm', en: 'Completed attempt' },
       },
       {
         id: 'review',
@@ -275,7 +275,7 @@ export const projects: ProjectContent[] = [
           en: 'SRS schedules cards at the right time while Markdown notes remain user-owned files.',
         },
         input: { vi: 'Lịch sử ôn', en: 'Review history' },
-        output: { vi: 'Phiên ôn đúng lúc', en: 'Timed review session' },
+        output: { vi: 'Phiên ôn đúng lúc', en: 'Well-timed review session' },
       },
     ],
     visualizationNote: visualization,

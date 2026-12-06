@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { formatCopy, useLanguage } from '../content/language';
 import type { ProjectContent } from '../content/types';
 import { machineStepStates, machineStepStatus } from '../scene/materials';
 import { ArrowIcon, CloseIcon } from './icons';
@@ -13,6 +14,7 @@ interface MachineModePanelProps {
 export function MachineModePanel({ project, machineStep, onMachineStep, onClose }: MachineModePanelProps) {
   const panelRef = useRef<HTMLElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const { copy, language, localize } = useLanguage();
   const maxStep = project.machine.length - 1;
   const currentStepIndex = Math.min(Math.max(machineStep, 0), maxStep);
   const step = project.machine[currentStepIndex];
@@ -82,18 +84,22 @@ export function MachineModePanel({ project, machineStep, onMachineStep, onClose 
     >
       <div className="machine-panel-header">
         <div>
-          <h2 id="machine-title">{project.name} vận hành thế nào?</h2>
-          <p className="machine-step-count">Bước {String(currentStepIndex + 1).padStart(2, '0')} / {String(project.machine.length).padStart(2, '0')}</p>
+          <h2 id="machine-title">{formatCopy(copy.machine.title, { name: project.name })}</h2>
+          <p className="machine-step-count">{formatCopy(copy.machine.stepCount, {
+            current: String(currentStepIndex + 1).padStart(2, '0'),
+            total: String(project.machine.length).padStart(2, '0'),
+          })}</p>
         </div>
-        <button ref={closeButtonRef} type="button" className="icon-button" aria-label="Đóng chế độ máy" onClick={onClose}>
+        <button ref={closeButtonRef} type="button" className="icon-button" aria-label={copy.machine.closeAria} onClick={onClose}>
           <CloseIcon />
         </button>
       </div>
 
-      <div className="machine-step-list" aria-label="Các bước vận hành">
+      <div className="machine-step-list" aria-label={copy.machine.stepsAria}>
         {project.machine.map((machineStepItem, index) => {
           const status = machineStepStatus(index, currentStepIndex);
           const { label, mark } = machineStepStates[status];
+          const stateLabel = localize(label);
           return (
             <button
               key={machineStepItem.id}
@@ -101,44 +107,48 @@ export function MachineModePanel({ project, machineStep, onMachineStep, onClose 
               className={`machine-step-button${status === 'current' ? ' is-active' : ''}`}
               data-status={status}
               aria-current={status === 'current' ? 'step' : undefined}
-              aria-label={`Bước ${index + 1}: ${machineStepItem.title.vi}, ${label.toLocaleLowerCase('vi')}`}
+              aria-label={formatCopy(copy.machine.stepAria, {
+                index: index + 1,
+                title: localize(machineStepItem.title),
+                state: stateLabel.toLocaleLowerCase(language),
+              })}
               onClick={() => onMachineStep(index)}
             >
               <span aria-hidden="true">{String(index + 1).padStart(2, '0')} <span className="machine-step-mark">{mark}</span></span>
-              <span>{label}</span>
+              <span>{stateLabel}</span>
             </button>
           );
         })}
       </div>
 
       <div className="machine-panel-body" aria-live="polite">
-        <h3>{step.title.vi}</h3>
-        <p id="machine-description">{step.body.vi}</p>
+        <h3>{localize(step.title)}</h3>
+        <p id="machine-description">{localize(step.body)}</p>
 
-        <div className="machine-flow" aria-label="Đầu vào, xử lý và kết quả của bước này">
+        <div className="machine-flow" aria-label={copy.machine.flowAria}>
           <div className="flow-card">
-            <span>Đầu vào</span>
-            <strong>{step.input.vi}</strong>
+            <span>{copy.common.input}</span>
+            <strong>{localize(step.input)}</strong>
           </div>
           <div className="flow-arrow" aria-hidden="true">
             <ArrowIcon direction="down" />
           </div>
           <div className="flow-card is-process">
-            <span>Xử lý</span>
-            <strong>{step.title.vi}</strong>
+            <span>{copy.common.process}</span>
+            <strong>{localize(step.title)}</strong>
           </div>
           <div className="flow-arrow" aria-hidden="true">
             <ArrowIcon direction="down" />
           </div>
           <div className="flow-card is-output">
-            <span>Kết quả</span>
-            <strong>{step.output.vi}</strong>
+            <span>{copy.common.output}</span>
+            <strong>{localize(step.output)}</strong>
           </div>
         </div>
       </div>
 
       <div className="machine-panel-footer">
-        <p className="visualization-note">{project.visualizationNote.vi}</p>
+        <p className="visualization-note">{localize(project.visualizationNote)}</p>
         <div className="machine-controls">
           <button
             type="button"
@@ -146,7 +156,7 @@ export function MachineModePanel({ project, machineStep, onMachineStep, onClose 
             disabled={currentStepIndex === 0}
             onClick={() => onMachineStep(currentStepIndex - 1)}
           >
-            Bước trước
+            {copy.machine.previousStep}
           </button>
           <button
             type="button"
@@ -154,7 +164,7 @@ export function MachineModePanel({ project, machineStep, onMachineStep, onClose 
             disabled={currentStepIndex === maxStep}
             onClick={() => onMachineStep(currentStepIndex + 1)}
           >
-            Bước tiếp theo
+            {copy.machine.nextStep}
           </button>
         </div>
       </div>

@@ -3,7 +3,7 @@ export const profile = {
   legalName: 'Đặng Tuấn Kiệt',
   role: {
     vi: 'Frontend Developer & người xây các hệ thống AI vận hành thật',
-    en: 'Frontend Developer and builder of practical AI-operated systems',
+    en: 'Frontend developer building practical AI-operated systems',
   },
   location: {
     vi: 'Đà Nẵng, Việt Nam',
@@ -12,7 +12,7 @@ export const profile = {
   email: 'dangtuankiet1121008@gmail.com',
   githubUrl: 'https://github.com/danielll08',
   positioning: {
-    vi: 'Tôi xây những hệ thống phần mềm vận hành thật: agent, automation, học tập và desktop tools.',
-    en: 'I build software systems that are not only well-designed but operational: agents, automation, learning tools and desktop utilities.',
+    vi: 'Tôi xây những hệ thống phần mềm vận hành thật: agent AI, tự động hóa, công cụ học tập và tiện ích desktop.',
+    en: 'I build working software systems: agents, automation, learning tools and desktop utilities.',
   },
 } as const;

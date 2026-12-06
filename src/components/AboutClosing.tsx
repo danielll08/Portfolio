@@ -1,19 +1,18 @@
+import { useLanguage } from '../content/language';
 import { profile } from '../content/profile';
 import '../styles/system-archive.css';
 
 export function AboutClosing() {
+  const { copy, localize } = useLanguage();
   return (
     <section className="about-closing" id="loi-ket" aria-labelledby="about-title">
       <div className="about-statement">
-        <h2 id="about-title">Mở tín hiệu cho hệ thống tiếp theo.</h2>
-        <p>{profile.positioning.vi}</p>
-        <p className="about-closing-note">
-          Nếu bạn muốn trao đổi về frontend, AI workflows hoặc một công cụ cần trở thành sản phẩm dùng được,
-          email là đường trực tiếp nhất; GitHub nằm trong cùng bảng liên hệ.
-        </p>
+        <h2 id="about-title">{copy.contact.title}</h2>
+        <p>{localize(profile.positioning)}</p>
+        <p className="about-closing-note">{copy.contact.note}</p>
       </div>
       <div className="about-facts">
-        <div className="contact-links" aria-label="Liên hệ và hồ sơ">
+        <div className="contact-links" aria-label={copy.contact.linksAria}>
           <a href={`mailto:${profile.email}`}>
             <span>Email</span>
             <strong>{profile.email.split('@')[0]}@<wbr />{profile.email.split('@')[1]}</strong>
@@ -26,18 +25,18 @@ export function AboutClosing() {
         <div className="about-identity">
           <div className="about-orbit" aria-hidden="true"><span /></div>
           <div>
-            <span>Orbital console liên hệ</span>
-            <strong>{profile.role.vi}</strong>
+            <span>{copy.contact.orbitalConsole}</span>
+            <strong>{localize(profile.role)}</strong>
           </div>
         </div>
         <dl>
           <div>
-            <dt>Tên pháp lý</dt>
+            <dt>{copy.contact.legalName}</dt>
             <dd>{profile.legalName}</dd>
           </div>
           <div>
-            <dt>Nơi ở</dt>
-            <dd>{profile.location.vi}</dd>
+            <dt>{copy.contact.location}</dt>
+            <dd>{localize(profile.location)}</dd>
           </div>
         </dl>
       </div>
