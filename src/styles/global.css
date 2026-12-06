@@ -812,7 +812,7 @@ svg {
 .film-hero-copy {
   position: relative;
   z-index: 1;
-  width: fit-content;
+  width: min(790px, calc(100vw - var(--film-gutter) - var(--film-gutter) - clamp(0px, 4.5vw, 72px)));
   max-width: 100%;
   margin-left: clamp(0px, 4.5vw, 72px);
 }
