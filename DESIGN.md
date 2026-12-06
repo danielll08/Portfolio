@@ -3,6 +3,7 @@
 > Current visual system for the black-console cinematic rebuild. Update this file whenever the visual system, assets or interaction contract changes.
 
 ## Đã bị chê
+- 06/12/2026 — "tôi bảo đổi màu cho nó tối xíu mà đen xanh đó cũng được": bản luminous azure quá sáng — user chốt "đen xanh sâu + vẫn rực sáng": nền đen-xanh sâu cinematic nhưng GIỮ glow/gradient/ánh sáng rực và bo góc mềm; điểm ngọt là tương phản nền sâu × ánh sáng mạnh, không quay về void đen âm u.
 - 06/12/2026 — "nó hơi ma mị xíu" + "cứ hay làm website mà nó cứ mấy cái nút vuông vuông ấy": palette deep-navy gần đen cho cảm giác âm u/ma mị — phải giữ cinematic tối nhưng rực sáng hơn (azure sáng, nhiều ánh sáng sống động); hình học UI quá vuông vức/boxy — phải mềm hơn (bo góc, control pill), vẫn giữ chất instrument.
 - 06/12/2026 — “Giới thiệu chưa đủ hấp hấp hẫn… như lướt như bên phong là show hết tất cả còn bây giờ hiện tại mình phải bấm từng cái để coi”: scroll phải là cơ chế khám phá chính; nội dung project/automation quan trọng không được bắt người xem bấm từng tab/card mới thấy. Click chỉ là shortcut/kiểm soát phụ.
 - 06/12/2026 — “Nâng cấp thêm nhiều thứ nữa đi… không phải cv đồ đâu bỏ đi đưa gmail github đồ thôi… làm 2 bản tiếng anh tiếng việt”: portfolio phải giàu cinematic hơn nữa theo cảm hứng phonh.io.vn, bỏ CV/résumé framing, contact chỉ ưu tiên Gmail/GitHub và có song ngữ Việt/Anh.

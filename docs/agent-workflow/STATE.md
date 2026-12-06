@@ -126,6 +126,16 @@ User asks (numbered checklist):
 
 Direction assumptions recorded by leader: builder statement VI "Xây hệ thống phần mềm chạy thật, dùng thật." / EN equivalent; radius scale roughly 12-24px by surface with pill small controls; palette stays blue/cyan/azure family with pearl text, no phosphor green, no violet neon, no warm-amber takeover; scroll-first/bilingual/de-CV/intro contracts must not regress.
 
+
+## Deep azure radiance rebalance, 06/12/2026
+
+User asks: (1) "Tiếp tục nâng cấp thêm đi" — continued richness upgrades; (2) "đổi màu cho nó tối xíu mà đen xanh đó cũng được" — darken the palette; user picked "Đen xanh sâu + vẫn rực sáng": deep black-blue cinematic base while keeping radiant glows/gradients and the soft radius system. Not a return to the original eerie void-black: the sweet spot is deep base × strong light contrast.
+
+| Assignment | Owner | Status |
+| --- | --- | --- |
+| Deep-radiance rebalance + continued richness | Devin UI owner follow-up on `ctx_b55e861bbfef` (aurora-luminous-portfolio) | dispatched |
+| Independent acceptance | tester follow-up | queued |
+
 ## Verification ledger
 - Luminous Azure wave deployed and verified live, 06/12/2026: exact integrated runtime `6bfe1a13a272a211adc72b71b04d164657d6b1df` passed independent production acceptance **123/123** with zero console/page/HTTP/network errors and 109 screenshots; measured luminous azure backgrounds (no phosphor/violet residue), consistent rounded geometry across hero/feature/automation/archive/contact/dialog/menu/fallback, builder statement VI+EN replacing the retired Frontend Developer role line, scroll-only 6/6 feature panels + 6/6 automation flows in VI+EN at desktop/mobile, bilingual/de-CV/intro/dialog/reduced-motion/no-WebGL/target-size/overflow all pass. Tester harness merged through `8cdeb6a`; pushed through `d2a2055`; GitHub Pages run `47634180464` succeeded; live index/favicon/OG 200, title `Daniel — Aurora Orbital Cinema`, deployed bundle `assets/index-nF9MRbNY.js` identical to the accepted build. Evidence `/home/daniel/orca/workspaces/portfolio/aurora-tester-portfolio/.tmp/acceptance-6bfe1a1/.tmp/cinematic-e2e-report.json`. Worker `ctx_b55e861bbfef` implemented `2811845`; first attempt `ctx_6fe8bae891e1` was lost to an Orca restart before any commit and retried cleanly.
 - Scroll-first reveal wave deployed and verified live, 06/12/2026: exact integrated runtime `db254dfd9e1dee91e64edcf835dc1abe69cb9ea4` passed independent production acceptance **111/111** with zero console/page/HTTP/network errors; wheel/scroll alone revealed 6/6 project-feature panels and 6/6 automation flows in VI and EN at desktop 1440x900 and mobile 390x844, while shortcuts, keyboard, archive handoff/dialog, fallback/no-WebGL/reduced-motion, bilingual/de-CV, target sizes and overflow checks pass. Non-blocking diagnostic: desktop automation passive active-marker sampling reached 5/6 even though all six flows were visibly revealed (mobile 6/6). Tester harness merged through `1017c20`; integration/harness/state pushed through `430b6a9`; GitHub Pages run `47621959605` succeeded. Live index 200 with title `Daniel — Aurora Orbital Cinema`; favicon/OG 200; deployed bundle `assets/index-CNkxzikx.js`. Evidence `/home/daniel/orca/workspaces/portfolio/aurora-tester-portfolio/.tmp/acceptance-db254df/.tmp/cinematic-e2e-report.json`.
