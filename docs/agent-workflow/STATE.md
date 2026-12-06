@@ -98,6 +98,18 @@
 | Bilingual VI/EN system | fresh Devin worker `ctx_6cb956239662` / `aurora-i18n-portfolio` | merged through `c6793d8`; independent acceptance 91/91 on `88f45ce`, deployed through `1536bd9` |
 | Aurora richness expansion | fresh Devin worker `ctx_605ef97bd425` / `aurora-richness-portfolio` | merged through `9bb894e`; final integrated runtime `38caf925854e307947b013bf5d9e8af0f77e340b` passed independent acceptance 103/103; pushed through `b6a2fb9`; GitHub Pages run `47615609646` succeeded and live index/favicon/OG returned 200 while retired CV returned 404 |
 
+
+## Scroll-first reveal wave, 06/12/2026
+
+User ask (item 1): "Giới thiệu chưa đủ hấp hẫn thay vì lướt giới thiệu hết bạn lại cho người xem tự bấm coi" — scrolling must reveal all project/automation content automatically (phonh-style); click/tab controls become shortcuts only.
+
+| Assignment | Owner | Status |
+| --- | --- | --- |
+| Scroll-first project-feature + automation sequences | Devin worker `ctx_a29f59280007`, task `task_b095b0a42a4d`, terminal `term_8a4fccdb-ad1a-4d84-8891-e30474091cd0`, worktree `/home/daniel/orca/workspaces/portfolio/aurora-scroll-reveal-portfolio` | pushed `d21ee65`; implementer evidence: typecheck pass, 19/19 unit tests in 5 files, build pass, sRGB UI gate at 1440x900/390x844 in VI+EN, wheel-only scans activated all six feature panels and all six automation flows, zero console/page/network errors; merged in integration commit `db254df` |
+| Independent acceptance on exact SHA `db254df` | Devin tester dispatch `ctx_82a81db76ba2`, task `task_2b788e64d713`, terminal `term_76f85c2a25bd008cb950b23b507b57f7` (reused proven tester session after workspace-trust approval), worktree `aurora-tester-portfolio` | running; two earlier fresh-start attempts failed on agent-trust-workspace before any work and never touched the repo |
+
+Leader verification on integrated `db254df`: merge clean with src/ identical to worker branch; typecheck pass; unit tests 19/19 pass; production build pass. Leader visual review of worker sRGB captures: feature panels and automation flows are dense, scroll-sequenced and consistent in VI desktop/mobile. Not yet deployed.
+
 ## Verification ledger
 - Aurora richness expansion deployed, 06/12/2026: final integration/docs pushed through `b6a2fb9`; GitHub Pages run `47615609646` succeeded. Live `https://danielll08.github.io/Portfolio/` returned 200 with title `Daniel — Aurora Orbital Cinema`; favicon and OG returned 200; retired CV asset returned 404. Runtime acceptance remained exact `38caf925854e307947b013bf5d9e8af0f77e340b`, 103/103.
 - Aurora richness expansion final acceptance, 06/12/2026: exact runtime `38caf925854e307947b013bf5d9e8af0f77e340b` passed independent production acceptance **103/103** with zero console/page/HTTP/network errors across desktop/mobile/reduced/no-WebGL; coverage included directed intro, orbital cursor, chapter rail/mobile navigation, hero/project richness, automation observatory, archive telemetry/actions, contact micro-interactions, bilingual/de-CV behavior, fallback, keyboard, overflow and target sizes. Evidence `/home/daniel/orca/workspaces/portfolio/aurora-tester-portfolio/.tmp/acceptance-38caf92/.tmp/cinematic-e2e-report.json`.
