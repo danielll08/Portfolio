@@ -110,6 +110,22 @@ User ask (item 1): "Giới thiệu chưa đủ hấp hẫn thay vì lướt gi�
 
 Leader verification on integrated `db254df`: merge clean with src/ identical to worker branch; typecheck pass; unit tests 19/19 pass; production build pass. Leader visual review of worker sRGB captures: feature panels and automation flows are dense, scroll-sequenced and consistent in VI desktop/mobile. Not yet deployed.
 
+
+## Luminous Azure wave — radiant palette + softer geometry, 06/12/2026
+
+User asks (numbered checklist):
+1. "bỏ cái phần này ý tôi kiểu thay cái khác vào" — replace hero role line "Frontend Developer & builder of AI systems."; user picked the personal builder statement option.
+2. "Nâng cấp thêm nhiều nữa đi dùng màu khác được không nó hơi ma mị xíu" — repalette; user picked "Tối nhưng rực sáng hơn" (dark cinematic stays, but azure-radiant, more living light, fresh cyan).
+3. "tôi thấy bạn cứ hay làm website mà nó cứ mấy cái nút vuông vuông ấy" — soften boxy square controls/panels into a consistent rounded radius system while keeping instrument precision.
+4. Continued richness upgrades within the same wave.
+
+| Assignment | Owner | Status |
+| --- | --- | --- |
+| Luminous re-palette + radius system + builder statement + richness | Devin UI owner `ctx_6fe8bae891e1`, task `task_f2ab6fe4e4d0`, terminal `term_944917e2-9815-43e6-9438-db4234290eeb`, worktree `/home/daniel/orca/workspaces/portfolio/aurora-luminous-portfolio` | started; owns src/styles/**, src/components/**, src/content/**, index.html, public/** |
+| Independent acceptance | tester (reuse proven tester session) | queued until integration SHA exists |
+
+Direction assumptions recorded by leader: builder statement VI "Xây hệ thống phần mềm chạy thật, dùng thật." / EN equivalent; radius scale roughly 12-24px by surface with pill small controls; palette stays blue/cyan/azure family with pearl text, no phosphor green, no violet neon, no warm-amber takeover; scroll-first/bilingual/de-CV/intro contracts must not regress.
+
 ## Verification ledger
 - Scroll-first reveal wave deployed and verified live, 06/12/2026: exact integrated runtime `db254dfd9e1dee91e64edcf835dc1abe69cb9ea4` passed independent production acceptance **111/111** with zero console/page/HTTP/network errors; wheel/scroll alone revealed 6/6 project-feature panels and 6/6 automation flows in VI and EN at desktop 1440x900 and mobile 390x844, while shortcuts, keyboard, archive handoff/dialog, fallback/no-WebGL/reduced-motion, bilingual/de-CV, target sizes and overflow checks pass. Non-blocking diagnostic: desktop automation passive active-marker sampling reached 5/6 even though all six flows were visibly revealed (mobile 6/6). Tester harness merged through `1017c20`; integration/harness/state pushed through `430b6a9`; GitHub Pages run `47621959605` succeeded. Live index 200 with title `Daniel — Aurora Orbital Cinema`; favicon/OG 200; deployed bundle `assets/index-CNkxzikx.js`. Evidence `/home/daniel/orca/workspaces/portfolio/aurora-tester-portfolio/.tmp/acceptance-db254df/.tmp/cinematic-e2e-report.json`.
 - Aurora richness expansion deployed, 06/12/2026: final integration/docs pushed through `b6a2fb9`; GitHub Pages run `47615609646` succeeded. Live `https://danielll08.github.io/Portfolio/` returned 200 with title `Daniel — Aurora Orbital Cinema`; favicon and OG returned 200; retired CV asset returned 404. Runtime acceptance remained exact `38caf925854e307947b013bf5d9e8af0f77e340b`, 103/103.
