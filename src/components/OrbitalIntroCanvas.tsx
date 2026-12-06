@@ -178,8 +178,8 @@ void main() {
   float rippleC = pow(max(0.0, sin(dot(surfaceQ, vec2(-0.72, 0.69)) * 86.0 + t * 2.05 + 4.6 + surfaceWarp * 1.4)), 24.0);
   float crestPattern = crestA * 0.055 + crestB * 0.032 + crestC * 0.018;
 
-  vec3 deepNavy = vec3(0.0025, 0.02, 0.05);
-  vec3 surfaceBlue = vec3(0.009, 0.095, 0.18);
+  vec3 deepNavy = vec3(0.0012, 0.012, 0.032);
+  vec3 surfaceBlue = vec3(0.004, 0.056, 0.118);
   vec3 surface = mix(deepNavy, surfaceBlue, clamp(0.18 + h * 0.9 + horizonGlow * 0.18, 0.0, 1.0));
   float refractionGlint = pow(max(0.0, sin((p.x + h * 2.8) * 7.0) * sin((p.y - h * 2.1) * 8.0)), 3.0) * 0.055;
   surface += vec3(0.06, 0.24, 0.48) * crestPattern * 0.24;
@@ -194,9 +194,9 @@ void main() {
   surface.r += normal.x * 0.018;
   surface.b += normal.y * 0.025;
 
-  vec3 shallow = vec3(0.008, 0.13, 0.245);
-  vec3 midwater = vec3(0.004, 0.061, 0.145);
-  vec3 deepwater = vec3(0.0008, 0.009, 0.032);
+  vec3 shallow = vec3(0.004, 0.082, 0.17);
+  vec3 midwater = vec3(0.002, 0.038, 0.098);
+  vec3 deepwater = vec3(0.0004, 0.005, 0.02);
   vec3 water = mix(shallow, midwater, clamp(descent * 1.38, 0.0, 1.0));
   water = mix(water, deepwater, smoothstep(0.42, 1.0, descent));
 
@@ -230,7 +230,7 @@ void main() {
   color += vec3(0.06, 0.24, 0.5) * exp(-r * 3.6) * exp(-impactTime * 0.32) * 0.34;
 
   float pressureVignette = 1.0 - smoothstep(0.28, 1.32, length(p * vec2(0.76, 1.0)));
-  color *= 0.52 + pressureVignette * 0.6;
+  color *= 0.64 + pressureVignette * 0.48;
   color = mix(color, color * vec3(0.42, 0.72, 1.0), descent * 0.28);
   color += (hash(gl_FragCoord.xy + t) - 0.5) * 0.01;
   outColor = vec4(color, 1.0);
@@ -368,6 +368,11 @@ function clamp01(value: number) {
   return Math.max(0, Math.min(1, value));
 }
 
+function smooth01(value: number) {
+  const x = clamp01(value);
+  return x * x * (3 - 2 * x);
+}
+
 export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
   onComplete(): void;
   onUnavailable(): void;
@@ -382,6 +387,7 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
   useEffect(() => {
     const element = host.current;
     if (!element) return;
+    const shell = element.closest<HTMLElement>('[data-cinematic-shell]');
     const panels = Array.from(element.querySelectorAll<HTMLElement>('[data-depth-panel]'));
     const start = performance.now();
     let index = 0;
@@ -392,7 +398,14 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
       const elapsed = Math.min(introDurationMs, now - start);
       const progress = elapsed / introDurationMs;
       const camera = introCameraAt(elapsed / 1000);
+      const immersionIn = smooth01((progress - 0.075) / 0.095);
+      const immersionOut = smooth01((progress - 0.82) / 0.14);
+      const immersion = clamp01(immersionIn * (1 - immersionOut));
       element.style.setProperty('--intro-progress', String(progress));
+      element.style.setProperty('--intro-immersion', immersion.toFixed(3));
+      element.toggleAttribute('data-intro-immersed', immersion > 0.72);
+      shell?.style.setProperty('--intro-immersion', immersion.toFixed(3));
+      shell?.toggleAttribute('data-intro-immersed', immersion > 0.72);
       const instrumentIn = continuityEase(clamp01((progress - 0.7) / 0.22));
       element.style.setProperty('--instrument-opacity', String(instrumentIn.toFixed(3)));
       element.style.setProperty('--instrument-scale', String((0.68 + instrumentIn * 0.32).toFixed(3)));
@@ -425,6 +438,8 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
     return () => {
       cancelAnimationFrame(frame);
       window.clearTimeout(timeout);
+      shell?.style.removeProperty('--intro-immersion');
+      shell?.removeAttribute('data-intro-immersed');
     };
   }, [onComplete]);
 

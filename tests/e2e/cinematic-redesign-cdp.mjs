@@ -78,7 +78,7 @@ const expectedIntroSceneIds = [
 ];
 
 const auroraPaletteContract = {
-  background: { hex: '#041a2c', r: 4, g: 26, b: 44 },
+  background: { hex: '#020f1c', r: 2, g: 15, b: 28 },
   pearl: { hex: '#f2f8ff', r: 242, g: 248, b: 255 },
   iceCyan: { hex: '#6fc8ff', r: 111, g: 200, b: 255 },
   steelBlue: { hex: '#8ab8ff', r: 138, g: 184, b: 255 },
@@ -843,6 +843,23 @@ const explosiveIntroSnapshotExpression = String.raw`(() => {
   const lockframe = document.querySelector('.intro-lockframe');
   const convergeWord = document.querySelector('.intro-convergence strong');
   const scan = document.querySelector('.intro-handoff-scan');
+  const chromeOf = (selector, pseudo = null) => {
+    const element = document.querySelector(selector);
+    if (!element) return null;
+    const style = getComputedStyle(element, pseudo);
+    const rect = rectOf(element);
+    return {
+      rect,
+      opacity: Number.parseFloat(style.opacity || '1'),
+      visibility: style.visibility,
+      display: style.display,
+      width: rect?.width ?? 0,
+      height: rect?.height ?? 0,
+      disabled: 'disabled' in element ? Boolean(element.disabled) : false,
+      tabIndex: element.tabIndex,
+    };
+  };
+  const bottomChromeSelectors = ['.film-hud-meter', '.film-progress-value', '.film-clock', '.film-status', '.film-sound'];
   return {
     scene: activeScene,
     cut: cinema?.getAttribute('data-intro-cut') ?? null,
@@ -882,6 +899,16 @@ const explosiveIntroSnapshotExpression = String.raw`(() => {
       style: styleOf(convergeWord),
     },
     scan: { rect: rectOf(scan), style: styleOf(scan) },
+    chrome: {
+      top: chromeOf('[data-hud-top]'),
+      bottom: chromeOf('[data-hud-bottom]'),
+      bottomPlate: chromeOf('[data-hud-bottom]', '::before'),
+      rail: chromeOf('.chapter-rail'),
+      register: chromeOf('.intro-register'),
+      timeline: chromeOf('.intro-timeline'),
+      skip: chromeOf('[data-skip-intro]'),
+      bottomControls: bottomChromeSelectors.map((selector) => ({ selector, ...chromeOf(selector) })),
+    },
   };
 })()`;
 
@@ -1002,16 +1029,17 @@ function analyzeColors(colors) {
     const maxChannel = Math.max(bodyBackground.r, bodyBackground.g, bodyBackground.b);
     const minChannel = Math.min(bodyBackground.r, bodyBackground.g, bodyBackground.b);
     const backgroundDistance = colorDistance(bodyBackground, auroraPaletteContract.background);
-    const luminousAzure = backgroundDistance <= 24 || (
-      maxChannel >= 42 &&
-      bodyBackground.b >= 38 &&
-      bodyBackground.b > bodyBackground.r + 18 &&
-      bodyBackground.g > bodyBackground.r + 8 &&
+    const radiantBlueBlack = backgroundDistance <= 24 || (
+      maxChannel >= 16 &&
+      maxChannel <= 46 &&
+      bodyBackground.b >= 20 &&
+      bodyBackground.b > bodyBackground.r + 12 &&
+      bodyBackground.g > bodyBackground.r + 5 &&
       bodyBackground.b >= bodyBackground.g
     );
-    if (!luminousAzure) {
-      const nearBlackNote = maxChannel <= 30 ? ' near-black' : '';
-      problems.push(`body background is not luminous azure aurora space near ${auroraPaletteContract.background.hex}:${nearBlackNote} ${colors.bodyBackground} distance=${Math.round(backgroundDistance)}`);
+    if (!radiantBlueBlack) {
+      const flatVoidNote = maxChannel <= 12 ? ' flat-void' : '';
+      problems.push(`body background is not radiant blue-black aurora space near ${auroraPaletteContract.background.hex}:${flatVoidNote} ${colors.bodyBackground} distance=${Math.round(backgroundDistance)}`);
     }
     if (bodyBackground.g > bodyBackground.b + 10) problems.push(`body background has a green cast: ${colors.bodyBackground}`);
     if (bodyBackground.r > bodyBackground.b + 10) problems.push(`body background has a violet/red cast: ${colors.bodyBackground}`);
@@ -1020,7 +1048,7 @@ function analyzeColors(colors) {
   const bodyContrast = measuredContrast(colors.bodyText, colors.bodyBackground, colors.bodyBackground);
   const hudContrast = colors.hasHud ? measuredContrast(colors.hudText, colors.hudBackground, colors.bodyBackground) : null;
   if (bodyContrast === null) problems.push('body text contrast could not be measured');
-  else if (bodyContrast < 4.5) problems.push(`body text contrast ${bodyContrast}`);
+  else if (bodyContrast < 7) problems.push(`body text contrast ${bodyContrast}`);
   if (colors.hasHud) {
     if (hudContrast === null) problems.push('HUD text contrast could not be measured');
     else if (hudContrast < 4.5) problems.push(`HUD text contrast ${hudContrast}`);
@@ -1355,6 +1383,12 @@ function analyzeExplosiveIntroSamples(samples) {
   const digest = [];
   const expectedProjectNames = expectedProjects.map((project) => project.name);
   const addIssue = (sceneId, message) => issues.push(`${sceneId}: ${message}`);
+  const chromeReceded = (item, allowDisplayNone = false) => Boolean(item) && (
+    item.visibility === 'hidden' || item.opacity <= 0.05 || (allowDisplayNone && item.display === 'none')
+  );
+  const chromeReturned = (item, allowDisplayNone = false) => Boolean(item) && (
+    (allowDisplayNone && item.display === 'none') || (item.visibility !== 'hidden' && item.opacity >= 0.72)
+  );
 
   for (const sample of samples) {
     const sceneId = sample.scene.id;
@@ -1388,6 +1422,30 @@ function analyzeExplosiveIntroSamples(samples) {
     }
     if (explosive.overflow.scrollWidth > explosive.overflow.clientWidth + 1) {
       addIssue(sceneId, `ocean descent causes horizontal document overflow: ${JSON.stringify(explosive.overflow)}`);
+    }
+
+    const immersedScene = ['project-reel-one', 'project-reel-two', 'automation-flow', 'system-index'].includes(sceneId);
+    const bottomChrome = explosive.chrome?.bottomControls ?? [];
+    const bottomChromeReceded = bottomChrome.length === 5 && bottomChrome.every((item) => chromeReceded(item));
+    const bottomChromeReturned = bottomChrome.length === 5 && bottomChrome.every((item) => chromeReturned(item));
+    const skip = explosive.chrome?.skip;
+    const skipPerceivable = Boolean(skip) && !skip.disabled && skip.visibility !== 'hidden' && skip.opacity >= 0.7 && skip.width >= 44 && skip.height >= 44;
+    if (!skipPerceivable) addIssue(sceneId, `skip control is not visible/focusable at minimum size during the ocean descent: ${JSON.stringify(skip)}`);
+    if (immersedScene) {
+      if (!chromeReceded(explosive.chrome?.top)) addIssue(sceneId, `top HUD/nav remains visible underwater: ${JSON.stringify(explosive.chrome?.top)}`);
+      if (!chromeReceded(explosive.chrome?.rail, true)) addIssue(sceneId, `side chapter rail remains visible underwater: ${JSON.stringify(explosive.chrome?.rail)}`);
+      if (!chromeReceded(explosive.chrome?.bottomPlate)) addIssue(sceneId, `bottom HUD plate remains visible underwater: ${JSON.stringify(explosive.chrome?.bottomPlate)}`);
+      if (!bottomChromeReceded) addIssue(sceneId, `bottom HUD instrumentation remains visible underwater: ${JSON.stringify(bottomChrome)}`);
+      if (!chromeReceded(explosive.chrome?.register)) addIssue(sceneId, `intro beat register remains visible underwater: ${JSON.stringify(explosive.chrome?.register)}`);
+      if (!chromeReceded(explosive.chrome?.timeline)) addIssue(sceneId, `segmented intro timeline remains visible underwater: ${JSON.stringify(explosive.chrome?.timeline)}`);
+    }
+    if (sceneId === 'handoff') {
+      if (!chromeReturned(explosive.chrome?.top)) addIssue(sceneId, `top HUD does not return by handoff: ${JSON.stringify(explosive.chrome?.top)}`);
+      if (!chromeReturned(explosive.chrome?.rail, true)) addIssue(sceneId, `side chapter rail does not return by handoff: ${JSON.stringify(explosive.chrome?.rail)}`);
+      if (!chromeReturned(explosive.chrome?.bottomPlate)) addIssue(sceneId, `bottom HUD plate does not return by handoff: ${JSON.stringify(explosive.chrome?.bottomPlate)}`);
+      if (!bottomChromeReturned) addIssue(sceneId, `bottom HUD instrumentation does not return by handoff: ${JSON.stringify(bottomChrome)}`);
+      if (!chromeReturned(explosive.chrome?.register)) addIssue(sceneId, `intro register does not return by handoff: ${JSON.stringify(explosive.chrome?.register)}`);
+      if (!chromeReturned(explosive.chrome?.timeline)) addIssue(sceneId, `intro timeline does not return by handoff: ${JSON.stringify(explosive.chrome?.timeline)}`);
     }
 
     if (sceneId === 'boot-signal') {
@@ -1449,6 +1507,16 @@ function analyzeExplosiveIntroSamples(samples) {
       bootSignal: explosive.signal?.text ?? '',
       convergeWord: explosive.convergeWord?.text ?? '',
       handoffScanVisible: Boolean(explosive.scan?.rect),
+      chrome: {
+        topOpacity: explosive.chrome?.top?.opacity,
+        topVisibility: explosive.chrome?.top?.visibility,
+        railOpacity: explosive.chrome?.rail?.opacity,
+        bottomPlateOpacity: explosive.chrome?.bottomPlate?.opacity,
+        registerOpacity: explosive.chrome?.register?.opacity,
+        timelineOpacity: explosive.chrome?.timeline?.opacity,
+        skipOpacity: explosive.chrome?.skip?.opacity,
+        skipRect: explosive.chrome?.skip?.rect,
+      },
       overflow: explosive.overflow,
     });
   }
@@ -1459,6 +1527,24 @@ function analyzeExplosiveIntroSamples(samples) {
 async function testDirectedIntroSequence(cdp, results, info, screenshots, label, mobile) {
   let explosiveIntroSamples = null;
   await attempt(results, `${label}:aurora-intro-ocean-descent-auto-completion`, async () => {
+    const denseToken = `dense-intro-${Date.now()}`;
+    const denseIntroUrl = new URL(appUrl);
+    denseIntroUrl.searchParams.set('restart', denseToken);
+    await cdp.send('Page.navigate', { url: denseIntroUrl.toString() });
+    await waitFor(
+      cdp,
+      `location.search.includes(${JSON.stringify(denseToken)}) && Boolean(document.querySelector('[data-cinematic-shell]')) && Boolean(document.querySelector('[data-intro-scene]'))`,
+      'fresh dense intro scene',
+      5000,
+    );
+    const denseFirst = await evaluate(cdp, introSnapshotExpression);
+    const denseProbe = await evaluate(cdp, 'window.__auroraAcceptanceProbe ?? null').catch(() => null);
+    const denseClockZero = denseProbe?.shellAt ?? denseFirst.performanceNow;
+    for (const denseMs of [760, 1150, 1900, 2350]) {
+      await waitUntilPageTime(cdp, denseClockZero + denseMs);
+      await capture(screenshots, cdp, `${label}-intro-water-${String(denseMs).padStart(4, '0')}ms`);
+    }
+
     const restartToken = `directed-intro-${Date.now()}`;
     const directedIntroUrl = new URL(appUrl);
     directedIntroUrl.searchParams.set('restart', restartToken);
@@ -1480,33 +1566,43 @@ async function testDirectedIntroSequence(cdp, results, info, screenshots, label,
       throw new Error(`opening intro starts with focus outside the viewport: ${JSON.stringify(first.focus)}`);
     }
 
-    const probe = await evaluate(cdp, 'window.__auroraAcceptanceProbe ?? null').catch(() => null);
-    const clockZero = probe?.shellAt ?? first.performanceNow;
+    let clockZero = 0;
     const samples = [];
 
-    for (const denseMs of [760, 1150]) {
-      await waitUntilPageTime(cdp, clockZero + denseMs);
-      await capture(screenshots, cdp, `${label}-intro-water-${String(denseMs).padStart(4, '0')}ms`);
-    }
-
     for (const [index, scene] of introContract.scenes.entries()) {
-      const midpointMs = ((scene.start + scene.end) / 2) * 1000;
+      const sceneToken = `${restartToken}-${scene.id}`;
+      directedIntroUrl.searchParams.set('restart', sceneToken);
+      await cdp.send('Page.navigate', { url: directedIntroUrl.toString() });
+      await waitFor(
+        cdp,
+        `location.search.includes(${JSON.stringify(sceneToken)}) && Boolean(document.querySelector('[data-cinematic-shell]')) && Boolean(document.querySelector('[data-intro-scene]'))`,
+        `fresh directed intro scene ${scene.id}`,
+        5000,
+      );
+      const sceneFirst = await evaluate(cdp, introSnapshotExpression);
+      const sceneProbe = await evaluate(cdp, 'window.__auroraAcceptanceProbe ?? null').catch(() => null);
+      clockZero = sceneProbe?.shellAt ?? sceneFirst.performanceNow;
+      const span = scene.end - scene.start;
+      const sceneFraction = span <= 1.25 ? 0.28 : 0.5;
+      const midpointMs = (scene.start + span * sceneFraction) * 1000;
       const targetTime = clockZero + midpointMs;
-      await waitUntilPageTime(cdp, targetTime);
+      const targetProgress = midpointMs / introContract.durationMs;
+      await waitFor(
+        cdp,
+        `parseFloat(getComputedStyle(document.querySelector('.intro-cinema')).getPropertyValue('--intro-progress')) >= ${targetProgress}`,
+        `intro progress for ${scene.id}`,
+        17000,
+      );
       const state = await evaluate(cdp, introSnapshotExpression);
       const explosive = await evaluate(cdp, explosiveIntroSnapshotExpression);
+      const measuredProgress = Number.parseFloat(explosive?.progress ?? '0');
+      if (measuredProgress > 0) clockZero = state.performanceNow - measuredProgress * introContract.durationMs;
       let explosiveSettled = null;
       if (scene.id === 'converge') {
         await sleep(340);
         explosiveSettled = await evaluate(cdp, explosiveIntroSnapshotExpression);
       }
       const shot = await capture(screenshots, cdp, `${label}-intro-${String(index + 1).padStart(2, '0')}-${scene.id}`);
-      if (scene.id === 'water-drop') {
-        for (const denseMs of [1900, 2350]) {
-          await waitUntilPageTime(cdp, clockZero + denseMs);
-          await capture(screenshots, cdp, `${label}-intro-water-${String(denseMs).padStart(4, '0')}ms`);
-        }
-      }
       samples.push({
         scene,
         state,
@@ -3778,7 +3874,7 @@ async function testProductionAssets(results) {
     const body = await response.text();
     if (!response.ok) throw new Error(`favicon asset returned HTTP ${response.status} from ${faviconUrl}`);
     if (!contentType.includes('image/svg')) throw new Error(`favicon asset has wrong content type ${contentType || 'missing'} from ${faviconUrl}`);
-    if (!body.includes('<svg') || !body.includes('#041a2c') || !body.includes('#6fc8ff') || !body.includes('#8ab8ff') || !body.includes('#f2f8ff')) {
+    if (!body.includes('<svg') || !body.includes('#020f1c') || !body.includes('#6fc8ff') || !body.includes('#8ab8ff') || !body.includes('#f2f8ff')) {
       throw new Error(`favicon asset is not the Aurora orbital SVG contract: ${body.slice(0, 300)}`);
     }
     return { url: faviconUrl, status: response.status, contentType, bytes: Buffer.byteLength(body) };

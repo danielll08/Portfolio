@@ -1,14 +1,14 @@
 html {
-  scrollbar-color: #173c5b #041a2c;
+  scrollbar-color: #12344f #020f1c;
 }
 
 ::-webkit-scrollbar-track {
-  background: #041a2c;
+  background: #020f1c;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #173c5b;
-  border: 3px solid #041a2c;
+  background: #12344f;
+  border: 3px solid #020f1c;
 }
 
 ::-webkit-scrollbar-thumb:hover {
@@ -18,9 +18,9 @@ html {
 .system-archive,
 .static-exhibition,
 .about-closing {
-  --aurora-bg: #041a2c;
-  --aurora-panel: #0a243a;
-  --aurora-panel-2: #10344f;
+  --aurora-bg: #020f1c;
+  --aurora-panel: #071b2d;
+  --aurora-panel-2: #0b2941;
   --aurora-text: #f2f8ff;
   --aurora-secondary: #bdd0e3;
   --aurora-muted: #9fb4ca;
@@ -40,7 +40,7 @@ html {
   background:
     radial-gradient(ellipse 54% 38% at 14% 0%, rgb(111 200 255 / 0.095), transparent 62%),
     radial-gradient(ellipse 54% 42% at 92% 100%, rgb(138 184 255 / 0.075), transparent 64%),
-    linear-gradient(180deg, #041a2c 0%, #082033 54%, #041a2c 100%);
+    linear-gradient(180deg, #020f1c 0%, #051728 54%, #020f1c 100%);
   border-top: 1px solid var(--aurora-line);
 }
 
@@ -579,7 +579,7 @@ html {
   background:
     radial-gradient(ellipse 58% 38% at 82% 4%, rgb(111 200 255 / 0.11), transparent 62%),
     radial-gradient(ellipse 52% 40% at 8% 46%, rgb(138 184 255 / 0.07), transparent 62%),
-    linear-gradient(180deg, #041a2c 0%, #082033 48%, #041a2c 100%);
+    linear-gradient(180deg, #020f1c 0%, #051728 48%, #020f1c 100%);
 }
 
 .static-exhibition::before {
@@ -1500,7 +1500,7 @@ html {
   background:
     radial-gradient(ellipse 56% 42% at 82% 90%, rgb(111 200 255 / 0.11), transparent 62%),
     radial-gradient(ellipse 48% 36% at 8% 8%, rgb(138 184 255 / 0.07), transparent 64%),
-    linear-gradient(180deg, #041a2c 0%, #082033 58%, #041a2c 100%);
+    linear-gradient(180deg, #020f1c 0%, #051728 58%, #020f1c 100%);
   border-top: 1px solid var(--aurora-line);
 }
 
@@ -2571,7 +2571,7 @@ html {
   background:
     radial-gradient(circle at 16% 0%, rgb(111 200 255 / 0.17), transparent 38%),
     radial-gradient(circle at 92% 100%, rgb(138 184 255 / 0.13), transparent 42%),
-    linear-gradient(180deg, #062339 0%, #041a2c 54%, #031625 100%);
+    linear-gradient(180deg, #031626 0%, #020f1c 54%, #010c17 100%);
 }
 
 .system-archive__detail,
@@ -2643,14 +2643,14 @@ html {
   background:
     radial-gradient(circle at 82% 90%, rgb(111 200 255 / 0.17), transparent 42%),
     radial-gradient(circle at 8% 8%, rgb(138 184 255 / 0.12), transparent 43%),
-    linear-gradient(180deg, #062339 0%, #041a2c 58%, #031625 100%);
+    linear-gradient(180deg, #031626 0%, #020f1c 58%, #010c17 100%);
 }
 
 .static-exhibition {
   background:
     radial-gradient(circle at 82% 4%, rgb(111 200 255 / 0.17), transparent 42%),
     radial-gradient(circle at 12% 48%, rgb(138 184 255 / 0.11), transparent 40%),
-    linear-gradient(180deg, #062339 0%, #041a2c 58%, #031625 100%);
+    linear-gradient(180deg, #031626 0%, #020f1c 58%, #010c17 100%);
 }
 
 /* Editorial breathing room for the system archive. */

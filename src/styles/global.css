@@ -5,18 +5,18 @@
 
 :root {
   color-scheme: dark;
-  --bg: #041a2c;
+  --bg: #020f1c;
   --bg-deep: #000000;
-  --scrollbar-thumb: #173c5b;
-  --surface: #0a243a;
-  --surface-strong: #10344f;
-  --surface-soft: #0c2a42;
+  --scrollbar-thumb: #12344f;
+  --surface: #071b2d;
+  --surface-strong: #0b2941;
+  --surface-soft: #081f32;
   --text: #f2f8ff;
   --text-secondary: #bdd0e3;
   --text-muted: #9fb4ca;
   --accent: #6fc8ff;
   --accent-dim: #3eb2f2;
-  --accent-deep: #092c4a;
+  --accent-deep: #06243c;
   --accent-ink: #02111a;
   --signal: #8ab8ff;
   --hairline: rgb(111 200 255 / 0.22);
@@ -597,7 +597,7 @@ svg {
   --film-max: 1440px;
   --film-white: var(--aurora-text);
   position: relative;
-  background: #031625;
+  background: #010c17;
   color: var(--film-white);
   isolation: isolate;
 }
@@ -613,6 +613,10 @@ svg {
   mix-blend-mode: screen;
 }
 
+.cinematic-shell[data-booting]::after {
+  inset: 0;
+}
+
 .film-hud {
   position: fixed;
   z-index: 10;
@@ -623,7 +627,7 @@ svg {
   gap: clamp(12px, 2.4vw, 32px);
   padding-inline: var(--film-gutter);
   color: var(--accent);
-  background: #041a2c;
+  background: #020f1c;
   font: 500 0.68rem/1.4 var(--font-mono);
   text-transform: uppercase;
   letter-spacing: 0.105em;
@@ -775,7 +779,7 @@ svg {
   font: 500 0.72rem/1.4 var(--font-mono);
   text-decoration: none;
 }
-.film-button:is(:hover, [aria-pressed='true']) { color: #041a2c; background: var(--accent); border-color: var(--accent); }
+.film-button:is(:hover, [aria-pressed='true']) { color: #020f1c; background: var(--accent); border-color: var(--accent); }
 
 .film-chapter--blueprint {
   overflow: hidden;
@@ -807,7 +811,7 @@ svg {
   overflow: hidden;
   background:
     radial-gradient(ellipse at 78% 36%, #12345380, transparent 38%),
-    radial-gradient(ellipse at 86% 55%, #0c2542, #04111f 47%, #041a2c 79%);
+    radial-gradient(ellipse at 86% 55%, #071c30, #020b14 47%, #020f1c 79%);
 }
 .film-hero-copy {
   position: relative;
@@ -890,12 +894,12 @@ svg {
   margin: 0;
   padding: 8px 12px;
   border-top: 1px solid var(--hairline);
-  background: #041a2ce8;
+  background: #020f1ce8;
 }
 .project-index-label strong { line-height: 1.12; font-size: clamp(0.82rem, 1.5vw, 1.32rem); }
 .project-arrow { margin-left: auto; color: var(--accent); }
 .project-index-note { margin: 14px 0 0; color: var(--text-muted); }
-.film-chapter--project-feature { background: #031625; }
+.film-chapter--project-feature { background: #010c17; }
 .feature-controls { display: flex; gap: 8px; justify-content: space-between; margin-bottom: 15px; }
 .feature-ticks, .feature-arrows { display: flex; gap: 4px; }
 .feature-controls button {
@@ -944,7 +948,7 @@ svg {
   max-width: 100%;
   padding-bottom: 3px;
   font-size: clamp(3.9rem, 10.4vw, 10rem);
-  text-shadow: 0 4px 24px #031625, 0 2px 2px #031625, 0 0 60px #031625;
+  text-shadow: 0 4px 24px #010c17, 0 2px 2px #010c17, 0 0 60px #010c17;
 }
 .feature-details {
   display: flex;
@@ -974,7 +978,7 @@ svg {
 .feature-details .film-button { flex: 0 0 auto; }
 
 .film-chapter--automation {
-  background: radial-gradient(ellipse at 50% 60%, #092441, #04101e 64%, #041a2c);
+  background: radial-gradient(ellipse at 50% 60%, #061c30, #020a13 64%, #020f1c);
 }
 .automation-diagram {
   position: relative;
@@ -993,15 +997,15 @@ svg {
 
 .film-chapter--systems,
 .film-chapter--contact { align-items: center; }
-.film-chapter--systems { background: #0a243a; }
-.film-chapter--contact { background: radial-gradient(ellipse at 80% 95%, #0a2c42, #031625 58%); }
+.film-chapter--systems { background: #071b2d; }
+.film-chapter--contact { background: radial-gradient(ellipse at 80% 95%, #071f33, #010c17 58%); }
 
 .film-dialog {
   width: min(700px, calc(100vw - 32px));
   max-height: calc(100svh - 40px);
   padding: 0;
   border: 1px solid #386886;
-  background: #0a243a;
+  background: #071b2d;
   color: var(--text);
   overscroll-behavior: contain;
 }
@@ -1090,7 +1094,7 @@ html:has([data-booting]) { overflow: hidden; }
 .film-chapter--project-index {
   padding-block: calc(var(--film-bar) + clamp(12px, 2.4svh, 24px));
   background:
-    radial-gradient(ellipse at 50% 35%, #15344acc, #041a2ca1 65%),
+    radial-gradient(ellipse at 50% 35%, #0b243acc, #020f1ca1 65%),
     repeating-linear-gradient(90deg, transparent 0 46px, #79c9f510 47px 48px),
     repeating-linear-gradient(0deg, transparent 0 46px, #79c9f510 47px 48px),
     var(--bg);
@@ -1114,7 +1118,7 @@ html:has([data-booting]) { overflow: hidden; }
   background:
     repeating-radial-gradient(circle at 68% 38%, transparent 0 34px, #6fc8ff18 35px 36px, transparent 37px 70px),
     linear-gradient(116deg, transparent 28%, #6fc8ff2e 48%, #8ab8ff3a 52%, transparent 72%),
-    radial-gradient(ellipse at 70% 30%, #6fc8ff34, #031625);
+    radial-gradient(ellipse at 70% 30%, #6fc8ff34, #010c17);
 }
 .film-hud .film-sound { margin-left: auto; gap: 5px; color: var(--text-muted); white-space: nowrap; }
 .film-hud .film-sound[aria-pressed='true'] { color: var(--accent); }
@@ -1163,10 +1167,10 @@ html:has([data-booting]) { overflow: hidden; }
   color: var(--text);
   background: var(--bg);
 }
-.film-hud { background: #041a2cf5; }
+.film-hud { background: #020f1cf5; }
 .film-chapter--boot { isolation: isolate; overflow: hidden; background: var(--bg); }
 .film-chapter--boot .film-chapter-inner { text-align: center; }
-.film-hud-mobile-menu { background: #0a243af5; }
+.film-hud-mobile-menu { background: #071b2df5; }
 .film-chapter--project-feature { background: var(--bg); }
 .intro-cinema {
   position: absolute;
@@ -1174,7 +1178,7 @@ html:has([data-booting]) { overflow: hidden; }
   isolation: isolate;
   overflow: hidden;
   --shot-gutter: max(var(--film-gutter), calc((100vw - 1136px) / 2));
-  background: radial-gradient(ellipse at 58% 44%, #0b2340, var(--bg) 72%);
+  background: radial-gradient(ellipse at 58% 44%, #071a2d, var(--bg) 72%);
 }
 .intro-cinema::after {
   position: absolute;
@@ -1247,7 +1251,7 @@ html:has([data-booting]) { overflow: hidden; }
   line-height: 1.1;
   text-wrap: balance;
 }
-[data-intro-scene='boot-signal'] { background: radial-gradient(ellipse at center, #091c32, #041a2c 52%); }
+[data-intro-scene='boot-signal'] { background: radial-gradient(ellipse at center, #041323, #020f1c 52%); }
 [data-intro-scene='boot-signal'] .intro-field { opacity: .13; transform: scale(.92); }
 .intro-signal {
   display: grid;
@@ -1317,7 +1321,7 @@ html:has([data-booting]) { overflow: hidden; }
   padding: 0;
   list-style: none;
   border: 1px solid var(--hairline);
-  background: #0a243ae8;
+  background: #071b2de8;
 }
 .intro-ledger li {
   display: grid;
@@ -1341,7 +1345,7 @@ html:has([data-booting]) { overflow: hidden; }
   font-size: clamp(4rem, 14.75vw, 13rem);
   line-height: .96;
   letter-spacing: -.07em;
-  text-shadow: 0 8px 40px #041a2ce0;
+  text-shadow: 0 8px 40px #020f1ce0;
 }
 .intro-convergence strong { animation: aurora-wordmark .95s cubic-bezier(.18,.66,.28,1) both; }
 .intro-convergence em, .intro-handoff em { color: var(--accent); font-style: normal; }
@@ -1379,7 +1383,7 @@ html:has([data-booting]) { overflow: hidden; }
   to { opacity: 1; transform: scale(1); filter: blur(0); }
 }
 .film-chapter--blueprint, .film-chapter--hero {
-  background: radial-gradient(ellipse at 62% 44%, #0d2841, var(--bg) 70%);
+  background: radial-gradient(ellipse at 62% 44%, #081f35, var(--bg) 70%);
 }
 .film-chapter--hero .film-chapter-inner { isolation: isolate; position: relative; }
 .film-hero-orbit {
@@ -1408,7 +1412,7 @@ html:has([data-booting]) { overflow: hidden; }
   border: 1px solid #46637e;
   border-radius: 7px;
   background: var(--surface);
-  box-shadow: 0 8px 20px #041a2ca8;
+  box-shadow: 0 8px 20px #020f1ca8;
   font: 400 clamp(.56rem, 2.4cqw, .81rem)/1.4 var(--font-display);
 }
 .artifact-chrome {
@@ -1517,7 +1521,7 @@ html:has([data-booting]) { overflow: hidden; }
   transform: translateY(-50%);
 }
 .automation-canvas { background: radial-gradient(ellipse at 50% 50%, #09243f, transparent 73%); }
-.film-chapter--automation { background: radial-gradient(ellipse at 50% 60%, #0b2340, var(--bg) 72%); }
+.film-chapter--automation { background: radial-gradient(ellipse at 50% 60%, #071a2d, var(--bg) 72%); }
 .film-dialog { border-color: var(--hairline); background: var(--surface); }
 .film-chapter--systems, .film-chapter--contact { background: var(--bg); }
 
@@ -1586,21 +1590,7 @@ html:has([data-booting]) { overflow: hidden; }
     radial-gradient(circle at 52% 46%, #123d68 0, transparent 24%),
     radial-gradient(circle at 72% 28%, #1c5f9850, transparent 32%),
     radial-gradient(circle at 18% 78%, #12305a3d, transparent 36%),
-    #041a2c;
-}
-.intro-cinema::before {
-  position: absolute;
-  inset: -18%;
-  z-index: 1;
-  pointer-events: none;
-  content: '';
-  opacity: .5;
-  background:
-    radial-gradient(circle at 22% 24%, #6fc8ff33 0 1px, transparent 2px),
-    radial-gradient(circle at 74% 64%, #8ab8ff38 0 1px, transparent 2px),
-    radial-gradient(circle at 48% 38%, #f2f8ff36 0 1px, transparent 2px);
-  background-size: 180px 180px, 230px 230px, 140px 140px;
-  transform: translateX(calc(var(--intro-progress, 0) * -70px));
+    #020f1c;
 }
 .intro-shot {
   z-index: 2;
@@ -1661,7 +1651,7 @@ html:has([data-booting]) { overflow: hidden; }
 [data-intro-scene='boot-signal'] {
   background:
     radial-gradient(circle at 50% 50%, #164a7a 0, transparent 26%),
-    radial-gradient(circle at 50% 50%, #071a31 0, #041a2c 58%);
+    radial-gradient(circle at 50% 50%, #041323 0, #020f1c 58%);
 }
 [data-intro-scene='boot-signal'] .intro-field { opacity: .24; transform: scale(1.16); filter: saturate(1.35); }
 .intro-signal {
@@ -1727,7 +1717,7 @@ html:has([data-booting]) { overflow: hidden; }
   position: relative;
   overflow: hidden;
   border-color: #6fc8ff66;
-  background: linear-gradient(145deg, #0a243ae8, #0b213dd8);
+  background: linear-gradient(145deg, #071b2de8, #071a2dd8);
   box-shadow: 0 24px 80px #000b, inset 0 1px 0 #f2f8ff18;
   animation: intro-card-slam 620ms cubic-bezier(.16,1,.3,1) both;
 }
@@ -1771,7 +1761,7 @@ html:has([data-booting]) { overflow: hidden; }
 .intro-flow h3 { font-size: clamp(3.4rem, 7.6vw, 8rem); animation: intro-word-impact 560ms both; }
 .intro-flow .automation-labels li {
   border: 1px solid #6fc8ff55;
-  background: linear-gradient(145deg, #0a243aee, #0a203bd8);
+  background: linear-gradient(145deg, #071b2dee, #071a2dd8);
   box-shadow: 0 18px 54px #0009;
   animation: intro-card-slam 520ms both;
 }
@@ -1790,7 +1780,7 @@ html:has([data-booting]) { overflow: hidden; }
   background:
     radial-gradient(circle at 50% 50%, #f2f8ff30 0, transparent 12%),
     radial-gradient(circle at 50% 50%, #135584 0, transparent 34%),
-    #041a2c;
+    #020f1c;
 }
 [data-intro-scene='converge'] .intro-field { opacity: .78; transform: scale(1.2); filter: saturate(1.5); }
 .intro-convergence strong {
@@ -1815,9 +1805,9 @@ html:has([data-booting]) { overflow: hidden; }
 @keyframes intro-lockframe { from { opacity: 0; transform: scale(1.22); filter: blur(8px); } }
 [data-intro-scene='handoff'] {
   background:
-    linear-gradient(90deg, #041a2c 0 38%, transparent 70%),
+    linear-gradient(90deg, #020f1c 0 38%, transparent 70%),
     radial-gradient(circle at 72% 50%, #17598d66, transparent 34%),
-    #041a2c;
+    #020f1c;
 }
 [data-intro-scene='handoff'] .intro-field { opacity: .86; transform: translateX(25%) scale(1.16); }
 .intro-handoff { position: relative; }
@@ -1894,7 +1884,7 @@ html:has([data-booting]) { overflow: hidden; }
   min-height: 53px;
   padding: 2px clamp(18px, 4.7vw, 68px);
   border-bottom: 1px solid rgb(111 200 255 / 0.2);
-  background: #041a2c;
+  background: #020f1c;
   color: #6fc8ff;
   font: 700 0.7rem/1 var(--font-mono);
   letter-spacing: 0.14em;
@@ -3611,9 +3601,9 @@ html:has([data-booting]) { overflow: hidden; }
 }
 
 :root {
-  --bg-deep: #010b16;
+  --bg-deep: #00060d;
   --scrollbar-thumb: #1f5f87;
-  --accent-deep: #0d3b5f;
+  --accent-deep: #082f4e;
   --accent-ink: #02131f;
   --radius-xs: 6px;
   --radius-sm: 10px;
@@ -3635,7 +3625,7 @@ body {
   background:
     radial-gradient(circle at 76% 8%, rgb(111 200 255 / 0.12), transparent 30%),
     radial-gradient(circle at 4% 78%, rgb(138 184 255 / 0.09), transparent 35%),
-    linear-gradient(180deg, #062339, var(--bg) 34%, #031625);
+    linear-gradient(180deg, #031626, var(--bg) 34%, #010c17);
 }
 
 .film-hud {
@@ -3734,7 +3724,7 @@ body {
 .film-chapter--blueprint {
   background:
     radial-gradient(circle at 63% 42%, rgb(111 200 255 / 0.17), transparent 30%),
-    radial-gradient(ellipse at center, #10344f, #041a2c 72%);
+    radial-gradient(ellipse at center, #0b2941, #020f1c 72%);
 }
 
 .film-chapter--hero {
@@ -3742,7 +3732,7 @@ body {
     radial-gradient(circle at 72% 31%, rgb(111 200 255 / 0.26), transparent 24%),
     radial-gradient(ellipse at 86% 55%, #17669b 0%, transparent 43%),
     linear-gradient(116deg, transparent 0 52%, rgb(111 200 255 / 0.105) 60%, transparent 73%),
-    linear-gradient(180deg, #062339, #031625 66%, #041a2c);
+    linear-gradient(180deg, #031626, #010c17 66%, #020f1c);
 }
 
 .film-chapter--hero::before {
@@ -3770,7 +3760,7 @@ body {
   background:
     radial-gradient(circle at 50% 4%, rgb(111 200 255 / 0.18), transparent 34%),
     radial-gradient(circle at 74% 42%, rgb(138 184 255 / 0.12), transparent 32%),
-    linear-gradient(180deg, #062339, var(--bg) 36%);
+    linear-gradient(180deg, #031626, var(--bg) 36%);
 }
 
 .film-chapter--systems,
@@ -3786,27 +3776,27 @@ body {
     radial-gradient(circle at 52% 46%, rgb(30 94 145 / 0.9) 0, transparent 25%),
     radial-gradient(circle at 72% 28%, rgb(64 145 202 / 0.44), transparent 33%),
     radial-gradient(circle at 18% 78%, rgb(42 105 159 / 0.35), transparent 37%),
-    linear-gradient(180deg, #062339, #041a2c 72%);
+    linear-gradient(180deg, #031626, #020f1c 72%);
 }
 
 [data-intro-scene='boot-signal'] {
   background:
     radial-gradient(circle at 50% 50%, rgb(38 132 190 / 0.72) 0, transparent 27%),
-    radial-gradient(circle at 50% 50%, #0a2a47 0, #041a2c 60%);
+    radial-gradient(circle at 50% 50%, #071f35 0, #020f1c 60%);
 }
 
 [data-intro-scene='converge'] {
   background:
     radial-gradient(circle at 50% 50%, rgb(242 248 255 / 0.2) 0, transparent 13%),
     radial-gradient(circle at 50% 50%, #1b6ea4 0, transparent 35%),
-    #041a2c;
+    #020f1c;
 }
 
 [data-intro-scene='handoff'] {
   background:
-    linear-gradient(90deg, #041a2c 0 38%, transparent 70%),
+    linear-gradient(90deg, #020f1c 0 38%, transparent 70%),
     radial-gradient(circle at 72% 50%, rgb(44 143 204 / 0.48), transparent 35%),
-    #041a2c;
+    #020f1c;
 }
 
 .static-nav,
@@ -3874,7 +3864,7 @@ body {
     radial-gradient(circle at 52% 46%, rgb(30 94 145 / 0.72) 0, transparent 25%),
     radial-gradient(circle at 72% 28%, rgb(64 145 202 / 0.36), transparent 33%),
     radial-gradient(circle at 18% 78%, rgb(42 105 159 / 0.3), transparent 37%),
-    linear-gradient(180deg, #062339, #041a2c 72%);
+    linear-gradient(180deg, #031626, #020f1c 72%);
 }
 
 .intro-cinema .intro-cut { display: none; }
@@ -3996,7 +3986,8 @@ body {
 
 /* Ocean descent intro: continuous z-depth staging, no lateral film strip. */
 .intro-cinema--ocean {
-  background: #010b16;
+  inset: 0;
+  background: #00060d;
   --shot-gutter: max(var(--film-gutter), calc((100vw - 1136px) / 2));
 }
 
@@ -4012,7 +4003,7 @@ body {
   display: block;
   width: 100%;
   height: 100%;
-  background: #010b16;
+  background: #00060d;
 }
 
 .intro-instrument {
@@ -4603,4 +4594,86 @@ body {
     min-height: 62px;
     padding: 10px 11px;
   }
+}
+
+/* Underwater immersion: chrome leaves the water column while the skip control stays perceptible. */
+.cinematic-shell[data-booting] .film-hud--top,
+.cinematic-shell[data-booting] .chapter-rail,
+.cinematic-shell[data-booting] .film-hud-meter,
+.cinematic-shell[data-booting] .film-progress-value,
+.cinematic-shell[data-booting] .film-clock,
+.cinematic-shell[data-booting] .film-status,
+.cinematic-shell[data-booting] .film-sound,
+.intro-cinema--ocean .intro-register,
+.intro-cinema--ocean .intro-timeline {
+  opacity: calc(1 - var(--intro-immersion, 0));
+  transition: opacity 180ms linear, visibility 0ms 180ms, transform 180ms linear;
+}
+
+.cinematic-shell[data-booting] .film-hud--top {
+  transform: translateY(calc(var(--intro-immersion, 0) * -112%));
+}
+
+.cinematic-shell[data-booting] .chapter-rail {
+  transform: translateY(-50%) translateX(calc(var(--intro-immersion, 0) * 140%));
+}
+
+.intro-cinema--ocean .intro-register {
+  transform: translateY(calc(var(--intro-immersion, 0) * -18px));
+}
+
+.intro-cinema--ocean .intro-timeline {
+  transform: translateY(calc(var(--intro-immersion, 0) * 16px));
+}
+
+.cinematic-shell[data-booting] .film-hud--bottom {
+  border-top-color: transparent;
+  background: transparent;
+}
+
+.cinematic-shell[data-booting] .film-hud--bottom::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  content: '';
+  border-top: 1px solid #12354f;
+  background: linear-gradient(180deg, rgb(4 20 35 / 0.9), rgb(1 9 18 / 0.88));
+  opacity: calc(1 - var(--intro-immersion, 0));
+  transition: opacity 180ms linear;
+}
+
+.cinematic-shell[data-booting][data-intro-immersed] .film-hud--bottom {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.cinematic-shell[data-booting][data-intro-immersed] .film-hud--top,
+.cinematic-shell[data-booting][data-intro-immersed] .chapter-rail,
+.cinematic-shell[data-booting][data-intro-immersed] .film-hud-meter,
+.cinematic-shell[data-booting][data-intro-immersed] .film-progress-value,
+.cinematic-shell[data-booting][data-intro-immersed] .film-clock,
+.cinematic-shell[data-booting][data-intro-immersed] .film-status,
+.cinematic-shell[data-booting][data-intro-immersed] .film-sound,
+.intro-cinema--ocean[data-intro-immersed] .intro-register,
+.intro-cinema--ocean[data-intro-immersed] .intro-timeline {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.cinematic-shell[data-booting] .film-hud-action[data-skip-intro] {
+  position: relative;
+  z-index: 2;
+  border-color: rgb(111 200 255 / 0.58);
+  background: rgb(2 15 27 / 0.68);
+  box-shadow: 0 0 18px rgb(111 200 255 / 0.2), inset 0 0 14px rgb(111 200 255 / 0.05);
+  opacity: calc(1 - (var(--intro-immersion, 0) * 0.12));
+  backdrop-filter: blur(10px);
+}
+
+.cinematic-shell[data-booting] .film-hud-action[data-skip-intro]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  opacity: 1;
 }

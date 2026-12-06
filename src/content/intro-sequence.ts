@@ -110,10 +110,10 @@ export const introScenes: IntroSceneContract[] = [
 export const introSceneCount = introScenes.length;
 
 export const auroraIntroPalette = {
-  background: '#041a2c',
-  deepest: '#010b16',
-  panel: '#0a243a',
-  panel2: '#10344f',
+  background: '#020f1c',
+  deepest: '#00060d',
+  panel: '#071b2d',
+  panel2: '#0b2941',
   text: '#f2f8ff',
   secondary: '#bdd0e3',
   muted: '#9fb4ca',
