@@ -47,9 +47,13 @@ export function AboutClosing({ cinematic = false }: { cinematic?: boolean }) {
         <h2 id="about-title">{copy.contact.title}</h2>
         <p>{localize(profile.positioning)}</p>
         <p className="about-closing-note">{copy.contact.note}</p>
-        <a className="about-return film-mono" href={cinematic ? '#hero' : '#system-archive'}>
+        <button
+          type="button"
+          className="about-return film-mono"
+          onClick={() => document.querySelector(cinematic ? '#hero' : '#system-archive')?.scrollIntoView({ behavior: 'instant', block: 'start' })}
+        >
           {copy.contact.backToTop} <FilmIcon name="upRight" />
-        </a>
+        </button>
       </div>
       <div className="about-facts">
         <div className="contact-links" aria-label={copy.contact.linksAria}>

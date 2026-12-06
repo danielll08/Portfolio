@@ -2774,8 +2774,15 @@ async function testKeyboardAccessibility(cdp, results, info, screenshots, label)
 
       await pressKey(cdp, 'Enter');
       await sleep(240);
-      await pressKey(cdp, 'Tab');
-      await sleep(150);
+      const projectIndexPosition = await evaluate(cdp, `(() => {
+        const links = [...document.querySelectorAll('#film-mobile-nav a')];
+        return links.findIndex((link) => link.getAttribute('href') === '#project-index');
+      })()`);
+      if (projectIndexPosition < 0) throw new Error('mobile menu does not expose a project-index destination');
+      for (let index = 0; index <= projectIndexPosition; index += 1) {
+        await pressKey(cdp, 'Tab');
+        await sleep(70);
+      }
       await pressKey(cdp, 'Enter');
       await sleep(700);
       state = await evaluate(cdp, `(() => {

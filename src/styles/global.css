@@ -899,8 +899,8 @@ svg {
 .feature-controls { display: flex; gap: 8px; justify-content: space-between; margin-bottom: 15px; }
 .feature-ticks, .feature-arrows { display: flex; gap: 4px; }
 .feature-controls button {
-  width: 44px;
-  height: 44px;
+  width: 46px;
+  height: 46px;
   font: 500 0.72rem/1 var(--font-mono);
   border: 1px solid #2d4a66;
   color: var(--text-secondary);
@@ -2118,14 +2118,8 @@ html:has([data-booting]) { overflow: hidden; }
 }
 
 @keyframes chapter-arrive {
-  from {
-    opacity: 0.2;
-    transform: translateY(18px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+  from { opacity: 0.2; }
+  to { opacity: 1; }
 }
 
 .film-cut {
@@ -2443,7 +2437,7 @@ html:has([data-booting]) { overflow: hidden; }
   gap: 6px;
   align-items: center;
   min-width: 112px;
-  min-height: 44px;
+  min-height: 46px;
   padding: 5px 8px;
   color: var(--text-secondary);
   border: 1px solid rgb(122 167 255 / 0.18);
@@ -2860,5 +2854,38 @@ html:has([data-booting]) { overflow: hidden; }
 @media (max-width: 620px) {
   .film-blueprint-grid {
     transform: translateY(calc(var(--parallax, 0) * 1px));
+  }
+}
+
+.automation-diagram {
+  min-height: clamp(380px, 52svh, 500px);
+}
+
+@media (max-width: 720px) {
+  .automation-flow-cards {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .automation-node {
+    gap: 3px;
+    min-height: 52px;
+    padding: 8px 10px;
+  }
+
+  .automation-node:not(:last-child)::after {
+    top: auto;
+    bottom: -8px;
+    left: 50%;
+    content: '↓';
+    transform: translateX(-50%);
+  }
+
+  .automation-node strong {
+    font-size: 0.68rem;
+  }
+
+  .automation-node > span {
+    font-size: 0.46rem;
   }
 }
