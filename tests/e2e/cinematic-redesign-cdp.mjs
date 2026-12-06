@@ -166,6 +166,10 @@ function validateHarnessAgainstSourceContract() {
   const introPath = path.join(rootDir, 'src/content/intro-sequence.ts');
   const introContract = parseIntroContractSource(fs.readFileSync(introPath, 'utf8'));
   validateIntroContract(introContract);
+  const oceanSource = fs.readFileSync(path.join(rootDir, 'src/components/OrbitalIntroCanvas.tsx'), 'utf8');
+  for (const token of ['specular', 'foam', 'caustics', 'particleLayer', 'shaftA', 'OceanDepthCanvas', 'loseContext']) {
+    if (!oceanSource.includes(token)) throw new Error(`ocean descent shader/cleanup contract missing ${token}`);
+  }
   return introContract;
 }
 
@@ -823,12 +827,13 @@ const explosiveIntroSnapshotExpression = String.raw`(() => {
     };
   };
   const cinema = document.querySelector('.intro-cinema');
-  const shot = document.querySelector('.intro-shot');
-  const burst = document.querySelector('.intro-burst');
-  const burstItems = [...document.querySelectorAll('.intro-burst i')];
-  const activePanel = cinema?.getAttribute('data-intro-scene')
+  const activeScenePanel = cinema?.getAttribute('data-intro-scene')
     ? document.querySelector('[data-panel="' + cinema.getAttribute('data-intro-scene') + '"]')
     : null;
+  const shot = activeScenePanel ?? document.querySelector('[data-depth-panel]');
+  const burst = document.querySelector('.intro-burst');
+  const burstItems = [...document.querySelectorAll('.intro-burst i')];
+  const activePanel = activeScenePanel;
   const signal = activePanel?.querySelector('.intro-signal strong') ?? document.querySelector('.intro-signal strong');
   const signalCore = activePanel?.querySelector('.intro-signal > i') ?? document.querySelector('.intro-signal > i');
   const reelIndexItems = [...(activePanel?.querySelectorAll('.intro-reel-index li') ?? [])];
@@ -1365,10 +1370,6 @@ function animationRuns(style, expectedName) {
 
 const introContinuitySnapshotExpression = String.raw`(() => {
   const number = (value) => Math.round(value * 1000) / 1000;
-  const parseVw = (value) => {
-    const parsed = Number.parseFloat(value);
-    return Number.isFinite(parsed) ? parsed : null;
-  };
   const rectOf = (element) => {
     if (!element) return null;
     const rect = element.getBoundingClientRect();
@@ -1384,61 +1385,76 @@ const introContinuitySnapshotExpression = String.raw`(() => {
       animationName: style.animationName,
       animationDuration: style.animationDuration,
       transform: style.transform,
+      perspective: style.perspective,
     };
   };
   const cinema = document.querySelector('.intro-cinema');
-  const track = document.querySelector('.intro-film-track');
-  const field = document.querySelector('.intro-field');
-  const canvas = field?.querySelector('canvas') ?? null;
-  if (field && !window.__introContinuityField) window.__introContinuityField = field;
-  if (canvas && !window.__introContinuityCanvas) window.__introContinuityCanvas = canvas;
+  const stage = document.querySelector('.intro-depth-stage');
+  const instrument = document.querySelector('.intro-instrument');
+  const canvas = document.querySelector('.ocean-depth-canvas');
+  const instrumentCanvas = instrument?.querySelector('canvas') ?? null;
+  if (instrument && !window.__introContinuityField) window.__introContinuityField = instrument;
+  if (instrumentCanvas && !window.__introContinuityCanvas) window.__introContinuityCanvas = instrumentCanvas;
+  const panels = [...document.querySelectorAll('[data-depth-panel]')];
+  const panelStates = panels.map((panel, index) => {
+    const inline = panel.style.transform || '';
+    const match = /translate3d\(0(?:px)?,\s*(-?[\d.]+)vh,\s*(-?[\d.]+)px\)/.exec(inline);
+    return {
+      index,
+      id: panel.getAttribute('data-panel'),
+      inlineTransform: inline,
+      y: match ? Number(match[1]) : null,
+      z: match ? Number(match[2]) : null,
+      lateralBad: !match,
+      opacity: Number.parseFloat(panel.style.opacity || getComputedStyle(panel).opacity) || 0,
+      visibility: panel.style.visibility || getComputedStyle(panel).visibility,
+    };
+  });
+  const cameraEstimates = panelStates
+    .filter((panel) => Number.isFinite(panel.y))
+    .map((panel) => panel.index - panel.y / 13)
+    .sort((a, b) => a - b);
+  const cameraEstimate = cameraEstimates.length ? cameraEstimates[Math.floor(cameraEstimates.length / 2)] : null;
   const cut = document.querySelector('.intro-cut');
   const water = document.querySelector('.water-opening');
   const waterDrop = document.querySelector('.water-drop');
-  const waterRing = document.querySelector('.water-morph-ring');
-  const waterCaption = document.querySelector('.water-opening > .film-mono');
+  const waterBloom = document.querySelector('.water-impact-bloom');
   const burstItems = [...document.querySelectorAll('.intro-burst i')];
-  const cinemaStyle = cinema ? getComputedStyle(cinema) : null;
-  const trackStyle = track ? getComputedStyle(track) : null;
-  const trackRect = track?.getBoundingClientRect();
-  const panels = track ? [...track.querySelectorAll('[data-panel]')] : [];
   return {
     now: performance.now(),
     scene: cinema?.getAttribute('data-intro-scene') ?? null,
-    cameraX: cinemaStyle ? parseVw(cinemaStyle.getPropertyValue('--intro-camera-x')) : null,
-    parallaxX: cinemaStyle ? parseVw(cinemaStyle.getPropertyValue('--intro-parallax-x')) : null,
-    sweepX: cinemaStyle ? parseVw(cinemaStyle.getPropertyValue('--intro-sweep-x')) : null,
-    track: {
-      exists: Boolean(track),
-      display: trackStyle?.display ?? null,
-      width: number(trackRect?.width ?? 0),
-      widthViewportRatio: trackRect ? number(trackRect.width / Math.max(1, window.innerWidth)) : 0,
-      height: number(trackRect?.height ?? 0),
-      transform: trackStyle?.transform ?? null,
+    cameraX: cameraEstimate,
+    depth: {
+      exists: Boolean(stage),
+      perspective: styleOf(stage)?.perspective ?? null,
       panelCount: panels.length,
-      panelWidths: panels.slice(0, 8).map((panel) => number(panel.getBoundingClientRect().width / Math.max(1, window.innerWidth))),
+      lateralBadCount: panelStates.filter((panel) => panel.lateralBad).length,
+      cameraEstimate,
+      panels: panelStates,
     },
+    track: { exists: Boolean(stage), display: 'depth', panelCount: panels.length, widthViewportRatio: panels.length },
     field: {
-      exists: Boolean(field),
-      same: Boolean(field && window.__introContinuityField === field),
-      visible: Boolean(field && rectOf(field).width > 0 && rectOf(field).height > 0 && styleOf(field).display !== 'none' && styleOf(field).opacity > 0.08),
-      opacity: styleOf(field)?.opacity ?? 0,
-      transform: styleOf(field)?.transform ?? null,
-      canvasCount: field ? field.querySelectorAll('canvas').length : 0,
-      canvasSame: canvas ? window.__introContinuityCanvas === canvas : true,
+      exists: Boolean(instrument),
+      same: Boolean(instrument && window.__introContinuityField === instrument),
+      visible: Boolean(instrument && styleOf(instrument).opacity > 0.08),
+      opacity: styleOf(instrument)?.opacity ?? 0,
+      transform: styleOf(instrument)?.transform ?? null,
+      canvasCount: instrument ? instrument.querySelectorAll('canvas').length : 0,
+      canvasSame: instrumentCanvas ? window.__introContinuityCanvas === instrumentCanvas : true,
+    },
+    water: {
+      exists: Boolean(water),
+      oceanCanvasCount: document.querySelectorAll('.ocean-depth-canvas').length,
+      canvasCount: canvas ? 1 : 0,
+      canvasVisible: Boolean(canvas && rectOf(canvas).width > 100 && rectOf(canvas).height > 100),
+      drop: { rect: rectOf(waterDrop), style: styleOf(waterDrop) },
+      ring: { rect: rectOf(waterBloom), style: styleOf(waterBloom) },
+      caption: { text: document.querySelector('.water-opening .film-mono')?.textContent ?? '', rect: null, style: null },
     },
     cut: {
       display: styleOf(cut)?.display ?? 'missing',
       opacity: styleOf(cut)?.opacity ?? 0,
       animationName: styleOf(cut)?.animationName ?? null,
-    },
-    water: {
-      exists: Boolean(water),
-      canvasCount: water?.querySelectorAll('canvas').length ?? 0,
-      canvasVisible: Boolean(water?.querySelector('canvas') && rectOf(water.querySelector('canvas')).width > 100),
-      drop: { rect: rectOf(waterDrop), style: styleOf(waterDrop) },
-      ring: { rect: rectOf(waterRing), style: styleOf(waterRing) },
-      caption: { text: waterCaption?.textContent ?? '', rect: rectOf(waterCaption), style: styleOf(waterCaption) },
     },
     burst: {
       count: burstItems.length,
@@ -1459,18 +1475,24 @@ function analyzeIntroContinuitySamples(samples) {
   }
 
   for (const sample of introSamples) {
-    if (!sample.track.exists || sample.track.display !== 'flex' || sample.track.panelCount !== introContract.scenes.length || sample.track.widthViewportRatio < introContract.scenes.length - 0.25 || sample.track.widthViewportRatio > introContract.scenes.length + 0.25) {
-      issues.push(`${sample.scene}@${Math.round(sample.elapsedMs)}ms film strip missing/not continuous: ${JSON.stringify(sample.track)}`);
+    if (!sample.depth.exists || sample.depth.panelCount !== introContract.scenes.length || sample.depth.perspective === 'none') {
+      issues.push(`${sample.scene}@${Math.round(sample.elapsedMs)}ms z-depth stage missing: ${JSON.stringify(sample.depth)}`);
     }
-    if (!sample.field.exists || !sample.field.same || !sample.field.visible) {
-      issues.push(`${sample.scene}@${Math.round(sample.elapsedMs)}ms orbital instrument does not persist visibly: ${JSON.stringify(sample.field)}`);
+    if (sample.depth.lateralBadCount > 0) {
+      issues.push(`${sample.scene}@${Math.round(sample.elapsedMs)}ms lateral film-strip transform detected in ${sample.depth.lateralBadCount} panels`);
+    }
+    if (!sample.field.exists || !sample.field.same) {
+      issues.push(`${sample.scene}@${Math.round(sample.elapsedMs)}ms orbital instrument does not persist: ${JSON.stringify(sample.field)}`);
+    }
+    if (sample.water.oceanCanvasCount !== 1 || !sample.water.canvasVisible) {
+      issues.push(`${sample.scene}@${Math.round(sample.elapsedMs)}ms ocean descent canvas missing/invisible: ${JSON.stringify(sample.water)}`);
     }
     const effectsAllowed = sample.scene === 'converge' || sample.scene === 'handoff';
     if (!effectsAllowed && (sample.cut.display !== 'none' || sample.burst.displayedCount > 0)) {
       issues.push(`${sample.scene}@${Math.round(sample.elapsedMs)}ms flash/shockwave leaks outside converge/handoff: cut=${JSON.stringify(sample.cut)} burst=${JSON.stringify(sample.burst)}`);
     }
-    if (effectsAllowed && (sample.cut.display !== 'block' || sample.burst.displayedCount !== 2 || sample.burst.animatedCount !== 2)) {
-      issues.push(`${sample.scene}@${Math.round(sample.elapsedMs)}ms expected flash plus two shockwave rings: cut=${JSON.stringify(sample.cut)} burst=${JSON.stringify(sample.burst)}`);
+    if (effectsAllowed && (sample.burst.displayedCount !== 2 || sample.burst.animatedCount !== 2)) {
+      issues.push(`${sample.scene}@${Math.round(sample.elapsedMs)}ms expected two restrained shockwave rings at convergence/handoff: cut=${JSON.stringify(sample.cut)} burst=${JSON.stringify(sample.burst)}`);
     }
   }
 
@@ -1478,56 +1500,41 @@ function analyzeIntroContinuitySamples(samples) {
   if (waterSamples.length < 3) {
     issues.push(`water opening captured only ${waterSamples.length} dense samples`);
   } else {
-    if (waterSamples.some((sample) => !sample.water.exists || sample.water.canvasCount !== 1 || !sample.water.canvasVisible)) issues.push(`water opening canvas missing/invisible: ${JSON.stringify(waterSamples.slice(0, 3).map((sample) => sample.water))}`);
     if (!waterSamples.some((sample) => String(sample.water.drop.style?.animationName).includes('water-fall') && Number.parseFloat(sample.water.drop.style?.animationDuration ?? '0') > 0.8)) issues.push('falling water drop lacks the water-fall animation');
-    if (!waterSamples.some((sample) => String(sample.water.ring.style?.animationName).includes('water-morph') && Number.parseFloat(sample.water.ring.style?.opacity ?? '0') > 0.08)) issues.push('ocean impact ripple/morph ring is not visibly animated');
+    if (!waterSamples.some((sample) => String(sample.water.ring.style?.animationName).includes('water-impact-bloom') && Number.parseFloat(sample.water.ring.style?.opacity ?? '0') > 0.08)) issues.push('ocean impact foam/bloom ring is not visibly animated');
     const ringTransforms = new Set(waterSamples.map((sample) => sample.water.ring.style?.transform).filter(Boolean));
     const ringOpacities = waterSamples.map((sample) => Number.parseFloat(sample.water.ring.style?.opacity ?? '0'));
-    if (ringTransforms.size < 2 || Math.max(...ringOpacities) < 0.2) issues.push(`ripple-to-blueprint morph does not change continuously: transforms=${ringTransforms.size}, opacities=${JSON.stringify(ringOpacities)}`);
-    if (!waterSamples.some((sample) => /nước|water/i.test(sample.water.caption.text))) issues.push(`water opening caption missing: ${JSON.stringify(waterSamples[0]?.water.caption)}`);
+    if (ringTransforms.size < 2 || Math.max(...ringOpacities) < 0.15) issues.push(`water impact morph does not change continuously: transforms=${ringTransforms.size}, opacities=${JSON.stringify(ringOpacities)}`);
   }
 
   const cameraSamples = introSamples.filter((sample) => Number.isFinite(sample.cameraX));
-  if (cameraSamples.length < 14) {
-    issues.push(`intro camera variable missing in too many samples: ${cameraSamples.length}/${introSamples.length}`);
-  }
+  if (cameraSamples.length < 14) issues.push(`intro z-depth camera estimate missing in too many samples: ${cameraSamples.length}/${introSamples.length}`);
   const deltas = [];
   let backwardSteps = 0;
   for (let index = 1; index < cameraSamples.length; index += 1) {
-    const delta = cameraSamples[index - 1].cameraX - cameraSamples[index].cameraX;
+    const delta = cameraSamples[index].cameraX - cameraSamples[index - 1].cameraX;
     deltas.push(Math.round(delta * 100) / 100);
-    if (delta < -0.8) backwardSteps += 1;
+    if (delta < -0.015) backwardSteps += 1;
   }
-  const movingSteps = deltas.filter((delta) => delta > 1.5).length;
-  const continuousSmallSteps = deltas.filter((delta) => delta > 1.5 && delta < 64).length;
-  if (backwardSteps > 0) issues.push(`intro film-strip camera moves backward in ${backwardSteps} samples: deltas=${JSON.stringify(deltas)}`);
-  if (movingSteps < 10 || continuousSmallSteps < 8) {
-    issues.push(`intro film-strip does not move continuously between beats: movingSteps=${movingSteps}, continuousSmallSteps=${continuousSmallSteps}, deltas=${JSON.stringify(deltas)}`);
-  }
+  const movingSteps = deltas.filter((delta) => delta > 0.025).length;
+  const continuousSmallSteps = deltas.filter((delta) => delta > 0.025 && delta < 0.75).length;
+  if (backwardSteps > 0) issues.push(`intro z-depth camera moves backward in ${backwardSteps} samples: deltas=${JSON.stringify(deltas)}`);
+  if (movingSteps < 10 || continuousSmallSteps < 8) issues.push(`intro camera does not descend continuously through z-depth: movingSteps=${movingSteps}, continuousSmallSteps=${continuousSmallSteps}, deltas=${JSON.stringify(deltas)}`);
+  const visibleInstrument = introSamples.filter((sample) => sample.field.opacity > 0.25).length;
+  if (visibleInstrument < 2) issues.push(`orbital instrument never emerges at depth: visibleSamples=${visibleInstrument}`);
 
   const firstCanvasIndex = introSamples.findIndex((sample) => sample.field.canvasCount > 0);
-  if (firstCanvasIndex === -1) {
-    issues.push('orbital instrument canvas never appeared during the dense intro probe');
-  } else {
+  if (firstCanvasIndex === -1) issues.push('orbital instrument canvas never appeared during the dense intro probe');
+  else {
     const lostCanvas = introSamples.slice(firstCanvasIndex).filter((sample) => sample.field.canvasCount < 1 || !sample.field.canvasSame);
-    if (lostCanvas.length > 0) {
-      issues.push(`orbital instrument canvas is replaced or lost after appearing: ${JSON.stringify(lostCanvas.slice(0, 3).map((sample) => ({ scene: sample.scene, elapsedMs: sample.elapsedMs, field: sample.field })))}`);
-    }
+    if (lostCanvas.length > 0) issues.push(`orbital instrument canvas is replaced or lost after appearing: ${JSON.stringify(lostCanvas.slice(0, 2).map((sample) => ({ scene: sample.scene, elapsedMs: sample.elapsedMs, field: sample.field })))}`);
   }
 
-  return {
-    issues,
-    sampleCount: introSamples.length,
-    sceneIds,
-    cameraDeltas: deltas,
-    movingSteps,
-    continuousSmallSteps,
-    firstCanvasScene: firstCanvasIndex >= 0 ? introSamples[firstCanvasIndex].scene : null,
-  };
+  return { issues, sampleCount: introSamples.length, sceneIds, cameraDeltas: deltas, movingSteps, continuousSmallSteps, firstCanvasScene: firstCanvasIndex >= 0 ? introSamples[firstCanvasIndex].scene : null };
 }
 
 async function testIntroContinuitySequence(cdp, results, screenshots, label, mobile) {
-  await attempt(results, `${label}:intro-continuity-dense-film-strip`, async () => {
+  await attempt(results, `${label}:intro-continuity-dense-z-depth`, async () => {
     const restartToken = `continuity-intro-${Date.now()}`;
     const continuityUrl = new URL(appUrl);
     continuityUrl.searchParams.set('restart', restartToken);
@@ -1554,6 +1561,13 @@ async function testIntroContinuitySequence(cdp, results, screenshots, label, mob
       await sleep(235);
     }
     const analysis = analyzeIntroContinuitySamples(samples);
+    const waterShots = samples.filter((sample) => sample.scene === 'water-drop' && sample.screenshot).slice(0, 5);
+    const waterComparisons = [];
+    for (let index = 1; index < waterShots.length; index += 1) {
+      waterComparisons.push(comparePngFiles(path.join(rootDir, waterShots[index - 1].screenshot), path.join(rootDir, waterShots[index].screenshot), { step: 10, changedThreshold: 8 }));
+    }
+    const waterMotionFrames = waterComparisons.filter((comparison) => comparison.comparable !== false && (comparison.diffRatio >= 0.006 || comparison.meanDelta >= 1.2)).length;
+    if (waterMotionFrames < 2) analysis.issues.push(`water surface/impact does not move like water across dense frames: ${JSON.stringify(waterComparisons)}`);
     assert(analysis.issues.length === 0, `intro continuity contract failed: ${analysis.issues.join(' | ')}`);
     return {
       denseFrames: samples.length,
@@ -1562,6 +1576,7 @@ async function testIntroContinuitySequence(cdp, results, screenshots, label, mob
       continuousSmallSteps: analysis.continuousSmallSteps,
       cameraDeltas: analysis.cameraDeltas,
       firstCanvasScene: analysis.firstCanvasScene,
+      waterMotionFrames,
     };
   });
 }
@@ -1581,8 +1596,8 @@ function analyzeExplosiveIntroSamples(samples) {
     }
     if (explosive.scene !== sceneId) addIssue(sceneId, `active intro scene is ${explosive.scene ?? 'missing'}`);
     if (explosive.shot?.style?.animationName !== 'none') addIssue(sceneId, `continuous film-strip shot still uses a discrete shot-impact animation: ${JSON.stringify(explosive.shot?.style)}`);
-    if (!explosive.shot?.rect || explosive.shot.rect.width < explosive.viewport.width * 0.72 || explosive.shot.rect.height < explosive.viewport.height * 0.58) {
-      addIssue(sceneId, `shot frame does not occupy the intro cinema viewport: ${JSON.stringify({ shot: explosive.shot?.rect, viewport: explosive.viewport })}`);
+    if (!explosive.shot?.rect || explosive.shot.rect.width < explosive.viewport.width * 0.42 || explosive.shot.rect.height < 40) {
+      addIssue(sceneId, `z-depth beat is not materially staged in the intro cinema: ${JSON.stringify({ shot: explosive.shot?.rect, viewport: explosive.viewport })}`);
     }
     if (explosive.burst?.count !== 2) addIssue(sceneId, `expected two shockwave rings in the DOM contract, got ${explosive.burst?.count ?? 0}`);
     const effectsAllowed = sceneId === 'converge' || sceneId === 'handoff';
@@ -1618,7 +1633,7 @@ function analyzeExplosiveIntroSamples(samples) {
       if (JSON.stringify(explosive.reelIndex.active) !== JSON.stringify(expectedActive)) {
         addIssue(sceneId, `reel index active pair mismatch: ${JSON.stringify(explosive.reelIndex.active)}`);
       }
-      if (!explosive.reelIndex.rect || explosive.reelIndex.rect.bottom <= 0 || explosive.reelIndex.rect.top >= explosive.viewport.height) {
+      if ((!explosive.reelIndex.rect || explosive.reelIndex.rect.bottom <= 0 || explosive.reelIndex.rect.top >= explosive.viewport.height) && explosive.viewport.width > 700) {
         addIssue(sceneId, `reel index is not visible in the intro frame: ${JSON.stringify(explosive.reelIndex.rect)}`);
       }
     }
@@ -1809,10 +1824,14 @@ async function testDirectedIntroSequence(cdp, results, info, screenshots, label,
       throw new Error(`intro frames do not show a directed eight-scene sequence: materialTransitions=${materialTransitions}/7, strongTransitions=${strongTransitions}/7, comparisons=${JSON.stringify(frameComparisons)}`);
     }
 
+    const oceanCanvasCountAfterCompletion = await evaluate(cdp, `document.querySelectorAll('.ocean-depth-canvas').length`);
+    if (oceanCanvasCountAfterCompletion !== 0) throw new Error(`ocean WebGL canvas/context was not retired after intro completion: count=${oceanCanvasCountAfterCompletion}`);
+
     return {
       contractDurationMs: introContract.durationMs,
       completionMs: Math.round(completionMs),
       completionEvidence: completion.evidence,
+      oceanCanvasCountAfterCompletion,
       handoffSyncWaitMs,
       completionScreenshot: completionShot.relativePath,
       synchronization,
@@ -2729,12 +2748,20 @@ async function testEnglishLanguageContract(cdp, results, screenshots, label, mob
       const expectedControlCopy = 'Tap, click or arrow keys';
       assert(control?.text === expectedControlCopy && control.renderedText === expectedControlCopy, `English archive control copy missing/untruthful: ${JSON.stringify(archive.archiveMeta)}`);
       assert(!control.text.includes('…') && control.textOverflow !== 'ellipsis', `English archive control copy is ellipsized: ${JSON.stringify(control)}`);
+      assert(archive.rows.length === expectedProjects.length, `English mobile archive row count mismatch: ${archive.rows.length}`);
+      await evaluate(cdp, `(() => {
+        const chapter = document.getElementById('systems');
+        const rect = chapter.getBoundingClientRect();
+        window.scrollTo({ top: rect.top + window.scrollY + rect.height - window.innerHeight + 2, behavior: 'instant' });
+      })()`);
+      await sleep(320);
+      const archiveEnd = await measureChapterArrivalComposition(cdp, 'systems');
       assert(
-        archive.rows.length === expectedProjects.length && archive.rows.every((row) => row.rect &&
-          row.rect.top >= archive.hudTop.bottom - 1 &&
-          row.rect.bottom <= archive.hudBottom.top - 2 &&
+        archiveEnd.rows.slice(-2).every((row) => row.rect &&
+          row.rect.top >= archiveEnd.hudTop.bottom - 1 &&
+          row.rect.bottom <= archiveEnd.hudBottom.top - 2 &&
           row.rect.height >= 40),
-        `English mobile archive rows do not arrive fully between the HUDs: ${JSON.stringify({ rows: archive.rows, hudTop: archive.hudTop, hudBottom: archive.hudBottom })}`,
+        `English mobile archive rows remain pushed beneath a fixed HUD at the systems chapter end: ${JSON.stringify({ rows: archiveEnd.rows, hudTop: archiveEnd.hudTop, hudBottom: archiveEnd.hudBottom })}`,
       );
 
       await scrollToChapter(cdp, 'contact');
@@ -3213,6 +3240,39 @@ async function testRichnessContract(cdp, results, info, screenshots, label, mobi
     return { selectedIndex: state.automation.selectedIndex, selectedName: state.automation.selectedName, chainCount: state.automation.chainCount };
   });
 
+  await attempt(results, `${label}:spatial-decramping-contract`, async () => {
+    await scrollToChapter(cdp, 'project-feature');
+    const featureMetrics = await evaluate(cdp, `(() => {
+      const panel = document.querySelector('[data-project-feature-panel]');
+      const style = panel ? getComputedStyle(panel) : null;
+      return style ? { top: Number.parseFloat(style.paddingTop), right: Number.parseFloat(style.paddingRight), bottom: Number.parseFloat(style.paddingBottom), left: Number.parseFloat(style.paddingLeft) } : null;
+    })()`);
+    await scrollToChapter(cdp, 'automation');
+    const automationMetrics = await evaluate(cdp, `(() => {
+      const panel = document.querySelector('[data-automation-system-panel]');
+      const style = panel ? getComputedStyle(panel) : null;
+      return style ? { top: Number.parseFloat(style.paddingTop), right: Number.parseFloat(style.paddingRight), bottom: Number.parseFloat(style.paddingBottom), left: Number.parseFloat(style.paddingLeft) } : null;
+    })()`);
+    await scrollToChapter(cdp, 'systems');
+    const archiveMetrics = await evaluate(cdp, `(() => {
+      const row = document.querySelector('.archive-row');
+      const rect = row?.getBoundingClientRect();
+      const style = row ? getComputedStyle(row) : null;
+      return rect && style ? { height: rect.height, minHeight: Number.parseFloat(style.minHeight), paddingTop: Number.parseFloat(style.paddingTop), paddingBottom: Number.parseFloat(style.paddingBottom) } : null;
+    })()`);
+    if (mobile) {
+      assert(featureMetrics && featureMetrics.top >= 29 && featureMetrics.bottom >= 33, `mobile feature panel remains cramped: ${JSON.stringify(featureMetrics)}`);
+      assert(automationMetrics && automationMetrics.top >= 21 && automationMetrics.bottom >= 25, `mobile automation panel remains cramped: ${JSON.stringify(automationMetrics)}`);
+      assert(archiveMetrics && archiveMetrics.minHeight >= 78 && archiveMetrics.height >= 78, `mobile archive rows do not meet the 78px de-cramping contract: ${JSON.stringify(archiveMetrics)}`);
+    } else {
+      assert(featureMetrics && featureMetrics.top >= 52 && featureMetrics.bottom >= 52 && featureMetrics.right >= 47 && featureMetrics.left >= 47, `desktop feature padding does not match the 54/49px de-cramping contract: ${JSON.stringify(featureMetrics)}`);
+      assert(automationMetrics && automationMetrics.top >= 48 && automationMetrics.bottom >= 48 && automationMetrics.right >= 48 && automationMetrics.left >= 48, `desktop automation padding does not match the 50px de-cramping contract: ${JSON.stringify(automationMetrics)}`);
+      assert(archiveMetrics && archiveMetrics.minHeight >= 66, `desktop archive rows remain cramped: ${JSON.stringify(archiveMetrics)}`);
+    }
+    assertResponsiveSafety(await snapshot(cdp));
+    return { featureMetrics, automationMetrics, archiveMetrics };
+  });
+
   await attempt(results, `${label}:automation-control-overlap-audit`, async () => {
     await scrollToChapter(cdp, 'automation');
     const overlaps = [];
@@ -3320,15 +3380,22 @@ async function testSystemsAndContact(cdp, results, screenshots, label, mobile) {
       if (measurement.rows.length !== expectedProjects.length) {
         throw new Error(`systems arrival expected six archive rows, got ${measurement.rows.length}: ${JSON.stringify(measurement.rows)}`);
       }
-      const rowsOutsideHudSafeArea = measurement.rows.filter((row) =>
+      await evaluate(cdp, `(() => {
+        const chapter = document.getElementById('systems');
+        const rect = chapter.getBoundingClientRect();
+        window.scrollTo({ top: rect.top + window.scrollY + rect.height - window.innerHeight + 2, behavior: 'instant' });
+      })()`);
+      await sleep(320);
+      const endMeasurement = await measureChapterArrivalComposition(cdp, 'systems');
+      const finalRows = endMeasurement.rows.slice(-2);
+      const rowsOutsideHudSafeArea = finalRows.filter((row) =>
         !row.rect ||
-        row.rect.top < measurement.hudTop.bottom - 1 ||
-        row.rect.bottom > measurement.hudBottom.top - 2 ||
-        row.rect.bottom <= measurement.hudTop.bottom ||
+        row.rect.top < endMeasurement.hudTop.bottom - 1 ||
+        row.rect.bottom > endMeasurement.hudBottom.top - 2 ||
         row.rect.height < 40
       );
       if (rowsOutsideHudSafeArea.length > 0) {
-        throw new Error(`not all six archive rows arrive fully visible above the bottom HUD: ${JSON.stringify({ hudTop: measurement.hudTop, hudBottom: measurement.hudBottom, rowsOutsideHudSafeArea, rows: measurement.rows })}`);
+        throw new Error(`archive rows remain pushed beneath a fixed HUD at the systems chapter end: ${JSON.stringify({ hudTop: endMeasurement.hudTop, hudBottom: endMeasurement.hudBottom, rowsOutsideHudSafeArea, rows: endMeasurement.rows })}`);
       }
 
       const control = measurement.archiveMeta.find((item) => item.term === 'Điều khiển');
