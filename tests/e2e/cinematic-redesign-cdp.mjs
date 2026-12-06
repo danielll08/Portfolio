@@ -1276,6 +1276,16 @@ function analyzeExplosiveIntroSamples(samples) {
 async function testDirectedIntroSequence(cdp, results, info, screenshots, label, mobile) {
   let explosiveIntroSamples = null;
   await attempt(results, `${label}:aurora-intro-eight-scene-auto-completion`, async () => {
+    const restartToken = `directed-intro-${Date.now()}`;
+    const directedIntroUrl = new URL(appUrl);
+    directedIntroUrl.searchParams.set('restart', restartToken);
+    await cdp.send('Page.navigate', { url: directedIntroUrl.toString() });
+    await waitFor(
+      cdp,
+      `location.search.includes(${JSON.stringify(restartToken)}) && Boolean(document.querySelector('[data-cinematic-shell]')) && Boolean(document.querySelector('[data-intro-scene]'))`,
+      'fresh directed intro scene',
+      5000,
+    );
     const first = await evaluate(cdp, introSnapshotExpression);
     if (!first.boot?.visible && !first.shellBooting) {
       throw new Error(`boot/intro presence is missing at opening: boot=${JSON.stringify(first.boot)}, shellBooting=${first.shellBooting}`);
