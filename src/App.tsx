@@ -184,12 +184,7 @@ function FilmHud({ chapter, booting, progress, onSkip, onNavigate }: {
         <span className="film-status"><i aria-hidden="true" />3D<span className="film-status-word"> {copy.hud.running}</span></span>
         <button type="button" className="film-sound" aria-label={copy.hud.soundAria} aria-pressed={sound}
           onClick={toggleSound}><FilmIcon name={sound ? 'sound' : 'muted'} /> <span className="film-sound-label">{copy.hud.sound}</span></button>
-        {booting ? (
-          <button type="button" className="film-hud-action" data-skip-intro onClick={onSkip}
-            onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); onSkip(); } }}>{copy.hud.skipIntro} <FilmIcon name="downRight" /></button>
-        ) : (
-          <a className="film-hud-action" href="#project-index">{copy.hud.projectFiles} <FilmIcon name="downRight" /></a>
-        )}
+        {!booting && <a className="film-hud-action" href="#project-index">{copy.hud.projectFiles} <FilmIcon name="downRight" /></a>}
       </div>
     </>
   );
@@ -405,6 +400,11 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
       <OrbitalCursor />
       <FilmHud chapter={cinematicChapters[currentChapter]} progress={progress} booting={showBoot} onSkip={skipIntro} onNavigate={navigateFromMenu} />
       <ChapterRail currentChapter={currentChapter} progress={progress} booting={showBoot} onNavigate={navigateFromMenu} />
+      {showBoot && (
+        <button type="button" className="intro-skip-control" data-skip-intro onClick={skipIntro}>
+          {copy.hud.skipIntro} <FilmIcon name="downRight" />
+        </button>
+      )}
       <main>
         <Chapter id="boot" title="boot-title">
           <h2 id="boot-title" className="visually-hidden">{copy.intro.bootTitle}</h2>
