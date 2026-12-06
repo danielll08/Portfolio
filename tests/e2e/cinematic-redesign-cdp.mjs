@@ -267,7 +267,6 @@ const domSnapshotExpression = String.raw`(() => {
       disabled: Boolean(element.disabled),
       tabIndex: element.tabIndex,
       role: element.getAttribute('role'),
-      ariaSelected: element.getAttribute('aria-selected'),
       ariaExpanded: element.getAttribute('aria-expanded'),
       ariaCurrent: element.getAttribute('aria-current'),
       className: className.slice(0, 240),
@@ -506,9 +505,9 @@ const richnessSnapshotExpression = String.raw`(() => {
   const heroLists = [...document.querySelectorAll('.hero-tech-track ul')];
   const firstHeroList = heroLists[0];
   const projectCards = [...document.querySelectorAll('.project-index-grid [data-project-card]')];
-  const feature = document.querySelector('.feature-article');
-  const automationTabs = [...document.querySelectorAll('.automation-system-tabs [role="tab"]')];
-  const automationPanel = document.querySelector('.automation-readout[role="tabpanel"]');
+  const feature = document.querySelector('[data-project-feature-panel][data-active]') ?? document.querySelector('[data-project-feature-panel]');
+  const automationTabs = [...document.querySelectorAll('.automation-system-tabs button')];
+  const automationPanel = document.querySelector('[data-automation-system-panel][data-active]') ?? document.querySelector('[data-automation-system-panel]');
   const archiveRows = [...document.querySelectorAll('.archive-row')];
   const archiveDetail = document.querySelector('.system-archive__detail');
   const telemetry = document.querySelector('.archive-command__telemetry');
@@ -560,21 +559,21 @@ const richnessSnapshotExpression = String.raw`(() => {
       cursorCount: projectCards.filter((card) => card.hasAttribute('data-cursor')).length,
       detailedCount: projectCards.filter((card) => ['.project-index-role', '.project-index-tech', '.project-index-chain'].every((selector) => norm(card.querySelector(selector)?.textContent).length > 3)).length,
       featureArtifactCount: feature?.querySelectorAll('.project-visual .artifact-window').length ?? 0,
-      featureMachineCount: document.querySelectorAll('.feature-machine-strip > li').length,
-      featureReadout: norm(document.querySelector('.feature-readout')?.textContent),
-      featureCaption: norm(document.querySelector('.visual-caption')?.textContent),
+      featureMachineCount: feature?.querySelectorAll('.feature-machine-strip > li').length ?? 0,
+      featureReadout: norm(feature?.querySelector('.feature-readout')?.textContent),
+      featureCaption: norm(feature?.querySelector('.visual-caption')?.textContent),
     },
     automation: {
       tabCount: automationTabs.length,
-      selectedIndex: automationTabs.findIndex((element) => element.getAttribute('aria-selected') === 'true'),
-      selectedCount: automationTabs.filter((element) => element.getAttribute('aria-selected') === 'true').length,
-      tabs: automationTabs.map((element) => ({ text: norm(element.textContent), ...box(element), ariaSelected: element.getAttribute('aria-selected'), tabIndex: element.tabIndex })),
+      selectedIndex: automationTabs.findIndex((element) => element.getAttribute('aria-current') === 'location'),
+      selectedCount: automationTabs.filter((element) => element.getAttribute('aria-current') === 'location').length,
+      tabs: automationTabs.map((element) => ({ text: norm(element.textContent), ...box(element), ariaCurrent: element.getAttribute('aria-current'), tabIndex: element.tabIndex })),
       panelRole: automationPanel?.getAttribute('role') ?? null,
       panelLabelledBy: automationPanel?.getAttribute('aria-labelledby') ?? null,
-      selectedName: norm(document.querySelector('.automation-selected strong')?.textContent),
-      flowNodeCount: document.querySelectorAll('.automation-flow-cards .automation-node').length,
-      chainCount: document.querySelectorAll('.automation-chain > li').length,
-      chainText: norm(document.querySelector('.automation-chain')?.textContent),
+      selectedName: norm(automationPanel?.querySelector('.automation-selected strong')?.textContent),
+      flowNodeCount: automationPanel?.querySelectorAll('.automation-flow-cards .automation-node').length ?? 0,
+      chainCount: automationPanel?.querySelectorAll('.automation-chain > li').length ?? 0,
+      chainText: norm(automationPanel?.querySelector('.automation-chain')?.textContent),
       caption: norm(document.querySelector('.automation-diagram figcaption')?.textContent),
     },
     archive: {
@@ -2573,6 +2572,87 @@ async function clickCenteredSelector(cdp, selector, index = 0) {
   return clickSelector(cdp, selector, index, { scrollIntoView: false });
 }
 
+async function exerciseWheelSequence(cdp, chapterKey, panelSelector, expectedIds, mobile) {
+  await scrollToChapter(cdp, chapterKey);
+  await sleep(420);
+  const visible = new Set();
+  const activated = new Set();
+  const languageHints = {
+    vi: chapterKey === 'project-feature' ? 'Cuộn là cách xem chính' : 'Cuộn là đường chính',
+    en: chapterKey === 'project-feature' ? 'Scrolling is the primary path' : 'Scrolling is the primary path',
+  };
+  const samples = [];
+  for (let step = 0; step < 30; step += 1) {
+    const state = await evaluate(cdp, `(() => {
+      const bandTop = innerHeight * 0.32;
+      const bandBottom = innerHeight * 0.68;
+      const panels = [...document.querySelectorAll(${JSON.stringify(panelSelector)})].map((element) => {
+        const rect = element.getBoundingClientRect();
+        return {
+          id: element.id,
+          active: element.hasAttribute('data-active'),
+          inview: element.hasAttribute('data-sequence-inview'),
+          bandVisible: rect.top < bandBottom && rect.bottom > bandTop,
+          viewportVisible: rect.top < innerHeight && rect.bottom > 0,
+          chainCount: element.querySelectorAll('.feature-machine-strip > li, .automation-chain > li').length,
+        };
+      });
+      return {
+        lang: document.documentElement.lang,
+        hint: document.body.textContent ?? '',
+        panels,
+        scrollY,
+        maxScroll: document.documentElement.scrollHeight - innerHeight,
+      };
+    })()`);
+    for (const panel of state.panels) {
+      if ((panel.bandVisible || panel.inview) && panel.chainCount === 3) visible.add(panel.id);
+      if (panel.active) activated.add(panel.id);
+    }
+    samples.push({ step, scrollY: Math.round(state.scrollY), active: state.panels.find((panel) => panel.active)?.id ?? null });
+    if (expectedIds.every((id) => visible.has(id) && activated.has(id))) break;
+    await dispatchWheel(cdp, { x: mobile ? 195 : 720, y: mobile ? 430 : 450, deltaY: mobile ? 520 : 560 });
+    await sleep(170);
+  }
+  return {
+    lang: (await evaluate(cdp, 'document.documentElement.lang')),
+    visible: [...visible],
+    activated: [...activated],
+    missingVisible: expectedIds.filter((id) => !visible.has(id)),
+    missingActivated: expectedIds.filter((id) => !activated.has(id)),
+    samples: samples.slice(-8),
+    hints: languageHints,
+    hintText: await evaluate(cdp, 'document.body.textContent'),
+  };
+}
+
+async function testScrollFirstSequences(cdp, results, screenshots, label, mobile, language) {
+  const expectedProjectPanelIds = expectedProjects.map((project) => `project-feature-${project.id}`);
+  const expectedAutomationPanelIds = expectedProjects.map((project) => `automation-system-${project.id}`);
+  await attempt(results, `${label}:project-feature-wheel-scroll-sequence-${language}`, async () => {
+    const outcome = await exerciseWheelSequence(cdp, 'project-feature', '[data-project-feature-panel]', expectedProjectPanelIds, mobile);
+    const expectedHint = language === 'vi' ? 'Cuộn là cách xem chính' : 'Scrolling is the primary path';
+    assert(outcome.lang === language, `project scroll sequence ran in wrong language: expected ${language}, got ${outcome.lang}`);
+    assert(outcome.hintText.includes(expectedHint), `project scroll sequence missing ${language} scroll-first hint`);
+    assert(outcome.missingVisible.length === 0, `wheel/scroll did not reveal every project feature panel in ${language}: missing=${JSON.stringify(outcome.missingVisible)}, samples=${JSON.stringify(outcome.samples)}`);
+    assert(outcome.missingActivated.length === 0, `wheel/scroll did not activate every project feature panel in ${language}: missing=${JSON.stringify(outcome.missingActivated)}, samples=${JSON.stringify(outcome.samples)}`);
+    assertResponsiveSafety(await snapshot(cdp));
+    await capture(screenshots, cdp, `${label}-${language}-project-scroll-sequence`);
+    return { panels: outcome.visible.length, activated: outcome.activated.length };
+  });
+
+  await attempt(results, `${label}:automation-wheel-scroll-sequence-${language}`, async () => {
+    const outcome = await exerciseWheelSequence(cdp, 'automation', '[data-automation-system-panel]', expectedAutomationPanelIds, mobile);
+    const expectedHint = language === 'vi' ? 'Cuộn là đường chính' : 'Scrolling is the primary path';
+    assert(outcome.lang === language, `automation scroll sequence ran in wrong language: expected ${language}, got ${outcome.lang}`);
+    assert(outcome.hintText.includes(expectedHint), `automation scroll sequence missing ${language} scroll-first hint`);
+    assert(outcome.missingVisible.length === 0, `wheel/scroll did not reveal every automation flow in ${language}: missing=${JSON.stringify(outcome.missingVisible)}, samples=${JSON.stringify(outcome.samples)}`);
+    assertResponsiveSafety(await snapshot(cdp));
+    await capture(screenshots, cdp, `${label}-${language}-automation-scroll-sequence`);
+    return { panels: outcome.visible.length, activated: outcome.activated.length };
+  });
+}
+
 async function testRichnessContract(cdp, results, info, screenshots, label, mobile) {
   await attempt(results, `${label}:chapter-rail-mobile-navigation-richness`, async () => {
     await scrollToChapter(cdp, 'hero');
@@ -2695,7 +2775,7 @@ async function testRichnessContract(cdp, results, info, screenshots, label, mobi
   await attempt(results, `${label}:automation-observatory-contract`, async () => {
     await scrollToChapter(cdp, 'automation');
     let state = await richnessState(cdp);
-    assert(state.automation.tabCount === expectedProjects.length, `automation observatory exposes ${state.automation.tabCount} system tabs, not six`);
+    assert(state.automation.tabCount === expectedProjects.length, `automation observatory exposes ${state.automation.tabCount} direct system shortcuts, not six`);
     assert(state.automation.selectedCount === 1 && state.automation.selectedIndex === 0, `automation observatory initial tab selection invalid: ${JSON.stringify(state.automation.tabs)}`);
     assert(state.automation.flowNodeCount === 3, `automation observatory flow expected input/process/output cards, got ${state.automation.flowNodeCount}`);
     assert(state.automation.chainCount === 3, `automation observatory selected machine chain expected three steps, got ${state.automation.chainCount}`);
@@ -2705,14 +2785,16 @@ async function testRichnessContract(cdp, results, info, screenshots, label, mobi
 
     const initialName = state.automation.selectedName;
     const initialChainText = state.automation.chainText;
-    await clickSelector(cdp, '.automation-system-tabs [role="tab"]', 3);
-    await sleep(360);
+    await clickSelector(cdp, '.automation-system-tabs button', 3);
+    await sleep(1500);
     state = await richnessState(cdp);
-    assert(state.automation.selectedIndex === 3 && state.automation.selectedCount === 1, `clicking the fourth automation tab did not select exactly it: ${JSON.stringify(state.automation.tabs)}`);
-    assert(state.automation.chainCount === 3 && (state.automation.selectedName !== initialName || state.automation.chainText !== initialChainText), `automation observatory readout did not change after tab selection: ${JSON.stringify(state.automation)}`);
+    assert(state.automation.selectedIndex === 3 && state.automation.selectedCount === 1, `clicking the fourth automation shortcut did not select exactly it: ${JSON.stringify(state.automation.tabs)}`);
+    assert(state.automation.chainCount === 3 && (state.automation.selectedName !== initialName || state.automation.chainText !== initialChainText), `automation observatory readout did not change after shortcut selection: ${JSON.stringify(state.automation)}`);
 
+    await evaluate(cdp, `document.querySelectorAll('.automation-system-tabs button')[3]?.focus()`);
+    await sleep(80);
     await pressKey(cdp, 'ArrowRight');
-    await sleep(280);
+    await sleep(1500);
     state = await richnessState(cdp);
     assert(state.automation.selectedIndex === 4 && state.automation.selectedCount === 1, `ArrowRight did not move automation observatory selection/focus to the next system: ${JSON.stringify(state.automation.tabs)}`);
     const snap = await snapshot(cdp);
@@ -2746,7 +2828,7 @@ async function testRichnessContract(cdp, results, info, screenshots, label, mobi
         visible: Boolean(rect && rect.top < innerHeight * 0.72 && rect.bottom > innerHeight * 0.18),
       };
     })()`);
-    assert(handoff.visible && handoff.focusId === 'project-feature-title', `archive inspect action did not hand off to project-feature: active=${snap.activeChapter?.key}, handoff=${JSON.stringify(handoff)}`);
+    assert(handoff.visible && /^project-feature-title(-|$)/.test(handoff.focusId ?? ''), `archive inspect action did not hand off to project-feature: active=${snap.activeChapter?.key}, handoff=${JSON.stringify(handoff)}`);
 
     await scrollToChapter(cdp, 'systems');
     await clickCenteredSelector(cdp, '.archive-action--secondary', 0);
@@ -3265,7 +3347,9 @@ async function runInteractiveViewport({ label, width, height, mobile }) {
     await testSystemsAndContact(browser.cdp, results, screenshots, label, mobile);
     await testRichnessContract(browser.cdp, results, info, screenshots, label, mobile);
     await testKeyboardAccessibility(browser.cdp, results, info, screenshots, label);
+    await testScrollFirstSequences(browser.cdp, results, screenshots, label, mobile, 'vi');
     await testEnglishLanguageContract(browser.cdp, results, screenshots, label, mobile);
+    await testScrollFirstSequences(browser.cdp, results, screenshots, label, mobile, 'en');
 
     info.final = await snapshot(browser.cdp);
     await attempt(results, `${label}:final-responsive-regression`, async () => {
