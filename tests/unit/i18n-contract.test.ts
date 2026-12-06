@@ -72,6 +72,17 @@ describe('bilingual UI copy contract', () => {
     expect(uiCopy.vi.meta.title).toBe(uiCopy.en.meta.title);
     expect(uiCopy.vi.meta.description).not.toBe(uiCopy.en.meta.description);
   });
+
+  it('locks the personal builder statement into hero, fallback and profile copy', () => {
+    expect(uiCopy.vi.hero.roleTop).toBe('Xây hệ thống phần mềm');
+    expect(uiCopy.vi.hero.roleBottom).toBe('chạy thật, dùng thật.');
+    expect(uiCopy.en.hero.roleTop).toBe('Building software systems');
+    expect(uiCopy.en.hero.roleBottom).toBe('that actually run.');
+    expect(profile.role.vi).toBe('Xây hệ thống phần mềm chạy thật, dùng thật.');
+    expect(profile.role.en).toBe('Building software systems that actually run.');
+    expect(uiCopy.vi.fallback.title).toContain('chạy thật, dùng thật.');
+    expect(uiCopy.en.fallback.title).toContain('actually run');
+  });
 });
 
 describe('localized content completeness', () => {

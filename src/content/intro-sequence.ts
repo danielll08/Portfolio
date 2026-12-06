@@ -100,16 +100,16 @@ export const introScenes: IntroSceneContract[] = [
 export const introSceneCount = introScenes.length;
 
 export const auroraIntroPalette = {
-  background: '#010711',
-  deepest: '#000000',
-  panel: '#06111f',
-  panel2: '#0a1a2b',
-  text: '#eef6ff',
-  secondary: '#a9bdd0',
-  muted: '#6f879e',
-  signal: '#55d7ff',
-  signalDim: '#2497c7',
-  steel: '#7aa7ff',
-  ice: '#d9f4ff',
-  hairline: 'rgba(85, 215, 255, 0.24)',
+  background: '#081e33',
+  deepest: '#03101e',
+  panel: '#0c2942',
+  panel2: '#123a58',
+  text: '#f2f8ff',
+  secondary: '#bdd0e3',
+  muted: '#9fb4ca',
+  signal: '#63e7ff',
+  signalDim: '#38c6ec',
+  steel: '#8ab8ff',
+  ice: '#e4f9ff',
+  hairline: 'rgba(99, 231, 255, 0.24)',
 } as const;

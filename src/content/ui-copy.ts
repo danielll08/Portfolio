@@ -71,8 +71,8 @@ const viCopy = {
     next: 'Lướt tiếp',
   },
   hero: {
-    roleTop: 'Frontend Developer',
-    roleBottom: '& người xây hệ thống AI.',
+    roleTop: 'Xây hệ thống phần mềm',
+    roleBottom: 'chạy thật, dùng thật.',
     privateConsole: 'Orbital console riêng',
     viewProjects: 'Xem dự án',
     systemsTitle: 'Các hệ thống của Daniel',
@@ -158,7 +158,7 @@ const viCopy = {
   fallback: {
     utilityAria: 'Điều khiển ngôn ngữ portfolio',
     skipToArchive: 'Bỏ qua tới chỉ mục hệ thống',
-    title: 'Daniel xây những hệ thống phần mềm vận hành thật.',
+    title: 'Daniel xây hệ thống phần mềm chạy thật, dùng thật.',
     note: 'Bản quan sát tĩnh này vẫn là một portfolio đầy đủ: {systems} hệ thống, {steps} bước máy và liên hệ thật, ổn định khi trình duyệt giảm chuyển động hoặc không có WebGL, nhưng vẫn giữ nhịp observatory cinematic.',
     readoutAria: 'Thông số portfolio tĩnh',
     systems: 'Hệ thống',
@@ -277,8 +277,8 @@ const enCopy: UiCopy = {
     next: 'Scroll on',
   },
   hero: {
-    roleTop: 'Frontend Developer',
-    roleBottom: '& builder of AI systems.',
+    roleTop: 'Building software systems',
+    roleBottom: 'that actually run.',
     privateConsole: 'Private orbital console',
     viewProjects: 'View work',
     systemsTitle: 'Daniel’s systems',
@@ -364,7 +364,7 @@ const enCopy: UiCopy = {
   fallback: {
     utilityAria: 'Portfolio language controls',
     skipToArchive: 'Skip to the systems index',
-    title: 'Daniel builds software systems that work in real life.',
+    title: 'Daniel builds software systems that actually run.',
     note: 'This static orbital view is still a complete portfolio: {systems} systems, {steps} machine steps and real contact details. It stays stable when the browser reduces motion or WebGL is unavailable, while preserving the cinematic observatory rhythm.',
     readoutAria: 'Static portfolio readout',
     systems: 'Systems',
