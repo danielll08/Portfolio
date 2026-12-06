@@ -188,6 +188,8 @@ User asks: (1) intro opening beats still show chrome — chromeless must cover t
 - 06/12/2026 user lift: "đừng sợ máy yếu bạn cứ làm" — the weak-laptop VISUAL RICHNESS budget is lifted for the water-drop + inner-sections wave: workers may build richer effects/shaders/motion without holding back for machine budget. Accessibility fallbacks (reduced-motion/no-WebGL) still ship for visitors, and GL resources must still dispose correctly (leaks are defects, not budget). Heavy-check memory floor: user indifference to machine strain noted; still serialize through the machine-wide lock.
 User sequencing: "sau khi làm intro thì làm tiếp mấy cái bên trong giới thiệu đẹp hơn" — after the water-drop intro, continue upgrading the inner sections (project feature/automation/archive/hero visual richness) in the same wave before acceptance.
 
+- 06/12/2026 user addition before sleeping: "làm nước đẹp hơn nữa luôn" — push water fidelity further (richer impact dynamics, specular/refraction detail, god rays, depth grading). User asleep; leader has full authority, questions settled by recommendation.
+
 ## Open questions / risks
 - Aurora shell review disclosure: leader attempted independent surgeon and Impeccable finish subagents for `5259b7b`, but both failed to start because no API providers were available. Final review coverage must therefore come from leader visual/code inspection, developer cross-review where possible, and the independent tester acceptance.
 - No copied Phong assets or implementation may ship. Similarity must come from independently implemented layout, pacing, typography, color and interaction patterns.
