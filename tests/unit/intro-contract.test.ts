@@ -29,7 +29,7 @@ describe('Aurora Orbital Cinema intro contract', () => {
   });
 
   it('locks the deep-radiance palette contract to ocean black-blue, pearl, azure and steel blue', () => {
-    expect(auroraIntroPalette.background).toBe('#041a2c');
+    expect(auroraIntroPalette.background).toBe('#020f1c');
     expect(auroraIntroPalette.text).toBe('#f2f8ff');
     expect(auroraIntroPalette.signal).toBe('#6fc8ff');
     expect(auroraIntroPalette.steel).toBe('#8ab8ff');
