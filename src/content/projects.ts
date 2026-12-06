@@ -183,6 +183,13 @@ export const projects: ProjectContent[] = [
       },
     ],
     visualizationNote: visualization,
+    visualAsset: {
+      src: 'assets/project-captures/reel-desk.webp',
+      width: 1440,
+      height: 900,
+      alt: { vi: 'Giao diện Reel Desk thật với hàng chờ video mẫu an toàn', en: 'Real Reel Desk interface with a safe sample video queue' },
+      caption: { vi: 'Giao diện thật · dữ liệu mẫu an toàn', en: 'Real interface · safe sample data' },
+    },
     links: [],
   },
   {
@@ -300,6 +307,13 @@ export const projects: ProjectContent[] = [
       },
     ],
     visualizationNote: visualization,
+    visualAsset: {
+      src: 'assets/project-captures/lexinote.webp',
+      width: 1440,
+      height: 900,
+      alt: { vi: 'Giao diện LexiNote thật với ghi chú và thẻ từ vựng mẫu', en: 'Real LexiNote interface with sample notes and vocabulary cards' },
+      caption: { vi: 'Giao diện thật · dữ liệu mẫu an toàn', en: 'Real interface · safe sample data' },
+    },
     links: [],
   },
   {
