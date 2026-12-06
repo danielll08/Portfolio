@@ -464,6 +464,144 @@ const domSnapshotExpression = String.raw`(() => {
   };
 })()`;
 
+const richnessSnapshotExpression = String.raw`(() => {
+  const norm = (value) => (value ?? '').replace(/\s+/g, ' ').trim();
+  const number = (value) => Math.round(value * 100) / 100;
+  const box = (element) => {
+    if (!element) return null;
+    const rect = element.getBoundingClientRect();
+    const style = getComputedStyle(element);
+    return {
+      text: norm(element.innerText ?? element.textContent),
+      width: number(rect.width),
+      height: number(rect.height),
+      top: number(rect.top),
+      bottom: number(rect.bottom),
+      display: style.display,
+      visibility: style.visibility,
+      opacity: style.opacity,
+      transform: style.transform,
+      animationName: style.animationName,
+      animationDuration: style.animationDuration,
+    };
+  };
+  const visible = (element) => {
+    if (!element) return false;
+    const rect = element.getBoundingClientRect();
+    const style = getComputedStyle(element);
+    return rect.width > 0 && rect.height > 0 && style.display !== 'none' && style.visibility !== 'hidden' && style.opacity !== '0';
+  };
+
+  const railButtons = [...document.querySelectorAll('.chapter-rail button')].map((element) => ({
+    ...box(element),
+    label: element.getAttribute('aria-label'),
+    active: element.hasAttribute('data-active'),
+    ariaCurrent: element.getAttribute('aria-current'),
+  }));
+  const rail = document.querySelector('.chapter-rail');
+  const cursor = document.querySelector('.orbital-cursor');
+  const cursorRing = document.querySelector('.orbital-cursor__ring');
+  const cursorLabel = document.querySelector('.orbital-cursor__label');
+  const heroBelt = document.querySelector('.hero-tech-belt');
+  const heroLists = [...document.querySelectorAll('.hero-tech-track ul')];
+  const firstHeroList = heroLists[0];
+  const projectCards = [...document.querySelectorAll('.project-index-grid [data-project-card]')];
+  const feature = document.querySelector('.feature-article');
+  const automationTabs = [...document.querySelectorAll('.automation-system-tabs [role="tab"]')];
+  const automationPanel = document.querySelector('.automation-readout[role="tabpanel"]');
+  const archiveRows = [...document.querySelectorAll('.archive-row')];
+  const archiveDetail = document.querySelector('.system-archive__detail');
+  const telemetry = document.querySelector('.archive-command__telemetry');
+  const copyButton = document.querySelector('.contact-copy');
+  const copyLive = document.querySelector('.contact-copy strong[aria-live="polite"]');
+  const contactTimes = [...document.querySelectorAll('.about-facts dt')].map((element) => {
+    const value = element.nextElementSibling;
+    return { term: norm(element.textContent), value: norm(value?.textContent) };
+  });
+
+  return {
+    hash: location.hash,
+    pointerFine: matchMedia('(pointer: fine)').matches,
+    pointerCoarse: matchMedia('(pointer: coarse)').matches,
+    rail: {
+      exists: Boolean(rail),
+      display: rail ? getComputedStyle(rail).display : null,
+      count: railButtons.length,
+      visibleCount: railButtons.filter((item) => item.width > 0 && item.height > 0 && item.display !== 'none' && item.visibility !== 'hidden' && item.opacity !== '0').length,
+      activeCount: railButtons.filter((item) => item.active).length,
+      ariaCurrentCount: railButtons.filter((item) => item.ariaCurrent === 'location').length,
+      buttons: railButtons,
+    },
+    cursor: {
+      exists: Boolean(cursor),
+      ariaHidden: cursor?.getAttribute('aria-hidden') ?? null,
+      visible: cursor?.hasAttribute('data-visible') ?? false,
+      active: cursor?.hasAttribute('data-active') ?? false,
+      state: box(cursor),
+      ring: box(cursorRing),
+      labelText: norm(cursorLabel?.textContent),
+      labelVisible: visible(cursorLabel),
+    },
+    heroSpectrum: {
+      count: document.querySelectorAll('.hero-tech-belt').length,
+      ariaLabel: heroBelt?.getAttribute('aria-label') ?? null,
+      label: norm(document.querySelector('.hero-tech-label')?.textContent),
+      listCount: heroLists.length,
+      firstItemCount: firstHeroList?.querySelectorAll('li').length ?? 0,
+      items: firstHeroList ? [...firstHeroList.querySelectorAll('li')].map((element) => norm(element.textContent)) : [],
+      duplicateAriaHidden: heroLists[1]?.getAttribute('aria-hidden') ?? null,
+      animationName: firstHeroList ? getComputedStyle(firstHeroList).animationName : null,
+      animationDuration: firstHeroList ? Number.parseFloat(getComputedStyle(firstHeroList).animationDuration) : 0,
+      trackOverflow: document.querySelector('.hero-tech-track') ? getComputedStyle(document.querySelector('.hero-tech-track')).overflowX : null,
+    },
+    projects: {
+      cardCount: projectCards.length,
+      artifactCount: projectCards.filter((card) => card.querySelector('.project-visual .artifact-window')).length,
+      cursorCount: projectCards.filter((card) => card.hasAttribute('data-cursor')).length,
+      detailedCount: projectCards.filter((card) => ['.project-index-role', '.project-index-tech', '.project-index-chain'].every((selector) => norm(card.querySelector(selector)?.textContent).length > 3)).length,
+      featureArtifactCount: feature?.querySelectorAll('.project-visual .artifact-window').length ?? 0,
+      featureMachineCount: document.querySelectorAll('.feature-machine-strip > li').length,
+      featureReadout: norm(document.querySelector('.feature-readout')?.textContent),
+      featureCaption: norm(document.querySelector('.visual-caption')?.textContent),
+    },
+    automation: {
+      tabCount: automationTabs.length,
+      selectedIndex: automationTabs.findIndex((element) => element.getAttribute('aria-selected') === 'true'),
+      selectedCount: automationTabs.filter((element) => element.getAttribute('aria-selected') === 'true').length,
+      tabs: automationTabs.map((element) => ({ text: norm(element.textContent), ...box(element), ariaSelected: element.getAttribute('aria-selected'), tabIndex: element.tabIndex })),
+      panelRole: automationPanel?.getAttribute('role') ?? null,
+      panelLabelledBy: automationPanel?.getAttribute('aria-labelledby') ?? null,
+      selectedName: norm(document.querySelector('.automation-selected strong')?.textContent),
+      flowNodeCount: document.querySelectorAll('.automation-flow-cards .automation-node').length,
+      chainCount: document.querySelectorAll('.automation-chain > li').length,
+      chainText: norm(document.querySelector('.automation-chain')?.textContent),
+      caption: norm(document.querySelector('.automation-diagram figcaption')?.textContent),
+    },
+    archive: {
+      rowCount: archiveRows.length,
+      stepmeterSegments: document.querySelectorAll('.archive-row__stepmeter i').length,
+      detailTitle: norm(archiveDetail?.querySelector('h3')?.textContent),
+      flowCount: document.querySelectorAll('.archive-command__flow > li').length,
+      telemetryExists: Boolean(telemetry),
+      telemetryText: norm(telemetry?.textContent),
+      telemetryTechCount: telemetry?.querySelectorAll('ul li').length ?? 0,
+      visualNote: norm(document.querySelector('.archive-command__visualnote')?.textContent),
+      actions: [...document.querySelectorAll('.archive-detail__actions .archive-action')].map((element) => ({ text: norm(element.textContent), ...box(element) })),
+    },
+    contact: {
+      linkCount: document.querySelectorAll('.contact-links a').length,
+      copyButtonCount: document.querySelectorAll('.contact-copy').length,
+      copyAriaLabel: copyButton?.getAttribute('aria-label') ?? null,
+      copyLive: Boolean(copyLive),
+      copyStatus: norm(copyLive?.textContent),
+      timeValues: contactTimes,
+      emailOrbitCount: document.querySelectorAll('.contact-email-orbit').length,
+      emailOrbitCopies: document.querySelectorAll('.contact-email-orbit span').length,
+      returnCount: document.querySelectorAll('.about-return').length,
+    },
+  };
+})()`;
+
 const colorSnapshotExpression = String.raw`(() => {
   const entries = [];
   const addEntry = (label, property, value) => {
@@ -1307,12 +1445,12 @@ async function testDirectedIntroSequence(cdp, results, info, screenshots, label,
       await waitUntilPageTime(cdp, targetTime);
       const state = await evaluate(cdp, introSnapshotExpression);
       const explosive = await evaluate(cdp, explosiveIntroSnapshotExpression);
-      const shot = await capture(screenshots, cdp, `${label}-intro-${String(index + 1).padStart(2, '0')}-${scene.id}`);
       let explosiveSettled = null;
       if (scene.id === 'converge') {
         await sleep(340);
         explosiveSettled = await evaluate(cdp, explosiveIntroSnapshotExpression);
       }
+      const shot = await capture(screenshots, cdp, `${label}-intro-${String(index + 1).padStart(2, '0')}-${scene.id}`);
       samples.push({
         scene,
         state,
@@ -2419,6 +2557,241 @@ async function testFallbackBilingualContract(cdp, results, screenshots, label, m
   });
 }
 
+async function richnessState(cdp) {
+  return evaluate(cdp, richnessSnapshotExpression);
+}
+
+async function clickCenteredSelector(cdp, selector, index = 0) {
+  const found = await evaluate(cdp, `(() => {
+    const element = [...document.querySelectorAll(${JSON.stringify(selector)})][${index}];
+    if (!element) return false;
+    element.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+    return true;
+  })()`);
+  if (!found) throw new Error(`No element for centered click ${selector}[${index}]`);
+  await sleep(160);
+  return clickSelector(cdp, selector, index, { scrollIntoView: false });
+}
+
+async function testRichnessContract(cdp, results, info, screenshots, label, mobile) {
+  await attempt(results, `${label}:chapter-rail-mobile-navigation-richness`, async () => {
+    await scrollToChapter(cdp, 'hero');
+    const before = await richnessState(cdp);
+    assert(before.rail.exists && before.rail.count === expectedChapters.length, `chapter rail exposes ${before.rail.count} buttons, not eight`);
+    if (mobile) {
+      assert(before.rail.display === 'none' || before.rail.visibleCount === 0, `mobile chapter rail should yield to the mobile menu, not remain visible: ${JSON.stringify(before.rail)}`);
+      const menuVisible = await evaluate(cdp, `(() => {
+        const button = document.querySelector('.film-hud-menu-button');
+        if (!button) return false;
+        const rect = button.getBoundingClientRect();
+        return rect.width >= 44 && rect.height >= 44 && rect.bottom >= 0 && rect.top <= innerHeight;
+      })()`);
+      assert(menuVisible, 'mobile menu replacement control is missing or below 44×44px');
+      return { mobileRailHidden: true, railCount: before.rail.count };
+    }
+
+    assert(before.rail.visibleCount === expectedChapters.length, `desktop chapter rail visible buttons ${before.rail.visibleCount}, not eight`);
+    assert(before.rail.activeCount === 1 && before.rail.ariaCurrentCount === 1, `chapter rail must expose one active/aria-current location: ${JSON.stringify(before.rail.buttons)}`);
+    const smallRailButtons = before.rail.buttons.filter((button) => button.width < 44 || button.height < 44);
+    assert(smallRailButtons.length === 0, `chapter rail buttons below 44×44px: ${JSON.stringify(smallRailButtons)}`);
+    assert(before.rail.buttons.every((button) => (button.label ?? '').length > 3), `chapter rail has missing or empty destination labels: ${JSON.stringify(before.rail.buttons.map((button) => button.label))}`);
+    await clickSelector(cdp, '.chapter-rail button', expectedChapters.length - 1, { scrollIntoView: false });
+    await sleep(620);
+    const after = await snapshot(cdp);
+    assert(after.hash === '#contact', `chapter rail contact activation did not route to #contact: hash=${after.hash}`);
+    assert(after.activeChapter?.key === 'contact', `chapter rail contact activation did not make contact active: ${after.activeChapter?.key}`);
+    assertResponsiveSafety(after);
+    await capture(screenshots, cdp, `${label}-chapter-rail-contact`);
+    return { railCount: before.rail.count, activeAfter: after.activeChapter?.key, hash: after.hash };
+  });
+
+  await attempt(results, `${label}:orbital-cursor-pointer-contract`, async () => {
+    if (mobile) {
+      const state = await richnessState(cdp);
+      if (state.pointerCoarse) assert(state.cursor.state?.display === 'none', `coarse-pointer mobile should hide the orbital cursor: ${JSON.stringify(state.cursor)}`);
+      return { mobile: true, pointerCoarse: state.pointerCoarse, display: state.cursor.state?.display ?? null };
+    }
+
+    await scrollToChapter(cdp, 'project-index');
+    const target = await evaluate(cdp, `(() => {
+      const element = document.querySelector('.project-index-grid [data-project-card][data-cursor]');
+      if (!element) return null;
+      const rect = element.getBoundingClientRect();
+      return {
+        x: rect.left + rect.width / 2,
+        y: rect.top + rect.height / 2,
+        label: element.getAttribute('data-cursor'),
+        visible: rect.width > 0 && rect.height > 0 && rect.left >= 0 && rect.right <= innerWidth && rect.bottom >= 0 && rect.top <= innerHeight,
+      };
+    })()`);
+    if (!target?.visible) throw new Error(`hero cursor-labelled action is not visible: ${JSON.stringify(target)}`);
+    await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: target.x, y: target.y });
+    await sleep(650);
+    const state = await richnessState(cdp);
+    assert(state.pointerFine, `desktop acceptance expected a fine pointer for the orbital cursor; media state=${JSON.stringify({ fine: state.pointerFine, coarse: state.pointerCoarse })}`);
+    assert(state.cursor.exists && state.cursor.ariaHidden === 'true', `orbital cursor missing or exposed to assistive technology: ${JSON.stringify(state.cursor)}`);
+    assert(state.cursor.visible, `orbital cursor did not become visible after pointer movement: ${JSON.stringify(state.cursor)}`);
+    assert(state.cursor.active, `orbital cursor did not enter active state over an interactive project control: ${JSON.stringify(state.cursor)}`);
+    assert(state.cursor.labelVisible && state.cursor.labelText === target.label, `orbital cursor label mismatch: expected ${JSON.stringify(target.label)}, got ${JSON.stringify(state.cursor.labelText)}`);
+    const transformMatch = /matrix\([^,]+,[^,]+,[^,]+,[^,]+,\s*(-?[\d.]+),\s*(-?[\d.]+)\)/.exec(state.cursor.state?.transform ?? '');
+    assert(transformMatch && Math.abs(Number(transformMatch[1]) - target.x) < 4 && Math.abs(Number(transformMatch[2]) - target.y) < 4, `orbital cursor is not being transformed with the pointer: target=${JSON.stringify(target)}, state=${JSON.stringify(state.cursor.state)}`);
+    assert((state.cursor.ring?.width ?? 0) >= 34 && (state.cursor.ring?.height ?? 0) >= 34, `orbital cursor ring collapsed: ${JSON.stringify(state.cursor.ring)}`);
+    await capture(screenshots, cdp, `${label}-orbital-cursor`);
+    return { label: state.cursor.labelText, active: state.cursor.active, transform: state.cursor.state?.transform };
+  });
+
+  await attempt(results, `${label}:hero-spectrum-project-richness`, async () => {
+    await scrollToChapter(cdp, 'hero');
+    let state = await richnessState(cdp);
+    assert(state.heroSpectrum.count === 1, `hero technology spectrum count is ${state.heroSpectrum.count}, not one`);
+    assert(state.heroSpectrum.ariaLabel && state.heroSpectrum.label.length > 2, `hero technology spectrum lacks accessible labeling: ${JSON.stringify(state.heroSpectrum)}`);
+    assert(state.heroSpectrum.listCount === 2 && state.heroSpectrum.duplicateAriaHidden === 'true', `hero spectrum must duplicate visually but hide the duplicate from AT: ${JSON.stringify(state.heroSpectrum)}`);
+    assert(state.heroSpectrum.firstItemCount >= 10 && new Set(state.heroSpectrum.items).size >= 10, `hero spectrum does not carry a broad technology set: ${JSON.stringify(state.heroSpectrum.items)}`);
+    assert(state.heroSpectrum.items.includes('TypeScript') && state.heroSpectrum.items.includes('React'), `hero spectrum misses core TypeScript/React evidence: ${JSON.stringify(state.heroSpectrum.items)}`);
+    assert(state.heroSpectrum.animationName === 'hero-tech-scan' && state.heroSpectrum.animationDuration > 0, `hero spectrum scan animation missing: ${JSON.stringify(state.heroSpectrum)}`);
+    assert(state.heroSpectrum.trackOverflow === 'hidden', `hero spectrum track does not clip its scrolling scan: ${state.heroSpectrum.trackOverflow}`);
+    const heroAction = await evaluate(cdp, `(() => {
+      const element = document.querySelector('.film-hero-copy a[data-cursor]');
+      if (!element) return null;
+      const rect = element.getBoundingClientRect();
+      const x = rect.left + rect.width / 2;
+      const y = rect.top + rect.height / 2;
+      const hit = document.elementFromPoint(x, y);
+      return {
+        left: Math.round(rect.left * 100) / 100,
+        right: Math.round(rect.right * 100) / 100,
+        top: Math.round(rect.top * 100) / 100,
+        bottom: Math.round(rect.bottom * 100) / 100,
+        width: Math.round(rect.width * 100) / 100,
+        height: Math.round(rect.height * 100) / 100,
+        viewportWidth: innerWidth,
+        hitWithinControl: Boolean(hit && element.contains(hit)),
+        hitText: hit?.textContent?.trim().slice(0, 100) ?? null,
+      };
+    })()`);
+    assert(
+      heroAction && heroAction.left >= 0 && heroAction.right <= heroAction.viewportWidth && heroAction.width >= 44 && heroAction.height >= 44 && heroAction.hitWithinControl,
+      `hero project action is outside the desktop viewport or not hit-testable: ${JSON.stringify(heroAction)}`,
+    );
+
+    await scrollToChapter(cdp, 'project-index');
+    state = await richnessState(cdp);
+    assert(state.projects.cardCount === expectedProjects.length, `project richness expected six cards, got ${state.projects.cardCount}`);
+    assert(state.projects.artifactCount === expectedProjects.length, `project cards lack procedural artifact windows: ${JSON.stringify(state.projects)}`);
+    assert(state.projects.cursorCount === expectedProjects.length, `project cards lack orbital cursor labels: ${JSON.stringify(state.projects)}`);
+    assert(state.projects.detailedCount === expectedProjects.length, `project cards lack role/technology/chain detail copy: ${JSON.stringify(state.projects)}`);
+
+    await scrollToChapter(cdp, 'project-feature');
+    state = await richnessState(cdp);
+    assert(state.projects.featureArtifactCount >= 1, `project feature lacks a rich artifact visual: ${JSON.stringify(state.projects)}`);
+    assert(state.projects.featureMachineCount === 3, `project feature machine strip expected three steps, got ${state.projects.featureMachineCount}`);
+    assert(state.projects.featureReadout.length > 20 && state.projects.featureCaption.length > 10, `project feature readout/simulation caption incomplete: ${JSON.stringify(state.projects)}`);
+    const snap = await snapshot(cdp);
+    assertResponsiveSafety(snap);
+    await capture(screenshots, cdp, `${label}-project-richness`);
+    return { spectrumItems: state.heroSpectrum.firstItemCount, cards: state.projects.cardCount, featureMachineCount: state.projects.featureMachineCount };
+  });
+
+  await attempt(results, `${label}:automation-observatory-contract`, async () => {
+    await scrollToChapter(cdp, 'automation');
+    let state = await richnessState(cdp);
+    assert(state.automation.tabCount === expectedProjects.length, `automation observatory exposes ${state.automation.tabCount} system tabs, not six`);
+    assert(state.automation.selectedCount === 1 && state.automation.selectedIndex === 0, `automation observatory initial tab selection invalid: ${JSON.stringify(state.automation.tabs)}`);
+    assert(state.automation.flowNodeCount === 3, `automation observatory flow expected input/process/output cards, got ${state.automation.flowNodeCount}`);
+    assert(state.automation.chainCount === 3, `automation observatory selected machine chain expected three steps, got ${state.automation.chainCount}`);
+    assert(state.automation.caption.includes(state.automation.selectedName), `automation caption does not name the selected system: ${JSON.stringify(state.automation)}`);
+    const smallTabs = state.automation.tabs.filter((tab) => tab.width < 44 || tab.height < 44);
+    assert(smallTabs.length === 0, `automation observatory tabs below 44×44px: ${JSON.stringify(smallTabs)}`);
+
+    const initialName = state.automation.selectedName;
+    const initialChainText = state.automation.chainText;
+    await clickSelector(cdp, '.automation-system-tabs [role="tab"]', 3);
+    await sleep(360);
+    state = await richnessState(cdp);
+    assert(state.automation.selectedIndex === 3 && state.automation.selectedCount === 1, `clicking the fourth automation tab did not select exactly it: ${JSON.stringify(state.automation.tabs)}`);
+    assert(state.automation.chainCount === 3 && (state.automation.selectedName !== initialName || state.automation.chainText !== initialChainText), `automation observatory readout did not change after tab selection: ${JSON.stringify(state.automation)}`);
+
+    await pressKey(cdp, 'ArrowRight');
+    await sleep(280);
+    state = await richnessState(cdp);
+    assert(state.automation.selectedIndex === 4 && state.automation.selectedCount === 1, `ArrowRight did not move automation observatory selection/focus to the next system: ${JSON.stringify(state.automation.tabs)}`);
+    const snap = await snapshot(cdp);
+    assertResponsiveSafety(snap);
+    await capture(screenshots, cdp, `${label}-automation-observatory`);
+    return { selectedIndex: state.automation.selectedIndex, selectedName: state.automation.selectedName, chainCount: state.automation.chainCount };
+  });
+
+  await attempt(results, `${label}:archive-telemetry-and-actions`, async () => {
+    await scrollToChapter(cdp, 'systems');
+    let state = await richnessState(cdp);
+    assert(state.archive.rowCount === expectedProjects.length, `archive telemetry expected six rows, got ${state.archive.rowCount}`);
+    assert(state.archive.stepmeterSegments === 18, `archive step meters expected eighteen total segments, got ${state.archive.stepmeterSegments}`);
+    assert(state.archive.telemetryExists && state.archive.telemetryTechCount >= 3, `archive detail telemetry/technology list missing: ${JSON.stringify(state.archive)}`);
+    assert(state.archive.flowCount === 3, `archive detail flow summary expected three machine steps, got ${state.archive.flowCount}`);
+    assert(/mô phỏng|visualization|simulation/i.test(state.archive.visualNote), `archive telemetry lacks truthful visualization note: ${state.archive.visualNote}`);
+    assert(state.archive.actions.length === 2, `archive detail expected inspect/open-machine actions, got ${state.archive.actions.length}`);
+    const smallActions = state.archive.actions.filter((action) => action.width < 44 || action.height < 44);
+    assert(smallActions.length === 0, `archive detail actions below 44×44px: ${JSON.stringify(smallActions)}`);
+
+    await clickCenteredSelector(cdp, '.archive-action--primary', 0);
+    await sleep(650);
+    let snap = await snapshot(cdp);
+    const handoff = await evaluate(cdp, `(() => {
+      const chapter = document.querySelector('[data-cinematic-chapter="project-feature"]');
+      const rect = chapter?.getBoundingClientRect();
+      return {
+        focusId: document.activeElement?.id ?? null,
+        top: rect?.top ?? null,
+        bottom: rect?.bottom ?? null,
+        visible: Boolean(rect && rect.top < innerHeight * 0.72 && rect.bottom > innerHeight * 0.18),
+      };
+    })()`);
+    assert(handoff.visible && handoff.focusId === 'project-feature-title', `archive inspect action did not hand off to project-feature: active=${snap.activeChapter?.key}, handoff=${JSON.stringify(handoff)}`);
+
+    await scrollToChapter(cdp, 'systems');
+    await clickCenteredSelector(cdp, '.archive-action--secondary', 0);
+    await sleep(420);
+    let dialog = await evaluate(cdp, `(() => {
+      const element = document.querySelector('dialog.film-dialog');
+      return { open: Boolean(element?.open), title: element?.querySelector('h2')?.textContent?.replace(/\s+/g, ' ').trim() ?? null };
+    })()`);
+    assert(dialog.open && dialog.title?.length > 2, `archive open-machine action did not open the machine dialog: ${JSON.stringify(dialog)}`);
+    await pressKey(cdp, 'Escape');
+    await sleep(300);
+    dialog = await evaluate(cdp, `(() => ({ open: Boolean(document.querySelector('dialog.film-dialog')?.open) }))()`);
+    assert(!dialog.open, `archive machine dialog did not close with Escape: ${JSON.stringify(dialog)}`);
+    snap = await snapshot(cdp);
+    assertResponsiveSafety(snap);
+    await capture(screenshots, cdp, `${label}-archive-telemetry`);
+    return { rows: state.archive.rowCount, stepmeterSegments: state.archive.stepmeterSegments, telemetryTechCount: state.archive.telemetryTechCount };
+  });
+
+  await attempt(results, `${label}:contact-micro-interactions`, async () => {
+    const contactSnap = await scrollToChapter(cdp, 'contact');
+    let state = await richnessState(cdp);
+    assert(state.contact.linkCount === 2, `contact micro-interaction check still expects exactly Email/GitHub links, got ${state.contact.linkCount}`);
+    assert(state.contact.copyButtonCount === 1 && state.contact.copyAriaLabel && state.contact.copyLive, `contact copy-email micro-interaction lacks button/live feedback: ${JSON.stringify(state.contact)}`);
+    assert(state.contact.copyStatus.length > 2, 'contact copy-email initial feedback is empty');
+    const time = state.contact.timeValues.find((item) => /giờ việt nam|vietnam time/i.test(item.term));
+    assert(time && /^\d{1,2}:\d{2}:\d{2}$/.test(time.value), `contact Vietnam time readout missing/invalid: ${JSON.stringify(state.contact.timeValues)}`);
+    assert(state.contact.emailOrbitCount === 1 && state.contact.emailOrbitCopies >= 2, `contact email orbit richness missing: ${JSON.stringify(state.contact)}`);
+    assert(state.contact.returnCount === 1, `contact return-to-opening control missing: ${state.contact.returnCount}`);
+
+    const initialStatus = state.contact.copyStatus;
+    await clickSelector(cdp, '.contact-copy', 0);
+    await sleep(520);
+    state = await richnessState(cdp);
+    assert(state.contact.copyStatus !== initialStatus && /đã chép|chép chưa được|copied|copy failed/i.test(state.contact.copyStatus), `contact copy click produced no truthful feedback: initial=${JSON.stringify(initialStatus)}, after=${JSON.stringify(state.contact.copyStatus)}`);
+    await capture(screenshots, cdp, `${label}-contact-micro-interactions`);
+
+    await clickSelector(cdp, '.about-return', 0);
+    await sleep(650);
+    const afterReturn = await snapshot(cdp);
+    assert(afterReturn.scroll.y < contactSnap.scroll.y - 500 || afterReturn.activeChapter?.key === 'hero', `contact return control did not travel back toward hero: beforeY=${contactSnap.scroll.y}, afterY=${afterReturn.scroll.y}, active=${afterReturn.activeChapter?.key}`);
+    return { copyStatus: state.contact.copyStatus, beforeY: contactSnap.scroll.y, afterY: afterReturn.scroll.y };
+  });
+}
+
 async function testSystemsAndContact(cdp, results, screenshots, label, mobile) {
   if (mobile) {
     await attempt(results, `${label}:mobile-systems-archive-arrival-composition`, async () => {
@@ -2852,7 +3225,10 @@ async function collectPerformanceMetrics(cdp) {
 }
 
 async function runInteractiveViewport({ label, width, height, mobile }) {
-  const browser = await launchChromium({ name: label, tmpDir, width, height, extraArgs: ['--use-angle=gl'] });
+  const pointerSettings = mobile
+    ? 'primaryHoverType=1,availableHoverTypes=1,primaryPointerType=2,availablePointerTypes=2'
+    : 'primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4';
+  const browser = await launchChromium({ name: label, tmpDir, width, height, extraArgs: ['--use-angle=gl', `--blink-settings=${pointerSettings}`] });
   const results = [];
   const screenshots = [];
   const info = { label, width, height, mobile, browserVersion: browser.browserVersion };
@@ -2887,6 +3263,7 @@ async function runInteractiveViewport({ label, width, height, mobile }) {
     await testProjectInteractions(browser.cdp, results, screenshots, label);
     await testAutomationFlow(browser.cdp, results, screenshots, label);
     await testSystemsAndContact(browser.cdp, results, screenshots, label, mobile);
+    await testRichnessContract(browser.cdp, results, info, screenshots, label, mobile);
     await testKeyboardAccessibility(browser.cdp, results, info, screenshots, label);
     await testEnglishLanguageContract(browser.cdp, results, screenshots, label, mobile);
 
