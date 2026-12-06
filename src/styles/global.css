@@ -3868,71 +3868,13 @@ body {
   }
 }
 
-/* Continuous intro camera: one travelling film strip, not discrete slides. */
+/* Shared intro instrumentation and content primitives used by the ocean descent. */
 .intro-cinema[data-intro-scene] {
   background:
     radial-gradient(circle at 52% 46%, rgb(30 94 145 / 0.72) 0, transparent 25%),
     radial-gradient(circle at 72% 28%, rgb(64 145 202 / 0.36), transparent 33%),
     radial-gradient(circle at 18% 78%, rgb(42 105 159 / 0.3), transparent 37%),
     linear-gradient(180deg, #062339, #041a2c 72%);
-}
-
-.intro-cinema .intro-field {
-  inset: -8% -13%;
-  z-index: 0;
-  opacity: .68;
-  filter: saturate(1.18);
-  mask-image: radial-gradient(ellipse at 55% 47%, #000 24%, rgb(0 0 0 / .72) 48%, transparent 82%);
-  transform: translate3d(var(--intro-parallax-x, 0vw), 0, 0) scale(1.08);
-  transition: none;
-  will-change: transform;
-}
-
-.intro-light-sweep {
-  position: absolute;
-  top: -18%;
-  bottom: -18%;
-  left: 0;
-  z-index: 3;
-  width: 34vw;
-  pointer-events: none;
-  opacity: .5;
-  background:
-    linear-gradient(104deg, transparent 0 18%, rgb(111 200 255 / .08) 39%, rgb(242 248 255 / .18) 50%, rgb(111 200 255 / .1) 58%, transparent 82%);
-  filter: blur(.4px);
-  transform: translate3d(var(--intro-sweep-x, -82vw), 0, 0) skewX(-8deg);
-  will-change: transform;
-}
-
-.intro-film-track {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  display: flex;
-  width: 800vw;
-  height: 100%;
-  transform: translate3d(var(--intro-camera-x, 0vw), 0, 0);
-  will-change: transform;
-}
-
-.intro-film-track .intro-shot {
-  position: relative;
-  inset: auto;
-  flex: 0 0 100vw;
-  width: 100vw;
-  height: 100%;
-  animation: none;
-}
-
-.intro-film-track .intro-shot::after {
-  position: absolute;
-  top: 16%;
-  bottom: 18%;
-  right: 0;
-  width: 1px;
-  content: '';
-  opacity: .24;
-  background: linear-gradient(180deg, transparent, rgb(111 200 255 / .5), transparent);
 }
 
 .intro-cinema .intro-cut { display: none; }
@@ -4018,7 +3960,6 @@ body {
 .intro-flow-lines i:nth-child(6) { left: 88%; top: 42%; }
 
 @media (max-width: 720px) {
-  .intro-cinema .intro-field { inset: -9% -18%; opacity: .58; }
   .intro-flow {
     grid-template-columns: minmax(0, 1fr);
     align-content: space-between;
@@ -4027,44 +3968,10 @@ body {
   .intro-flow h3 { padding-top: 8px; }
   .intro-flow .automation-labels { grid-column: 1; margin-bottom: 0; }
   .intro-flow-lines { inset: 20% 0 27%; opacity: .52; }
-  .intro-light-sweep { width: 58vw; opacity: .42; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .intro-film-track {
-    display: block;
-    width: 100%;
-    transform: none !important;
-  }
-  .intro-film-track .intro-shot {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    opacity: 0;
-  }
-  .intro-cinema[data-intro-scene='boot-signal'] [data-panel='boot-signal'],
-  .intro-cinema[data-intro-scene='orbital-blueprint'] [data-panel='orbital-blueprint'],
-  .intro-cinema[data-intro-scene='project-reel-one'] [data-panel='project-reel-one'],
-  .intro-cinema[data-intro-scene='project-reel-two'] [data-panel='project-reel-two'],
-  .intro-cinema[data-intro-scene='automation-flow'] [data-panel='automation-flow'],
-  .intro-cinema[data-intro-scene='system-index'] [data-panel='system-index'],
-  .intro-cinema[data-intro-scene='converge'] [data-panel='converge'],
-  .intro-cinema[data-intro-scene='handoff'] [data-panel='handoff'] { opacity: 1; }
-  .intro-cinema .intro-field,
-  .intro-light-sweep { transform: none !important; }
 }
-.intro-film-track { width: 900vw; }
-.intro-shot-panel[data-panel='water-drop'] { overflow:hidden; background:linear-gradient(#010b16,#041a2c 58%,#010b16); }
-.water-opening,.water-opening canvas{position:absolute;inset:0;width:100%;height:100%}
-.water-opening canvas{image-rendering:auto;filter:contrast(1.12) saturate(1.18);transform:scale(1.02)}
-.water-drop{position:absolute;left:50%;top:-4%;width:13px;height:22px;border-radius:50% 50% 58% 58%;background:radial-gradient(circle at 35% 22%,#e7f5ff 0 12%,#6fc8ff 32%,#145d92 76%);box-shadow:0 0 18px #6fc8ff;animation:water-fall 1.25s cubic-bezier(.45,0,.8,.45) both}
-.water-morph-ring{position:absolute;left:50%;top:58%;width:70vmin;aspect-ratio:1;border:1px solid #6fc8ff88;border-radius:50%;box-shadow:0 0 30px #6fc8ff44,inset 0 0 30px #8ab8ff22;opacity:0;transform:translate(-50%,-50%) scale(.08);animation:water-morph 2.9s 1.18s cubic-bezier(.2,.7,.25,1) both}
-.water-opening>.film-mono{position:absolute;left:50%;bottom:12%;transform:translateX(-50%);color:#bdd0e3;letter-spacing:.12em;text-transform:uppercase;animation:water-caption 2.5s .35s both}
-@keyframes water-fall{0%{opacity:0;transform:translate(-50%,-20vh) scale(.7)}12%{opacity:1}78%{transform:translate(-50%,48vh) scale(1.02,1.18)}100%{opacity:0;transform:translate(-50%,55vh) scale(1.35,.32)}}
-@keyframes water-morph{0%,24%{opacity:0;transform:translate(-50%,-50%) scale(.08)}35%{opacity:.9}70%{opacity:.56;transform:translate(-50%,-50%) scale(.68) rotate(18deg)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.12) rotate(38deg)}}
-@keyframes water-caption{0%,18%{opacity:0;transform:translate(-50%,18px)}38%,72%{opacity:.8}100%{opacity:0;transform:translate(-50%,-10px)}}
-@media (prefers-reduced-motion: reduce){.water-drop,.water-morph-ring,.water-opening>.film-mono{animation:none!important}.water-drop{opacity:0}.water-morph-ring{opacity:.28;transform:translate(-50%,-50%) scale(.55)}}
-@media (prefers-reduced-motion: reduce){.intro-cinema[data-intro-scene='water-drop'] [data-panel='water-drop']{opacity:1}}
 /* Rich observatory interiors: living instruments, travelling energy and caustic depth. */
 @keyframes artifact-dash{to{stroke-dashoffset:-180}}
 @keyframes artifact-scanline{0%{transform:translateX(-120%);opacity:0}18%,72%{opacity:.65}100%{transform:translateX(130%);opacity:0}}
@@ -4086,3 +3993,614 @@ body {
 .system-ledger tbody tr,.contact-links a,.archive-action,.film-button{transition:box-shadow .22s ease,border-color .22s ease,transform .22s ease,background-color .22s ease}
 .system-ledger tbody tr:hover,.contact-links a:hover{box-shadow:inset 0 0 0 1px rgb(111 200 255/.22),0 0 24px rgb(111 200 255/.08)}
 @media (prefers-reduced-motion:reduce){.artifact-preview::after,.artifact-plot,.artifact-timeline i,.artifact-preview--reading i,.feature-stage::after,.project-index-grid>a::after,.automation-node::after,.automation-system-panel[data-active] .automation-node,.film-chapter--hero::after{animation:none!important}}
+
+/* Ocean descent intro: continuous z-depth staging, no lateral film strip. */
+.intro-cinema--ocean {
+  background: #010b16;
+  --shot-gutter: max(var(--film-gutter), calc((100vw - 1136px) / 2));
+}
+
+.intro-cinema--ocean::after {
+  z-index: 4;
+  opacity: .16;
+}
+
+.ocean-depth-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #010b16;
+}
+
+.intro-instrument {
+  position: absolute;
+  inset: -4%;
+  z-index: 1;
+  pointer-events: none;
+  opacity: var(--instrument-opacity, 0);
+  filter: saturate(1.18) drop-shadow(0 0 30px rgb(111 200 255 / .22));
+  mix-blend-mode: screen;
+  transform: scale(var(--instrument-scale, .68));
+  transform-origin: 50% 50%;
+  will-change: opacity, transform;
+}
+
+.intro-depth-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: visible;
+  perspective: 920px;
+  perspective-origin: 50% 49%;
+  pointer-events: none;
+  transform-style: preserve-3d;
+}
+
+.intro-depth-panel {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: min(1120px, calc(100vw - (var(--shot-gutter) + var(--shot-gutter))));
+  max-height: calc(100% - 76px);
+  opacity: 0;
+  visibility: hidden;
+  transform-style: preserve-3d;
+  will-change: transform, opacity, filter, visibility;
+}
+
+.intro-depth-panel[data-panel='water-drop'] {
+  width: 100vw;
+  height: 100%;
+  max-height: none;
+}
+
+.water-opening {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.water-opening::before {
+  position: absolute;
+  inset: 0;
+  content: '';
+  opacity: .42;
+  background:
+    radial-gradient(ellipse at 45% 38%, rgb(111 200 255 / .13), transparent 28%),
+    linear-gradient(180deg, rgb(242 248 255 / .055), transparent 30%);
+  mix-blend-mode: screen;
+}
+
+.water-drop {
+  position: absolute;
+  left: 50%;
+  top: -5%;
+  width: 16px;
+  height: 27px;
+  border-radius: 52% 52% 62% 62% / 44% 44% 72% 72%;
+  background:
+    radial-gradient(circle at 34% 19%, #f2f8ff 0 10%, rgb(111 200 255 / .92) 29%, rgb(20 93 146 / .9) 72%),
+    linear-gradient(180deg, rgb(242 248 255 / .68), rgb(111 200 255 / .18));
+  box-shadow: 0 0 18px rgb(111 200 255 / .86), 0 0 42px rgb(138 184 255 / .3);
+  filter: saturate(1.25);
+  animation: water-fall 1.22s cubic-bezier(.48, 0, .82, .42) both;
+}
+
+.water-drop::before {
+  position: absolute;
+  bottom: 78%;
+  left: 50%;
+  width: 2px;
+  height: 72px;
+  content: '';
+  border-radius: 999px;
+  background: linear-gradient(180deg, transparent, rgb(111 200 255 / .32));
+  transform: translateX(-50%);
+}
+
+.water-impact-bloom {
+  position: absolute;
+  top: 52%;
+  left: 50%;
+  width: min(62vmin, 620px);
+  aspect-ratio: 1.55;
+  border: 1px solid rgb(111 200 255 / 0);
+  border-radius: 50%;
+  opacity: 0;
+  box-shadow: 0 0 34px rgb(111 200 255 / 0), inset 0 0 26px rgb(242 248 255 / 0);
+  transform: translate(-50%, -50%) scale(.06);
+  animation: water-impact-bloom 1.8s 1.18s cubic-bezier(.16,.72,.24,1) both;
+}
+
+@keyframes water-fall {
+  0% { opacity: 0; transform: translate(-50%, -21vh) scale(.68); }
+  10% { opacity: 1; }
+  76% { opacity: 1; transform: translate(-50%, 47vh) scale(.94, 1.18); }
+  100% { opacity: 0; transform: translate(-50%, 53vh) scale(1.42, .24); }
+}
+
+@keyframes water-impact-bloom {
+  0% { opacity: 0; border-color: rgb(111 200 255 / 0); transform: translate(-50%, -50%) scale(.05); }
+  13% { opacity: .9; border-color: rgb(242 248 255 / .76); box-shadow: 0 0 42px rgb(111 200 255 / .5), inset 0 0 28px rgb(242 248 255 / .18); }
+  100% { opacity: 0; border-color: rgb(111 200 255 / .05); transform: translate(-50%, -50%) scale(1.12); }
+}
+
+.intro-cinema--ocean .intro-cut {
+  display: none !important;
+}
+
+.intro-cinema--ocean .intro-burst i {
+  border-color: rgb(111 200 255 / .42);
+}
+
+.intro-cinema--ocean .intro-register,
+.intro-cinema--ocean .intro-timeline {
+  z-index: 7;
+}
+
+.intro-cinema--ocean .intro-signal,
+.intro-cinema--ocean .intro-blueprint,
+.intro-cinema--ocean .intro-reel,
+.intro-cinema--ocean .intro-flow,
+.intro-cinema--ocean .intro-ledger,
+.intro-cinema--ocean .intro-convergence,
+.intro-cinema--ocean .intro-handoff {
+  width: 100%;
+  min-height: 0;
+}
+
+.intro-cinema--ocean .intro-signal,
+.intro-cinema--ocean .intro-blueprint,
+.intro-cinema--ocean .intro-convergence,
+.intro-cinema--ocean .intro-handoff {
+  display: grid;
+  place-items: center;
+  text-align: center;
+}
+
+.intro-cinema--ocean h3 {
+  color: var(--aurora-ice);
+  text-shadow: 0 0 28px rgb(111 200 255 / .22), 0 14px 54px rgb(0 0 0 / .68);
+}
+
+.intro-cinema--ocean .intro-blueprint {
+  position: relative;
+  min-height: 42svh;
+}
+
+.intro-cinema--ocean .intro-blueprint::before,
+.intro-cinema--ocean .intro-blueprint::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  content: '';
+  border: 1px solid rgb(111 200 255 / .28);
+  border-radius: 50%;
+  box-shadow: inset 0 0 34px rgb(111 200 255 / .08), 0 0 28px rgb(111 200 255 / .1);
+  transform: translate(-50%, -50%) rotate(-12deg) scaleY(.48);
+}
+
+.intro-cinema--ocean .intro-blueprint::before {
+  width: min(68vmin, 620px);
+  aspect-ratio: 1;
+}
+
+.intro-cinema--ocean .intro-blueprint::after {
+  width: min(46vmin, 420px);
+  aspect-ratio: 1;
+  opacity: .58;
+  transform: translate(-50%, -50%) rotate(18deg) scaleY(.54);
+}
+
+.intro-cinema--ocean .intro-reel {
+  width: min(100%, 980px);
+  align-content: center;
+}
+
+.intro-cinema--ocean .intro-reel-grid article {
+  background: linear-gradient(145deg, rgb(10 36 58 / .82), rgb(4 20 35 / .68));
+  backdrop-filter: blur(8px);
+}
+
+.intro-cinema--ocean .intro-reel-grid article::after {
+  background: linear-gradient(180deg, transparent 18%, rgb(242 248 255 / .13) 46%, rgb(111 200 255 / .2) 54%, transparent 78%);
+  transform: translateY(-112%);
+}
+
+.intro-cinema--ocean .intro-flow {
+  grid-template-columns: minmax(0, .92fr) minmax(300px, .8fr);
+  align-items: center;
+  column-gap: clamp(32px, 5.5vw, 88px);
+  row-gap: clamp(24px, 5svh, 54px);
+  width: min(100%, 1040px);
+}
+
+.intro-cinema--ocean .intro-flow h3 {
+  align-self: center;
+  padding-top: 0;
+}
+
+.intro-cinema--ocean .intro-flow .automation-labels {
+  grid-column: 2;
+  align-self: center;
+  width: 100%;
+  margin-bottom: 0;
+}
+
+.intro-cinema--ocean .intro-flow .automation-labels li {
+  background: linear-gradient(145deg, rgb(10 36 58 / .84), rgb(3 17 31 / .7));
+  backdrop-filter: blur(8px);
+}
+
+.intro-cinema--ocean .intro-ledger {
+  width: min(100%, 1020px);
+  align-items: center;
+  column-gap: clamp(30px, 5vw, 72px);
+}
+
+.intro-cinema--ocean .intro-ledger ol {
+  background: rgb(1 11 22 / .42);
+  backdrop-filter: blur(9px);
+}
+
+.intro-cinema--ocean .intro-convergence,
+.intro-cinema--ocean .intro-handoff {
+  justify-items: center;
+  padding-left: 0;
+  text-align: center;
+}
+
+.intro-cinema--ocean .intro-handoff-scan {
+  inset: -12% -8%;
+  background: repeating-linear-gradient(0deg, transparent 0 34px, rgb(111 200 255 / .16) 35px, transparent 37px);
+  mask-image: linear-gradient(180deg, transparent, #000 24%, #000 72%, transparent);
+}
+
+@keyframes intro-ledger-row {
+  from { opacity: 0; transform: translateY(24px) scale(.985); filter: blur(5px); }
+}
+
+@keyframes intro-card-scan {
+  0% { opacity: 0; transform: translateY(-112%); }
+  24% { opacity: .7; }
+  100% { opacity: 0; transform: translateY(112%); }
+}
+
+@keyframes intro-handoff-scan {
+  from { opacity: .72; transform: translateY(-18%); }
+  to { opacity: .14; transform: translateY(18%); }
+}
+
+@keyframes aurora-leak {
+  from { opacity: .42; transform: scale(.96); }
+  to { opacity: 0; transform: scale(1.04); }
+}
+
+@media (max-width: 720px) {
+  .intro-depth-stage { perspective: 760px; }
+  .intro-depth-panel {
+    width: calc(100vw - 30px);
+    max-height: calc(100% - 66px);
+  }
+  .intro-depth-panel[data-panel='water-drop'] { width: 100vw; }
+  .intro-cinema--ocean .intro-reel {
+    gap: 14px;
+  }
+  .intro-cinema--ocean .intro-reel-grid {
+    gap: 9px;
+  }
+  .intro-cinema--ocean .intro-reel-caption {
+    padding: 9px 10px;
+  }
+  .intro-cinema--ocean .intro-reel-index {
+    display: none;
+  }
+  .intro-cinema--ocean .intro-flow {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+  .intro-cinema--ocean .intro-flow .automation-labels {
+    grid-column: 1;
+    gap: 10px;
+  }
+  .intro-cinema--ocean .intro-flow-lines {
+    opacity: .32;
+  }
+  .intro-cinema--ocean .intro-ledger {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .intro-cinema--ocean .intro-ledger li {
+    min-height: 29px;
+  }
+  .intro-cinema--ocean .intro-convergence strong,
+  .intro-cinema--ocean .intro-handoff strong {
+    font-size: clamp(3.6rem, 18vw, 6.4rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-depth-panel {
+    opacity: 0 !important;
+    transform: translate(-50%, -50%) !important;
+    filter: none !important;
+  }
+  .intro-cinema--ocean[data-intro-scene='water-drop'] [data-panel='water-drop'],
+  .intro-cinema--ocean[data-intro-scene='boot-signal'] [data-panel='boot-signal'],
+  .intro-cinema--ocean[data-intro-scene='orbital-blueprint'] [data-panel='orbital-blueprint'],
+  .intro-cinema--ocean[data-intro-scene='project-reel-one'] [data-panel='project-reel-one'],
+  .intro-cinema--ocean[data-intro-scene='project-reel-two'] [data-panel='project-reel-two'],
+  .intro-cinema--ocean[data-intro-scene='automation-flow'] [data-panel='automation-flow'],
+  .intro-cinema--ocean[data-intro-scene='system-index'] [data-panel='system-index'],
+  .intro-cinema--ocean[data-intro-scene='converge'] [data-panel='converge'],
+  .intro-cinema--ocean[data-intro-scene='handoff'] [data-panel='handoff'] {
+    opacity: 1 !important;
+    visibility: visible !important;
+  }
+  .water-drop,
+  .water-impact-bloom,
+  .intro-cinema--ocean .intro-burst i {
+    animation: none !important;
+  }
+  .water-drop { opacity: 0; }
+  .water-impact-bloom { opacity: .28; transform: translate(-50%, -50%) scale(.56); }
+}
+
+/* Editorial breathing room for the scroll-first feature and automation sequences. */
+.film-chapter--project-feature {
+  padding-top: calc(var(--film-bar) + clamp(44px, 7svh, 84px));
+  padding-bottom: calc(var(--film-bar) + clamp(54px, 8svh, 96px));
+}
+
+.film-chapter--project-feature .film-chapter-inner,
+.feature-sequence-heading,
+.feature-controls,
+.feature-sequence-hint,
+.feature-sequence {
+  max-width: 1180px;
+}
+
+.feature-controls {
+  top: calc(var(--film-bar) + 10px);
+  gap: 14px;
+  margin-top: clamp(30px, 5svh, 54px);
+  padding: 8px;
+}
+
+.feature-sequence-hint {
+  margin-top: 12px;
+}
+
+.feature-sequence {
+  gap: clamp(76px, 12svh, 132px);
+  margin-top: clamp(42px, 7svh, 76px);
+}
+
+.feature-panel {
+  min-height: calc(100svh - var(--film-bar) + clamp(18px, 3svh, 38px));
+  padding: clamp(38px, 6svh, 68px) clamp(20px, 3.4vw, 50px);
+  scroll-margin-top: calc(var(--film-bar) + 96px);
+}
+
+.feature-panel .feature-stage {
+  min-height: clamp(330px, 48svh, 520px);
+  gap: clamp(32px, 5.6vw, 82px);
+}
+
+.feature-panel .feature-details {
+  gap: clamp(18px, 2.8svh, 30px) clamp(28px, 3.5vw, 48px);
+  margin-top: clamp(28px, 4.6svh, 48px);
+  padding-top: clamp(24px, 4svh, 40px);
+}
+
+.feature-copy {
+  gap: 11px;
+}
+
+.feature-panel .feature-machine-strip {
+  gap: clamp(12px, 1.5vw, 18px);
+}
+
+.feature-panel .feature-machine-strip li {
+  min-height: 74px;
+  padding: clamp(11px, 1.4vw, 15px) clamp(12px, 1.5vw, 17px);
+}
+
+.feature-machine-strip span {
+  font-size: 0.56rem;
+}
+
+.feature-machine-strip strong {
+  font-size: 0.72rem;
+}
+
+.feature-machine-strip small {
+  font-size: 0.61rem;
+  line-height: 1.38;
+}
+
+.film-chapter--automation {
+  padding-top: calc(var(--film-bar) + clamp(44px, 7svh, 84px));
+  padding-bottom: calc(var(--film-bar) + clamp(56px, 8svh, 98px));
+}
+
+.automation-observatory--sequence {
+  width: min(100%, 1160px);
+  gap: clamp(28px, 4.6svh, 50px);
+}
+
+.automation-sequence-controls {
+  top: calc(var(--film-bar) + 10px);
+  gap: 10px;
+  padding: 8px;
+}
+
+.automation-system-tabs {
+  gap: 8px;
+}
+
+.automation-system-tabs button {
+  min-height: 50px;
+  padding: 8px 10px;
+}
+
+.automation-flow-sequence {
+  gap: clamp(76px, 12svh, 132px);
+}
+
+.automation-system-panel {
+  padding: clamp(30px, 4.8vw, 50px);
+  scroll-margin-top: calc(var(--film-bar) + 118px);
+}
+
+.automation-system-panel__header {
+  gap: 24px;
+  margin-bottom: clamp(22px, 3svh, 32px);
+  padding-bottom: clamp(18px, 2.6svh, 28px);
+}
+
+.automation-system-panel__header p {
+  margin-top: 10px;
+}
+
+.automation-system-panel .automation-readout {
+  gap: clamp(16px, 2.6svh, 26px);
+}
+
+.automation-system-panel .automation-flow-cards {
+  gap: clamp(16px, 2.1vw, 24px);
+}
+
+.automation-system-panel .automation-node {
+  min-height: 142px;
+  padding: clamp(16px, 2vw, 21px) clamp(16px, 2vw, 22px);
+  gap: 8px;
+}
+
+.automation-node p {
+  font-size: 0.68rem;
+  line-height: 1.46;
+}
+
+.automation-system-panel .automation-chain {
+  gap: clamp(12px, 1.6vw, 18px);
+}
+
+.automation-system-panel .automation-chain li {
+  padding: 10px 12px;
+}
+
+@media (max-width: 720px) {
+  .film-chapter--project-feature {
+    padding-top: calc(var(--film-bar) + 34px);
+    padding-bottom: calc(var(--film-bar) + 46px);
+  }
+
+  .feature-controls {
+    top: calc(var(--film-bar) + 6px);
+    margin-top: 24px;
+    padding: 7px;
+  }
+
+  .feature-sequence {
+    gap: 56px;
+    margin-top: 32px;
+  }
+
+  .feature-panel {
+    padding: 30px 15px 34px;
+    scroll-margin-top: calc(var(--film-bar) + 98px);
+  }
+
+  .feature-panel .feature-stage {
+    gap: 22px;
+  }
+
+  .feature-panel .feature-details {
+    gap: 18px;
+    margin-top: 24px;
+    padding-top: 22px;
+  }
+
+  .feature-panel .feature-machine-strip {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding-bottom: 0;
+  }
+
+  .feature-panel .feature-machine-strip li {
+    min-height: 68px;
+    padding: 11px 12px;
+  }
+
+  .feature-panel .feature-machine-strip li:not(:last-child)::after {
+    top: auto;
+    bottom: -10px;
+    left: 18px;
+    content: '↓';
+    transform: none;
+  }
+
+  .film-chapter--automation {
+    padding-top: calc(var(--film-bar) + 34px);
+    padding-bottom: calc(var(--film-bar) + 48px);
+  }
+
+  .automation-observatory--sequence {
+    gap: 26px;
+  }
+
+  .automation-sequence-controls {
+    top: calc(var(--film-bar) + 6px);
+    padding: 7px;
+  }
+
+  .automation-system-tabs button {
+    min-width: 96px;
+    min-height: 46px;
+    padding: 7px 9px;
+  }
+
+  .automation-flow-sequence {
+    gap: 52px;
+  }
+
+  .automation-system-panel {
+    padding: 22px 14px 26px;
+    scroll-margin-top: calc(var(--film-bar) + 98px);
+  }
+
+  .automation-system-panel__header {
+    gap: 10px;
+    margin-bottom: 16px;
+    padding-bottom: 14px;
+  }
+
+  .automation-system-panel .automation-readout {
+    gap: 16px;
+  }
+
+  .automation-system-panel .automation-flow-cards {
+    gap: 13px;
+  }
+
+  .automation-system-panel .automation-node {
+    min-height: 74px;
+    padding: 12px 13px;
+  }
+
+  .automation-system-panel .automation-chain {
+    gap: 10px;
+  }
+
+  .automation-system-panel .automation-chain li {
+    min-height: 62px;
+    padding: 10px 11px;
+  }
+}

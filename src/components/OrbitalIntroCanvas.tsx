@@ -50,49 +50,300 @@ function Reel({ second }: { second: boolean }) {
   );
 }
 
+const oceanVertexShader = `#version 300 es
+in vec2 position;
+void main() { gl_Position = vec4(position, 0.0, 1.0); }
+`;
 
-function WaterDropOpening() {
+const oceanFragmentShader = `#version 300 es
+precision highp float;
+uniform vec2 uResolution;
+uniform float uTime;
+uniform float uProgress;
+out vec4 outColor;
+
+float hash(vec2 p) {
+  p = fract(p * vec2(123.34, 456.21));
+  p += dot(p, p + 45.32);
+  return fract(p.x * p.y);
+}
+float noise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+float fbm(vec2 p) {
+  float value = 0.0;
+  float amplitude = 0.52;
+  for (int i = 0; i < 5; i++) {
+    value += noise(p) * amplitude;
+    p = mat2(1.62, 1.18, -1.18, 1.62) * p;
+    amplitude *= 0.5;
+  }
+  return value;
+}
+
+float impactRadius(vec2 p) {
+  return length((p - vec2(0.0, -0.04)) * vec2(1.0, 1.68));
+}
+
+float waveHeight(vec2 p, float t) {
+  float impactTime = max(t - 1.22, 0.0);
+  float r = impactRadius(p);
+  float front = impactTime * 0.44;
+  float settle = exp(-impactTime * 0.43) / (1.0 + r * 1.25);
+  float dispersive = sin((r - front) * 64.0 - impactTime * 3.8) * exp(-abs(r - front) * 7.5);
+  dispersive += 0.48 * sin((r - front * 0.72) * 86.0 - impactTime * 5.0) * exp(-abs(r - front * 0.72) * 10.0);
+  dispersive += 0.24 * sin((r - front * 0.48) * 112.0) * exp(-abs(r - front * 0.48) * 14.0);
+  float ring = dispersive * settle * smoothstep(0.0, 0.08, impactTime);
+
+  float distanceFade = 1.0 - smoothstep(-0.58, 0.64, p.y);
+  vec2 q = vec2(p.x * (1.55 + distanceFade * 0.75), p.y * 1.95 + distanceFade * 1.25);
+  float swell = sin(dot(q, vec2(0.25, 0.97)) * 1.75 + t * 0.42) * 0.1;
+  swell += sin(dot(q, vec2(0.9, 0.44)) * 2.9 - t * 0.28 + 1.7) * 0.045;
+  swell += sin(dot(q, vec2(-0.72, 0.69)) * 4.8 + t * 0.55 + 4.2) * 0.018;
+  float detail = (fbm(q * 4.2 + vec2(t * 0.035, t * 0.018)) - 0.5) * 0.035;
+  detail += (fbm(q * 10.5 + vec2(-t * 0.08, t * 0.05)) - 0.5) * 0.016;
+  detail += (fbm(q * 24.0 + vec2(t * 0.12, -t * 0.09)) - 0.5) * 0.007;
+  return swell + detail + ring * 0.82;
+}
+float particleLayer(vec2 p, float scale, float speed, float drift, float seed, float density) {
+  vec2 q = vec2(p.x, p.y - uProgress * drift - uTime * speed) * scale;
+  vec2 id = floor(q);
+  vec2 local = fract(q) - 0.5;
+  float rnd = hash(id + seed);
+  vec2 jitter = (vec2(hash(id + seed + 2.1), hash(id + seed + 7.7)) - 0.5) * 0.64;
+  float radius = 0.018 + rnd * 0.045;
+  return (1.0 - smoothstep(0.0, radius, length(local - jitter))) * step(density, rnd);
+}
+
+float surfaceGlints(vec2 p, float t) {
+  float total = 0.0;
+  for (int layer = 0; layer < 2; layer++) {
+    float fl = float(layer);
+    float scale = 68.0 + fl * 42.0;
+    vec2 q = (p + vec2(t * (0.006 + fl * 0.004), -t * 0.003)) * scale;
+    vec2 id = floor(q);
+    vec2 local = fract(q) - 0.5;
+    float rnd = hash(id + 91.7 + fl * 17.0);
+    vec2 jitter = (vec2(hash(id + 4.3 + fl), hash(id + 9.1 + fl)) - 0.5) * 0.72;
+    float star = 1.0 - smoothstep(0.0, 0.024 + rnd * 0.032, length(local - jitter));
+    float twinkle = pow(0.5 + 0.5 * sin(t * (2.2 + rnd * 4.8) + rnd * 39.0), 7.0);
+    total += star * step(0.9 - fl * 0.04, rnd) * twinkle * (0.72 - fl * 0.18);
+  }
+  return total;
+}
+
+void main() {
+  vec2 uv = gl_FragCoord.xy / uResolution.xy;
+  vec2 p = (gl_FragCoord.xy - uResolution.xy * 0.5) / uResolution.y;
+  float t = uTime;
+  float dive = smoothstep(1.52, 2.72, t);
+  float descent = smoothstep(0.025, 0.96, uProgress);
+
+  float e = 0.014;
+  float h = waveHeight(p, t);
+  float hx = waveHeight(p + vec2(e, 0.0), t) - h;
+  float hy = waveHeight(p + vec2(0.0, e), t) - h;
+  vec3 normal = normalize(vec3(-hx / e * 0.095, -hy / e * 0.095, 1.0));
+  vec3 lightDir = normalize(vec3(-0.32, 0.48, 0.82));
+  vec3 viewDir = vec3(0.0, 0.0, 1.0);
+  vec3 halfVector = normalize(lightDir + viewDir);
+  float specular = pow(max(dot(normal, halfVector), 0.0), 220.0);
+  float glitter = pow(max(dot(normal, halfVector), 0.0), 42.0);
+  float fresnel = pow(1.0 - max(dot(normal, viewDir), 0.0), 2.0);
+
+  float impactTime = max(t - 1.22, 0.0);
+  float r = impactRadius(p);
+  float front = impactTime * 0.44;
+  float ringMask = exp(-pow((r - front) * 16.0, 2.0));
+  float trailingMask = exp(-pow((r - front * 0.68) * 21.0, 2.0));
+  float foamNoise = fbm(p * 22.0 + vec2(t * 0.18, -t * 0.13));
+  float impactCore = exp(-r * 19.0) * exp(-impactTime * 2.1);
+  float crown = exp(-pow((r - 0.055 - impactTime * 0.06) * 34.0, 2.0)) * exp(-impactTime * 3.0);
+  float foam = (ringMask * (0.34 + foamNoise * 0.62) + trailingMask * 0.24 + impactCore * 0.9 + crown * 0.52) * exp(-impactTime * 0.28) * smoothstep(0.0, 0.08, impactTime);
+
+  float horizonGlow = smoothstep(0.08, 0.68, uv.y) * 0.34;
+  float reflectionColumn = exp(-pow((p.x + 0.2 + normal.x * 1.65) * 3.8, 2.0)) * smoothstep(-0.68, 0.28, p.y);
+  float surfaceDistanceFade = 1.0 - smoothstep(-0.58, 0.64, p.y);
+  vec2 surfaceQ = vec2(p.x * (1.55 + surfaceDistanceFade * 0.75), p.y * 1.95 + surfaceDistanceFade * 1.25);
+  float surfaceWarp = (noise(surfaceQ * 1.7 + vec2(t * 0.028, -t * 0.019)) - 0.5) * 3.8;
+  float crossSurfaceWarp = (noise(surfaceQ * 2.3 + vec2(-t * 0.021, t * 0.026) + 5.2) - 0.5) * 2.7;
+  float crestA = pow(max(0.0, sin(dot(surfaceQ, vec2(0.25, 0.97)) * 2.1 + t * 0.52 + surfaceWarp)), 7.0);
+  float crestB = pow(max(0.0, sin(dot(surfaceQ, vec2(0.9, 0.44)) * 3.6 + t * 0.31 + 1.7 - crossSurfaceWarp)), 9.0);
+  float crestC = pow(max(0.0, sin(dot(surfaceQ, vec2(-0.72, 0.69)) * 6.1 + t * 0.68 + 4.2 + surfaceWarp * 0.7)), 12.0);
+  float rippleA = pow(max(0.0, sin(dot(surfaceQ, vec2(0.25, 0.97)) * 32.0 + t * 1.18 + surfaceWarp * 2.4)), 15.0);
+  float rippleB = pow(max(0.0, sin(dot(surfaceQ, vec2(0.9, 0.44)) * 54.0 - t * 1.55 + 2.1 - crossSurfaceWarp * 2.0)), 19.0);
+  float rippleC = pow(max(0.0, sin(dot(surfaceQ, vec2(-0.72, 0.69)) * 86.0 + t * 2.05 + 4.6 + surfaceWarp * 1.4)), 24.0);
+  float crestPattern = crestA * 0.055 + crestB * 0.032 + crestC * 0.018;
+
+  vec3 deepNavy = vec3(0.0025, 0.02, 0.05);
+  vec3 surfaceBlue = vec3(0.009, 0.095, 0.18);
+  vec3 surface = mix(deepNavy, surfaceBlue, clamp(0.18 + h * 0.9 + horizonGlow * 0.18, 0.0, 1.0));
+  float refractionGlint = pow(max(0.0, sin((p.x + h * 2.8) * 7.0) * sin((p.y - h * 2.1) * 8.0)), 3.0) * 0.055;
+  surface += vec3(0.06, 0.24, 0.48) * crestPattern * 0.24;
+  surface += vec3(0.08, 0.32, 0.66) * fresnel * 0.25;
+  surface += vec3(0.18, 0.55, 0.94) * reflectionColumn * (0.004 + glitter * 0.18);
+  surface += vec3(0.72, 0.92, 1.0) * specular * 1.25;
+  surface += vec3(0.2, 0.58, 0.95) * glitter * 0.3;
+  surface += vec3(0.12, 0.44, 0.76) * refractionGlint;
+  float microGlints = surfaceGlints(p, t);
+  surface += vec3(0.66, 0.9, 1.0) * microGlints * (0.16 + reflectionColumn * 1.35);
+  surface += vec3(0.78, 0.93, 1.0) * foam * 0.58;
+  surface.r += normal.x * 0.018;
+  surface.b += normal.y * 0.025;
+
+  vec3 shallow = vec3(0.008, 0.13, 0.245);
+  vec3 midwater = vec3(0.004, 0.061, 0.145);
+  vec3 deepwater = vec3(0.0008, 0.009, 0.032);
+  vec3 water = mix(shallow, midwater, clamp(descent * 1.38, 0.0, 1.0));
+  water = mix(water, deepwater, smoothstep(0.42, 1.0, descent));
+
+  float rayNoise = noise(vec2(uv.x * 3.6 + descent * 1.7, uv.y * 0.72 - t * 0.018));
+  float rayNoise2 = noise(vec2(uv.x * 7.0 - t * 0.013, uv.y * 1.2 + descent));
+  float shaftA = exp(-pow((uv.x - 0.22 + uv.y * 0.18 + (rayNoise - 0.5) * 0.035) * 25.0, 2.0));
+  float shaftB = exp(-pow((uv.x - 0.52 + uv.y * 0.1 + (rayNoise2 - 0.5) * 0.045) * 33.0, 2.0));
+  float shaftC = exp(-pow((uv.x - 0.78 + uv.y * 0.24 + (rayNoise - 0.5) * 0.035) * 28.0, 2.0));
+  float rayFade = pow(max(uv.y, 0.0), 1.18) * (1.0 - smoothstep(0.5, 0.96, descent));
+  float rayFlicker = 0.74 + 0.26 * noise(vec2(t * 0.08, uv.x * 2.0));
+  vec3 rays = vec3(0.17, 0.55, 0.92) * (shaftA * 0.56 + shaftB * 0.38 + shaftC * 0.3) * rayFade * rayFlicker;
+
+  float causticWarp = fbm(p * 6.4 + vec2(t * 0.045, -t * 0.03)) * 1.1;
+  float causticLineA = pow(1.0 - abs(sin((p.x * 16.5 + causticWarp) + t * 0.48)), 16.0);
+  float causticLineB = pow(1.0 - abs(sin((p.x * 0.52 + p.y * 0.85) * 20.0 - causticWarp - t * 0.36)), 17.0);
+  float caustics = min(causticLineA + causticLineB + causticLineA * causticLineB * 0.7, 1.35) * (1.0 - smoothstep(0.2, 0.82, descent));
+  water += vec3(0.1, 0.43, 0.78) * caustics * 0.085;
+
+  float particles = particleLayer(p, 22.0, 0.018, 1.25, 3.0, 0.78) * 0.55;
+  particles += particleLayer(p, 34.0, 0.026, 1.85, 13.0, 0.72) * 0.42;
+  particles += particleLayer(p, 51.0, 0.038, 2.5, 29.0, 0.66) * 0.3;
+  water += vec3(0.5, 0.78, 1.0) * particles * (0.26 + rayFade * 1.1);
+  water += rays;
+
+  float plunge = exp(-pow((t - 1.78) * 2.3, 2.0));
+  float plumeNoise = fbm(vec2(p.x * 12.0, p.y * 8.0 + t * 1.4));
+  float plume = plunge * smoothstep(0.34, 0.82, plumeNoise) * exp(-abs(p.x) * 2.2) * exp(-abs(p.y + 0.04) * 1.35);
+  float bubbleColumn = particleLayer(vec2(p.x * 0.8, p.y + 0.12), 16.0, 0.12, 0.8, 47.0, 0.58) * plunge;
+  vec3 color = mix(surface, water, dive);
+  color += vec3(0.62, 0.88, 1.0) * (plume * 0.48 + bubbleColumn * 0.55);
+  color += vec3(0.06, 0.24, 0.5) * exp(-r * 3.6) * exp(-impactTime * 0.32) * 0.34;
+
+  float pressureVignette = 1.0 - smoothstep(0.28, 1.32, length(p * vec2(0.76, 1.0)));
+  color *= 0.52 + pressureVignette * 0.6;
+  color = mix(color, color * vec3(0.42, 0.72, 1.0), descent * 0.28);
+  color += (hash(gl_FragCoord.xy + t) - 0.5) * 0.01;
+  outColor = vec4(color, 1.0);
+}
+`
+
+function compileShader(gl: WebGL2RenderingContext, type: number, source: string) {
+  const shader = gl.createShader(type);
+  if (!shader) throw new Error('Unable to create ocean shader');
+  gl.shaderSource(shader, source);
+  gl.compileShader(shader);
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+    const message = gl.getShaderInfoLog(shader) || 'Ocean shader compile failed';
+    gl.deleteShader(shader);
+    throw new Error(message);
+  }
+  return shader;
+}
+
+function OceanDepthCanvas({ onUnavailable }: { onUnavailable(): void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const w = 112, h = 63;
-    canvas.width = w; canvas.height = h;
-    const maybeCtx = canvas.getContext('2d');
-    if (!maybeCtx) return;
-    const ctx = maybeCtx;
-    let cur = new Float32Array(w*h), prev = new Float32Array(w*h), next = new Float32Array(w*h);
-    const img = ctx.createImageData(w,h);
-    const start = performance.now();
-    let frame = 0, impacted = false;
-    const cx = Math.floor(w*.5), cy = Math.floor(h*.58);
-    function tick(now: number) {
-      const t = (now-start)/1000;
-      if (t > 1.22 && !impacted) {
-        impacted = true;
-        for (let y=0;y<h;y++) for (let x=0;x<w;x++) {
-          const d=Math.hypot(x-cx,y-cy); if (d<5) cur[y*w+x]+=Math.cos(d/5*Math.PI/2)*8;
-        }
+    let frame = 0;
+    let resizeObserver: ResizeObserver | null = null;
+    let gl: WebGL2RenderingContext | null = null;
+    let program: WebGLProgram | null = null;
+    let buffer: WebGLBuffer | null = null;
+    let failed = false;
+
+    function fail() {
+      if (!failed) {
+        failed = true;
+        onUnavailable();
       }
-      for (let y=1;y<h-1;y++) for (let x=1;x<w-1;x++) {
-        const i=y*w+x;
-        next[i]=(cur[i-1]+cur[i+1]+cur[i-w]+cur[i+w])*.5-prev[i];
-        next[i]*=.986;
-      }
-      [prev,cur,next]=[cur,next,prev];
-      const data=img.data;
-      for (let y=0;y<h;y++) for (let x=0;x<w;x++) {
-        const i=y*w+x, v=cur[i], shade=Math.max(0,Math.min(1,(y/h)*.45+.22+v*.06));
-        const spec=Math.max(0,Math.min(1,v*.22));
-        data[i*4]=2+spec*90; data[i*4+1]=20+shade*34+spec*118; data[i*4+2]=43+shade*58+spec*98; data[i*4+3]=255;
-      }
-      ctx.putImageData(img,0,0);
-      if (t < 3.05) frame=requestAnimationFrame(tick);
     }
-    frame=requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, []);
-  return <div className="water-opening"><canvas ref={canvasRef}/><div className="water-drop"/><div className="water-morph-ring"/><span className="film-mono">Một giọt nước / một hệ thống mở ra</span></div>;
+
+    try {
+      gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
+      if (!gl) throw new Error('WebGL2 unavailable');
+      const vertex = compileShader(gl, gl.VERTEX_SHADER, oceanVertexShader);
+      const fragment = compileShader(gl, gl.FRAGMENT_SHADER, oceanFragmentShader);
+      program = gl.createProgram();
+      if (!program) throw new Error('Unable to create ocean program');
+      gl.attachShader(program, vertex);
+      gl.attachShader(program, fragment);
+      gl.linkProgram(program);
+      gl.deleteShader(vertex);
+      gl.deleteShader(fragment);
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) || 'Ocean program link failed');
+      buffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      const position = gl.getAttribLocation(program, 'position');
+      gl.enableVertexAttribArray(position);
+      gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
+      gl.useProgram(program);
+    } catch (error) {
+      console.warn(error);
+      fail();
+      return;
+    }
+
+    const context = gl;
+    const programInUse = program;
+    const resolution = context.getUniformLocation(programInUse, 'uResolution');
+    const timeUniform = context.getUniformLocation(programInUse, 'uTime');
+    const progressUniform = context.getUniformLocation(programInUse, 'uProgress');
+    const start = performance.now();
+
+    function resize() {
+      if (!context || !canvas) return;
+      const ratio = Math.min(window.devicePixelRatio || 1, 1.6);
+      const width = Math.max(2, Math.floor(canvas.clientWidth * ratio));
+      const height = Math.max(2, Math.floor(canvas.clientHeight * ratio));
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width;
+        canvas.height = height;
+        context.viewport(0, 0, width, height);
+      }
+    }
+
+    function render(now: number) {
+      if (!context) return;
+      resize();
+      const elapsed = Math.min((now - start) / 1000, introDurationMs / 1000);
+      context.useProgram(programInUse);
+      context.uniform2f(resolution, canvas!.width, canvas!.height);
+      context.uniform1f(timeUniform, elapsed);
+      context.uniform1f(progressUniform, elapsed / (introDurationMs / 1000));
+      context.drawArrays(context.TRIANGLES, 0, 3);
+      if (elapsed < introDurationMs / 1000) frame = requestAnimationFrame(render);
+    }
+
+    resizeObserver = new ResizeObserver(resize);
+    resizeObserver.observe(canvas);
+    resize();
+    frame = requestAnimationFrame(render);
+
+    return () => {
+      cancelAnimationFrame(frame);
+      resizeObserver?.disconnect();
+      if (context) {
+        if (buffer) context.deleteBuffer(buffer);
+        if (programInUse) context.deleteProgram(programInUse);
+        context.getExtension('WEBGL_lose_context')?.loseContext();
+      }
+    };
+  }, [onUnavailable]);
+
+  return <canvas className="ocean-depth-canvas" ref={canvasRef} aria-hidden="true" />;
 }
 
 function continuityEase(value: number) {
@@ -113,6 +364,10 @@ function introCameraAt(seconds: number) {
   return introSceneCount - 1 + continuityEase(Math.min((seconds - last) / Math.max(total - last, 0.001), 1)) * 0.18;
 }
 
+function clamp01(value: number) {
+  return Math.max(0, Math.min(1, value));
+}
+
 export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
   onComplete(): void;
   onUnavailable(): void;
@@ -127,6 +382,7 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
   useEffect(() => {
     const element = host.current;
     if (!element) return;
+    const panels = Array.from(element.querySelectorAll<HTMLElement>('[data-depth-panel]'));
     const start = performance.now();
     let index = 0;
     let frame = 0;
@@ -137,9 +393,23 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
       const progress = elapsed / introDurationMs;
       const camera = introCameraAt(elapsed / 1000);
       element.style.setProperty('--intro-progress', String(progress));
-      element.style.setProperty('--intro-camera-x', `${(-camera * 100).toFixed(3)}vw`);
-      element.style.setProperty('--intro-parallax-x', `${(-camera * 5).toFixed(3)}vw`);
-      element.style.setProperty('--intro-sweep-x', `${(-82 + progress * 214).toFixed(3)}vw`);
+      const instrumentIn = continuityEase(clamp01((progress - 0.7) / 0.22));
+      element.style.setProperty('--instrument-opacity', String(instrumentIn.toFixed(3)));
+      element.style.setProperty('--instrument-scale', String((0.68 + instrumentIn * 0.32).toFixed(3)));
+      for (const [panelIndex, panel] of panels.entries()) {
+        const z = panelIndex - camera;
+        const ahead = z >= 0;
+        const distance = Math.abs(z);
+        const y = z * 13;
+        const zPx = ahead ? -z * 430 : Math.min(-z * 380, 330);
+        const opacity = clamp01(1 - distance * 1.18);
+        const blur = Math.min(9, distance * (ahead ? 2.8 : 5.2));
+        const brightness = ahead ? Math.max(0.42, 1 - z * 0.2) : Math.max(0.56, 1 + z * 0.16);
+        panel.style.opacity = opacity.toFixed(3);
+        panel.style.transform = `translate(-50%, -50%) translate3d(0, ${y.toFixed(2)}vh, ${zPx.toFixed(1)}px)`;
+        panel.style.filter = `blur(${blur.toFixed(2)}px) brightness(${brightness.toFixed(3)})`;
+        panel.style.visibility = opacity < 0.012 ? 'hidden' : 'visible';
+      }
       if (introPercent.current) introPercent.current.textContent = `${String(Math.round(progress * 100)).padStart(3, '0')}%`;
       if (introTimecode.current) introTimecode.current.textContent = `00:${String(Math.floor(elapsed / 1000)).padStart(2, '0')}.${String(Math.floor((elapsed % 1000) / 10)).padStart(2, '0')}`;
       const next = introScenes.findIndex(({ end }) => elapsed < end * 1000);
@@ -159,30 +429,32 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
   }, [onComplete]);
 
   return (
-    <div ref={host} className="intro-cinema" data-intro-scene={scene.id} data-intro-cut={scene.cut}
+    <div ref={host} className="intro-cinema intro-cinema--ocean" data-intro-scene={scene.id} data-intro-cut={scene.cut}
       style={auroraColors} aria-hidden="true">
-      <div className="intro-field">
+      <OceanDepthCanvas onUnavailable={onUnavailable} />
+      <div className="intro-instrument">
         <Suspense fallback={null}><CinematicSignal variant="blueprint" onUnavailable={onUnavailable} /></Suspense>
       </div>
-      <div className="intro-light-sweep" />
-      <div className="intro-film-track">
-        <section className="intro-shot intro-shot-panel" data-panel="water-drop"><WaterDropOpening /></section>
-        <section className="intro-shot intro-shot-panel" data-panel="boot-signal">
+      <div className="intro-depth-stage">
+        <section className="intro-depth-panel" data-depth-panel data-panel="water-drop">
+          <div className="water-opening"><div className="water-drop" /><div className="water-impact-bloom" /></div>
+        </section>
+        <section className="intro-depth-panel" data-depth-panel data-panel="boot-signal">
           <div className="intro-signal"><i /><span className="film-mono">{copy.intro.signalReceived}</span><strong>{copy.intro.signalOpenTop}<br /><em>{copy.intro.signalOpenBottom}</em></strong></div>
         </section>
-        <section className="intro-shot intro-shot-panel" data-panel="orbital-blueprint">
+        <section className="intro-depth-panel" data-depth-panel data-panel="orbital-blueprint">
           <div className="intro-blueprint"><h3>{copy.intro.blueprintTitleTop}<br />{copy.intro.blueprintTitleBottom}</h3></div>
         </section>
-        <section className="intro-shot intro-shot-panel" data-panel="project-reel-one"><Reel second={false} /></section>
-        <section className="intro-shot intro-shot-panel" data-panel="project-reel-two"><Reel second /></section>
-        <section className="intro-shot intro-shot-panel" data-panel="automation-flow">
+        <section className="intro-depth-panel" data-depth-panel data-panel="project-reel-one"><Reel second={false} /></section>
+        <section className="intro-depth-panel" data-depth-panel data-panel="project-reel-two"><Reel second /></section>
+        <section className="intro-depth-panel" data-depth-panel data-panel="automation-flow">
           <div className="intro-flow">
             <h3>{copy.intro.flowTitleTop}<br />{copy.intro.flowTitleBottom}</h3>
             <div className="intro-flow-lines" aria-hidden="true">{projects.map((project) => <i key={project.id} />)}</div>
             <AutomationSteps />
           </div>
         </section>
-        <section className="intro-shot intro-shot-panel" data-panel="system-index">
+        <section className="intro-depth-panel" data-depth-panel data-panel="system-index">
           <div className="intro-ledger">
             <h3>{copy.intro.ledgerTitleTop} <span>{copy.intro.ledgerTitleBottom}</span></h3>
             <ol>{projects.map((project) => <li key={project.id}>
@@ -191,14 +463,14 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
             </li>)}</ol>
           </div>
         </section>
-        <section className="intro-shot intro-shot-panel" data-panel="converge">
+        <section className="intro-depth-panel" data-depth-panel data-panel="converge">
           <div className="intro-convergence">
             <div className="intro-beacons">{projects.map((project) => <i key={project.id} />)}</div>
             <div className="intro-lockframe" />
             <strong>DANIEL<em>.</em></strong>
           </div>
         </section>
-        <section className="intro-shot intro-shot-panel" data-panel="handoff">
+        <section className="intro-depth-panel" data-depth-panel data-panel="handoff">
           <div className="intro-handoff">
             <strong>DANIEL<em>.</em></strong>
             <span>{copy.hero.roleTop}<br />{copy.hero.roleBottom}</span>

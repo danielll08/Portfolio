@@ -2652,3 +2652,151 @@ html {
     radial-gradient(circle at 12% 48%, rgb(138 184 255 / 0.11), transparent 40%),
     linear-gradient(180deg, #062339 0%, #041a2c 58%, #031625 100%);
 }
+
+/* Editorial breathing room for the system archive. */
+.system-archive {
+  padding-top: clamp(76px, 8.4vw, 126px);
+  padding-bottom: clamp(68px, 8vw, 116px);
+}
+
+.system-archive__header {
+  gap: clamp(24px, 3.2vw, 40px);
+  margin-bottom: clamp(30px, 4vw, 52px);
+}
+
+.system-archive__console {
+  gap: clamp(30px, 4vw, 52px);
+}
+
+.archive-row {
+  min-height: 76px;
+  padding: 10px 0;
+  gap: clamp(16px, 2vw, 28px);
+}
+
+.archive-row__technologies {
+  gap: 7px;
+}
+
+.archive-row__tech {
+  padding: 5px 7px;
+}
+
+.system-archive__detail {
+  margin-top: clamp(10px, 1.6vw, 20px);
+}
+
+.archive-command {
+  gap: clamp(22px, 3vw, 42px);
+  padding: clamp(18px, 2.6vw, 28px) clamp(18px, 2.7vw, 30px);
+}
+
+.archive-command__result {
+  gap: 8px;
+}
+
+.archive-command__telemetry {
+  gap: 10px;
+  padding-top: 10px;
+}
+
+.film-chapter--systems {
+  align-items: start;
+  padding-top: calc(var(--film-bar) + clamp(44px, 7svh, 84px));
+  padding-bottom: calc(var(--film-bar) + clamp(56px, 8svh, 100px));
+}
+
+.film-chapter--systems .system-archive {
+  padding-block: clamp(24px, 4.6svh, 52px);
+}
+
+.film-chapter--systems .system-archive__header {
+  gap: clamp(20px, 3vw, 34px);
+  margin-bottom: clamp(24px, 3.4vw, 42px);
+}
+
+.film-chapter--systems .archive-row {
+  min-height: 72px;
+  padding-block: 9px;
+}
+
+@media (min-width: 851px) and (max-height: 960px) {
+  .film-chapter--systems .system-archive {
+    padding-block: clamp(22px, 4svh, 42px);
+  }
+
+  .film-chapter--systems .system-archive__header {
+    gap: 18px;
+    margin-bottom: 24px;
+  }
+
+  .film-chapter--systems .archive-row {
+    min-height: 68px;
+    padding-block: 8px;
+  }
+
+  .film-chapter--systems .archive-row__tech {
+    padding: 4px 6px;
+  }
+}
+
+@media (max-width: 700px) {
+  .system-archive {
+    padding: 58px 14px 52px;
+  }
+
+  .film-chapter--systems {
+    padding-top: calc(var(--film-bar) + 34px);
+    padding-bottom: calc(var(--film-bar) + 48px);
+  }
+
+  .film-chapter--systems .system-archive {
+    padding-block: 20px;
+  }
+
+  .system-archive__header,
+  .film-chapter--systems .system-archive__header {
+    gap: 18px;
+    margin-bottom: 24px;
+  }
+
+  .archive-row,
+  .film-chapter--systems .archive-row {
+    min-height: 78px;
+    padding: 11px 0;
+    gap: 10px;
+  }
+
+  .archive-row__technologies,
+  .film-chapter--systems .archive-row__technologies {
+    gap: 5px;
+    margin-top: 6px;
+  }
+
+  .film-chapter--systems .archive-row__tech {
+    padding: 3px 5px;
+    font-size: 0.5rem;
+  }
+
+  .archive-command {
+    gap: 16px;
+    padding: 18px 15px;
+  }
+
+  .archive-command__telemetry {
+    gap: 9px;
+    padding-top: 10px;
+  }
+}
+
+@media (min-width: 981px) {
+  .archive-detail__actions {
+    flex-direction: column;
+    align-items: stretch;
+    width: min(260px, 100%);
+  }
+
+  .archive-detail__actions .archive-action {
+    width: 100%;
+  }
+}
