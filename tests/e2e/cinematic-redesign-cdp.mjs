@@ -66,6 +66,7 @@ const expectedProjects = [
 ];
 
 const expectedIntroSceneIds = [
+  'water-drop',
   'boot-signal',
   'orbital-blueprint',
   'project-reel-one',
@@ -106,11 +107,11 @@ function parseIntroContractSource(source) {
 
 function validateIntroContract(contract) {
   const ids = contract.scenes.map((scene) => scene.id);
-  if (contract.scenes.length !== 8 || JSON.stringify(ids) !== JSON.stringify(expectedIntroSceneIds)) {
+  if (contract.scenes.length !== 9 || JSON.stringify(ids) !== JSON.stringify(expectedIntroSceneIds)) {
     throw new Error(`Aurora intro scene contract mismatch: expected ${expectedIntroSceneIds.join(' → ')}, got ${ids.join(' → ')}`);
   }
-  if (contract.durationMs < 11_200 || contract.durationMs > 12_400) {
-    throw new Error(`Aurora intro duration ${contract.durationMs}ms is outside the approximately-11.8s contract band`);
+  if (contract.durationMs < 14_300 || contract.durationMs > 15_300) {
+    throw new Error(`Aurora intro duration ${contract.durationMs}ms is outside the approximately-14.8s contract band`);
   }
   if (contract.scenes[0]?.start !== 0) throw new Error('Aurora intro contract must start at 0s');
   for (let index = 0; index < contract.scenes.length; index += 1) {
@@ -562,6 +563,9 @@ const richnessSnapshotExpression = String.raw`(() => {
       featureMachineCount: feature?.querySelectorAll('.feature-machine-strip > li').length ?? 0,
       featureReadout: norm(feature?.querySelector('.feature-readout')?.textContent),
       featureCaption: norm(feature?.querySelector('.visual-caption')?.textContent),
+      artifactScanAnimation: feature?.querySelector('.artifact-preview') ? getComputedStyle(feature.querySelector('.artifact-preview'), '::after').animationName : null,
+      artifactPlotAnimation: feature?.querySelector('.artifact-plot') ? getComputedStyle(feature.querySelector('.artifact-plot')).animationName : null,
+      artifactPulseCount: feature?.querySelectorAll('.artifact-timeline i, .artifact-preview--reading i').length ?? 0,
     },
     automation: {
       tabCount: automationTabs.length,
@@ -575,6 +579,12 @@ const richnessSnapshotExpression = String.raw`(() => {
       chainCount: automationPanel?.querySelectorAll('.automation-chain > li').length ?? 0,
       chainText: norm(automationPanel?.querySelector('.automation-chain')?.textContent),
       caption: norm(document.querySelector('.automation-diagram figcaption')?.textContent),
+      nodeEnergyAnimation: automationPanel?.querySelector('.automation-node') ? getComputedStyle(automationPanel.querySelector('.automation-node')).animationName : null,
+      nodeScanAnimation: automationPanel?.querySelector('.automation-node') ? getComputedStyle(automationPanel.querySelector('.automation-node'), '::after').animationName : null,
+    },
+    heroDepth: {
+      chapterAnimation: document.querySelector('.film-chapter--hero') ? getComputedStyle(document.querySelector('.film-chapter--hero'), '::after').animationName : null,
+      orbitFilter: document.querySelector('.hero-orbit, .film-hero-orbit') ? getComputedStyle(document.querySelector('.hero-orbit, .film-hero-orbit')).filter : null,
     },
     archive: {
       rowCount: archiveRows.length,
@@ -1216,6 +1226,8 @@ function sceneIndexAtElapsed(elapsedSeconds) {
 function semanticSceneHit(sceneId, state) {
   const text = `${state.bootText ?? ''} ${state.hudText ?? ''}`.toLowerCase();
   switch (sceneId) {
+    case 'water-drop':
+      return /nước|water|giọt|drop|ripple|ocean|đại dương/.test(text);
     case 'boot-signal':
       return /mở máy|roll|signal|tín hiệu|calibr|boot/.test(text);
     case 'orbital-blueprint':
@@ -1381,6 +1393,10 @@ const introContinuitySnapshotExpression = String.raw`(() => {
   if (field && !window.__introContinuityField) window.__introContinuityField = field;
   if (canvas && !window.__introContinuityCanvas) window.__introContinuityCanvas = canvas;
   const cut = document.querySelector('.intro-cut');
+  const water = document.querySelector('.water-opening');
+  const waterDrop = document.querySelector('.water-drop');
+  const waterRing = document.querySelector('.water-morph-ring');
+  const waterCaption = document.querySelector('.water-opening > .film-mono');
   const burstItems = [...document.querySelectorAll('.intro-burst i')];
   const cinemaStyle = cinema ? getComputedStyle(cinema) : null;
   const trackStyle = track ? getComputedStyle(track) : null;
@@ -1416,6 +1432,14 @@ const introContinuitySnapshotExpression = String.raw`(() => {
       opacity: styleOf(cut)?.opacity ?? 0,
       animationName: styleOf(cut)?.animationName ?? null,
     },
+    water: {
+      exists: Boolean(water),
+      canvasCount: water?.querySelectorAll('canvas').length ?? 0,
+      canvasVisible: Boolean(water?.querySelector('canvas') && rectOf(water.querySelector('canvas')).width > 100),
+      drop: { rect: rectOf(waterDrop), style: styleOf(waterDrop) },
+      ring: { rect: rectOf(waterRing), style: styleOf(waterRing) },
+      caption: { text: waterCaption?.textContent ?? '', rect: rectOf(waterCaption), style: styleOf(waterCaption) },
+    },
     burst: {
       count: burstItems.length,
       displayedCount: burstItems.filter((element) => styleOf(element).display !== 'none').length,
@@ -1435,7 +1459,7 @@ function analyzeIntroContinuitySamples(samples) {
   }
 
   for (const sample of introSamples) {
-    if (!sample.track.exists || sample.track.display !== 'flex' || sample.track.panelCount !== introContract.scenes.length || sample.track.widthViewportRatio < 7.75 || sample.track.widthViewportRatio > 8.25) {
+    if (!sample.track.exists || sample.track.display !== 'flex' || sample.track.panelCount !== introContract.scenes.length || sample.track.widthViewportRatio < introContract.scenes.length - 0.25 || sample.track.widthViewportRatio > introContract.scenes.length + 0.25) {
       issues.push(`${sample.scene}@${Math.round(sample.elapsedMs)}ms film strip missing/not continuous: ${JSON.stringify(sample.track)}`);
     }
     if (!sample.field.exists || !sample.field.same || !sample.field.visible) {
@@ -1448,6 +1472,19 @@ function analyzeIntroContinuitySamples(samples) {
     if (effectsAllowed && (sample.cut.display !== 'block' || sample.burst.displayedCount !== 2 || sample.burst.animatedCount !== 2)) {
       issues.push(`${sample.scene}@${Math.round(sample.elapsedMs)}ms expected flash plus two shockwave rings: cut=${JSON.stringify(sample.cut)} burst=${JSON.stringify(sample.burst)}`);
     }
+  }
+
+  const waterSamples = introSamples.filter((sample) => sample.scene === 'water-drop');
+  if (waterSamples.length < 3) {
+    issues.push(`water opening captured only ${waterSamples.length} dense samples`);
+  } else {
+    if (waterSamples.some((sample) => !sample.water.exists || sample.water.canvasCount !== 1 || !sample.water.canvasVisible)) issues.push(`water opening canvas missing/invisible: ${JSON.stringify(waterSamples.slice(0, 3).map((sample) => sample.water))}`);
+    if (!waterSamples.some((sample) => String(sample.water.drop.style?.animationName).includes('water-fall') && Number.parseFloat(sample.water.drop.style?.animationDuration ?? '0') > 0.8)) issues.push('falling water drop lacks the water-fall animation');
+    if (!waterSamples.some((sample) => String(sample.water.ring.style?.animationName).includes('water-morph') && Number.parseFloat(sample.water.ring.style?.opacity ?? '0') > 0.08)) issues.push('ocean impact ripple/morph ring is not visibly animated');
+    const ringTransforms = new Set(waterSamples.map((sample) => sample.water.ring.style?.transform).filter(Boolean));
+    const ringOpacities = waterSamples.map((sample) => Number.parseFloat(sample.water.ring.style?.opacity ?? '0'));
+    if (ringTransforms.size < 2 || Math.max(...ringOpacities) < 0.2) issues.push(`ripple-to-blueprint morph does not change continuously: transforms=${ringTransforms.size}, opacities=${JSON.stringify(ringOpacities)}`);
+    if (!waterSamples.some((sample) => /nước|water/i.test(sample.water.caption.text))) issues.push(`water opening caption missing: ${JSON.stringify(waterSamples[0]?.water.caption)}`);
   }
 
   const cameraSamples = introSamples.filter((sample) => Number.isFinite(sample.cameraX));
@@ -1503,7 +1540,7 @@ async function testIntroContinuitySequence(cdp, results, screenshots, label, mob
     );
     const startNow = await evaluate(cdp, 'performance.now()');
     const samples = [];
-    for (let index = 0; index < 34; index += 1) {
+    for (let index = 0; index < 42; index += 1) {
       const continuity = await evaluate(cdp, introContinuitySnapshotExpression);
       continuity.elapsedMs = continuity.now - startNow;
       continuity.sequenceIndex = index;
@@ -1714,7 +1751,7 @@ async function testDirectedIntroSequence(cdp, results, info, screenshots, label,
       handoffState = await evaluate(cdp, introSnapshotExpression);
     }
     const synchronizedCompletion = { ...completion, state: handoffState };
-    const completionShot = await capture(screenshots, cdp, `${label}-intro-09-auto-complete-handoff`);
+    const completionShot = await capture(screenshots, cdp, `${label}-intro-${String(introContract.scenes.length + 1).padStart(2, '0')}-auto-complete-handoff`);
     const completionMs = completion.elapsedMs;
     const earliest = introContract.durationMs - 1700;
     const latest = introContract.durationMs + 2200;
@@ -3010,7 +3047,7 @@ async function testEnglishIntroBuilderStatement(cdp, results, label) {
       cdp,
       `document.querySelector('[data-intro-scene]')?.getAttribute('data-intro-scene') === 'handoff'`,
       'English intro handoff scene',
-      13500,
+      16500,
     );
     const state = await evaluate(cdp, `(() => ({
       lang: document.documentElement.lang,
@@ -3136,6 +3173,8 @@ async function testRichnessContract(cdp, results, info, screenshots, label, mobi
     assert(state.projects.featureArtifactCount >= 1, `project feature lacks a rich artifact visual: ${JSON.stringify(state.projects)}`);
     assert(state.projects.featureMachineCount === 3, `project feature machine strip expected three steps, got ${state.projects.featureMachineCount}`);
     assert(state.projects.featureReadout.length > 20 && state.projects.featureCaption.length > 10, `project feature readout/simulation caption incomplete: ${JSON.stringify(state.projects)}`);
+    assert(state.projects.artifactScanAnimation === 'artifact-scanline' && state.projects.artifactPlotAnimation === 'artifact-dash', `feature artifact motion contract missing: ${JSON.stringify(state.projects)}`);
+    assert(state.heroDepth.chapterAnimation === 'caustic-drift' && state.heroDepth.orbitFilter !== 'none', `hero particle/depth motion contract missing: ${JSON.stringify(state.heroDepth)}`);
     const snap = await snapshot(cdp);
     assertResponsiveSafety(snap);
     await capture(screenshots, cdp, `${label}-project-richness`);
@@ -3150,6 +3189,7 @@ async function testRichnessContract(cdp, results, info, screenshots, label, mobi
     assert(state.automation.flowNodeCount === 3, `automation observatory flow expected input/process/output cards, got ${state.automation.flowNodeCount}`);
     assert(state.automation.chainCount === 3, `automation observatory selected machine chain expected three steps, got ${state.automation.chainCount}`);
     assert(state.automation.caption.includes(state.automation.selectedName), `automation caption does not name the selected system: ${JSON.stringify(state.automation)}`);
+    assert(state.automation.nodeEnergyAnimation === 'node-energy' && state.automation.nodeScanAnimation === 'artifact-scanline', `automation energy pulse/scan motion missing: ${JSON.stringify(state.automation)}`);
     const smallTabs = state.automation.tabs.filter((tab) => tab.width < 44 || tab.height < 44);
     assert(smallTabs.length === 0, `automation observatory tabs below 44×44px: ${JSON.stringify(smallTabs)}`);
 
@@ -3171,6 +3211,33 @@ async function testRichnessContract(cdp, results, info, screenshots, label, mobi
     assertResponsiveSafety(snap);
     await capture(screenshots, cdp, `${label}-automation-observatory`);
     return { selectedIndex: state.automation.selectedIndex, selectedName: state.automation.selectedName, chainCount: state.automation.chainCount };
+  });
+
+  await attempt(results, `${label}:automation-control-overlap-audit`, async () => {
+    await scrollToChapter(cdp, 'automation');
+    const overlaps = [];
+    const measurements = [];
+    for (let step = 0; step < 8; step += 1) {
+      const measurement = await evaluate(cdp, `(() => {
+        const norm=(v)=>(v??'').replace(/\s+/g,' ').trim();
+        const box=(el)=>{ if(!el) return null; const r=el.getBoundingClientRect(); const st=getComputedStyle(el); return {text:norm(el.textContent).slice(0,90),left:r.left,top:r.top,right:r.right,bottom:r.bottom,width:r.width,height:r.height,visible:r.width>0&&r.height>0&&st.display!=='none'&&st.visibility!=='hidden'&&st.opacity!=='0'}; };
+        const hint=box(document.querySelector('.automation-scroll-hint'));
+        const status=box(document.querySelector('.automation-sequence-status'));
+        const controls=box(document.querySelector('.automation-sequence-controls'));
+        const overlap=hint&&status?Math.max(0,Math.min(hint.right,status.right)-Math.max(hint.left,status.left))*Math.max(0,Math.min(hint.bottom,status.bottom)-Math.max(hint.top,status.top)):0;
+        return {scrollY,hint,status,controls,overlap};
+      })()`);
+      measurement.step = step;
+      measurements.push(measurement);
+      if (measurement.overlap > 4 && measurement.hint.visible && measurement.status.visible) overlaps.push(measurement);
+      await dispatchWheel(cdp, { x: mobile ? 195 : 720, y: mobile ? 430 : 450, deltaY: mobile ? 360 : 320 });
+      await sleep(360);
+    }
+    if (overlaps.length > 0) {
+      const shot = await capture(screenshots, cdp, `${label}-automation-control-overlap-defect`);
+      throw new Error(`automation scroll hint/status permanently overlap or layer illegibly at rested scroll positions: count=${overlaps.length}/8, screenshot=${shot.relativePath}, measurements=${JSON.stringify(measurements)}`);
+    }
+    return { overlapCount: 0, samples: measurements.map((item) => ({ step: item.step, y: Math.round(item.scrollY), overlap: Math.round(item.overlap * 10) / 10 })) };
   });
 
   await attempt(results, `${label}:archive-telemetry-and-actions`, async () => {
