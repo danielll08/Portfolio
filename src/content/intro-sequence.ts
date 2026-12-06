@@ -3,8 +3,9 @@
  * Owned by the leader; implementation workers may read but not redefine it.
  *
  * The timings are deliberately longer than the previous boot sequence. The
- * sequence is a directed film, not simultaneous decoration: one scene leads,
- * then cuts/flashes/leaks into the next. All scenes must remain skippable and
+ * sequence is a directed film, not simultaneous decoration: one continuous camera
+ * move carries the viewer through the beats. Light/flash punctuation is reserved
+ * for the final convergence and handoff. All scenes must remain skippable and
  * auto-complete.
  */
 
