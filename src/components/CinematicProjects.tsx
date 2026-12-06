@@ -1,13 +1,26 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { formatCopy, useLanguage } from '../content/language';
 import type { ProjectContent, ProjectId } from '../content/types';
 import { machineStepStates, machineStepStatus } from '../scene/materials';
 import { FilmIcon } from './FilmIcon';
 import { ProjectArt } from './ProjectArt';
+import { scrollElementIntoView, useScrollSequenceActive } from './useScrollSequence';
 
 export function orderLabel(order: number) {
   return String(order).padStart(2, '0');
+}
+
+export function projectFeaturePanelId(projectId: ProjectId) {
+  return `project-feature-${projectId}`;
+}
+
+export function projectFeatureTitleId(projectId: ProjectId) {
+  return `project-feature-title-${projectId}`;
+}
+
+export function scrollToProjectFeaturePanel(projectId: ProjectId, behavior: ScrollBehavior = 'instant', focus = true) {
+  return scrollElementIntoView(projectFeaturePanelId(projectId), { behavior, focus });
 }
 
 export function ProjectIndex({ projects, onSelect }: {
@@ -26,7 +39,7 @@ export function ProjectIndex({ projects, onSelect }: {
       </div>
       <div className="project-index-grid" aria-describedby="project-visual-note">
         {projects.map((project) => (
-          <a href="#project-feature" key={project.id} data-project-card={project.id} data-cursor={copy.cursor.openProject}
+          <a href={`#${projectFeaturePanelId(project.id)}`} key={project.id} data-project-card={project.id} data-cursor={copy.cursor.openProject}
             onClick={(event) => {
               if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
               event.preventDefault();
@@ -55,12 +68,24 @@ export function ProjectFeature({ projects, project, onSelect, onOpen }: {
   projects: ProjectContent[];
   project: ProjectContent;
   onSelect(projectId: ProjectId): void;
-  onOpen(): void;
+  onOpen(projectId: ProjectId): void;
 }) {
   const controls = useRef<(HTMLButtonElement | null)[]>([]);
   const { copy, localize } = useLanguage();
   const index = projects.indexOf(project);
-  const selectRelative = (delta: number) => onSelect(projects[(index + delta + projects.length) % projects.length].id);
+  const panelIds = useMemo(() => projects.map((item) => projectFeaturePanelId(item.id)), [projects]);
+
+  const activateProject = useCallback((projectId: ProjectId) => {
+    onSelect(projectId);
+    scrollToProjectFeaturePanel(projectId, 'smooth', false);
+  }, [onSelect]);
+
+  const handleSequenceActive = useCallback((elementId: string) => {
+    const active = projects.find((item) => projectFeaturePanelId(item.id) === elementId);
+    if (active) onSelect(active.id);
+  }, [projects, onSelect]);
+
+  useScrollSequenceActive(panelIds, handleSequenceActive);
 
   function navigate(event: KeyboardEvent<HTMLDivElement>) {
     const keys: Record<string, number> = {
@@ -72,52 +97,77 @@ export function ProjectFeature({ projects, project, onSelect, onOpen }: {
     const next = keys[event.key];
     if (next === undefined) return;
     event.preventDefault();
-    onSelect(projects[next].id);
+    activateProject(projects[next].id);
     controls.current[next]?.focus();
   }
 
   return (
     <>
-      <div className="feature-controls">
-        <div className="feature-ticks" aria-label={copy.projects.chooseProject} onKeyDown={navigate}>
+      <div className="feature-sequence-heading">
+        <h2 id="project-feature-title" className="film-title" tabIndex={-1}>
+          {copy.projects.featureTitleLead} <em>{copy.projects.featureTitleAccent}</em>
+        </h2>
+        <p>{copy.projects.sequenceIntro}</p>
+      </div>
+
+      <div className="feature-controls" data-feature-controls>
+        <div className="feature-ticks" role="group" aria-label={copy.projects.chooseProject} onKeyDown={navigate}>
           {projects.map((item, itemIndex) => (
             <button type="button" key={item.id} ref={(node) => { controls.current[itemIndex] = node; }}
-              aria-label={item.name} aria-pressed={item.id === project.id}
-              onClick={() => onSelect(item.id)}><span>{orderLabel(item.order)}</span></button>
+              aria-label={formatCopy(copy.projects.jumpToProject, { name: item.name })}
+              aria-current={item.id === project.id ? 'location' : undefined}
+              onClick={() => activateProject(item.id)}><span>{orderLabel(item.order)}</span></button>
           ))}
         </div>
         <div className="feature-arrows">
-          <button type="button" onClick={() => selectRelative(-1)} aria-label={copy.projects.previousProject}><FilmIcon name="previous" /></button>
-          <button type="button" onClick={() => selectRelative(1)} aria-label={copy.projects.nextProject}><FilmIcon name="next" /></button>
+          <button type="button" onClick={() => activateProject(projects[(index - 1 + projects.length) % projects.length].id)} aria-label={copy.projects.previousProject}><FilmIcon name="previous" /></button>
+          <button type="button" onClick={() => activateProject(projects[(index + 1) % projects.length].id)} aria-label={copy.projects.nextProject}><FilmIcon name="next" /></button>
         </div>
       </div>
-      <article className="feature-article" key={project.id} data-project-card={project.id} aria-labelledby="project-feature-title">
-        <div className="feature-stage">
-          <div className="feature-plane" aria-hidden="true" />
-          <h2 id="project-feature-title" className="film-title" tabIndex={-1}>{project.name}</h2>
-          <ProjectArt project={project} featured />
-        </div>
-        <div className="feature-details">
-          <div className="feature-copy">
-            <p>{localize(project.summary)}</p>
-            <p className="feature-detail-copy">{localize(project.detail)}</p>
-          </div>
-          <dl className="feature-readout" aria-label={copy.projects.techAndChainAria}>
-            <div><dt>{copy.common.technologies}</dt><dd>{project.technologies.join(' · ')}</dd></div>
-            <div><dt>{copy.common.machineChain}</dt><dd>{formatCopy(copy.projects.simulatedStepCount, { count: project.machine.length })}</dd></div>
-          </dl>
-          <ol className="feature-machine-strip" aria-label={formatCopy(copy.projects.featureChainAria, { name: project.name })}>
-            {project.machine.map((step, stepIndex) => (
-              <li key={step.id}>
-                <span className="film-mono">{orderLabel(stepIndex + 1)}</span>
-                <strong>{localize(step.title)}</strong>
-                <small>{localize(step.input)} → {localize(step.output)}</small>
-              </li>
-            ))}
-          </ol>
-          <button type="button" className="film-button" data-cursor={copy.cursor.openMachine} onClick={onOpen}>{copy.projects.viewHow} <FilmIcon name="upRight" /></button>
-        </div>
-      </article>
+      <p className="feature-sequence-hint film-mono">{copy.projects.sequenceHint}</p>
+
+      <ol className="feature-sequence" data-feature-sequence>
+        {projects.map((item, itemIndex) => (
+          <li key={item.id}>
+            <article
+              className="feature-article feature-panel"
+              id={projectFeaturePanelId(item.id)}
+              data-project-card={item.id}
+              data-project-feature-panel={item.id}
+              data-active={item.id === project.id ? '' : undefined}
+              aria-labelledby={projectFeatureTitleId(item.id)}
+            >
+              <span className="feature-panel__ordinal film-mono" aria-hidden="true">{orderLabel(itemIndex + 1)} / {orderLabel(projects.length)}</span>
+              <div className="feature-stage">
+                <div className="feature-plane" aria-hidden="true" />
+                <h3 id={projectFeatureTitleId(item.id)} className="film-title" tabIndex={-1} data-sequence-focus>{item.name}</h3>
+                <ProjectArt project={item} featured />
+              </div>
+              <div className="feature-details">
+                <div className="feature-copy">
+                  <p className="feature-panel__role">{localize(item.role)}</p>
+                  <p>{localize(item.summary)}</p>
+                  <p className="feature-detail-copy">{localize(item.detail)}</p>
+                </div>
+                <dl className="feature-readout" aria-label={copy.projects.techAndChainAria}>
+                  <div><dt>{copy.common.technologies}</dt><dd>{item.technologies.join(' · ')}</dd></div>
+                  <div><dt>{copy.common.machineChain}</dt><dd>{formatCopy(copy.projects.simulatedStepCount, { count: item.machine.length })}</dd></div>
+                </dl>
+                <ol className="feature-machine-strip" aria-label={formatCopy(copy.projects.featureChainAria, { name: item.name })}>
+                  {item.machine.map((step, stepIndex) => (
+                    <li key={step.id}>
+                      <span className="film-mono">{orderLabel(stepIndex + 1)}</span>
+                      <strong>{localize(step.title)}</strong>
+                      <small>{localize(step.input)} → {localize(step.output)}</small>
+                    </li>
+                  ))}
+                </ol>
+                <button type="button" className="film-button" data-cursor={copy.cursor.openMachine} onClick={() => onOpen(item.id)}>{copy.projects.viewHow} <FilmIcon name="upRight" /></button>
+              </div>
+            </article>
+          </li>
+        ))}
+      </ol>
     </>
   );
 }

@@ -3,8 +3,8 @@ import type { CSSProperties, MouseEvent, ReactNode } from 'react';
 import OrbitalIntroCanvas, { auroraColors } from './components/OrbitalIntroCanvas';
 import { FilmIcon } from './components/FilmIcon';
 import { AboutClosing } from './components/AboutClosing';
-import { AutomationObservatory } from './components/AutomationObservatory';
-import { ProjectDialog, ProjectFeature, ProjectIndex, orderLabel } from './components/CinematicProjects';
+import { AutomationObservatory, automationSystemPanelId, scrollToAutomationSystemPanel } from './components/AutomationObservatory';
+import { ProjectDialog, ProjectFeature, ProjectIndex, orderLabel, projectFeaturePanelId, scrollToProjectFeaturePanel } from './components/CinematicProjects';
 import { OrbitalCursor } from './components/OrbitalCursor';
 import { LanguageToggle } from './components/LanguageToggle';
 import { SceneErrorBoundary } from './components/SceneErrorBoundary';
@@ -318,6 +318,17 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
   useLayoutEffect(() => {
     if (showBoot) return;
     const hash = window.location.hash.slice(1);
+    const featureProject = projects.find((item) => projectFeaturePanelId(item.id) === hash);
+    if (featureProject) {
+      setProjectId(featureProject.id);
+      scrollToProjectFeaturePanel(featureProject.id, 'instant', false);
+      return;
+    }
+    const automationProject = projects.find((item) => automationSystemPanelId(item.id) === hash);
+    if (automationProject) {
+      scrollToAutomationSystemPanel(automationProject.id, 'instant', false);
+      return;
+    }
     const requested = cinematicChapters.find(({ id }) => id === hash && id !== 'boot');
     if (requested && !afterBoot.current.headingId) {
       goToChapter(requested.id);
@@ -345,7 +356,7 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
         node.style.setProperty('--parallax', (distance * Number(node.dataset.parallax ?? 0)).toFixed(2));
       }
       const active = document.activeElement;
-      if (active instanceof HTMLElement && /^(?:hero|blueprint|project-feature)-title$/.test(active.id)) {
+      if (active instanceof HTMLElement && /^(?:hero|blueprint)-title$|^project-feature-title(?:-|$)/.test(active.id)) {
         const rect = active.getBoundingClientRect();
         if (rect.bottom < 0 || rect.top > window.innerHeight) active.blur();
       }
@@ -380,7 +391,7 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
 
   function inspectProject(id: ProjectId) {
     setProjectId(id);
-    requestAnimationFrame(() => goToChapter('project-feature', 'project-feature-title'));
+    requestAnimationFrame(() => scrollToProjectFeaturePanel(id, 'instant', true));
   }
 
   function openMachine(id: ProjectId) {
@@ -440,7 +451,7 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
             <ProjectIndex projects={projects} onSelect={inspectProject} />
           </Chapter>
           <Chapter id="project-feature" title="project-feature-title">
-            <ProjectFeature projects={projects} project={project} onSelect={setProjectId} onOpen={() => openMachine(project.id)} />
+            <ProjectFeature projects={projects} project={project} onSelect={setProjectId} onOpen={openMachine} />
           </Chapter>
           <Automation onUnavailable={onUnavailable} />
           <Chapter id="systems" title="systems-title">
