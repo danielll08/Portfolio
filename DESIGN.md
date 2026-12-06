@@ -3,6 +3,7 @@
 > Current visual system for the black-console cinematic rebuild. Update this file whenever the visual system, assets or interaction contract changes.
 
 ## Đã bị chê
+- 06/12/2026 — "lúc mà nước chảy xuống ấy thì bỏ bớt mấy cái thanh đi với lại chọn màu kiểu xanh đen nhưng đen nhiều hơn xíu ấy": trong lúc descent phải gỡ bớt chrome (HUD/nav/rail/progress bars) để immersion trọn vẹn — chrome chỉ trở lại khi handoff; palette đen-xanh nhưng nghiêng đen hơn nữa, radiance vẫn giữ để không âm u phẳng.
 - 06/12/2026 — "Nhìn cái nước chưa thật với tự nhiên lướt ngang nhìn nó xấu quá... nhiều chỗ nó cứ bị kiểu bí bách": (1) nước phải thật hơn; (2) BỎ hoàn toàn motion trượt ngang film-strip — user chốt intro thành CAMERA LẶN XUỐNG BIỂN SÂU: sau impact camera lao xuống nước, hành trình chìm dần với god-ray, nội dung hiện dọc độ sâu, DANIEL ở cuối; (3) các section nội dung (feature/automation/archive) đang bí bách — phải giãn spacing, giảm mật độ đồng thời, nhiều không gian thở hơn.
 - 06/12/2026 — "làm intro được hơn xíu đi nó cảm giác chưa được lắm" → user xác nhận vấn đề là "rời rạc như slideshow": intro phải như MỘT camera-move liên tục xuyên suốt — yếu tố hình học/typography/ánh sáng tồn tại và biến đổi liên tục qua các cảnh, không cắt rời từng slide.
 - 06/12/2026 — "tôi bảo đổi màu cho nó tối xíu mà đen xanh đó cũng được": bản luminous azure quá sáng — user chốt "đen xanh sâu + vẫn rực sáng": nền đen-xanh sâu cinematic nhưng GIỮ glow/gradient/ánh sáng rực và bo góc mềm; điểm ngọt là tương phản nền sâu × ánh sáng mạnh, không quay về void đen âm u.
