@@ -55,6 +55,8 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
   onUnavailable(): void;
 }) {
   const host = useRef<HTMLDivElement>(null);
+  const introPercent = useRef<HTMLSpanElement>(null);
+  const introTimecode = useRef<HTMLSpanElement>(null);
   const [active, setActive] = useState(0);
   const { copy, language } = useLanguage();
   const scene = introScenes[active];
@@ -70,6 +72,8 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
       if (!element) return;
       const elapsed = Math.min(introDurationMs, now - start);
       element.style.setProperty('--intro-progress', String(elapsed / introDurationMs));
+      if (introPercent.current) introPercent.current.textContent = `${String(Math.round((elapsed / introDurationMs) * 100)).padStart(3, '0')}%`;
+      if (introTimecode.current) introTimecode.current.textContent = `00:${String(Math.floor(elapsed / 1000)).padStart(2, '0')}.${String(Math.floor((elapsed % 1000) / 10)).padStart(2, '0')}`;
       const next = introScenes.findIndex(({ end }) => elapsed < end * 1000);
       if (next !== -1 && next !== index) {
         setActive(next);
@@ -131,6 +135,8 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
       <div className="intro-register film-mono">
         <span>{String(active + 1).padStart(2, '0')} / {countLabel}</span>
         <span>{language === 'vi' ? scene.titleVi : scene.titleEn}</span>
+        <span ref={introTimecode}>00:00.00</span>
+        <span ref={introPercent}>000%</span>
       </div>
       <div className="intro-timeline">
         {introScenes.map(({ id, start, end }) => <i key={id} style={{ flexGrow: end - start }} />)}
