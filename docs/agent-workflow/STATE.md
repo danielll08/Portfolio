@@ -163,8 +163,8 @@ User asks: (1) intro opening beats still show chrome — chromeless must cover t
 
 | Assignment | Owner | Status |
 | --- | --- | --- |
-| Full-intro chromeless + real imagery capture/integration + richness | Devin UI owner `ctx_089b3a252ef2`, task `task_dd368b19fe2d`, terminal `term_57aa2564-1339-4f65-add2-845b59385d68`, worktree `aurora-luminous-portfolio` | started on NEW run `run_ef8c9f1b8a92` (old run fenced after all dispatches settled) |
-| Independent acceptance | tester follow-up on new run | queued |
+| Full-intro chromeless + real imagery capture/integration + richness | Devin UI owner `ctx_089b3a252ef2`, task `task_dd368b19fe2d`, terminal `term_57aa2564-1339-4f65-add2-845b59385d68`, worktree `aurora-luminous-portfolio` | worker done `417b51e`; merged as `877145b` — typecheck/20 tests/build pass; leader visual review pass (chromeless intro frame-one, real captures framed, water richer) |
+| Independent acceptance | tester `ctx_f31fdf32b4ae`, task `task_dce72d61f0ea`, terminal `term_26bd6b9d-207c-49f5-991f-c9842a45a6b3` | running on merge `877145b` |
 
 ## Verification ledger
 - Chromeless descent + black-blue depth deployed and verified live, 06/12/2026: exact integrated runtime `535f307` passed independent production acceptance **129/129** with zero console/page/HTTP/network errors; dense capture verified mid-descent chrome absence (no top nav/bottom HUD/side rail/progress bars, minimal 44px keyboard-focusable skip retained) with chrome returning by the DANIEL handoff; palette deepened to radiant black-blue with measured hues 201.3-216.4 degrees and body contrast 18.06:1; all regression contracts (descent continuity, scroll-first 6/6+6/6, de-cramping, radius, builder statement, bilingual/de-CV, machine dialog, fallbacks, targets, overflow) pass. Worker commit `0792485`; tester harness `32421a0`; pushed through `1216066`; GitHub Pages run succeeded; live index/favicon/OG 200, deployed bundle `assets/index-C1tjcI7W.js` identical to the accepted build. Evidence `/home/daniel/orca/workspaces/portfolio/aurora-tester-portfolio/.tmp/acceptance-535f307/.tmp/cinematic-e2e-report.json`.
