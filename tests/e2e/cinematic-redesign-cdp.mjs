@@ -77,10 +77,10 @@ const expectedIntroSceneIds = [
 ];
 
 const auroraPaletteContract = {
-  background: { hex: '#010711', r: 1, g: 7, b: 17 },
-  pearl: { hex: '#eef6ff', r: 238, g: 246, b: 255 },
-  iceCyan: { hex: '#55d7ff', r: 85, g: 215, b: 255 },
-  steelBlue: { hex: '#7aa7ff', r: 122, g: 167, b: 255 },
+  background: { hex: '#081e33', r: 8, g: 30, b: 51 },
+  pearl: { hex: '#f2f8ff', r: 242, g: 248, b: 255 },
+  iceCyan: { hex: '#63e7ff', r: 99, g: 231, b: 255 },
+  steelBlue: { hex: '#8ab8ff', r: 138, g: 184, b: 255 },
 };
 
 function parseIntroContractSource(source) {
@@ -972,10 +972,16 @@ function analyzeColors(colors) {
     const maxChannel = Math.max(bodyBackground.r, bodyBackground.g, bodyBackground.b);
     const minChannel = Math.min(bodyBackground.r, bodyBackground.g, bodyBackground.b);
     const backgroundDistance = colorDistance(bodyBackground, auroraPaletteContract.background);
-    const neutralNearBlack = maxChannel <= 30 && maxChannel - minChannel <= 7;
-    const deepNavy = backgroundDistance <= 34 || (maxChannel <= 42 && bodyBackground.b >= bodyBackground.g && bodyBackground.g >= bodyBackground.r);
-    if (!deepNavy && !neutralNearBlack) {
-      problems.push(`body background is not deep-navy aurora space near ${auroraPaletteContract.background.hex}: ${colors.bodyBackground} distance=${Math.round(backgroundDistance)}`);
+    const luminousAzure = backgroundDistance <= 24 || (
+      maxChannel >= 42 &&
+      bodyBackground.b >= 38 &&
+      bodyBackground.b > bodyBackground.r + 18 &&
+      bodyBackground.g > bodyBackground.r + 8 &&
+      bodyBackground.b >= bodyBackground.g
+    );
+    if (!luminousAzure) {
+      const nearBlackNote = maxChannel <= 30 ? ' near-black' : '';
+      problems.push(`body background is not luminous azure aurora space near ${auroraPaletteContract.background.hex}:${nearBlackNote} ${colors.bodyBackground} distance=${Math.round(backgroundDistance)}`);
     }
     if (bodyBackground.g > bodyBackground.b + 10) problems.push(`body background has a green cast: ${colors.bodyBackground}`);
     if (bodyBackground.r > bodyBackground.b + 10) problems.push(`body background has a violet/red cast: ${colors.bodyBackground}`);
@@ -1509,6 +1515,11 @@ async function testDirectedIntroSequence(cdp, results, info, screenshots, label,
       if (!/chỉ mục hệ thống/i.test(systemText)) {
         throw new Error(`mobile system-index intro copy is concatenated or missing a real word space: ${JSON.stringify(systemText.slice(0, 360))}`);
       }
+    }
+    const handoffSample = samples.find((sample) => sample.scene.id === 'handoff');
+    const handoffText = normalizeText(handoffSample?.state.bootText ?? '');
+    if (!handoffText.includes('Xây hệ thống phần mềm chạy thật, dùng thật.') || handoffText.includes('Frontend Developer')) {
+      throw new Error(`Vietnamese intro handoff does not use the builder statement: ${JSON.stringify(handoffText.slice(0, 420))}`);
     }
     if (completion.state.focus && completion.state.focus.tag !== 'body') {
       if (!completion.state.focus.inViewport) throw new Error(`auto-completion leaves focus invisible: ${JSON.stringify(completion.state.focus)}`);
@@ -2299,12 +2310,12 @@ const bilingualContract = {
     descriptionNeedle: 'Sáu hệ thống phần mềm vận hành thật',
     imageAltNeedle: 'Thẻ giới thiệu Aurora Orbital Cinema',
     copyNeedles: [
-      'Một trạm điều khiển cho nhiều dự án và agent AI',
+      'Xây hệ thống phần mềm chạy thật, dùng thật.',
       'Sáu hệ thống xếp thành một orbital console index gọn',
       'email là đường trực tiếp nhất',
     ],
     absentNeedles: [
-      'A control center for multiple software projects and AI agents',
+      'Building software systems that actually run.',
       'Six systems compressed into a precise orbital console index',
       'email is the most direct route',
     ],
@@ -2318,12 +2329,12 @@ const bilingualContract = {
     descriptionNeedle: 'Six operational software systems',
     imageAltNeedle: 'Daniel’s Aurora Orbital Cinema card',
     copyNeedles: [
-      'A control center for multiple software projects and AI agents',
+      'Building software systems that actually run.',
       'Six systems compressed into a precise orbital console index',
       'email is the most direct route',
     ],
     absentNeedles: [
-      'Một trạm điều khiển cho nhiều dự án và agent AI',
+      'Xây hệ thống phần mềm chạy thật, dùng thật.',
       'Sáu hệ thống xếp thành một orbital console index gọn',
       'email là đường trực tiếp nhất',
     ],
@@ -2415,6 +2426,7 @@ function assertLanguageState(state, language, context) {
   for (const needle of expected.absentNeedles) {
     assert(!state.bodyText.includes(needle), `${context} leaked inactive-language copy needle ${JSON.stringify(needle)}`);
   }
+  assert(!state.bodyText.includes('Frontend Developer'), `${context} still exposes the retired Frontend Developer role line`);
   validateContactLinks(state.contactLinks);
   assertNoCvOrEducationFraming(state, context);
 }
@@ -2650,6 +2662,148 @@ async function testScrollFirstSequences(cdp, results, screenshots, label, mobile
     assertResponsiveSafety(await snapshot(cdp));
     await capture(screenshots, cdp, `${label}-${language}-automation-scroll-sequence`);
     return { panels: outcome.visible.length, activated: outcome.activated.length };
+  });
+}
+
+const radiusAuditExpression = String.raw`(() => {
+  const groups = {
+    hero: ['.film-hero-copy a[data-cursor]', '.hero-tech-track li'],
+    feature: ['.feature-controls button', '[data-project-feature-panel]', '.feature-machine-strip li'],
+    automation: ['.automation-system-tabs button', '[data-automation-system-panel]', '.automation-node', '.automation-chain li'],
+    archive: ['.archive-row', '.system-archive__detail', '.archive-action'],
+    contact: ['.contact-links a', '.contact-links .contact-copy', '.about-return'],
+    dialog: ['dialog.film-dialog', '.film-dialog .film-button', '.film-dialog .film-step-button'],
+    menu: ['.film-hud-menu-button', '.film-hud-nav a', '.film-hud-mobile-menu', '.language-toggle', '.language-toggle button'],
+    fallback: ['.fallback-console', '.fallback-window', '.fallback-node', '.static-hero__console', '.static-nav a', '.static-machine-steps li'],
+  };
+  const entries = [];
+  for (const [group, selectors] of Object.entries(groups)) {
+    for (const selector of selectors) {
+      const measurements = [...document.querySelectorAll(selector)].map((element) => {
+        const rect = element.getBoundingClientRect();
+        const style = getComputedStyle(element);
+        return {
+          width: rect.width,
+          height: rect.height,
+          display: style.display,
+          visibility: style.visibility,
+          opacity: Number(style.opacity),
+          radius: Number.parseFloat(style.borderTopLeftRadius) || 0,
+          radiusText: style.borderTopLeftRadius,
+          text: (element.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 70),
+        };
+      }).filter((item) => item.width > 0 && item.height > 0 && item.display !== 'none' && item.visibility !== 'hidden').slice(0, 5);
+      entries.push({
+        group,
+        selector,
+        count: measurements.length,
+        minRadius: measurements.length ? Math.min(...measurements.map((item) => item.radius)) : null,
+        radii: measurements.map((item) => item.radiusText).slice(0, 4),
+        samples: measurements.map((item) => item.text).slice(0, 3),
+      });
+    }
+  }
+  return entries;
+})()`;
+
+function radiusAuditProblems(audit, requiredGroups) {
+  const missing = [];
+  const sharp = [];
+  for (const group of requiredGroups) {
+    if (!audit.some((entry) => entry.group === group && entry.count > 0)) missing.push(group);
+  }
+  for (const entry of audit) {
+    if (entry.count > 0 && entry.minRadius < 5.5) {
+      sharp.push({ group: entry.group, selector: entry.selector, minRadius: entry.minRadius, radii: entry.radii, samples: entry.samples });
+    }
+  }
+  return { missing, sharp };
+}
+
+async function measureInteractiveRadiusAudit(cdp) {
+  await scrollToChapter(cdp, 'project-feature');
+  await clickCenteredSelector(cdp, '[data-project-feature-panel] .feature-details > .film-button', 0);
+  await sleep(380);
+  const audit = await evaluate(cdp, radiusAuditExpression);
+  await pressKey(cdp, 'Escape');
+  await sleep(220);
+  return audit;
+}
+
+async function testSoftGeometryContract(cdp, results, label, mode) {
+  await attempt(results, `${label}:soft-radius-geometry-contract`, async () => {
+    const audit = mode === 'cinematic' ? await measureInteractiveRadiusAudit(cdp) : await evaluate(cdp, radiusAuditExpression);
+    const requiredGroups = mode === 'cinematic'
+      ? ['hero', 'feature', 'automation', 'archive', 'contact', 'dialog', 'menu']
+      : ['fallback', 'archive', 'contact', 'menu'];
+    const problems = radiusAuditProblems(audit, requiredGroups);
+    assert(problems.missing.length === 0, `radius audit missing required ${mode} groups: ${JSON.stringify(problems.missing)}`);
+    assert(problems.sharp.length === 0, `sharp square controls/panels remain in ${mode}: ${JSON.stringify(problems.sharp.slice(0, 12))}`);
+    return {
+      measuredSelectors: audit.filter((entry) => entry.count > 0).length,
+      minimumRadius: Math.min(...audit.filter((entry) => entry.count > 0).map((entry) => entry.minRadius)),
+      groups: [...new Set(audit.filter((entry) => entry.count > 0).map((entry) => entry.group))],
+    };
+  });
+}
+
+const builderStatementCopy = {
+  vi: {
+    hero: 'Xây hệ thống phần mềm chạy thật, dùng thật.',
+    contact: 'Tôi xây hệ thống phần mềm chạy thật, dùng thật:',
+  },
+  en: {
+    hero: 'Building software systems that actually run.',
+    contact: 'I build software systems that actually run:',
+  },
+};
+
+async function testBuilderStatementInteractive(cdp, results, label, language) {
+  await attempt(results, `${label}:builder-statement-hero-contact-${language}`, async () => {
+    const state = await evaluate(cdp, `(() => {
+      const norm = (value) => (value ?? '').replace(/\\s+/g, ' ').trim();
+      return {
+        lang: document.documentElement.lang,
+        hero: norm(document.querySelector('[data-cinematic-chapter="hero"]')?.innerText),
+        contact: norm(document.querySelector('[data-cinematic-chapter="contact"]')?.innerText),
+        body: norm(document.body.innerText),
+      };
+    })()`);
+    const expected = builderStatementCopy[language];
+    assert(state.lang === language, `builder statement audit ran in wrong language: expected ${language}, got ${state.lang}`);
+    assert(state.hero.includes(expected.hero), `${language} hero does not use the builder statement: ${JSON.stringify(state.hero.slice(0, 520))}`);
+    assert(state.contact.includes(expected.contact), `${language} contact does not use the builder positioning statement: ${JSON.stringify(state.contact.slice(0, 620))}`);
+    assert(!state.body.includes('Frontend Developer'), `${language} interactive experience still contains the retired Frontend Developer role line`);
+    return { lang: state.lang, heroNeedle: expected.hero, contactNeedle: expected.contact };
+  });
+}
+
+async function testEnglishIntroBuilderStatement(cdp, results, label) {
+  await attempt(results, `${label}:english-intro-builder-statement`, async () => {
+    const restartToken = `english-builder-intro-${Date.now()}`;
+    const introUrl = new URL(appUrl);
+    introUrl.searchParams.set('restart', restartToken);
+    await navigate(cdp, introUrl.href);
+    await waitFor(
+      cdp,
+      `location.search.includes(${JSON.stringify(restartToken)}) && Boolean(document.querySelector('[data-intro-scene]'))`,
+      'fresh English intro',
+      5000,
+    );
+    await waitFor(
+      cdp,
+      `document.querySelector('[data-intro-scene]')?.getAttribute('data-intro-scene') === 'handoff'`,
+      'English intro handoff scene',
+      13500,
+    );
+    const state = await evaluate(cdp, `(() => ({
+      lang: document.documentElement.lang,
+      handoff: (document.querySelector('.intro-handoff')?.innerText ?? '').replace(/\\s+/g, ' ').trim(),
+    }))()`);
+    assert(state.lang === 'en', `English intro audit ran in wrong language: ${state.lang}`);
+    assert(state.handoff.includes(builderStatementCopy.en.hero) && !state.handoff.includes('Frontend Developer'), `English intro handoff does not use the builder statement: ${JSON.stringify(state.handoff)}`);
+    await sleep(1350);
+    return { handoff: state.handoff };
   });
 }
 
@@ -3346,10 +3500,14 @@ async function runInteractiveViewport({ label, width, height, mobile }) {
     await testAutomationFlow(browser.cdp, results, screenshots, label);
     await testSystemsAndContact(browser.cdp, results, screenshots, label, mobile);
     await testRichnessContract(browser.cdp, results, info, screenshots, label, mobile);
+    await testSoftGeometryContract(browser.cdp, results, label, 'cinematic');
     await testKeyboardAccessibility(browser.cdp, results, info, screenshots, label);
     await testScrollFirstSequences(browser.cdp, results, screenshots, label, mobile, 'vi');
+    await testBuilderStatementInteractive(browser.cdp, results, label, 'vi');
     await testEnglishLanguageContract(browser.cdp, results, screenshots, label, mobile);
     await testScrollFirstSequences(browser.cdp, results, screenshots, label, mobile, 'en');
+    await testBuilderStatementInteractive(browser.cdp, results, label, 'en');
+    await testEnglishIntroBuilderStatement(browser.cdp, results, label);
 
     info.final = await snapshot(browser.cdp);
     await attempt(results, `${label}:final-responsive-regression`, async () => {
@@ -3489,6 +3647,7 @@ async function runFallbackViewport({ label, width, height, mobile, mode }) {
         ratios: info.colorAnalysis.ratios,
       };
     });
+    await testSoftGeometryContract(browser.cdp, results, label, mode);
     await capture(screenshots, browser.cdp, `${label}-01-fallback-opening`);
     await testFallbackBilingualContract(browser.cdp, results, screenshots, label, mode);
 
@@ -3544,7 +3703,7 @@ async function testProductionAssets(results) {
     const body = await response.text();
     if (!response.ok) throw new Error(`favicon asset returned HTTP ${response.status} from ${faviconUrl}`);
     if (!contentType.includes('image/svg')) throw new Error(`favicon asset has wrong content type ${contentType || 'missing'} from ${faviconUrl}`);
-    if (!body.includes('<svg') || !body.includes('#010711') || !body.includes('#55d7ff') || !body.includes('#7aa7ff') || !body.includes('#eef6ff')) {
+    if (!body.includes('<svg') || !body.includes('#081e33') || !body.includes('#63e7ff') || !body.includes('#8ab8ff') || !body.includes('#f2f8ff')) {
       throw new Error(`favicon asset is not the Aurora orbital SVG contract: ${body.slice(0, 300)}`);
     }
     return { url: faviconUrl, status: response.status, contentType, bytes: Buffer.byteLength(body) };
