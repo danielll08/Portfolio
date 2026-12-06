@@ -3,6 +3,8 @@
 > Current visual system for the black-console cinematic rebuild. Update this file whenever the visual system, assets or interaction contract changes.
 
 ## Đã bị chê
+- 06/12/2026 — “Nâng cấp thêm nhiều thứ nữa đi… không phải cv đồ đâu bỏ đi đưa gmail github đồ thôi… làm 2 bản tiếng anh tiếng việt”: portfolio phải giàu cinematic hơn nữa theo cảm hứng phonh.io.vn, bỏ CV/résumé framing, contact chỉ ưu tiên Gmail/GitHub và có song ngữ Việt/Anh.
+- 06/12/2026 — “Intro dở quá chưa đặc sắc như phong tôi muốn nó thực sự bùng nổ hơn”: intro phải có impact mở màn, typography/scene scale mạnh, flash/cut/light-leak rõ hơn và handoff kiểu detonate → lock → reveal, nhưng vẫn không copy Phong.
 
 - 05/12/2026: “Lỗi quá nhiều bạn xem làm kĩ lại từng cái nâng cấp nhiều lên đừng có làm vội như vậy” — stop hot-patching; audit rendered frames carefully before shipping.
 - 05/12/2026: “Bây giờ tôi đi ngủ bạn có mọi quyền quyết định. Nâng cấp cực kì lớn cho tôi siêu lớn làm siêu nhiều dài và đẹp nhiều hiệu ứng” — full decision authority while the user sleeps; deliver a very large, long, beautiful, effect-rich but carefully choreographed upgrade.

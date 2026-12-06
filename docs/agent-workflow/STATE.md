@@ -9,6 +9,8 @@
 - Policy: `~/.claude/CLAUDE.md` 2026-12-02 revision 12. Project rules: `AGENTS.md`.
 - Agent/budget check at wave start: active supervised terminal count 3 before this wave; Codex weekly usage 34%, session 0%; Claude workers remain forbidden. Planned agents: Codex UI owner, Devin supporting developer, Devin tester if memory/session budget remains within fewer than eight working sessions.
 
+- User memory lift 06/12/2026: user explicitly chose “Cho phép 1.2GB” for the current Aurora richness-expansion wave only; heavy checks must still serialize through the machine-wide lock.
+
 ## User checklist (quoted verbatim)
 1. “tôi muốn xây dựng 1 portfolio cho riêng mình để khoe ra những dự án đắt giá của tôi.”
 2. “nhưng mà nó phải hiệu ứng đẹp lên cực kì đẹp 3d sắc nét rồi chia sẻ ra những dự án tôi làm họat dộng như nào nói chung tôi gợi ý như vậy bạn dựa theo đó mà phát triển thêm nhiều nhiều thứ mới mẻ hơn”
@@ -30,6 +32,8 @@
 18. “chưa đẹp lắm nâng cấp nhiều thứ lên nữa đi kiểu đang hơi lệch màu”
 19. “Lỗi quá nhiều bạn xem làm kĩ lại từng cái nâng cấp nhiều lên đừng có làm vội như vậy”
 20. “Bây giờ tôi đi ngủ bạn có mọi quyền quyết định. Nâng cấp cực kì lớn cho tôi siêu lớn làm siêu nhiều dài và đẹp nhiều hiệu ứng”
+21. “Intro dở quá chưa đặc sắc như phong tôi muốn nó thực sự bùng nổ hơn”
+22. “Nâng cấp thêm nhiều thứ nữa đi. https://phonh.io.vn/ trong này còn nhiều thứ lắm với đây không phải cv đồ đâu bỏ đi đưa gmail github đồ thôi với lại làm 2 bản tieengs anh tiếng việt đi.”
 
 ## Assumptions and settled choices
 
@@ -85,7 +89,17 @@
 | Fallback/archive/contact/meta aurora coherence | Devin sections worker `ctx_2ea1505ebcb2`, task `task_14a1877ec4fd`, terminal `term_fe4ea6aa-6593-429c-92a2-62a38b46d99d`, worktree `/home/daniel/orca/workspaces/portfolio/aurora-sections-portfolio` | `src/content/profile.ts`, `src/components/AboutClosing.tsx`, `src/components/StaticExhibition.tsx`, `src/components/SystemArchive.tsx`, `src/styles/system-archive.css`, `index.html`, `public/assets/og-cover.jpg` | archive keyboard/pointer conflict fixed through `8eda89b`; wave-end mobile contact/archive/favicon fixes implemented through `4be0d39` after ownership transfer; merged in integration commit `1ae4bb5` |
 | Acceptance retarget + visual evidence | Devin tester `ctx_1ac963db2436`, task `task_5835c44720e6`, terminal `term_85b8bd9c-605b-448d-af94-7f67eb118cfc`, worktree `/home/daniel/orca/workspaces/portfolio/aurora-tester-portfolio` | `tests/**`, `.tmp/**` | final deploy-gate acceptance passed 80/80 on exact runtime `01fdefe`; merged and deployed |
 
+## Aurora expansion wave — bilingual, de-CV and cinematic richness, 06/12/2026
+
+| Assignment | Owner | Status |
+| --- | --- | --- |
+| Explosive intro redesign | sections worker follow-up | merged through `5cfa6e4`; acceptance 82/82 on `6c2ae02` and deployed in earlier integration |
+| De-CV contact simplification | sections worker follow-up | merged; CV asset/action/education removed, Gmail+GitHub prioritized |
+| Bilingual VI/EN system | fresh Devin worker `ctx_6cb956239662` / `aurora-i18n-portfolio` | merged through `c6793d8`; independent acceptance 91/91 on `88f45ce`, deployed through `1536bd9` |
+| Aurora richness expansion | fresh Devin worker `ctx_605ef97bd425` / `aurora-richness-portfolio` | merged through `9bb894e`; final integrated runtime `38caf925854e307947b013bf5d9e8af0f77e340b` passed independent acceptance 103/103; deployment pending at this state edit |
+
 ## Verification ledger
+- Aurora richness expansion final acceptance, 06/12/2026: exact runtime `38caf925854e307947b013bf5d9e8af0f77e340b` passed independent production acceptance **103/103** with zero console/page/HTTP/network errors across desktop/mobile/reduced/no-WebGL; coverage included directed intro, orbital cursor, chapter rail/mobile navigation, hero/project richness, automation observatory, archive telemetry/actions, contact micro-interactions, bilingual/de-CV behavior, fallback, keyboard, overflow and target sizes. Evidence `/home/daniel/orca/workspaces/portfolio/aurora-tester-portfolio/.tmp/acceptance-38caf92/.tmp/cinematic-e2e-report.json`.
 - Aurora Orbital Cinema deployed, 06/12/2026: runtime candidate `01fdefed0d3d683f3339d134ce5c87f1398a5fee` passed independent deploy-gate acceptance **80/80** across desktop/mobile/reduced/no-WebGL with zero errors; integration/docs/test harness pushed through `d5e637475298f51c848ff132fc8844712a0bfef0`. GitHub Pages run `47555008080` succeeded; live index/favicon/OG/CV all return 200, title `Daniel — Aurora Orbital Cinema`. Mobile archive rows clear the HUD by 36.19px and contact actions by 247.19px.
 - Aurora acceptance rehearsal/final progression, 06/12/2026: exact SHA `856406687bc2fbe8425bc8c8ff2e6a509f537896` passed independent production acceptance **77/77** with zero console/page/HTTP/network errors across desktop/mobile/reduced/no-WebGL. Wave-end review nevertheless found one remaining P1 in mobile anchored contact/systems composition, plus P2 stale green favicon and P3 ellipsized mobile archive control copy; those fixes are in progress before deploy, so the 77/77 result is necessary but not yet sufficient for final ship.
 - Aurora Orbital Cinema integrated candidate, 06/12/2026: exact SHA `c4079680d5f630ac6f2dcb9c3b03faa07c043c62`; typecheck passed, 4/4 unit tests passed, production build passed. Cross-review P1/P2 fixes merged before acceptance: project-index HUD clearance, mobile intro word spacing, post-boot action copy, scrollbar palette, contact/systems gutters, boot-scoped Escape-to-skip and archive hover/keyboard selection. Independent tester acceptance is running on this exact SHA; not yet deployed.
