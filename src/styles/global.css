@@ -1847,8 +1847,8 @@ html:has([data-booting]) { overflow: hidden; }
 .language-toggle {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
-  padding: 2px;
+  min-height: 48px;
+  padding: 1px;
   border: 1px solid rgb(85 215 255 / 0.28);
   background: rgb(6 17 31 / 0.58);
   color: var(--text-secondary);
@@ -1857,9 +1857,9 @@ html:has([data-booting]) { overflow: hidden; }
 }
 
 .language-toggle button {
-  min-width: 32px;
-  min-height: 38px;
-  padding: 0 7px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 4px;
   color: inherit;
   font: inherit;
   letter-spacing: inherit;
@@ -1891,8 +1891,8 @@ html:has([data-booting]) { overflow: hidden; }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 56px;
-  padding: 6px clamp(18px, 4.7vw, 68px);
+  min-height: 53px;
+  padding: 2px clamp(18px, 4.7vw, 68px);
   border-bottom: 1px solid rgb(85 215 255 / 0.2);
   background: #010711;
   color: #55d7ff;
@@ -1910,14 +1910,7 @@ html:has([data-booting]) { overflow: hidden; }
   }
 
   .language-toggle {
-    min-height: 40px;
     font-size: 0.52rem;
-  }
-
-  .language-toggle button {
-    min-width: 29px;
-    min-height: 34px;
-    padding-inline: 5px;
   }
 }
 
