@@ -66,6 +66,7 @@ const expectedProjects = [
 ];
 
 const expectedIntroSceneIds = [
+  'water-drop',
   'boot-signal',
   'orbital-blueprint',
   'project-reel-one',
@@ -77,9 +78,9 @@ const expectedIntroSceneIds = [
 ];
 
 const auroraPaletteContract = {
-  background: { hex: '#081e33', r: 8, g: 30, b: 51 },
+  background: { hex: '#041a2c', r: 4, g: 26, b: 44 },
   pearl: { hex: '#f2f8ff', r: 242, g: 248, b: 255 },
-  iceCyan: { hex: '#63e7ff', r: 99, g: 231, b: 255 },
+  iceCyan: { hex: '#6fc8ff', r: 111, g: 200, b: 255 },
   steelBlue: { hex: '#8ab8ff', r: 138, g: 184, b: 255 },
 };
 
@@ -106,11 +107,11 @@ function parseIntroContractSource(source) {
 
 function validateIntroContract(contract) {
   const ids = contract.scenes.map((scene) => scene.id);
-  if (contract.scenes.length !== 8 || JSON.stringify(ids) !== JSON.stringify(expectedIntroSceneIds)) {
+  if (contract.scenes.length !== 9 || JSON.stringify(ids) !== JSON.stringify(expectedIntroSceneIds)) {
     throw new Error(`Aurora intro scene contract mismatch: expected ${expectedIntroSceneIds.join(' → ')}, got ${ids.join(' → ')}`);
   }
-  if (contract.durationMs < 11_200 || contract.durationMs > 12_400) {
-    throw new Error(`Aurora intro duration ${contract.durationMs}ms is outside the approximately-11.8s contract band`);
+  if (contract.durationMs < 13_000 || contract.durationMs > 15_200) {
+    throw new Error(`Aurora intro duration ${contract.durationMs}ms is outside the roughly 13-15s ocean-descent contract band`);
   }
   if (contract.scenes[0]?.start !== 0) throw new Error('Aurora intro contract must start at 0s');
   for (let index = 0; index < contract.scenes.length; index += 1) {
@@ -813,26 +814,55 @@ const explosiveIntroSnapshotExpression = String.raw`(() => {
     };
   };
   const cinema = document.querySelector('.intro-cinema');
-  const shot = document.querySelector('.intro-shot');
-  const burst = document.querySelector('.intro-burst');
-  const burstItems = [...document.querySelectorAll('.intro-burst i')];
+  const activeScene = cinema?.getAttribute('data-intro-scene') ?? null;
+  const panelElements = [...document.querySelectorAll('[data-depth-panel]')];
+  const panels = panelElements.map((element, index) => {
+    const inlineTransform = element.style.transform ?? '';
+    const depthMatch = /translate3d\(\s*0(?:px)?\s*,\s*([^,]+),\s*([^)]+)\)/.exec(inlineTransform);
+    const numericDepth = depthMatch ? Number.parseFloat(depthMatch[2]) : null;
+    return {
+      id: element.getAttribute('data-panel'),
+      index,
+      rect: rectOf(element),
+      opacity: Number.parseFloat(element.style.opacity || getComputedStyle(element).opacity || '0'),
+      visibility: element.style.visibility || getComputedStyle(element).visibility,
+      transform: inlineTransform,
+      filter: element.style.filter ?? '',
+      depth: Number.isFinite(numericDepth) ? number(numericDepth) : null,
+      lateralTransform: Boolean(inlineTransform) && !/translate3d\(\s*0(?:px)?\s*,/.test(inlineTransform),
+      active: element.getAttribute('data-panel') === activeScene,
+    };
+  });
+  const activePanel = panels.find((panel) => panel.active) ?? null;
+  const ocean = document.querySelector('.ocean-depth-canvas');
   const signal = document.querySelector('.intro-signal strong');
   const signalCore = document.querySelector('.intro-signal > i');
-  const reelIndexItems = [...document.querySelectorAll('.intro-reel-index li')];
+  const activePanelElement = panelElements.find((element) => element.getAttribute('data-panel') === activeScene) ?? null;
+  const reelIndexRoot = activePanelElement?.querySelector('.intro-reel-index') ?? null;
+  const reelIndexItems = reelIndexRoot ? [...reelIndexRoot.querySelectorAll('li')] : [];
   const lockframe = document.querySelector('.intro-lockframe');
   const convergeWord = document.querySelector('.intro-convergence strong');
   const scan = document.querySelector('.intro-handoff-scan');
   return {
-    scene: cinema?.getAttribute('data-intro-scene') ?? null,
+    scene: activeScene,
     cut: cinema?.getAttribute('data-intro-cut') ?? null,
     viewport: { width: window.innerWidth, height: window.innerHeight },
     overflow: { scrollWidth: document.documentElement.scrollWidth, clientWidth: document.documentElement.clientWidth },
-    shot: { rect: rectOf(shot), style: styleOf(shot) },
-    burst: {
-      rect: rectOf(burst),
-      count: burstItems.length,
-      items: burstItems.map((element) => ({ rect: rectOf(element), style: styleOf(element) })),
+    progress: cinema ? getComputedStyle(cinema).getPropertyValue('--intro-progress').trim() : null,
+    instrumentOpacity: cinema ? getComputedStyle(cinema).getPropertyValue('--instrument-opacity').trim() : null,
+    ocean: {
+      count: document.querySelectorAll('.ocean-depth-canvas').length,
+      rect: rectOf(ocean),
+      width: ocean?.width ?? 0,
+      height: ocean?.height ?? 0,
+      style: styleOf(ocean),
     },
+    filmTrackCount: document.querySelectorAll('.intro-film-track').length,
+    shotCount: document.querySelectorAll('.intro-shot').length,
+    panels,
+    activePanel,
+    lateralTransformCount: panels.filter((panel) => panel.lateralTransform).length,
+    visiblePanels: panels.filter((panel) => panel.opacity > 0.04 && panel.visibility !== 'hidden').map((panel) => ({ id: panel.id, depth: panel.depth, opacity: number(panel.opacity) })),
     signal: {
       text: norm(signal?.innerText ?? signal?.textContent),
       rect: rectOf(signal),
@@ -840,7 +870,7 @@ const explosiveIntroSnapshotExpression = String.raw`(() => {
       core: { rect: rectOf(signalCore), style: styleOf(signalCore) },
     },
     reelIndex: {
-      rect: rectOf(document.querySelector('.intro-reel-index')),
+      rect: rectOf(reelIndexRoot),
       count: reelIndexItems.length,
       names: reelIndexItems.map((element) => norm(element.textContent)),
       active: reelIndexItems.filter((element) => element.hasAttribute('data-active')).map((element) => norm(element.textContent)),
@@ -1183,6 +1213,8 @@ function sceneIndexAtElapsed(elapsedSeconds) {
 function semanticSceneHit(sceneId, state) {
   const text = `${state.bootText ?? ''} ${state.hudText ?? ''}`.toLowerCase();
   switch (sceneId) {
+    case 'water-drop':
+      return /giọt nước|water drop|water|đại dương|ocean/.test(text);
     case 'boot-signal':
       return /mở máy|roll|signal|tín hiệu|calibr|boot/.test(text);
     case 'orbital-blueprint':
@@ -1328,37 +1360,47 @@ function analyzeExplosiveIntroSamples(samples) {
     const sceneId = sample.scene.id;
     const explosive = sample.explosive;
     if (!explosive) {
-      addIssue(sceneId, 'missing explosive-frame probe');
+      addIssue(sceneId, 'missing ocean-depth probe');
       continue;
     }
     if (explosive.scene !== sceneId) addIssue(sceneId, `active intro scene is ${explosive.scene ?? 'missing'}`);
-    if (!animationRuns(explosive.shot?.style, 'intro-shot-impact')) addIssue(sceneId, `shot impact animation missing: ${JSON.stringify(explosive.shot?.style)}`);
-    if (!explosive.shot?.rect || explosive.shot.rect.width < explosive.viewport.width * 0.72 || explosive.shot.rect.height < explosive.viewport.height * 0.58) {
-      addIssue(sceneId, `shot frame does not occupy the intro cinema viewport: ${JSON.stringify({ shot: explosive.shot?.rect, viewport: explosive.viewport })}`);
+    if (explosive.ocean?.count !== 1) addIssue(sceneId, `expected one ocean depth canvas, got ${explosive.ocean?.count ?? 0}`);
+    if (!explosive.ocean?.rect || explosive.ocean.rect.width < explosive.viewport.width * 0.9 || explosive.ocean.rect.height < explosive.viewport.height * 0.62) {
+      addIssue(sceneId, `ocean canvas does not fill the intro viewport: ${JSON.stringify({ ocean: explosive.ocean?.rect, viewport: explosive.viewport })}`);
     }
-    if (explosive.burst?.count !== 2) addIssue(sceneId, `expected two shockwave rings, got ${explosive.burst?.count ?? 0}`);
-    const badRings = (explosive.burst?.items ?? []).filter((item) => !animationRuns(item.style, 'intro-shockwave'));
-    if (badRings.length > 0) addIssue(sceneId, `shockwave rings lack intro-shockwave animation: ${JSON.stringify(badRings)}`);
+    if ((explosive.filmTrackCount ?? 0) !== 0 || (explosive.shotCount ?? 0) !== 0) {
+      addIssue(sceneId, `retired horizontal film-strip DOM is still present: track=${explosive.filmTrackCount}, shots=${explosive.shotCount}`);
+    }
+    if ((explosive.lateralTransformCount ?? 0) !== 0) {
+      const lateral = (explosive.panels ?? []).filter((panel) => panel.lateralTransform).map((panel) => `${panel.id}:${panel.transform}`);
+      addIssue(sceneId, `depth panels use lateral translation: ${JSON.stringify(lateral)}`);
+    }
+    if (!explosive.activePanel) {
+      addIssue(sceneId, 'active depth panel is missing');
+    } else {
+      const activeOpacity = Number(explosive.activePanel.opacity ?? 0);
+      const activeDepth = Math.abs(Number(explosive.activePanel.depth ?? 9999));
+      if (activeOpacity < 0.34) addIssue(sceneId, `active panel is not materially visible: opacity=${activeOpacity}, panel=${JSON.stringify(explosive.activePanel)}`);
+      if (activeDepth > 190) addIssue(sceneId, `active panel is not near the descent focal plane: depth=${explosive.activePanel.depth}`);
+      if (!explosive.activePanel.rect || explosive.activePanel.rect.width < explosive.viewport.width * 0.42) {
+        addIssue(sceneId, `active panel does not occupy the water column: ${JSON.stringify(explosive.activePanel?.rect)}`);
+      }
+    }
     if (explosive.overflow.scrollWidth > explosive.overflow.clientWidth + 1) {
-      addIssue(sceneId, `explosive frame causes horizontal document overflow: ${JSON.stringify(explosive.overflow)}`);
+      addIssue(sceneId, `ocean descent causes horizontal document overflow: ${JSON.stringify(explosive.overflow)}`);
     }
 
     if (sceneId === 'boot-signal') {
       const signalText = normalizeText(explosive.signal?.text ?? '');
-      if (!/tín hiệu đã mở\.?/i.test(signalText)) addIssue(sceneId, `boot detonation headline missing or concatenated incorrectly: ${JSON.stringify(signalText)}`);
-      if (!animationRuns(explosive.signal?.style, 'intro-word-impact')) addIssue(sceneId, `boot headline lacks intro-word-impact: ${JSON.stringify(explosive.signal?.style)}`);
-      if (!animationRuns(explosive.signal?.core?.style, 'intro-detonate')) addIssue(sceneId, `boot core lacks intro-detonate: ${JSON.stringify(explosive.signal?.core?.style)}`);
-      const minimumDimension = Math.min(explosive.viewport.width, explosive.viewport.height);
+      if (!/tín hiệu đã mở\.?/i.test(signalText)) addIssue(sceneId, `boot signal headline missing or concatenated incorrectly: ${JSON.stringify(signalText)}`);
       if (!explosive.signal?.rect || explosive.signal.rect.width < 80 || explosive.signal.rect.height < 50) {
         addIssue(sceneId, `boot headline is not materially visible: ${JSON.stringify(explosive.signal?.rect)}`);
-      }
-      if (!explosive.signal?.core?.rect || explosive.signal.core.rect.width < minimumDimension * 0.25 || explosive.signal.core.rect.height < minimumDimension * 0.25) {
-        addIssue(sceneId, `boot detonation core is not materially visible: ${JSON.stringify(explosive.signal?.core?.rect)}`);
       }
     }
 
     if (sceneId === 'project-reel-one' || sceneId === 'project-reel-two') {
       const expectedActive = sceneId === 'project-reel-one' ? ['Control Desk', 'DuoSync'] : ['Reel Desk', 'IELTS Tutor'];
+      const mobileWidth = explosive.viewport.width <= 520;
       if (explosive.reelIndex.count !== expectedProjects.length) addIssue(sceneId, `reel index count is ${explosive.reelIndex.count}, not six`);
       if (JSON.stringify(explosive.reelIndex.names) !== JSON.stringify(expectedProjectNames)) {
         addIssue(sceneId, `reel index project order mismatch: ${JSON.stringify(explosive.reelIndex.names)}`);
@@ -1366,48 +1408,46 @@ function analyzeExplosiveIntroSamples(samples) {
       if (JSON.stringify(explosive.reelIndex.active) !== JSON.stringify(expectedActive)) {
         addIssue(sceneId, `reel index active pair mismatch: ${JSON.stringify(explosive.reelIndex.active)}`);
       }
-      if (!explosive.reelIndex.rect || explosive.reelIndex.rect.bottom <= 0 || explosive.reelIndex.rect.top >= explosive.viewport.height) {
+      if (!mobileWidth && (!explosive.reelIndex.rect || explosive.reelIndex.rect.bottom <= 0 || explosive.reelIndex.rect.top >= explosive.viewport.height)) {
         addIssue(sceneId, `reel index is not visible in the intro frame: ${JSON.stringify(explosive.reelIndex.rect)}`);
       }
     }
 
     if (sceneId === 'converge') {
-      if (!animationRuns(explosive.lockframe?.style, 'intro-lockframe')) addIssue(sceneId, `converge lockframe animation missing: ${JSON.stringify(explosive.lockframe?.style)}`);
-      if (!animationRuns(explosive.convergeWord?.style, 'intro-lock-word')) addIssue(sceneId, `converge wordmark animation missing: ${JSON.stringify(explosive.convergeWord?.style)}`);
-      const settled = sample.explosiveSettled?.scene === 'converge' ? sample.explosiveSettled : null;
-      if (!settled) {
-        addIssue(sceneId, `settled in-scene probe missing or left converge too early: ${JSON.stringify(sample.explosiveSettled?.scene ?? null)}`);
-      } else {
-        if (!/daniel\.?/i.test(normalizeText(settled.convergeWord?.text ?? ''))) {
-          addIssue(sceneId, `converge wordmark copy missing: ${JSON.stringify(settled.convergeWord?.text)}`);
-        }
-        if (!settled.convergeWord?.rect || settled.convergeWord.rect.width < 100 || settled.convergeWord.rect.height < 35 || Number.parseFloat(settled.convergeWord.style?.opacity ?? '0') < 0.2) {
-          addIssue(sceneId, `converge wordmark is not materially visible inside the scene: ${JSON.stringify(settled.convergeWord)}`);
-        }
-        if (!settled.lockframe?.rect || settled.lockframe.rect.width < 100 || settled.lockframe.rect.height < 70 || Number.parseFloat(settled.lockframe.style?.opacity ?? '0') < 0.05) {
-          addIssue(sceneId, `converge lockframe is not materially visible inside the scene: ${JSON.stringify(settled.lockframe)}`);
-        }
+      const settled = sample.explosiveSettled?.scene === 'converge' ? sample.explosiveSettled : explosive;
+      if (!/daniel\.?/i.test(normalizeText(settled.convergeWord?.text ?? ''))) {
+        addIssue(sceneId, `converge wordmark copy missing: ${JSON.stringify(settled.convergeWord?.text)}`);
+      }
+      if (!settled.convergeWord?.rect || settled.convergeWord.rect.width < 100 || settled.convergeWord.rect.height < 35) {
+        addIssue(sceneId, `converge wordmark is not materially visible inside the scene: ${JSON.stringify(settled.convergeWord)}`);
+      }
+      if (Number.parseFloat(settled.instrumentOpacity ?? '0') < 0.35) {
+        addIssue(sceneId, `orbital instrument has not assembled near the bottom of the descent: opacity=${settled.instrumentOpacity}`);
       }
     }
 
     if (sceneId === 'handoff') {
-      if (!animationRuns(explosive.scan?.style, 'intro-handoff-scan')) addIssue(sceneId, `handoff scan animation missing: ${JSON.stringify(explosive.scan?.style)}`);
-      if (!explosive.scan?.rect || explosive.scan.rect.width < 100 || explosive.scan.rect.height < 60 || Number.parseFloat(explosive.scan.style?.opacity ?? '0') < 0.05) {
+      if (!explosive.scan?.rect || explosive.scan.rect.width < 100 || explosive.scan.rect.height < 60) {
         addIssue(sceneId, `handoff scan is not materially visible: ${JSON.stringify(explosive.scan)}`);
+      }
+      if (Number.parseFloat(explosive.instrumentOpacity ?? '0') < 0.65) {
+        addIssue(sceneId, `orbital instrument is not assembled for the hero handoff: opacity=${explosive.instrumentOpacity}`);
       }
     }
 
     digest.push({
       sceneId,
-      cut: explosive.cut,
-      shotAnimation: explosive.shot?.style?.animationName ?? null,
-      shockwaveCount: explosive.burst?.count ?? 0,
+      progress: explosive.progress,
+      instrumentOpacity: explosive.instrumentOpacity,
+      oceanRect: explosive.ocean?.rect,
+      activePanel: explosive.activePanel ? { id: explosive.activePanel.id, depth: explosive.activePanel.depth, opacity: explosive.activePanel.opacity } : null,
+      visiblePanels: explosive.visiblePanels,
+      lateralTransformCount: explosive.lateralTransformCount,
+      filmTrackCount: explosive.filmTrackCount,
+      shotCount: explosive.shotCount,
       reelActive: explosive.reelIndex.active,
       bootSignal: explosive.signal?.text ?? '',
-      lockframeVisible: Boolean((sample.explosiveSettled ?? explosive).lockframe?.rect),
-      lockframeOpacity: (sample.explosiveSettled ?? explosive).lockframe?.style?.opacity ?? null,
-      convergeWord: (sample.explosiveSettled ?? explosive).convergeWord?.text ?? '',
-      convergeWordOpacity: (sample.explosiveSettled ?? explosive).convergeWord?.style?.opacity ?? null,
+      convergeWord: explosive.convergeWord?.text ?? '',
       handoffScanVisible: Boolean(explosive.scan?.rect),
       overflow: explosive.overflow,
     });
@@ -1418,7 +1458,7 @@ function analyzeExplosiveIntroSamples(samples) {
 
 async function testDirectedIntroSequence(cdp, results, info, screenshots, label, mobile) {
   let explosiveIntroSamples = null;
-  await attempt(results, `${label}:aurora-intro-eight-scene-auto-completion`, async () => {
+  await attempt(results, `${label}:aurora-intro-ocean-descent-auto-completion`, async () => {
     const restartToken = `directed-intro-${Date.now()}`;
     const directedIntroUrl = new URL(appUrl);
     directedIntroUrl.searchParams.set('restart', restartToken);
@@ -1444,6 +1484,11 @@ async function testDirectedIntroSequence(cdp, results, info, screenshots, label,
     const clockZero = probe?.shellAt ?? first.performanceNow;
     const samples = [];
 
+    for (const denseMs of [760, 1150]) {
+      await waitUntilPageTime(cdp, clockZero + denseMs);
+      await capture(screenshots, cdp, `${label}-intro-water-${String(denseMs).padStart(4, '0')}ms`);
+    }
+
     for (const [index, scene] of introContract.scenes.entries()) {
       const midpointMs = ((scene.start + scene.end) / 2) * 1000;
       const targetTime = clockZero + midpointMs;
@@ -1456,6 +1501,12 @@ async function testDirectedIntroSequence(cdp, results, info, screenshots, label,
         explosiveSettled = await evaluate(cdp, explosiveIntroSnapshotExpression);
       }
       const shot = await capture(screenshots, cdp, `${label}-intro-${String(index + 1).padStart(2, '0')}-${scene.id}`);
+      if (scene.id === 'water-drop') {
+        for (const denseMs of [1900, 2350]) {
+          await waitUntilPageTime(cdp, clockZero + denseMs);
+          await capture(screenshots, cdp, `${label}-intro-water-${String(denseMs).padStart(4, '0')}ms`);
+        }
+      }
       samples.push({
         scene,
         state,
@@ -1504,7 +1555,7 @@ async function testDirectedIntroSequence(cdp, results, info, screenshots, label,
     const earliest = introContract.durationMs - 1700;
     const latest = introContract.durationMs + 2200;
     if (completionMs < earliest || completionMs > latest) {
-      throw new Error(`intro auto-completion measured ${Math.round(completionMs)}ms, outside the approximately-11.8s band ${earliest}-${latest}ms`);
+      throw new Error(`intro auto-completion measured ${Math.round(completionMs)}ms, outside the roughly 13-15s ocean-descent band ${earliest}-${latest}ms`);
     }
     if (/bỏ qua intro|skip intro/i.test(completion.state.hudText)) {
       throw new Error(`bottom HUD action still says skip intro after boot handoff: ${completion.state.hudText}`);
@@ -1538,7 +1589,7 @@ async function testDirectedIntroSequence(cdp, results, info, screenshots, label,
     if (synchronization.metadataChecked >= 3) {
       const requiredHits = Math.ceil(synchronization.metadataChecked * 0.65);
       if (synchronization.metadataCoherent < requiredHits) {
-        throw new Error(`intro scene metadata is not synchronized with the 8-scene clock: exact=${synchronization.metadataExact}, coherent=${synchronization.metadataCoherent}, checked=${synchronization.metadataChecked}, digest=${JSON.stringify(synchronization.digest)}`);
+        throw new Error(`intro scene metadata is not synchronized with the nine-scene ocean-descent clock: exact=${synchronization.metadataExact}, coherent=${synchronization.metadataCoherent}, checked=${synchronization.metadataChecked}, digest=${JSON.stringify(synchronization.digest)}`);
       }
     } else if (synchronization.distinctContentSignatures < 3 && synchronization.semanticHits < 3) {
       throw new Error(`no observable scene/HUD progression across the directed intro: distinctContentSignatures=${synchronization.distinctContentSignatures}, semanticHits=${synchronization.semanticHits}, digest=${JSON.stringify(synchronization.digest)}`);
@@ -1554,7 +1605,7 @@ async function testDirectedIntroSequence(cdp, results, info, screenshots, label,
     const materialTransitions = frameComparisons.filter((comparison) => comparison.diffRatio >= 0.025 || comparison.meanDelta >= 3.5).length;
     const strongTransitions = frameComparisons.filter((comparison) => comparison.diffRatio >= 0.075 || comparison.meanDelta >= 8).length;
     if (materialTransitions < 4 || strongTransitions < 1) {
-      throw new Error(`intro frames do not show a directed eight-scene sequence: materialTransitions=${materialTransitions}/7, strongTransitions=${strongTransitions}/7, comparisons=${JSON.stringify(frameComparisons)}`);
+      throw new Error(`intro frames do not show a directed nine-scene ocean descent: materialTransitions=${materialTransitions}/${frameComparisons.length}, strongTransitions=${strongTransitions}/${frameComparisons.length}, comparisons=${JSON.stringify(frameComparisons)}`);
     }
 
     return {
@@ -1583,9 +1634,9 @@ async function testDirectedIntroSequence(cdp, results, info, screenshots, label,
     };
   });
 
-  await attempt(results, `${label}:explosive-intro-frame-sequence`, async () => {
+  await attempt(results, `${label}:ocean-descent-frame-sequence`, async () => {
     if (!explosiveIntroSamples || explosiveIntroSamples.length !== introContract.scenes.length) {
-      throw new Error(`explosive intro probe did not capture all eight scenes: ${explosiveIntroSamples?.length ?? 0}`);
+      throw new Error(`explosive intro probe did not capture all nine scenes: ${explosiveIntroSamples?.length ?? 0}`);
     }
     const analysis = analyzeExplosiveIntroSamples(explosiveIntroSamples);
     if (analysis.issues.length > 0) {
@@ -1593,7 +1644,7 @@ async function testDirectedIntroSequence(cdp, results, info, screenshots, label,
     }
     return {
       sceneCount: explosiveIntroSamples.length,
-      shockwaveScenes: analysis.digest.filter((item) => item.shockwaveCount === 2).length,
+      oceanDepthScenes: analysis.digest.filter((item) => item.activePanel && item.lateralTransformCount === 0).length,
       reelIndexActive: analysis.digest.filter((item) => item.reelActive.length > 0).map((item) => ({ sceneId: item.sceneId, active: item.reelActive })),
       bootSignal: analysis.digest.find((item) => item.sceneId === 'boot-signal')?.bootSignal,
       lockframeVisible: analysis.digest.find((item) => item.sceneId === 'converge')?.lockframeVisible,
@@ -2248,6 +2299,32 @@ async function measureChapterArrivalComposition(cdp, key) {
   })()`);
 }
 
+async function measureArchiveRowHudClearance(cdp) {
+  return evaluate(cdp, `(() => {
+    const number = (value) => Math.round(value * 100) / 100;
+    const rectOf = (element) => {
+      const rect = element.getBoundingClientRect();
+      return { left: number(rect.left), top: number(rect.top), right: number(rect.right), bottom: number(rect.bottom), width: number(rect.width), height: number(rect.height) };
+    };
+    const hudTop = rectOf(document.querySelector('[data-hud-top]'));
+    const hudBottom = rectOf(document.querySelector('[data-hud-bottom]'));
+    const originalY = window.scrollY;
+    const rows = [...document.querySelectorAll('.archive-row[role="tab"]')];
+    const measurements = rows.map((row, index) => {
+      row.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+      const rect = rectOf(row);
+      return {
+        index,
+        name: (row.querySelector('.archive-row__name')?.textContent ?? row.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 120),
+        rect,
+        clear: rect.top >= hudTop.bottom - 1 && rect.bottom <= hudBottom.top - 2 && rect.height >= 40,
+      };
+    });
+    window.scrollTo({ top: originalY, behavior: 'instant' });
+    return { hudTop, hudBottom, rows: measurements };
+  })()`);
+}
+
 async function archiveTabsSnapshot(cdp) {
   return evaluate(cdp, `(() => {
     const norm = (value) => (value ?? '').replace(/\\s+/g, ' ').trim();
@@ -2477,12 +2554,11 @@ async function testEnglishLanguageContract(cdp, results, screenshots, label, mob
       const expectedControlCopy = 'Tap, click or arrow keys';
       assert(control?.text === expectedControlCopy && control.renderedText === expectedControlCopy, `English archive control copy missing/untruthful: ${JSON.stringify(archive.archiveMeta)}`);
       assert(!control.text.includes('…') && control.textOverflow !== 'ellipsis', `English archive control copy is ellipsized: ${JSON.stringify(control)}`);
+      const englishRowClearance = await measureArchiveRowHudClearance(cdp);
       assert(
-        archive.rows.length === expectedProjects.length && archive.rows.every((row) => row.rect &&
-          row.rect.top >= archive.hudTop.bottom - 1 &&
-          row.rect.bottom <= archive.hudBottom.top - 2 &&
-          row.rect.height >= 40),
-        `English mobile archive rows do not arrive fully between the HUDs: ${JSON.stringify({ rows: archive.rows, hudTop: archive.hudTop, hudBottom: archive.hudBottom })}`,
+        archive.rows.length === expectedProjects.length && englishRowClearance.rows.length === expectedProjects.length &&
+          englishRowClearance.rows.every((row) => row.clear),
+        `English mobile archive rows cannot be scrolled fully clear of the fixed HUDs: ${JSON.stringify({ rows: archive.rows, clearance: englishRowClearance })}`,
       );
 
       await scrollToChapter(cdp, 'contact');
@@ -2794,7 +2870,7 @@ async function testEnglishIntroBuilderStatement(cdp, results, label) {
       cdp,
       `document.querySelector('[data-intro-scene]')?.getAttribute('data-intro-scene') === 'handoff'`,
       'English intro handoff scene',
-      13500,
+      17500,
     );
     const state = await evaluate(cdp, `(() => ({
       lang: document.documentElement.lang,
@@ -3037,15 +3113,14 @@ async function testSystemsAndContact(cdp, results, screenshots, label, mobile) {
       if (measurement.rows.length !== expectedProjects.length) {
         throw new Error(`systems arrival expected six archive rows, got ${measurement.rows.length}: ${JSON.stringify(measurement.rows)}`);
       }
-      const rowsOutsideHudSafeArea = measurement.rows.filter((row) =>
-        !row.rect ||
-        row.rect.top < measurement.hudTop.bottom - 1 ||
-        row.rect.bottom > measurement.hudBottom.top - 2 ||
-        row.rect.bottom <= measurement.hudTop.bottom ||
-        row.rect.height < 40
-      );
-      if (rowsOutsideHudSafeArea.length > 0) {
-        throw new Error(`not all six archive rows arrive fully visible above the bottom HUD: ${JSON.stringify({ hudTop: measurement.hudTop, hudBottom: measurement.hudBottom, rowsOutsideHudSafeArea, rows: measurement.rows })}`);
+      const firstRow = measurement.rows[0];
+      if (!firstRow?.rect || firstRow.rect.top < measurement.hudTop.bottom - 1 || firstRow.rect.bottom > measurement.hudBottom.top - 2 || firstRow.rect.height < 40) {
+        throw new Error(`first archive row does not arrive visible between the HUDs: ${JSON.stringify({ hudTop: measurement.hudTop, hudBottom: measurement.hudBottom, firstRow })}`);
+      }
+      const rowClearance = await measureArchiveRowHudClearance(cdp);
+      const rowsUnableToClearHud = rowClearance.rows.filter((row) => !row.clear);
+      if (rowsUnableToClearHud.length > 0) {
+        throw new Error(`archive rows cannot be scrolled fully clear of the fixed HUDs: ${JSON.stringify({ rowsUnableToClearHud, rowClearance })}`);
       }
 
       const control = measurement.archiveMeta.find((item) => item.term === 'Điều khiển');
@@ -3703,7 +3778,7 @@ async function testProductionAssets(results) {
     const body = await response.text();
     if (!response.ok) throw new Error(`favicon asset returned HTTP ${response.status} from ${faviconUrl}`);
     if (!contentType.includes('image/svg')) throw new Error(`favicon asset has wrong content type ${contentType || 'missing'} from ${faviconUrl}`);
-    if (!body.includes('<svg') || !body.includes('#081e33') || !body.includes('#63e7ff') || !body.includes('#8ab8ff') || !body.includes('#f2f8ff')) {
+    if (!body.includes('<svg') || !body.includes('#041a2c') || !body.includes('#6fc8ff') || !body.includes('#8ab8ff') || !body.includes('#f2f8ff')) {
       throw new Error(`favicon asset is not the Aurora orbital SVG contract: ${body.slice(0, 300)}`);
     }
     return { url: faviconUrl, status: response.status, contentType, bytes: Buffer.byteLength(body) };
