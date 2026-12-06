@@ -13,8 +13,8 @@ interface StaticExhibitionProps {
 const formatOrder = (order: number) => String(order).padStart(2, '0');
 
 const auroraProjectAccents: Record<ProjectId, string> = {
-  'control-desk': '#55d7ff',
-  duosync: '#7aa7ff',
+  'control-desk': '#63e7ff',
+  duosync: '#8ab8ff',
   'reel-desk': '#8be4ff',
   'ielts-tutor': '#62c8ff',
   lexinote: '#9db9ff',
