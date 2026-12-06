@@ -71,9 +71,9 @@ export const brushedAluminium = {
 } as const;
 
 export const machineStepStates = {
-  completed: { label: 'Đã xong', mark: '✓' },
-  current: { label: 'Hiện tại', mark: '●' },
-  waiting: { label: 'Đang chờ', mark: '○' },
+  completed: { label: { vi: 'Đã xong', en: 'Done' }, mark: '✓' },
+  current: { label: { vi: 'Hiện tại', en: 'Current' }, mark: '●' },
+  waiting: { label: { vi: 'Đang chờ', en: 'Waiting' }, mark: '○' },
 } as const;
 
 export function machineStepStatus(index: number, currentStep: number): keyof typeof machineStepStates {

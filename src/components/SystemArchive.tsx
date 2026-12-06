@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { formatCopy, useLanguage } from '../content/language';
 import type { ProjectId } from '../content/types';
 import type { SystemArchiveProps } from './system-archive-contract';
 import '../styles/system-archive.css';
@@ -30,6 +31,7 @@ function MachineIcon() {
 }
 
 export function SystemArchive({ projects, activeProjectId, onInspectProject, onOpenMachine }: SystemArchiveProps) {
+  const { copy, localize } = useLanguage();
   const idPrefix = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const panelId = `${idPrefix}-system-archive-panel`;
   const orderedProjects = useMemo(() => [...projects].sort((first, second) => first.order - second.order), [projects]);
@@ -98,10 +100,10 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
         <div className="system-archive__frame">
           <header className="system-archive__header">
             <h2 id={`${idPrefix}-title`} className="system-archive__title">
-              <span>Hồ sơ</span>
-              <span>hệ thống.</span>
+              <span>{copy.archive.emptyTitleLead}</span>
+              <span>{copy.archive.emptyTitleAccent}</span>
             </h2>
-            <p className="system-archive__lede">Chưa có hồ sơ máy nào để mở.</p>
+            <p className="system-archive__lede">{copy.archive.emptyLede}</p>
           </header>
         </div>
       </section>
@@ -116,32 +118,29 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
         <header className="system-archive__header">
           <div className="system-archive__heading-copy">
             <h2 id={`${idPrefix}-title`} className="system-archive__title">
-              <span>Chỉ mục</span>
-              <span>hệ thống.</span>
+              <span>{copy.archive.titleLead}</span>
+              <span>{copy.archive.titleAccent}</span>
             </h2>
-            <p className="system-archive__lede">
-              Sáu hệ thống xếp thành một orbital console index gọn: số hiệu, tín hiệu, vai trò, kết quả và công nghệ. Chọn một
-              hàng để mở đúng hành trình hoặc chuỗi máy.
-            </p>
+            <p className="system-archive__lede">{copy.archive.lede}</p>
           </div>
-          <dl className="system-archive__meta" aria-label="Thông tin chỉ mục hệ thống">
+          <dl className="system-archive__meta" aria-label={copy.archive.metaAria}>
             <div>
-              <dt>Hệ thống</dt>
+              <dt>{copy.common.system}</dt>
               <dd>
                 {formatOrder(firstOrder)}—{formatOrder(lastOrder)}
               </dd>
             </div>
             <div>
-              <dt>Chuỗi máy</dt>
-              <dd>{formatOrder(totalSteps)} bước</dd>
+              <dt>{copy.common.machineChain}</dt>
+              <dd>{formatCopy(copy.archive.stepCount, { count: formatOrder(totalSteps) })}</dd>
             </div>
             <div>
-              <dt>Điều khiển</dt>
-              <dd>Chạm, nhấp hoặc phím mũi tên</dd>
+              <dt>{copy.archive.control}</dt>
+              <dd>{copy.archive.controlValue}</dd>
             </div>
             <div>
-              <dt>Dữ liệu</dt>
-              <dd>Mô phỏng minh họa</dd>
+              <dt>{copy.archive.data}</dt>
+              <dd>{copy.archive.dataValue}</dd>
             </div>
           </dl>
         </header>
@@ -150,14 +149,14 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
           <div
             className="system-archive__ledger"
             role="tablist"
-            aria-label="Chỉ mục các máy phần mềm"
+            aria-label={copy.archive.ledgerAria}
             aria-orientation="vertical"
           >
             {orderedProjects.map((project, index) => {
               const selected = project.id === selectedProject.id;
               const inAtrium = project.id === activeProjectId;
               const tabId = `${idPrefix}-archive-tab-${project.id}`;
-              const outcome = project.machine[project.machine.length - 1]?.output.vi;
+              const outcome = project.machine[project.machine.length - 1]?.output && localize(project.machine[project.machine.length - 1].output);
               const visibleTechnologies = project.technologies.slice(0, 3);
               const hiddenTechnologyCount = project.technologies.length - visibleTechnologies.length;
 
@@ -184,10 +183,10 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
                   <span className="archive-row__signal" aria-hidden="true" />
                   <span className="archive-row__main">
                     <span className="archive-row__name">{project.name}</span>
-                    <span className="archive-row__role">{project.role.vi}</span>
+                    <span className="archive-row__role">{localize(project.role)}</span>
                     {outcome ? (
                       <span className="archive-row__summary">
-                        <span>Kết quả</span>
+                        <span>{copy.archive.outcome}</span>
                         {outcome}
                       </span>
                     ) : null}
@@ -199,13 +198,13 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
                     {hiddenTechnologyCount > 0 ? <span className="archive-row__tech">+{hiddenTechnologyCount}</span> : null}
                   </span>
                   <span className="archive-row__steps">
-                    {inAtrium && <span className="archive-row__location">Đang chiếu</span>}
+                    {inAtrium && <span className="archive-row__location">{copy.archive.showing}</span>}
                     <span className="archive-row__stepmeter" aria-hidden="true">
                       {project.machine.map((step) => (
                         <i key={step.id} />
                       ))}
                     </span>
-                    <span className="archive-row__stepcount">{formatOrder(project.machine.length)} bước</span>
+                    <span className="archive-row__stepcount">{formatCopy(copy.archive.stepCount, { count: formatOrder(project.machine.length) })}</span>
                   </span>
                 </button>
               );
@@ -221,24 +220,24 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
             <div className="archive-detail__inner archive-command" key={selectedProject.id}>
               <div className="archive-command__identity">
                 <h3>{selectedProject.name}</h3>
-                <div className="archive-detail__register" aria-label="Thông tin hồ sơ đang chọn">
-                  <span>Hệ thống {formatOrder(selectedProject.order)}</span>
-                  <span>{formatOrder(selectedProject.machine.length)} bước máy</span>
+                <div className="archive-detail__register" aria-label={copy.archive.selectedRegisterAria}>
+                  <span>{formatCopy(copy.archive.systemNumber, { order: formatOrder(selectedProject.order) })}</span>
+                  <span>{formatCopy(copy.archive.machineStepCount, { count: formatOrder(selectedProject.machine.length) })}</span>
                 </div>
               </div>
 
               <div className="archive-command__result">
                 {outputStep ? (
                   <p className="archive-command__outcome">
-                    <span>Kết quả</span>
-                    {outputStep.output.vi}
+                    <span>{copy.archive.outcome}</span>
+                    {localize(outputStep.output)}
                   </p>
                 ) : null}
-                <ol className="archive-command__flow" aria-label="Chuỗi máy tóm tắt">
+                <ol className="archive-command__flow" aria-label={copy.archive.flowSummaryAria}>
                   {selectedProject.machine.map((step, index) => (
                     <li key={step.id}>
                       <b>{formatOrder(index + 1)}</b>
-                      {step.title.vi}
+                      {localize(step.title)}
                     </li>
                   ))}
                 </ol>
@@ -251,7 +250,7 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
                   onClick={() => onInspectProject(selectedProject.id)}
                 >
                   <InspectIcon />
-                  <span>Xem trong hành trình</span>
+                  <span>{copy.archive.inspect}</span>
                 </button>
                 <button
                   type="button"
@@ -259,7 +258,7 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
                   onClick={() => onOpenMachine(selectedProject.id)}
                 >
                   <MachineIcon />
-                  <span>Mở cách hoạt động</span>
+                  <span>{copy.archive.openMachine}</span>
                 </button>
               </div>
             </div>

@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
+import { formatCopy, useLanguage } from '../content/language';
 import type { ProjectContent, ProjectId } from '../content/types';
 import { machineStepStates, machineStepStatus } from '../scene/materials';
 import { FilmIcon } from './FilmIcon';
@@ -13,9 +14,10 @@ export function ProjectIndex({ projects, onSelect }: {
   projects: ProjectContent[];
   onSelect(projectId: ProjectId): void;
 }) {
+  const { copy } = useLanguage();
   return (
     <>
-      <h2 id="project-index-title" className="film-title">Hồ sơ <em>dự án.</em></h2>
+      <h2 id="project-index-title" className="film-title">{copy.projects.indexTitleLead} <em>{copy.projects.indexTitleAccent}</em></h2>
       <div className="project-index-grid" aria-describedby="project-visual-note">
         {projects.map((project) => (
           <a href="#project-feature" key={project.id} data-project-card={project.id}
@@ -33,7 +35,7 @@ export function ProjectIndex({ projects, onSelect }: {
           </a>
         ))}
       </div>
-      <p className="project-index-note film-mono" id="project-visual-note">Hình minh họa mô phỏng các hệ thống</p>
+      <p className="project-index-note film-mono" id="project-visual-note">{copy.projects.visualNote}</p>
     </>
   );
 }
@@ -45,6 +47,7 @@ export function ProjectFeature({ projects, project, onSelect, onOpen }: {
   onOpen(): void;
 }) {
   const controls = useRef<(HTMLButtonElement | null)[]>([]);
+  const { copy, localize } = useLanguage();
   const index = projects.indexOf(project);
   const selectRelative = (delta: number) => onSelect(projects[(index + delta + projects.length) % projects.length].id);
 
@@ -65,7 +68,7 @@ export function ProjectFeature({ projects, project, onSelect, onOpen }: {
   return (
     <>
       <div className="feature-controls">
-        <div className="feature-ticks" aria-label="Chọn dự án" onKeyDown={navigate}>
+        <div className="feature-ticks" aria-label={copy.projects.chooseProject} onKeyDown={navigate}>
           {projects.map((item, itemIndex) => (
             <button type="button" key={item.id} ref={(node) => { controls.current[itemIndex] = node; }}
               aria-label={item.name} aria-pressed={item.id === project.id}
@@ -73,8 +76,8 @@ export function ProjectFeature({ projects, project, onSelect, onOpen }: {
           ))}
         </div>
         <div className="feature-arrows">
-          <button type="button" onClick={() => selectRelative(-1)} aria-label="Dự án trước"><FilmIcon name="previous" /></button>
-          <button type="button" onClick={() => selectRelative(1)} aria-label="Dự án tiếp theo"><FilmIcon name="next" /></button>
+          <button type="button" onClick={() => selectRelative(-1)} aria-label={copy.projects.previousProject}><FilmIcon name="previous" /></button>
+          <button type="button" onClick={() => selectRelative(1)} aria-label={copy.projects.nextProject}><FilmIcon name="next" /></button>
         </div>
       </div>
       <article className="feature-article" key={project.id} data-project-card={project.id} aria-labelledby="project-feature-title">
@@ -84,12 +87,12 @@ export function ProjectFeature({ projects, project, onSelect, onOpen }: {
           <ProjectArt project={project} featured />
         </div>
         <div className="feature-details">
-          <p>{project.summary.vi}</p>
-          <dl className="feature-readout" aria-label="Công nghệ và chuỗi máy">
-            <div><dt>Công nghệ</dt><dd>{project.technologies.slice(0, 3).join(' · ')}</dd></div>
-            <div><dt>Chuỗi máy</dt><dd>{project.machine.length} bước mô phỏng</dd></div>
+          <p>{localize(project.summary)}</p>
+          <dl className="feature-readout" aria-label={copy.projects.techAndChainAria}>
+            <div><dt>{copy.common.technologies}</dt><dd>{project.technologies.slice(0, 3).join(' · ')}</dd></div>
+            <div><dt>{copy.common.machineChain}</dt><dd>{formatCopy(copy.projects.simulatedStepCount, { count: project.machine.length })}</dd></div>
           </dl>
-          <button type="button" className="film-button" onClick={onOpen}>Xem cách hoạt động <FilmIcon name="upRight" /></button>
+          <button type="button" className="film-button" onClick={onOpen}>{copy.projects.viewHow} <FilmIcon name="upRight" /></button>
         </div>
       </article>
     </>
@@ -99,6 +102,7 @@ export function ProjectFeature({ projects, project, onSelect, onOpen }: {
 export function ProjectDialog({ project, onClose }: { project: ProjectContent; onClose(): void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [stepIndex, setStepIndex] = useState(0);
+  const { copy, localize } = useLanguage();
   const step = project.machine[stepIndex];
 
   useLayoutEffect(() => {
@@ -119,36 +123,37 @@ export function ProjectDialog({ project, onClose }: { project: ProjectContent; o
         <div className="film-dialog-header">
           <div>
             <h2 id="film-dialog-title">{project.name}</h2>
-            <p className="film-mono">Mô phỏng vận hành</p>
+            <p className="film-mono">{copy.common.operationSimulation}</p>
           </div>
-          <button className="film-button" type="button" onClick={onClose} autoFocus>Đóng <FilmIcon name="close" /></button>
+          <button className="film-button" type="button" onClick={onClose} autoFocus>{copy.common.close} <FilmIcon name="close" /></button>
         </div>
-        <p>{project.detail.vi}</p>
-        <div className="film-dialog-steps" aria-label="Các bước vận hành">
+        <p>{localize(project.detail)}</p>
+        <div className="film-dialog-steps" aria-label={copy.projects.machineStepsAria}>
           {project.machine.map((item, index) => {
             const status = machineStepStatus(index, stepIndex);
             const state = machineStepStates[status];
+            const stateLabel = localize(state.label);
             return (
               <button className="film-button film-step-button" type="button" key={item.id} data-status={status}
                 aria-current={status === 'current' ? 'step' : undefined}
-                aria-label={`Bước ${index + 1}: ${item.title.vi}, ${state.label}`}
+                aria-label={formatCopy(copy.projects.stepAria, { index: index + 1, title: localize(item.title), state: stateLabel })}
                 onClick={() => setStepIndex(index)}>
-                {orderLabel(index + 1)} · {item.title.vi} <span className="film-step-state">{state.mark} {state.label}</span>
+                {orderLabel(index + 1)} · {localize(item.title)} <span className="film-step-state">{state.mark} {stateLabel}</span>
               </button>
             );
           })}
         </div>
         <div className="film-dialog-readout" aria-live="polite">
-          <h3>{step.title.vi}</h3>
-          <p>{step.body.vi}</p>
+          <h3>{localize(step.title)}</h3>
+          <p>{localize(step.body)}</p>
           <dl>
-            <div><dt>Đầu vào</dt><dd>{step.input.vi}</dd></div>
-            <div><dt>Xử lý</dt><dd>{step.title.vi}</dd></div>
-            <div><dt>Kết quả</dt><dd>{step.output.vi}</dd></div>
+            <div><dt>{copy.common.input}</dt><dd>{localize(step.input)}</dd></div>
+            <div><dt>{copy.common.process}</dt><dd>{localize(step.title)}</dd></div>
+            <div><dt>{copy.common.output}</dt><dd>{localize(step.output)}</dd></div>
           </dl>
         </div>
-        <p className="film-mono">{project.visualizationNote.vi}</p>
-        {project.links.map((link) => <a className="film-button" key={link.href} href={link.href}>{link.label.vi} <FilmIcon name="upRight" /></a>)}
+        <p className="film-mono">{localize(project.visualizationNote)}</p>
+        {project.links.map((link) => <a className="film-button" key={link.href} href={link.href}>{localize(link.label)} <FilmIcon name="upRight" /></a>)}
       </div>
     </dialog>
   );

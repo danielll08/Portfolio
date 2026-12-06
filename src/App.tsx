@@ -4,10 +4,12 @@ import OrbitalIntroCanvas, { auroraColors, AutomationSteps } from './components/
 import { FilmIcon } from './components/FilmIcon';
 import { AboutClosing } from './components/AboutClosing';
 import { ProjectDialog, ProjectFeature, ProjectIndex, orderLabel } from './components/CinematicProjects';
+import { LanguageToggle } from './components/LanguageToggle';
 import { SceneErrorBoundary } from './components/SceneErrorBoundary';
 import { StaticExhibition } from './components/StaticExhibition';
 import { SystemArchive } from './components/SystemArchive';
 import { cinematicChapters } from './content/cinematic';
+import { useLanguage } from './content/language';
 import { profile } from './content/profile';
 import { projects } from './content/projects';
 import type { CinematicChapterId, ProjectId } from './content/types';
@@ -51,6 +53,7 @@ function FilmHud({ chapter, booting, progress, onSkip, onNavigate }: {
   const [sound, setSound] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
+  const { copy, localize } = useLanguage();
 
   function followMenuLink(event: MouseEvent<HTMLAnchorElement>, id: CinematicChapterId) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -111,14 +114,14 @@ function FilmHud({ chapter, booting, progress, onSkip, onNavigate }: {
   return (
     <>
       <header className="film-hud film-hud--top" data-hud-top>
-        <a className="film-brand" href="#hero" aria-label="Daniel / Giới thiệu" onClick={booting ? (event) => { event.preventDefault(); onSkip(); } : undefined}>
+        <a className="film-brand" href="#hero" aria-label={copy.hud.brandIntro} onClick={booting ? (event) => { event.preventDefault(); onSkip(); } : undefined}>
           <DanielMark />
           <span>{booting ? 'ORBITAL' : 'DANIEL'}</span>
         </a>
-        <nav className="film-hud-nav" aria-label="Điều hướng portfolio" inert={booting}>
-          <a href="#project-index">Dự án</a>
-          <a href="#systems">Hệ thống</a>
-          <a href="#contact">Liên hệ</a>
+        <nav className="film-hud-nav" aria-label={copy.hud.navAria} inert={booting}>
+          <a href="#project-index">{copy.hud.projects}</a>
+          <a href="#systems">{copy.hud.systems}</a>
+          <a href="#contact">{copy.hud.contact}</a>
         </nav>
         <div className="film-hud-menu" onKeyDown={(event) => {
           if (!menuOpen || event.key !== 'Escape' || event.defaultPrevented) return;
@@ -127,30 +130,31 @@ function FilmHud({ chapter, booting, progress, onSkip, onNavigate }: {
           menuButton.current?.focus();
         }}>
           <button ref={menuButton} type="button" className="film-hud-menu-button" aria-expanded={menuOpen} aria-controls="film-mobile-nav"
-            aria-label={menuOpen ? 'Đóng menu điều hướng' : 'Mở menu điều hướng'} disabled={booting}
-            onClick={() => setMenuOpen((open) => !open)}>Menu</button>
-          <nav id="film-mobile-nav" className="film-hud-mobile-menu" aria-label="Điều hướng portfolio di động" hidden={!menuOpen} inert={booting}>
-            <a href="#project-index" onClick={(event) => followMenuLink(event, 'project-index')}>Dự án</a>
-            <a href="#systems" onClick={(event) => followMenuLink(event, 'systems')}>Hệ thống</a>
-            <a href="#contact" onClick={(event) => followMenuLink(event, 'contact')}>Liên hệ</a>
+            aria-label={menuOpen ? copy.hud.closeMenu : copy.hud.openMenu} disabled={booting}
+            onClick={() => setMenuOpen((open) => !open)}>{copy.hud.menu}</button>
+          <nav id="film-mobile-nav" className="film-hud-mobile-menu" aria-label={copy.hud.mobileNavAria} hidden={!menuOpen} inert={booting}>
+            <a href="#project-index" onClick={(event) => followMenuLink(event, 'project-index')}>{copy.hud.projects}</a>
+            <a href="#systems" onClick={(event) => followMenuLink(event, 'systems')}>{copy.hud.systems}</a>
+            <a href="#contact" onClick={(event) => followMenuLink(event, 'contact')}>{copy.hud.contact}</a>
           </nav>
         </div>
+        <div className="film-hud-language"><LanguageToggle /></div>
         <div className="film-hud-counter">
-          <span>{chapter.label.vi}</span>
+          <span>{localize(chapter.label)}</span>
           <span>{chapter.totalOrderLabel}</span>
         </div>
       </header>
       <div className="film-hud film-hud--bottom" data-hud-bottom>
         <span className="film-hud-meter" style={{ '--film-progress': progress } as CSSProperties} aria-hidden="true" />
         <span className="film-clock" aria-hidden="true">{orderLabel(Math.floor(elapsed / 60))}:{orderLabel(elapsed % 60)}</span>
-        <span className="film-status"><i aria-hidden="true" />3D<span className="film-status-word"> đang chạy</span></span>
-        <button type="button" className="film-sound" aria-label="Âm thanh chuyển cảnh" aria-pressed={sound}
-          onClick={toggleSound}><FilmIcon name={sound ? 'sound' : 'muted'} /> <span className="film-sound-label">Âm thanh</span></button>
+        <span className="film-status"><i aria-hidden="true" />3D<span className="film-status-word"> {copy.hud.running}</span></span>
+        <button type="button" className="film-sound" aria-label={copy.hud.soundAria} aria-pressed={sound}
+          onClick={toggleSound}><FilmIcon name={sound ? 'sound' : 'muted'} /> <span className="film-sound-label">{copy.hud.sound}</span></button>
         {booting ? (
           <button type="button" className="film-hud-action" data-skip-intro onClick={onSkip}
-            onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); onSkip(); } }}>Bỏ qua intro <FilmIcon name="downRight" /></button>
+            onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); onSkip(); } }}>{copy.hud.skipIntro} <FilmIcon name="downRight" /></button>
         ) : (
-          <a className="film-hud-action" href="#project-index">Hồ sơ dự án <FilmIcon name="downRight" /></a>
+          <a className="film-hud-action" href="#project-index">{copy.hud.projectFiles} <FilmIcon name="downRight" /></a>
         )}
       </div>
     </>
@@ -158,6 +162,7 @@ function FilmHud({ chapter, booting, progress, onSkip, onNavigate }: {
 }
 
 function Blueprint({ onUnavailable }: { onUnavailable(): void }) {
+  const { copy } = useLanguage();
   return (
     <Chapter id="blueprint" title="blueprint-title">
       <div className="film-blueprint-grid" aria-hidden="true" />
@@ -166,14 +171,15 @@ function Blueprint({ onUnavailable }: { onUnavailable(): void }) {
         <span>DNL / ORBIT</span><span>SAT 05</span><span>SCAN −13°</span><span>SYNC +Y</span>
       </div>
       <div className="film-blueprint-label">
-        <h2 id="blueprint-title" tabIndex={-1}>Từ bản vẽ đến vận hành.</h2>
+        <h2 id="blueprint-title" tabIndex={-1}>{copy.blueprint.title}</h2>
       </div>
-      <a className="film-next film-mono" href="#hero">Lướt tiếp <FilmIcon name="down" /></a>
+      <a className="film-next film-mono" href="#hero">{copy.blueprint.next} <FilmIcon name="down" /></a>
     </Chapter>
   );
 }
 
 function Automation({ onUnavailable }: { onUnavailable(): void }) {
+  const { copy } = useLanguage();
   return (
     <Chapter id="automation" title="automation-title">
       <figure className="automation-diagram" data-automation-flow>
@@ -181,10 +187,10 @@ function Automation({ onUnavailable }: { onUnavailable(): void }) {
           <Suspense fallback={null}><CinematicSignal variant="flow" onUnavailable={onUnavailable} /></Suspense>
         </div>
         <AutomationSteps />
-        <figcaption className="film-mono">Mô phỏng luồng điều phối của Control Desk</figcaption>
+        <figcaption className="film-mono">{copy.automation.caption}</figcaption>
       </figure>
       <div className="film-automation-intro">
-        <h2 id="automation-title">Hệ thống tự vận hành.</h2>
+        <h2 id="automation-title">{copy.automation.title}</h2>
       </div>
     </Chapter>
   );
@@ -193,6 +199,7 @@ function Automation({ onUnavailable }: { onUnavailable(): void }) {
 function StaticRoute() {
   const [active, setActive] = useState<ProjectId>(projects[0].id);
   const [inspected, setInspected] = useState<ProjectId | null>(null);
+  const { copy } = useLanguage();
 
   function inspect(projectId: ProjectId) {
     setActive(projectId);
@@ -206,7 +213,11 @@ function StaticRoute() {
 
   return (
     <main className="app-shell">
-      <a className="skip-link" href="#system-archive">Bỏ qua tới chỉ mục hệ thống</a>
+      <header className="static-hud" aria-label={copy.fallback.utilityAria}>
+        <span className="static-hud__brand">DANIEL</span>
+        <LanguageToggle />
+      </header>
+      <a className="skip-link" href="#system-archive">{copy.fallback.skipToArchive}</a>
       <StaticExhibition projects={projects} activeProjectId={active} onSelectProject={setActive} />
       <SystemArchive projects={projects} activeProjectId={active} onInspectProject={inspect}
         onOpenMachine={(projectId) => { setActive(projectId); setInspected(projectId); }} />
@@ -224,6 +235,7 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
   const [projectId, setProjectId] = useState<ProjectId>(projects[0].id);
   const [dialogProject, setDialogProject] = useState<ProjectId | null>(null);
   const afterBoot = useRef<{ id: CinematicChapterId; headingId?: string }>({ id: 'hero' });
+  const { copy, localize } = useLanguage();
   const project = projects.find((item) => item.id === projectId)!;
 
   const goToChapter = useCallback((id: CinematicChapterId, headingId?: string) => {
@@ -340,7 +352,7 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
       <FilmHud chapter={cinematicChapters[currentChapter]} progress={progress} booting={showBoot} onSkip={skipIntro} onNavigate={navigateFromMenu} />
       <main>
         <Chapter id="boot" title="boot-title">
-          <h2 id="boot-title" className="visually-hidden">Mở đầu quỹ đạo</h2>
+          <h2 id="boot-title" className="visually-hidden">{copy.intro.bootTitle}</h2>
           {showBoot ? <OrbitalIntroCanvas onComplete={completeIntro} onUnavailable={onUnavailable} /> : (
             <a className="film-button" href="#blueprint" onClick={(event) => {
               event.preventDefault();
@@ -348,7 +360,7 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
               window.scrollTo({ top: 0, behavior: 'instant' });
               setShowBoot(true);
               requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('[data-skip-intro]')?.focus());
-            }}>Xem lại intro <FilmIcon name="upRight" /></a>
+            }}>{copy.intro.replay} <FilmIcon name="upRight" /></a>
           )}
         </Chapter>
         <div inert={showBoot}>
@@ -361,10 +373,10 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
               <h1 id="hero-title" className="film-title daniel-wordmark" data-word="DANIEL" tabIndex={-1}><span>DANIEL</span><em>.</em></h1>
               <div className="film-hero-caption">
                 <div>
-                  <p>Frontend Developer<br />&amp; người xây hệ thống AI.</p>
-                  <p className="film-mono hero-location">{profile.location.vi} · Orbital console riêng</p>
+                  <p>{copy.hero.roleTop}<br />{copy.hero.roleBottom}</p>
+                  <p className="film-mono hero-location">{localize(profile.location)} · {copy.hero.privateConsole}</p>
                 </div>
-                <a className="film-button" href="#project-index">Xem dự án <FilmIcon name="downRight" /></a>
+                <a className="film-button" href="#project-index">{copy.hero.viewProjects} <FilmIcon name="downRight" /></a>
               </div>
             </div>
           </Chapter>
@@ -376,13 +388,13 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
           </Chapter>
           <Automation onUnavailable={onUnavailable} />
           <Chapter id="systems" title="systems-title">
-            <h2 id="systems-title" className="visually-hidden">Các hệ thống của Daniel</h2>
+            <h2 id="systems-title" className="visually-hidden">{copy.hero.systemsTitle}</h2>
             <div data-system-ledger>
               <SystemArchive projects={projects} activeProjectId={projectId} onInspectProject={inspectProject} onOpenMachine={openMachine} />
             </div>
           </Chapter>
           <Chapter id="contact" title="contact-title">
-            <h2 id="contact-title" className="visually-hidden">Liên hệ Daniel</h2>
+            <h2 id="contact-title" className="visually-hidden">{copy.hero.contactTitle}</h2>
             <AboutClosing />
           </Chapter>
         </div>
