@@ -419,7 +419,8 @@ function ProjectDepthStop({ project, stopIndex, focusIndex }: {
       <div className="intro-project-copy">
         <span className="film-mono">{project.technologies.slice(0, 3).join(' / ')}</span>
         <h3>{project.name}</h3>
-        <p>{localize(project.role)}</p>
+        <p>{localize(project.hook)}</p>
+        <p className="intro-project-chain film-mono">{project.machine.map((step) => localize(step.title)).join(' → ')}</p>
       </div>
       <div className="intro-project-artifact">
         <ProjectGlimpse project={project} />
@@ -464,6 +465,7 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
       const immersionOut = smooth01((progress - 0.86) / 0.11);
       const immersion = clamp01(immersionIn * (1 - immersionOut));
       element.style.setProperty('--intro-progress', String(progress));
+      element.style.setProperty('--intro-depth-percent', `${(progress * 100).toFixed(2)}%`);
       element.style.setProperty('--intro-immersion', immersion.toFixed(3));
       element.toggleAttribute('data-intro-immersed', immersion > 0.72);
       shell?.style.setProperty('--intro-immersion', immersion.toFixed(3));
@@ -518,6 +520,13 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
     <div ref={host} className="intro-cinema intro-cinema--ocean" data-intro-scene={scene.id} data-intro-cut={scene.cut}
       style={auroraColors} aria-hidden="true">
       <OceanDepthCanvas onUnavailable={onUnavailable} />
+      <div className="intro-lamp-field" aria-hidden="true"><i /><i /><i /></div>
+      <div className="intro-plankton" aria-hidden="true">{Array.from({ length: 14 }, (_, index) => <i key={index} />)}</div>
+      <div className="intro-depth-gauge film-mono" aria-hidden="true">
+        <span>0M</span>
+        <div><i className="intro-depth-gauge__fill" /><b className="intro-depth-gauge__dot" /></div>
+        <span>860M</span>
+      </div>
       <div className="intro-instrument">
         <Suspense fallback={null}><CinematicSignal variant="blueprint" onUnavailable={onUnavailable} /></Suspense>
       </div>
@@ -532,7 +541,7 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
           <div className="intro-blueprint"><h3>{copy.intro.blueprintTitleTop}<br />{copy.intro.blueprintTitleBottom}</h3></div>
         </section>
         {projectStops.map(({ project, index }) => (
-          <section key={project.id} className="intro-depth-panel intro-depth-panel--project" data-depth-panel data-panel={`project-${project.id}`} data-project-stop={project.id}>
+          <section key={project.id} className="intro-depth-panel intro-depth-panel--project" data-depth-panel data-panel={`project-${project.id}`} data-project-stop={project.id} data-focus={index === projectFocus ? '' : undefined}>
             <ProjectDepthStop project={project} stopIndex={index} focusIndex={projectFocus} />
           </section>
         ))}

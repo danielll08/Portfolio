@@ -147,6 +147,7 @@ export function ProjectFeature({ projects, project, onSelect, onOpen }: {
               <div className="feature-details">
                 <div className="feature-copy" data-motion-item="copy">
                   <p className="feature-panel__role">{localize(item.role)}</p>
+                  <p className="feature-hook">{localize(item.hook)}</p>
                   <p>{localize(item.summary)}</p>
                   <p className="feature-detail-copy">{localize(item.detail)}</p>
                 </div>

@@ -12,7 +12,7 @@ export const profile = {
   email: 'dangtuankiet1121008@gmail.com',
   githubUrl: 'https://github.com/danielll08',
   positioning: {
-    vi: 'Tôi xây hệ thống phần mềm chạy thật, dùng thật: agent AI, tự động hóa, công cụ học tập và tiện ích desktop.',
-    en: 'I build software systems that actually run: agents, automation, learning tools and desktop utilities.',
+    vi: 'Tôi thích xây những hệ thống có nhịp vận hành rõ: agent biết dừng ở cổng duyệt, video phải qua QA trước khi đăng, bài học biến thành vốn nhớ, và desktop chỉ hiện đúng thứ cần nhìn.',
+    en: 'I like building systems with a clear operating rhythm: agents that stop at review gates, videos that pass QA before publishing, lessons that become long-term memory, and desktops that show only what matters.',
   },
 } as const;
