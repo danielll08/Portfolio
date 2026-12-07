@@ -49,6 +49,8 @@ const sourceRoot = process.env.PORTFOLIO_SOURCE_ROOT
   : rootDir;
 const expectedSourceSha = process.env.PORTFOLIO_EXPECTED_SHA ?? null;
 const scenarioFilter = process.env.PORTFOLIO_SCENARIO_FILTER ?? 'all';
+const scenarioFilters = new Set(scenarioFilter.split(',').map((item) => item.trim()).filter(Boolean));
+const scenarioSelected = (name) => scenarioFilters.has('all') || scenarioFilters.has(name);
 
 fs.mkdirSync(evidenceDir, { recursive: true });
 fs.mkdirSync(tmpDir, { recursive: true });
@@ -2221,6 +2223,7 @@ async function testIntroContinuitySequence(cdp, results, screenshots, label, mob
     }
   });
 }
+
 
 async function testDepthStopSpotCheck(cdp, results, screenshots, label, mobile, language = 'vi') {
   await attempt(results, `${label}:depth-stop-three-frame-spot-${language}`, async () => {
@@ -5393,6 +5396,397 @@ async function runWaterFidelityComparison() {
   return { info, results, screenshots };
 }
 
+
+const viewportFitMeasurementExpression = String.raw`(() => {
+  const number = (value) => Math.round(value * 100) / 100;
+  const rectOf = (element) => {
+    if (!element) return null;
+    const rect = element.getBoundingClientRect();
+    return {
+      left: number(rect.left), top: number(rect.top), right: number(rect.right), bottom: number(rect.bottom),
+      width: number(rect.width), height: number(rect.height),
+      offsetWidth: number(element.offsetWidth), offsetHeight: number(element.offsetHeight),
+      scrollWidth: number(element.scrollWidth), scrollHeight: number(element.scrollHeight),
+      clientWidth: number(element.clientWidth), clientHeight: number(element.clientHeight),
+    };
+  };
+  const textOf = (element) => (element?.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 120);
+  const q = (selector) => document.querySelector(selector);
+  const qa = (selector) => [...document.querySelectorAll(selector)];
+  const controlBox = (element, index) => element ? {
+    index,
+    text: textOf(element) || element.getAttribute('aria-label') || '',
+    rect: rectOf(element),
+    disabled: Boolean(element.disabled),
+    visible: (() => {
+      const rect = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      return rect.width > 0 && rect.height > 0 && style.display !== 'none' && style.visibility !== 'hidden' && style.opacity !== '0' && rect.bottom >= 0 && rect.top <= innerHeight;
+    })(),
+  } : null;
+  const panel = (element) => element ? {
+    id: element.id,
+    rect: rectOf(element),
+    header: rectOf(element.querySelector('.automation-system-panel__header')),
+    stage: rectOf(element.querySelector('.feature-stage')),
+    details: rectOf(element.querySelector('.feature-details, .automation-readout')),
+    chain: rectOf(element.querySelector('.feature-machine-strip, .automation-chain')),
+    copy: rectOf(element.querySelector('.feature-copy')),
+    action: rectOf(element.querySelector('.film-button')),
+    essentialText: textOf(element).slice(0, 300),
+  } : null;
+  const topHud = q('[data-hud-top]')?.getBoundingClientRect();
+  const bottomHud = q('[data-hud-bottom]')?.getBoundingClientRect();
+  return {
+    viewport: { width: innerWidth, height: innerHeight },
+    scrollY: number(scrollY),
+    xOverflow: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - innerWidth,
+    usable: {
+      top: number(topHud?.bottom ?? 0),
+      bottom: number(bottomHud?.top ?? innerHeight),
+      height: number((bottomHud?.top ?? innerHeight) - (topHud?.bottom ?? 0)),
+    },
+    blueprint: {
+      chapter: rectOf(q('[data-cinematic-chapter="blueprint"]')),
+      title: rectOf(q('#blueprint-title')),
+      next: controlBox(q('.film-next'), 0),
+    },
+    hero: {
+      chapter: rectOf(q('[data-cinematic-chapter="hero"]')),
+      copy: rectOf(q('.film-hero-copy')),
+      title: rectOf(q('.film-hero-copy .film-title')),
+      caption: rectOf(q('.film-hero-caption')),
+      tech: rectOf(q('.hero-tech-belt')),
+      action: controlBox(q('.film-hero-caption .film-button'), 0),
+    },
+    projectIndex: {
+      chapter: rectOf(q('[data-cinematic-chapter="project-index"]')),
+      title: rectOf(q('#project-index-title')),
+      instrument: rectOf(q('.project-index-instrument')),
+      grid: rectOf(q('.project-index-grid')),
+      note: rectOf(q('.project-index-note')),
+      cards: qa('.project-index-grid > a').map((element, index) => ({ id: element.getAttribute('data-project-card'), index, rect: rectOf(element), text: textOf(element) })),
+    },
+    featureControls: {
+      rect: rectOf(q('.feature-controls')),
+      buttons: qa('.feature-controls button').map(controlBox),
+    },
+    features: qa('[data-project-feature-panel]').map(panel),
+    automationControls: {
+      rect: rectOf(q('.automation-sequence-controls')),
+      buttons: qa('.automation-system-tabs button').map(controlBox),
+    },
+    automations: qa('[data-automation-system-panel]').map(panel),
+    systems: {
+      chapter: rectOf(q('[data-cinematic-chapter="systems"]')),
+      frame: rectOf(q('.system-archive__frame')),
+      header: rectOf(q('.system-archive__header')),
+      rows: qa('.archive-row[role="tab"]').map((element, index) => ({ index, rect: rectOf(element), text: textOf(element) })),
+      detail: rectOf(q('.system-archive__detail')),
+      command: rectOf(q('.archive-command')),
+      actions: qa('.archive-detail__actions .archive-action').map(controlBox),
+    },
+    contact: {
+      chapter: rectOf(q('[data-cinematic-chapter="contact"]')),
+      about: rectOf(q('.about-closing')),
+      statement: rectOf(q('.about-statement')),
+      facts: rectOf(q('.about-facts')),
+      links: qa('.contact-links a, .contact-links .contact-copy').map(controlBox),
+      returnControl: controlBox(q('.about-return'), 0),
+    },
+  };
+})()`;
+
+function viewportFitRectProblems(rect, usable, label, tolerance = 2, viewportWidth = 0) {
+  if (!rect || rect.width <= 0 || rect.height <= 0) return [`${label} missing visible rectangle`];
+  const problems = [];
+  if (rect.top < usable.top - tolerance) problems.push(`${label} top ${rect.top} is above usable top ${usable.top}`);
+  if (rect.bottom > usable.bottom + tolerance) problems.push(`${label} bottom ${rect.bottom} is below usable bottom ${usable.bottom}`);
+  if (rect.left < -tolerance) problems.push(`${label} left ${rect.left} overflows the left edge`);
+  if (viewportWidth && rect.right > viewportWidth + tolerance) problems.push(`${label} right ${rect.right} overflows the right edge`);
+  return problems;
+}
+
+function viewportFitInsidePanelProblems(child, panelRect, usable, label) {
+  const problems = viewportFitRectProblems(child, usable, label, 2);
+  if (child && panelRect) {
+    if (child.bottom > panelRect.bottom - 1) problems.push(`${label} bottom ${child.bottom} reaches/clips panel bottom ${panelRect.bottom}`);
+    if (child.top < panelRect.top + 1) problems.push(`${label} top ${child.top} reaches/clips panel top ${panelRect.top}`);
+  }
+  return problems;
+}
+
+function viewportFitControlProblems(control, label) {
+  if (!control || !control.visible) return [`${label} is not visible`];
+  const problems = [];
+  const width = control.rect?.offsetWidth ?? 0;
+  const height = control.rect?.offsetHeight ?? 0;
+  if (width < 43.75 || height < 43.75) problems.push(`${label} layout target ${width}x${height} is below 44px`);
+  return problems;
+}
+
+function validateViewportFitCommon(measure, label) {
+  const problems = [];
+  if (measure.xOverflow > 0) problems.push(`${label} horizontal overflow ${measure.xOverflow}px`);
+  if (!measure.usable || measure.usable.height < 420) problems.push(`${label} usable viewport between HUDs is invalid: ${JSON.stringify(measure.usable)}`);
+  return problems;
+}
+
+function validateStaticChapterFit(measure, key) {
+  const problems = validateViewportFitCommon(measure, key);
+  const usable = measure.usable;
+  if (key === 'blueprint') {
+    problems.push(...viewportFitRectProblems(measure.blueprint.title, usable, 'blueprint title', 2, measure.viewport.width));
+    problems.push(...viewportFitControlProblems(measure.blueprint.next, 'blueprint next control'));
+    problems.push(...viewportFitRectProblems(measure.blueprint.next?.rect, usable, 'blueprint next control', 2, measure.viewport.width));
+  }
+  if (key === 'hero') {
+    problems.push(...viewportFitRectProblems(measure.hero.title, usable, 'hero title', 2, measure.viewport.width));
+    problems.push(...viewportFitRectProblems(measure.hero.caption, usable, 'hero caption', 2, measure.viewport.width));
+    problems.push(...viewportFitRectProblems(measure.hero.tech, usable, 'hero technology spectrum', 2, measure.viewport.width));
+    problems.push(...viewportFitControlProblems(measure.hero.action, 'hero project action'));
+  }
+  if (key === 'project-index') {
+    problems.push(...viewportFitRectProblems(measure.projectIndex.title, usable, 'project-index title', 2, measure.viewport.width));
+    if (measure.projectIndex.cards.length !== expectedProjects.length) problems.push(`project-index exposes ${measure.projectIndex.cards.length} cards, not six`);
+    for (const card of measure.projectIndex.cards) problems.push(...viewportFitRectProblems(card.rect, usable, `project card ${card.id}`, 2, measure.viewport.width));
+    if (measure.projectIndex.note) problems.push(...viewportFitRectProblems(measure.projectIndex.note, usable, 'project-index note', 3, measure.viewport.width));
+  }
+  if (key === 'systems') {
+    problems.push(...viewportFitRectProblems(measure.systems.header, usable, 'systems archive header', 2, measure.viewport.width));
+    if (measure.systems.rows.length !== expectedProjects.length) problems.push(`systems archive exposes ${measure.systems.rows.length} rows, not six`);
+    for (const row of measure.systems.rows) problems.push(...viewportFitRectProblems(row.rect, usable, `archive row ${row.index + 1}`, 2, measure.viewport.width));
+    problems.push(...viewportFitRectProblems(measure.systems.command, usable, 'archive detail command', 2, measure.viewport.width));
+    for (const action of measure.systems.actions) {
+      problems.push(...viewportFitControlProblems(action, `archive action ${action.text}`));
+      problems.push(...viewportFitRectProblems(action.rect, usable, `archive action ${action.text}`, 2, measure.viewport.width));
+    }
+    const detailTop = measure.systems.command?.top ?? measure.systems.detail?.top;
+    if (detailTop != null) {
+      for (const row of measure.systems.rows) {
+        if (row.rect && row.rect.bottom > detailTop + 2 && row.rect.top < (measure.systems.command?.bottom ?? detailTop)) {
+          problems.push(`archive row ${row.index + 1} is overlapped by the detail command (row bottom ${row.rect.bottom}, detail top ${detailTop})`);
+        }
+      }
+    }
+  }
+  if (key === 'contact') {
+    problems.push(...viewportFitRectProblems(measure.contact.statement, usable, 'contact statement', 2, measure.viewport.width));
+    problems.push(...viewportFitRectProblems(measure.contact.facts, usable, 'contact facts', 2, measure.viewport.width));
+    if (measure.contact.links.length !== 3) problems.push(`contact exposes ${measure.contact.links.length} email/copy/GitHub controls, not three`);
+    for (const link of measure.contact.links) {
+      problems.push(...viewportFitControlProblems(link, `contact control ${link.text}`));
+      problems.push(...viewportFitRectProblems(link.rect, usable, `contact control ${link.text}`, 2, measure.viewport.width));
+    }
+  }
+  return problems;
+}
+
+function validateFeaturePanelFit(measure, projectId) {
+  const problems = validateViewportFitCommon(measure, projectId);
+  const usable = measure.usable;
+  const panel = measure.features.find((item) => item.id === `project-feature-${projectId}` || item.id === projectId);
+  if (!panel) return [...problems, `${projectId} feature panel missing`];
+  problems.push(...viewportFitRectProblems(panel.rect, usable, `${projectId} feature panel`, 3, measure.viewport.width));
+  for (const [name, rect] of [['stage', panel.stage], ['details', panel.details], ['chain', panel.chain], ['action', panel.action]]) {
+    problems.push(...viewportFitInsidePanelProblems(rect, panel.rect, usable, `${projectId} feature ${name}`));
+  }
+  for (const control of measure.featureControls.buttons.filter((item) => item.visible)) {
+    problems.push(...viewportFitControlProblems(control, `feature sequence control ${control.text || control.index + 1}`));
+  }
+  return [...new Set(problems)];
+}
+
+function validateAutomationPanelFit(measure, projectId) {
+  const problems = validateViewportFitCommon(measure, projectId);
+  const usable = measure.usable;
+  const panel = measure.automations.find((item) => item.id === `automation-system-${projectId}` || item.id === projectId);
+  if (!panel) return [...problems, `${projectId} automation panel missing`];
+  problems.push(...viewportFitRectProblems(panel.rect, usable, `${projectId} automation panel`, 3, measure.viewport.width));
+  for (const [name, rect] of [['header', panel.header], ['readout', panel.details], ['chain', panel.chain]]) {
+    problems.push(...viewportFitInsidePanelProblems(rect, panel.rect, usable, `${projectId} automation ${name}`));
+  }
+  for (const control of measure.automationControls.buttons.filter((item) => item.visible)) {
+    problems.push(...viewportFitControlProblems(control, `automation system tab ${control.text || control.index + 1}`));
+  }
+  return [...new Set(problems)];
+}
+
+async function scrollViewportFitTarget(cdp, id, block = 'start') {
+  const found = await evaluate(cdp, `(() => {
+    const element = document.getElementById(${JSON.stringify(id)});
+    if (!element) return false;
+    element.scrollIntoView({ block: ${JSON.stringify(block)}, inline: 'nearest', behavior: 'instant' });
+    return true;
+  })()`);
+  if (!found) throw new Error(`viewport-fit target #${id} is missing`);
+  await sleep(760);
+  return evaluate(cdp, viewportFitMeasurementExpression);
+}
+
+
+async function testViewportFitDepthStops(cdp, results, screenshots, label, language = 'vi') {
+  await attempt(results, `${label}:viewport-fit-depth-stops-${language}`, async () => {
+    const clockScript = await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: controlledIntroClockInjection() });
+    try {
+      const restartToken = `viewport-depth-${language}-${Date.now()}`;
+      const continuityUrl = new URL(appUrl);
+      continuityUrl.searchParams.set('restart', restartToken);
+      await cdp.send('Page.navigate', { url: continuityUrl.toString() });
+      await waitFor(
+        cdp,
+        `location.search.includes(${JSON.stringify(restartToken)}) && Boolean(document.querySelector('[data-intro-scene]')) && typeof window.__setControlledIntroNow === 'function'`,
+        'fresh controlled viewport-fit intro',
+        5000,
+      );
+      const captureImageCount = expectedProjects.filter((project) => project.visual.type === 'capture').length;
+      await waitFor(
+        cdp,
+        `[...document.querySelectorAll('.intro-project-capture img')].length === ${captureImageCount} && [...document.querySelectorAll('.intro-project-capture img')].every((image) => image.complete && image.naturalWidth > 400)`,
+        'viewport-fit intro captures loaded',
+        7000,
+      );
+      const issues = [];
+      const evidence = [];
+      for (const [stopIndex, stop] of introContract.projectStops.entries()) {
+        const expectedProject = expectedProjects.find((project) => project.id === stop.projectId);
+        const targetMs = ((stop.start + stop.end) / 2) * 1000;
+        await evaluate(cdp, `window.__setControlledIntroNow(${targetMs}); new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))`);
+        const continuity = await evaluate(cdp, introContinuitySnapshotExpression);
+        continuity.elapsedMs = continuity.now;
+        const states = continuity.projectStops ?? [];
+        const state = states.find((item) => item.projectId === stop.projectId) ?? null;
+        const validation = validateProjectDepthStopState(
+          state,
+          expectedProject,
+          stop,
+          stopIndex,
+          false,
+          language,
+          `${label}:${stop.projectId}@${Math.round(targetMs)}ms`,
+          { width: continuity.viewportWidth, height: continuity.viewportHeight },
+        );
+        issues.push(...validation.issues);
+        const otherStrong = states.filter((item) => item.projectId !== stop.projectId && item.opacity > 0.16 && item.visibility !== 'hidden');
+        if (otherStrong.length > 0) issues.push(`${stop.projectId}: other project panels remain visible at its laptop-fit midpoint: ${otherStrong.map((item) => `${item.projectId}@${item.opacity}`).join(',')}`);
+        const chrome = continuity.chrome;
+        if (!chrome || chrome.visibleChromeCount !== 0) issues.push(`${stop.projectId}: laptop-fit midpoint is not chromeless: ${JSON.stringify(chrome?.visibleChrome ?? chrome)}`);
+        if (!chrome?.skip?.exists || chrome.skip.count !== 1 || chrome.skip.disabled || chrome.skip.rect.width < 44 || chrome.skip.rect.height < 44 || !chrome.skip.hitSkip) {
+          issues.push(`${stop.projectId}: laptop-fit midpoint skip control is absent or below 44px: ${JSON.stringify(chrome?.skip)}`);
+        }
+        const shot = await capture(screenshots, cdp, `${label}-depth-stop-${stop.projectId}`);
+        evidence.push({
+          projectId: stop.projectId,
+          elapsedMs: Math.round(continuity.elapsedMs),
+          targetMs: Math.round(targetMs),
+          titleFontSize: state?.title?.fontSize ?? null,
+          panelRect: state?.rect ?? null,
+          titleRect: state?.title?.rect ?? null,
+          artifactRect: state?.artifact?.rect ?? null,
+          screenshot: shot.relativePath,
+        });
+      }
+      assert(issues.length === 0, issues.join(' | '));
+      if (await evaluate(cdp, `Boolean(document.querySelector('[data-skip-intro]'))`)) {
+        await clickSelector(cdp, '[data-skip-intro]', 0, { scrollIntoView: false }).catch(() => null);
+        await sleep(520);
+      }
+      return { depthStops: evidence.length, evidence };
+    } finally {
+      if (clockScript.identifier) await cdp.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: clockScript.identifier }).catch(() => null);
+    }
+  });
+}
+
+async function testViewportFitStaticChapters(cdp, results, screenshots, label) {
+  await attempt(results, `${label}:viewport-fit-static-chapters`, async () => {
+    const problems = [];
+    const geometry = {};
+    for (const key of ['blueprint', 'hero', 'project-index', 'systems', 'contact']) {
+      const measure = await scrollViewportFitTarget(cdp, key, 'start');
+      const snap = await snapshot(cdp);
+      try { assertResponsiveSafety(snap); } catch (error) { problems.push(`${key}: ${error instanceof Error ? error.message : String(error)}`); }
+      problems.push(...validateStaticChapterFit(measure, key));
+      geometry[key] = {
+        usable: measure.usable,
+        chapter: measure[key === 'project-index' ? 'projectIndex' : key]?.chapter ?? null,
+        xOverflow: measure.xOverflow,
+        smallTargets: snap.smallTargets,
+      };
+      await capture(screenshots, cdp, `${label}-fit-${key}`);
+    }
+    assert(problems.length === 0, problems.join(' | '));
+    return geometry;
+  });
+}
+
+async function testViewportFitSequences(cdp, results, screenshots, label) {
+  await attempt(results, `${label}:viewport-fit-feature-panels`, async () => {
+    const problems = [];
+    const geometry = {};
+    for (const project of expectedProjects) {
+      const measure = await scrollViewportFitTarget(cdp, `project-feature-${project.id}`, 'start');
+      const snap = await snapshot(cdp);
+      try { assertResponsiveSafety(snap); } catch (error) { problems.push(`${project.id}: ${error instanceof Error ? error.message : String(error)}`); }
+      problems.push(...validateFeaturePanelFit(measure, project.id));
+      const panel = measure.features.find((item) => item.id === `project-feature-${project.id}`);
+      geometry[project.id] = { panel: panel?.rect ?? null, details: panel?.details ?? null, chain: panel?.chain ?? null, usable: measure.usable };
+      if (project.id === expectedProjects[0].id) await capture(screenshots, cdp, `${label}-fit-feature-${project.id}`);
+    }
+    assert(problems.length === 0, [...new Set(problems)].join(' | '));
+    return geometry;
+  });
+
+  await attempt(results, `${label}:viewport-fit-automation-panels`, async () => {
+    const problems = [];
+    const geometry = {};
+    for (const project of expectedProjects) {
+      const measure = await scrollViewportFitTarget(cdp, `automation-system-${project.id}`, 'start');
+      const snap = await snapshot(cdp);
+      try { assertResponsiveSafety(snap); } catch (error) { problems.push(`${project.id}: ${error instanceof Error ? error.message : String(error)}`); }
+      problems.push(...validateAutomationPanelFit(measure, project.id));
+      const panel = measure.automations.find((item) => item.id === `automation-system-${project.id}`);
+      geometry[project.id] = { panel: panel?.rect ?? null, readout: panel?.details ?? null, chain: panel?.chain ?? null, usable: measure.usable };
+      if (project.id === expectedProjects[0].id) await capture(screenshots, cdp, `${label}-fit-automation-${project.id}`);
+    }
+    assert(problems.length === 0, [...new Set(problems)].join(' | '));
+    return geometry;
+  });
+}
+
+async function runViewportFitViewport({ label, width, height }) {
+  const pointerSettings = 'primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4';
+  const browser = await launchChromium({ name: label, tmpDir, width, height, extraArgs: ['--use-angle=gl', `--blink-settings=${pointerSettings}`] });
+  const results = [];
+  const screenshots = [];
+  const info = { label, width, height, mobile: false, targeted: 'viewport-fit', browserVersion: browser.browserVersion };
+  const observations = createObservations(browser.cdp);
+  try {
+    await preparePage(browser.cdp, observations);
+    await setViewport(browser.cdp, width, height, false);
+    await browser.cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: auroraProbeInjection() });
+    await navigate(browser.cdp, appUrl);
+    await waitForCinematicShell(browser.cdp, 13000);
+    await sleep(220);
+    await testViewportFitDepthStops(browser.cdp, results, screenshots, label, 'vi');
+    if (await evaluate(browser.cdp, `Boolean(document.querySelector('[data-skip-intro]'))`)) {
+      await clickSelector(browser.cdp, '[data-skip-intro]', 0, { scrollIntoView: false }).catch(() => null);
+      await sleep(520);
+    }
+    await testViewportFitStaticChapters(browser.cdp, results, screenshots, label);
+    await testViewportFitSequences(browser.cdp, results, screenshots, label);
+    info.final = await snapshot(browser.cdp);
+  } catch (error) {
+    record(results, `${label}:viewport-fit-scenario-fatal`, 'fail', error instanceof Error ? error.message : String(error));
+  } finally {
+    info.performanceMetrics = await collectPerformanceMetrics(browser.cdp);
+    info.observations = observations;
+    info.browserStderrTail = browser.stderr().slice(-1400);
+    await browser.close();
+  }
+  return { info, results, screenshots };
+}
+
 async function runInteractiveViewport({ label, width, height, mobile }) {
   const pointerSettings = mobile
     ? 'primaryHoverType=1,availableHoverTypes=1,primaryPointerType=2,availablePointerTypes=2'
@@ -5741,6 +6135,40 @@ async function runFallbackViewport({ label, width, height, mobile, mode }) {
   return { info, results, screenshots };
 }
 
+
+async function testViewportFitSourceContract(results) {
+  await attempt(results, 'production:viewport-fit-target-size-source-contract', async () => {
+    const globalCss = fs.readFileSync(path.join(sourceRoot, 'src/styles/global.css'), 'utf8');
+    const archiveCss = fs.readFileSync(path.join(sourceRoot, 'src/styles/system-archive.css'), 'utf8');
+    const issues = [];
+    const archiveBase = /\.archive-action\s*\{[^}]*min-height:\s*48px/.test(archiveCss);
+    if (!archiveBase) issues.push('base .archive-action contract is not min-height: 48px');
+    const archiveActionRules = [...archiveCss.matchAll(/\.archive-action\s*\{([^}]*)\}/g)].map((match) => match[1]);
+    const reducedArchiveHeights = archiveActionRules
+      .map((body) => /min-height:\s*([\d.]+)px/.exec(body))
+      .filter(Boolean)
+      .map((match) => Number(match[1]))
+      .filter((value) => value < 44);
+    if (reducedArchiveHeights.length > 0) issues.push(`archive-action media/base rules reduce min-height below 44px: ${reducedArchiveHeights.join(', ')}`);
+    const featureControlRule = /\.feature-controls\s+button\s*\{([^}]*)\}/g;
+    const featureControlBodies = [...globalCss.matchAll(featureControlRule)].map((match) => match[1]);
+    const smallFeatureControls = featureControlBodies.filter((body) => {
+      const width = /width:\s*([\d.]+)px/.exec(body);
+      const height = /height:\s*([\d.]+)px/.exec(body);
+      return (width && Number(width[1]) < 44) || (height && Number(height[1]) < 44);
+    });
+    if (smallFeatureControls.length > 0) issues.push('feature sequence controls are authored below 44x44px in a desktop/media rule');
+    const automationTabRules = [...globalCss.matchAll(/\.automation-system-tabs\s+button\s*\{([^}]*)\}/g)].map((match) => match[1]);
+    const smallAutomationTabs = automationTabRules.filter((body) => {
+      const minHeight = /min-height:\s*([\d.]+)px/.exec(body);
+      return minHeight && Number(minHeight[1]) < 44;
+    });
+    if (smallAutomationTabs.length > 0) issues.push('automation system tabs are authored below the 44px target floor');
+    assert(issues.length === 0, issues.join(' | '));
+    return { archiveBase: '48px', mediaFloor: 'no archive-action rule below 44px', sequenceControls: 'no feature/automation control rule below 44px' };
+  });
+}
+
 async function testContentCopyContract(results) {
   await attempt(results, 'production:content-copy-parity-factual-scan', async () => {
     assert(contentContract.issues.length === 0, `content copy contract failed: ${contentContract.issues.join(' | ')}`);
@@ -5862,8 +6290,9 @@ async function main() {
   const scenarios = [];
   const preflightResults = [];
   await testContentCopyContract(preflightResults);
+  await testViewportFitSourceContract(preflightResults);
   await testProductionAssets(preflightResults);
-  if (['all', 'water', 'wavefix'].includes(scenarioFilter)) {
+  if (scenarioSelected('water') || scenarioSelected('wavefix')) {
     if (baselineAppUrl) {
       scenarios.push(await runWaterFidelityComparison());
     } else {
@@ -5871,23 +6300,33 @@ async function main() {
     }
   }
 
-  if (['all', 'interactive'].includes(scenarioFilter)) {
+  if (scenarioSelected('interactive')) {
     scenarios.push(await runInteractiveViewport({ label: 'desktop-1440', width: 1440, height: 900, mobile: false }));
     scenarios.push(await runInteractiveViewport({ label: 'mobile-390', width: 390, height: 844, mobile: true }));
   }
-  if (scenarioFilter === 'wavefix') {
+  if (scenarioSelected('viewport-fit')) {
+    for (const viewport of [
+      { width: 1280, height: 720 },
+      { width: 1366, height: 768 },
+      { width: 1536, height: 864 },
+      { width: 1920, height: 1080 },
+    ]) {
+      scenarios.push(await runViewportFitViewport({ label: `viewport-fit-${viewport.width}x${viewport.height}`, width: viewport.width, height: viewport.height }));
+    }
+  }
+  if (scenarioFilters.has('wavefix')) {
     scenarios.push(await runWavefixViewport({ label: 'desktop-1440', width: 1440, height: 900, mobile: false, includeDepthSpot: true }));
     scenarios.push(await runWavefixViewport({ label: 'mobile-390', width: 390, height: 844, mobile: true, includeDepthSpot: false }));
   }
-  if (scenarioFilter === 'targeted') {
+  if (scenarioFilters.has('targeted')) {
     scenarios.push(await runTargetedInteractiveViewport({ label: 'desktop-1440', width: 1440, height: 900, mobile: false }));
     scenarios.push(await runTargetedInteractiveViewport({ label: 'mobile-390', width: 390, height: 844, mobile: true }));
   }
-  if (scenarioFilter === 'keyboard') {
+  if (scenarioFilters.has('keyboard')) {
     scenarios.push(await runKeyboardTargetViewport({ label: 'desktop-1440', width: 1440, height: 900, mobile: false }));
     scenarios.push(await runKeyboardTargetViewport({ label: 'mobile-390', width: 390, height: 844, mobile: true }));
   }
-  if (['all', 'fallback'].includes(scenarioFilter)) {
+  if (scenarioSelected('fallback')) {
     scenarios.push(await runFallbackViewport({ label: 'reduced-desktop-1440', width: 1440, height: 900, mobile: false, mode: 'reduced-motion' }));
     scenarios.push(await runFallbackViewport({ label: 'reduced-mobile-390', width: 390, height: 844, mobile: true, mode: 'reduced-motion' }));
     scenarios.push(await runFallbackViewport({ label: 'nowebgl-desktop-1440', width: 1440, height: 900, mobile: false, mode: 'no-webgl' }));
