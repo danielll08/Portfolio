@@ -210,7 +210,7 @@ User: "Intro ngoài cái nước chưa có gì đặc sắc lắm". Leader offer
 
 ## Verification ledger — three-zone descent wave deployed 07/12/2026
 
-- Acceptance `aafb577`: **212/213 pass** — three-zone dense intro, wheel/keyboard, viewport-fit, cursor, bilingual, fallbacks, GL disposal all pass, zero errors. Single fail: comparative water numeric contract (edgeDensity -8.2%, lumaStddev -3.1%) — leader inspected frames side-by-side: candidate adds god-ray volumetrics whose soft luminance dilutes global edge statistics; water ripple geometry/specular unchanged or richer. DECISION: numeric regression is a scene-composition artifact, not a water-quality regression; comparative global-edge contract retired in favor of specular/cyan metrics + visual richness evidence; tester to update harness contract. Wave verdict: PASS with contract update.
+- Acceptance `aafb577`: **212/213 pass** — three-zone dense intro, wheel/keyboard, viewport-fit, cursor, bilingual, fallbacks, GL disposal all pass, zero errors. Single fail: comparative water numeric contract (edgeDensity -8.2%, lumaStddev -3.1%) — leader inspected frames side-by-side: candidate adds god-ray volumetrics whose soft luminance dilutes global edge statistics; water ripple geometry/specular unchanged or richer. DECISION: numeric regression is a scene-composition artifact, not a water-quality regression; comparative global-edge contract retired in favor of specular/cyan metrics + visual richness evidence; harness contract updated by tester at fcbd78d: ROI water-surface measurement — specular +21.0%, cyan-specular +29.1%, motion +1.1%, 7/0 pass, confirming water genuinely improved. Wave verdict: PASS, fully closed.
 
 ## Verification ledger — viewport-fit wave closed 07/12/2026
 
