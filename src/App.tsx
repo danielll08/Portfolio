@@ -485,10 +485,10 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
                   <p className="film-mono hero-location">{localize(profile.location)} · {copy.hero.privateConsole}</p>
                   <p className="hero-thesis">{localize(profile.positioning)}</p>
                 </div>
-              </div>
-              <div className="hero-action-row">
-                <a className="film-button hero-view-work" href="#project-index" data-cursor={copy.cursor.openProject}>{copy.hero.viewProjects} <FilmIcon name="downRight" /></a>
-                <span className="hero-action-meta film-mono">{formatCopy(copy.projects.indexSystems, { count: orderLabel(projects.length) })}</span>
+                <div className="hero-action-row">
+                  <a className="film-button hero-view-work" href="#project-index" data-cursor={copy.cursor.openProject}>{copy.hero.viewProjects} <FilmIcon name="downRight" /></a>
+                  <span className="hero-action-meta film-mono">{formatCopy(copy.projects.indexSystems, { count: orderLabel(projects.length) })}</span>
+                </div>
               </div>
               <div className="hero-tech-belt" aria-label={copy.hero.technologyAria}>
                 <span className="hero-tech-label film-mono">{copy.hero.technologyLabel}</span>

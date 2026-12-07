@@ -7568,6 +7568,8 @@ body {
   max-width: 62ch;
   margin-top: clamp(18px, 3.4vh, 34px);
   padding-top: 18px;
+  flex-direction: column;
+  align-items: start;
 }
 
 .hero-action-row {
@@ -7575,7 +7577,7 @@ body {
   align-items: center;
   flex-wrap: wrap;
   gap: 12px 16px;
-  margin-top: clamp(16px, 3vh, 28px);
+  margin-top: clamp(14px, 2.4vh, 24px);
 }
 
 .hero-view-work {
@@ -7622,6 +7624,11 @@ body {
 }
 
 /* Legibility mechanism: project copy carries its own calm reading scrim while depth motion continues around it. */
+.intro-project-copy,
+.intro-project-depth {
+  opacity: var(--stop-copy-opacity, 1);
+}
+
 .intro-project-copy {
   width: fit-content;
   max-width: 100%;

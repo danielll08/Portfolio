@@ -555,6 +555,11 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
     if (!element) return;
     const shell = element.closest<HTMLElement>('[data-cinematic-shell]');
     const panels = Array.from(element.querySelectorAll<HTMLElement>('[data-depth-panel]'));
+    const projectPanelIndexes = panels
+      .map((panel, index) => (panel.hasAttribute('data-project-stop') ? index : -1))
+      .filter((index) => index >= 0);
+    const firstProjectPanel = projectPanelIndexes[0] ?? 0;
+    const lastProjectPanel = projectPanelIndexes.at(-1) ?? 0;
     const start = performance.now();
     let index = 0;
     let focus = -1;
@@ -594,14 +599,22 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
         const y = z * 8.6;
         const zPx = ahead ? -z * 430 : Math.min(-z * 380, 330);
         const isProjectStop = panel.hasAttribute('data-project-stop');
-        const opacity = clamp01(1 - distance * (isProjectStop ? 1.36 : 1.62));
+        let opacity = clamp01(1 - distance * (isProjectStop ? 1.36 : 1.62));
+        let copyLegibility = 1;
+        if (isProjectStop && camera >= firstProjectPanel - 0.15 && camera <= lastProjectPanel + 0.15) {
+          const nearestProjectPanel = Math.max(firstProjectPanel, Math.min(lastProjectPanel, Math.round(camera)));
+          const isNearestProject = panelIndex === nearestProjectPanel;
+          opacity = isNearestProject ? Math.max(opacity, 0.66 - Math.min(distance, 1) * 0.06) : Math.min(opacity, 0.1);
+          copyLegibility = isNearestProject ? 1 : 0;
+        }
         const rawBlur = Math.pow(distance, 1.45) * (ahead ? 4.5 : 7);
         const blur = isProjectStop ? Math.min(0.62, rawBlur * 0.28) : Math.min(9, rawBlur);
         const brightness = ahead ? Math.max(isProjectStop ? 0.68 : 0.5, 1 - z * 0.18) : Math.max(0.68, 1 + z * 0.1);
         panel.style.opacity = opacity.toFixed(3);
+        panel.style.setProperty('--stop-copy-opacity', copyLegibility.toFixed(2));
         panel.style.transform = `translate(-50%, -50%) translate3d(0, ${y.toFixed(2)}vh, ${zPx.toFixed(1)}px)`;
         panel.style.filter = `blur(${blur.toFixed(2)}px) brightness(${brightness.toFixed(3)})`;
-        panel.style.visibility = opacity < 0.012 ? 'hidden' : 'visible';
+        panel.style.visibility = 'visible';
       }
       const next = introScenes.findIndex(({ end }) => elapsedMs < end * 1000);
       if (next !== -1 && next !== index) {
