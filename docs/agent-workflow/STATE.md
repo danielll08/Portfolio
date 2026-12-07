@@ -167,6 +167,17 @@ User asks: (1) intro opening beats still show chrome — chromeless must cover t
 | Independent acceptance | tester `ctx_f31fdf32b4ae`, task `task_dce72d61f0ea`, terminal `term_26bd6b9d-207c-49f5-991f-c9842a45a6b3` | running on merge `877145b` |
 
 
+
+## Scroll-effects + intro project clarity wave, 07/12/2026
+
+User asks (verbatim): (1) "cho hiệu ứng mỗi khi lướt cho đẹp chứ làm vậy chưa được lắm" — scroll-driven reveal/transition effects throughout content sections; current scroll experience too plain; (2) "intro để từng cái dự án gộp chung ai nhìn cho kiệp với không đẹp nữa" — intro crams projects together, unreadable and ugly.
+
+Leader assumptions (user awake but direction clear, recorded per policy): each of the 6 projects gets its OWN readable moment in the descent — one focal project at a time (name + identity + artifact glimpse), strung along the water column, continuity preserved; intro may lengthen moderately (skip always available) — consistent with user's repeated "siêu dài siêu đẹp" direction. Scroll effects: water-coherent motion language — elements surface like rising through water (upward drift + de-blur + fade, staggered), machine nodes light sequentially, artifact parallax, depth scaling between panels; native scroll preserved, reduced-motion fallback intact.
+
+| Assignment | Owner | Status |
+| --- | --- | --- |
+| Scroll-effects + intro project clarity | Devin UI owner, worktree `aurora-luminous-portfolio` | dispatching on run `run_ef8c9f1b8a92` |
+
 ## Verification ledger — real imagery + full chromeless wave deployed 07/12/2026
 
 - Runtime acceptance: merge `877145b` 134/136 (chromeless 172/172 dense frames, imagery/privacy OCR clean, water specular +7.08% edge +33.89%); pre-existing ArrowRight regression fixed in `c096773` (focus/scroll conflict, one-line preventScroll); final targeted acceptance on `62cf2dd` 21/21 PASS — final wave verdict PASS.
