@@ -472,11 +472,14 @@ const depthTimes = [...leadingDepthTimes, ...projectDepthTimes, ...trailingDepth
 
 function introCameraAt(seconds: number) {
   const total = introDurationMs / 1000;
+  const dwellRatio = 0.44;
   if (seconds <= depthTimes[0]) return -0.18 + continuityEase(seconds / depthTimes[0]) * 0.18;
   for (let index = 0; index < depthTimes.length - 1; index += 1) {
     if (seconds <= depthTimes[index + 1]) {
       const local = (seconds - depthTimes[index]) / (depthTimes[index + 1] - depthTimes[index]);
-      return index + continuityEase(local);
+      if (local <= dwellRatio) return index;
+      const travel = (local - dwellRatio) / (1 - dwellRatio);
+      return index + continuityEase(travel);
     }
   }
   const last = depthTimes.at(-1) ?? total;
@@ -590,9 +593,11 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
         const distance = Math.abs(z);
         const y = z * 8.6;
         const zPx = ahead ? -z * 430 : Math.min(-z * 380, 330);
-        const opacity = clamp01(1 - distance * 1.62);
-        const blur = Math.min(9, Math.pow(distance, 1.45) * (ahead ? 4.5 : 7));
-        const brightness = ahead ? Math.max(0.5, 1 - z * 0.18) : Math.max(0.68, 1 + z * 0.1);
+        const isProjectStop = panel.hasAttribute('data-project-stop');
+        const opacity = clamp01(1 - distance * (isProjectStop ? 1.36 : 1.62));
+        const rawBlur = Math.pow(distance, 1.45) * (ahead ? 4.5 : 7);
+        const blur = isProjectStop ? Math.min(0.62, rawBlur * 0.28) : Math.min(9, rawBlur);
+        const brightness = ahead ? Math.max(isProjectStop ? 0.68 : 0.5, 1 - z * 0.18) : Math.max(0.68, 1 + z * 0.1);
         panel.style.opacity = opacity.toFixed(3);
         panel.style.transform = `translate(-50%, -50%) translate3d(0, ${y.toFixed(2)}vh, ${zPx.toFixed(1)}px)`;
         panel.style.filter = `blur(${blur.toFixed(2)}px) brightness(${brightness.toFixed(3)})`;
