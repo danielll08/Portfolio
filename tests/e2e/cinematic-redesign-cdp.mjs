@@ -71,9 +71,9 @@ const expectedProjects = [
   { id: 'control-desk', order: 1, name: 'Control Desk', technologies: ['TypeScript', 'Node.js', 'SQLite', 'React', 'MCP'], visual: { type: 'capture', file: 'control-desk.webp', width: 1440, height: 900 } },
   { id: 'duosync', order: 2, name: 'DuoSync', technologies: ['Next.js', 'React', 'TypeScript', 'AI agents', 'Tailscale'], visual: { type: 'capture', file: 'duosync.webp', width: 1280, height: 950 } },
   { id: 'reel-desk', order: 3, name: 'Reel Desk', technologies: ['Python', 'React', 'FFmpeg', 'YouTube API', 'TikTok API'], visual: { type: 'capture', file: 'reel-desk.webp', width: 1440, height: 900 } },
-  { id: 'ielts-tutor', order: 4, name: 'IELTS Tutor', technologies: ['Next.js', 'React', 'TypeScript', 'Tailwind CSS'], visual: { type: 'capture', file: 'ielts-tutor.webp', width: 1440, height: 900 } },
+  { id: 'tern', order: 4, name: 'Tern', technologies: ['Next.js', 'React', 'TypeScript', 'Tailwind CSS'], visual: { type: 'capture', file: 'tern.webp', width: 1440, height: 900 } },
   { id: 'lexinote', order: 5, name: 'LexiNote', technologies: ['Electron', 'React', 'TypeScript', 'Markdown/JSON', 'TTS'], visual: { type: 'capture', file: 'lexinote.webp', width: 1440, height: 900 } },
-  { id: 'dynamic-taskbar', order: 6, name: 'Dynamic Taskbar', technologies: ['Quickshell', 'QML', 'Wayland', 'Omarchy'], visual: { type: 'faithful-artifact' } },
+  { id: 'paintcode-finder', order: 6, name: 'PaintCode Finder', technologies: ['Next.js', 'React', 'TypeScript', 'Stripe', 'Vercel'], visual: { type: 'capture', file: 'paintcode-finder.webp', width: 1440, height: 900 } },
 ];
 
 const expectedIntroSceneIds = [
@@ -256,6 +256,19 @@ function validateHarnessAgainstSourceContract() {
   for (const token of ['intro-zone-light--sun', 'intro-zone-light--twilight', 'intro-zone-light--midnight', 'intro-marine-snow', 'intro-bioluminescence', 'intro-abyss-motes', 'intro-marine-snow-drift', 'intro-bioluminescent-pulse', 'intro-abyss-mote-fall', '--zone-sunlight', '--zone-twilight', '--zone-midnight', '--abyss-glow']) {
     if (!globalCssSource.includes(token)) throw new Error(`three-zone ocean atmosphere CSS contract missing ${token}`);
   }
+  const interiorOceanSource = fs.readFileSync(path.join(sourceRoot, 'src/components/InteriorOcean.tsx'), 'utf8');
+  for (const token of ['interior-ocean__rays', 'interior-ocean__caustics', 'interior-ocean__snow', 'interior-ocean__biolume', 'aria-hidden']) {
+    if (!interiorOceanSource.includes(token)) throw new Error(`post-intro interior ocean runtime contract missing ${token}`);
+  }
+  const appSource = fs.readFileSync(path.join(sourceRoot, 'src/App.tsx'), 'utf8');
+  if (!appSource.includes('<InteriorOcean />')) throw new Error('post-intro InteriorOcean is not mounted in the cinematic shell');
+  for (const token of ['interior-ray-breathe', 'interior-caustic-drift', 'interior-snow-drift', 'interior-biolume-pulse', '--pointer-x-percent', '--pointer-energy', 'automation-flow-cards__current', 'automation-packet-flow', 'automation-node__core', 'prefers-reduced-motion: reduce']) {
+    if (!globalCssSource.includes(token)) throw new Error(`interior richness CSS contract missing ${token}`);
+  }
+  const pointerSource = fs.readFileSync(path.join(sourceRoot, 'src/components/usePointerChoreography.ts'), 'utf8');
+  for (const token of ['--pointer-x-percent', '--pointer-y-percent', '--pointer-energy', 'finePointerQuery', 'reducedMotionQuery', 'removeProperty']) {
+    if (!pointerSource.includes(token)) throw new Error(`pointer-reactive hero gating contract missing ${token}`);
+  }
   const scrollMotionSource = fs.readFileSync(path.join(sourceRoot, 'src/components/useScrollSequence.ts'), 'utf8');
   for (const token of ['useScrollMotionSystem', '--motion-enter', '--motion-chain', '--motion-depth-scale', '--motion-panel-opacity', '--motion-panel-blur', '--motion-parallax', 'data-sequence-inview']) {
     if (!scrollMotionSource.includes(token)) throw new Error(`scroll surfacing motion contract missing ${token}`);
@@ -266,7 +279,34 @@ function validateHarnessAgainstSourceContract() {
     if (!projectsSource.includes(assetPath)) throw new Error(`real-capture imagery contract missing ${assetPath} for ${project.id}`);
     if (!fs.existsSync(path.join(sourceRoot, 'public', assetPath))) throw new Error(`capture asset ${assetPath} is absent from the exact source tree`);
   }
-  if (/dynamic-taskbar[\s\S]{0,1200}visualAsset/.test(projectsSource)) throw new Error('dynamic-taskbar unexpectedly uses a captured visual instead of the privacy-safe faithful artifact');
+  for (const project of expectedProjects) {
+    const idIndex = projectsSource.indexOf(`id: '${project.id}'`);
+    const assetIndex = projectsSource.indexOf(`assets/project-captures/${project.visual.file}`, idIndex);
+    if (idIndex < 0 || assetIndex < 0 || assetIndex - idIndex > 15000) {
+      throw new Error(`${project.id} is missing a real captured visualAsset in the restructured lineup`);
+    }
+  }
+  const userVisibleSourceFiles = [
+    'src/content/projects.ts',
+    'src/content/intro-sequence.ts',
+    'src/content/ui-copy.ts',
+    'src/components/ProjectArt.tsx',
+    'src/components/CinematicProjects.tsx',
+    'src/components/AutomationObservatory.tsx',
+    'src/components/SystemArchive.tsx',
+    'src/components/StaticExhibition.tsx',
+    'src/components/AboutClosing.tsx',
+    'index.html',
+    'scripts/generate-cv.mjs',
+    'scripts/generate-og.mjs',
+  ];
+  const remnantPattern = /ielts-tutor|dynamic-taskbar|IELTS Tutor|Dynamic Taskbar/i;
+  const remnantHits = userVisibleSourceFiles
+    .filter((file) => remnantPattern.test(fs.readFileSync(path.join(sourceRoot, file), 'utf8')))
+    .map((file) => file);
+  if (remnantHits.length > 0) {
+    throw new Error(`retired IELTS Tutor/Dynamic Taskbar lineup remnants remain in user-visible intro/panels/automation/archive/meta sources: ${remnantHits.join(', ')}`);
+  }
   return introContract;
 }
 
@@ -362,7 +402,11 @@ function factualCopyIssues(projectsSource, profileSource, uiCopySource) {
     for (const rule of forbidden) {
       if (rule.pattern.test(item.text)) issues.push(`${item.path}: possible invented metric/claim (${rule.name})`);
     }
-    if (/phonh\.io\.vn|\bPhong\b/.test(item.text)) issues.push(`${item.path}: copied reference identity`);
+    if (/phonh\.io\.vn/i.test(item.text)) issues.push(`${item.path}: copied reference URL`);
+    if (/\bPhong\b/.test(item.text)) {
+      const allowedCollaboration = item.path.startsWith('paintcode-finder.') && /cùng Phong|together with Phong/i.test(item.text);
+      if (!allowedCollaboration) issues.push(`${item.path}: unsupported reference-identity mention`);
+    }
   }
   return issues;
 }
@@ -1432,7 +1476,8 @@ function assertEightChapterContract(snap) {
   assert(snap.h1.includes('Daniel') || snap.bodyText.includes('Daniel'), `owner identity missing from h1/body: ${snap.h1}`);
   assert(!/lorem ipsum|placeholder|todo/i.test(snap.bodyText), 'placeholder copy found');
   assert(!/token|secret|api key|private customer/i.test(snap.bodyText), 'secret/private-like wording found in public copy');
-  assert(!/phonh\.io\.vn/i.test(snap.bodyText) && !/\bPhong\b/.test(snap.bodyText), 'reference identity or URL copied into public copy');
+  const referenceScrubbed = snap.bodyText.replace(/cùng Phong|together with Phong/gi, '');
+  assert(!/phonh\.io\.vn/i.test(snap.bodyText) && !/\bPhong\b/.test(referenceScrubbed), 'reference identity or URL copied into public copy beyond the factual PaintCode collaboration');
   assert(snap.portraitAssetCount === 0, `portrait asset still used in cinematic DOM: ${snap.portraitAssetCount}`);
 }
 
@@ -1576,11 +1621,11 @@ function semanticSceneHit(sceneId, state) {
     case 'project-reel-one':
       return ['control desk', 'duosync', 'reel desk'].some((name) => text.includes(name));
     case 'project-reel-two':
-      return ['ielts tutor', 'lexinote', 'dynamic taskbar'].some((name) => text.includes(name));
+      return ['tern', 'lexinote', 'paintcode finder', 'paintcode'].some((name) => text.includes(name));
     case 'automation-flow':
       return (/đầu vào|input/.test(text) && /xử lý|process|agent/.test(text) && /đầu ra|kết quả|output/.test(text)) || /automation|tự động/.test(text);
     case 'system-index':
-      return /chỉ mục|systems index|system index|index/.test(text) || (text.includes('control desk') && text.includes('dynamic taskbar'));
+      return /chỉ mục|systems index|system index|index/.test(text) || (text.includes('control desk') && text.includes('paintcode'));
     case 'converge':
       return /daniel|hội tụ|converge/.test(text);
     case 'handoff':
@@ -2360,7 +2405,7 @@ async function testDepthStopSpotCheck(cdp, results, screenshots, label, mobile, 
         7000,
       );
 
-      const spotProjectIds = ['control-desk', 'ielts-tutor', 'dynamic-taskbar'];
+      const spotProjectIds = ['control-desk', 'tern', 'paintcode-finder'];
       const issues = [];
       const evidence = [];
       for (const projectId of spotProjectIds) {
@@ -3211,13 +3256,6 @@ function projectImageryAuditExpression(projectId) {
       } : { exists: false },
       imageStats: sampleImage(img),
       proceduralPreviewClass: typeof figure?.querySelector('.artifact-preview')?.className === 'string' ? figure.querySelector('.artifact-preview').className : '',
-      taskbar: {
-        stripCount: figure ? figure.querySelectorAll('.taskbar-strip').length : 0,
-        pillCount: figure ? figure.querySelectorAll('.taskbar-pill').length : 0,
-        islandCount: figure ? figure.querySelectorAll('.taskbar-island').length : 0,
-        menuCount: figure ? figure.querySelectorAll('.taskbar-menu').length : 0,
-        telemetryText: artifactText,
-      },
       artifactText: artifactText.slice(0, 500),
     };
   })()`;
@@ -3254,13 +3292,10 @@ async function testRealProductImagery(cdp, results, screenshots, label, mobile) 
         if (!image.alt || image.alt.length < 24 || !image.alt.includes(project.name)) problems.push(`${prefix}: capture alt does not truthfully describe the real UI: ${JSON.stringify(image.alt)}`);
         if (!stats.available || stats.lumaStddev < 8 || stats.quantizedColorCount < 35 || stats.edgeRatio < 0.008) problems.push(`${prefix}: capture pixels do not read like a detailed real UI: ${JSON.stringify(stats)}`);
       } else {
-        if (audit.realshotExists || audit.image.exists) problems.push(`${prefix}: dynamic taskbar should remain a privacy-safe faithful artifact, not a capture`);
-        if (audit.taskbar.stripCount < 1 || audit.taskbar.pillCount < 2 || audit.taskbar.islandCount < 1 || audit.taskbar.menuCount < 1) problems.push(`${prefix}: faithful taskbar artifact structure incomplete: ${JSON.stringify(audit.taskbar)}`);
-        const telemetryLabelCount = ['CPU', 'GPU', 'RAM', 'SSD'].filter((label) => audit.taskbar.telemetryText.includes(label)).length;
-        if (telemetryLabelCount < 2) problems.push(`${prefix}: faithful taskbar artifact lacks live telemetry copy (labels=${telemetryLabelCount}/4)`);
+        problems.push(`${prefix}: the restructured six-project lineup must be capture-backed; unexpected procedural visual declaration`);
       }
       if (project.id === 'control-desk') await capture(screenshots, cdp, `${label}-realshot-control-desk`);
-      if (project.id === 'dynamic-taskbar') await capture(screenshots, cdp, `${label}-faithful-artifact-dynamic-taskbar`);
+      if (project.id === 'paintcode-finder') await capture(screenshots, cdp, `${label}-realshot-paintcode-finder`);
     }
     if (problems.length > 0) throw new Error(problems.join(' | '));
     const captureAudits = audits.filter((audit) => expectedProjects.find((project) => project.id === audit.projectId)?.visual.type === 'capture');
@@ -3268,7 +3303,7 @@ async function testRealProductImagery(cdp, results, screenshots, label, mobile) 
       panelCount: audits[0]?.featurePanelCount ?? 0,
       capturePanelCount: captureAudits.length,
       loadedCaptureCount: captureAudits.filter((audit) => audit.image.complete && audit.image.naturalWidth > 0).length,
-      faithfulArtifactCount: audits.filter((audit) => audit.projectId === 'dynamic-taskbar' && audit.taskbar.stripCount > 0).length,
+      paintcodeRealCaptureCount: audits.filter((audit) => audit.projectId === 'paintcode-finder' && audit.image.exists && audit.image.complete).length,
       oceanTreatmentCount: audits.filter((audit) => audit.artifactWindowExists && audit.artifactWindow?.borderRadius >= 8).length,
       realUiLikeCaptureCount: captureAudits.filter((audit) => audit.imageStats.available && audit.imageStats.quantizedColorCount >= 35 && audit.imageStats.edgeRatio >= 0.008).length,
       mobile,
@@ -3702,6 +3737,16 @@ async function languageState(cdp) {
   })()`);
 }
 
+function assertNoRetiredLineupCopy(text, context) {
+  const offenders = [
+    { name: 'IELTS Tutor name', match: /IELTS\s+Tutor/i.exec(text)?.[0] ?? null },
+    { name: 'Dynamic Taskbar name', match: /Dynamic\s+Taskbar/i.exec(text)?.[0] ?? null },
+    { name: 'ielts-tutor id', match: /ielts-tutor/i.exec(text)?.[0] ?? null },
+    { name: 'dynamic-taskbar id', match: /dynamic-taskbar/i.exec(text)?.[0] ?? null },
+  ].filter((item) => item.match);
+  assert(offenders.length === 0, `${context} exposes retired lineup copy/ids: ${JSON.stringify(offenders)}`);
+}
+
 function assertNoCvOrEducationFraming(state, context) {
   const forbiddenPatterns = [
     /\bcv\b/i,
@@ -3749,6 +3794,17 @@ function assertLanguageState(state, language, context) {
     assert(!state.bodyText.includes(needle), `${context} leaked inactive-language copy needle ${JSON.stringify(needle)}`);
   }
   assert(!state.bodyText.includes('Frontend Developer'), `${context} still exposes the retired Frontend Developer role line`);
+  assertNoRetiredLineupCopy([
+    state.bodyText,
+    state.title,
+    state.description,
+    state.ogTitle,
+    state.ogDescription,
+    state.ogImageAlt,
+    state.twitterTitle,
+    state.twitterDescription,
+    state.twitterImageAlt,
+  ].filter(Boolean).join('\n'), context);
   validateContactLinks(state.contactLinks);
   assertNoCvOrEducationFraming(state, context);
 }
@@ -4003,6 +4059,7 @@ function scrollMotionMeasurementExpression(panelSelector, panelIndex) {
         translateY: matrix.y,
         scale: matrix.scale,
         transform: matrix.raw,
+        boxShadow: style.boxShadow,
         rect: rectOf(element),
       };
     };
@@ -4072,6 +4129,24 @@ function scrollMotionMeasurementExpression(panelSelector, panelIndex) {
           rect: rectOf(element),
         };
       }) : [],
+      automationCurrent: panel ? (() => {
+        const current = panel.querySelector('.automation-flow-cards__current');
+        const packets = current ? [...current.querySelectorAll('i')] : [];
+        const cores = [...panel.querySelectorAll('.automation-node__core')];
+        const style = current ? getComputedStyle(current) : null;
+        return {
+          exists: Boolean(current),
+          opacity: style ? Number.parseFloat(style.opacity) || 0 : 0,
+          transform: style?.transform ?? null,
+          filter: style?.filter ?? null,
+          packetCount: packets.length,
+          packetAnimations: packets.map((element) => getComputedStyle(element).animationName),
+          packetOpacities: packets.map((element) => Number.parseFloat(getComputedStyle(element).opacity) || 0),
+          coreCount: cores.length,
+          coreOpacities: cores.map((element) => Number.parseFloat(getComputedStyle(element).opacity) || 0),
+          coreShadows: cores.map((element) => getComputedStyle(element).boxShadow),
+        };
+      })() : null,
     };
   })()`;
 }
@@ -4196,6 +4271,13 @@ async function testScrollMotionSystem(cdp, results, screenshots, label, mobile, 
     check(nodes.every((node) => String(node.scanAnimationName).includes('artifact-scanline')), `machine nodes lack scanline lighting: ${JSON.stringify(nodes.map((node) => node.scanAnimationName))}`);
     const scanDelays = nodes.map((node) => Number.parseFloat(node.scanAnimationDelay) || 0);
     check(scanDelays[1] - scanDelays[0] > 0.15 && scanDelays[2] - scanDelays[1] > 0.15, `machine node scan lighting is not sequential: ${JSON.stringify(scanDelays)}`);
+    const current = automationLighting.automationCurrent;
+    check(automationLighting.panel.vars.chain > 0.68, `scroll-lit automation chain energy is too low at the active panel: ${JSON.stringify(automationLighting.panel.vars)}`);
+    check(current?.exists && current.packetCount === 3, `automation conductor current/packets missing: ${JSON.stringify(current)}`);
+    check(current.opacity > 0.48, `automation conductor current is not materially lit by scroll: opacity=${current?.opacity}`);
+    check(current.packetAnimations.every((name) => String(name).includes('automation-packet-flow')), `automation conductor packets are not animated: ${JSON.stringify(current?.packetAnimations)}`);
+    check(current.coreCount === 3 && current.coreOpacities.every((opacity) => opacity > 0.55) && current.coreShadows.every((shadow) => shadow !== 'none'), `automation node cores are not lit by scroll energy: ${JSON.stringify(current)}`);
+    check(automationFull.chainNodes.slice(0, 3).every((node) => node.boxShadow && node.boxShadow !== 'none'), `automation chain nodes lack measured scroll-lit box-shadow energy: ${JSON.stringify(automationFull.chainNodes.slice(0, 3))}`);
 
     const archivePartialLights = archivePartial.chainNodes.map(chainLight);
     const archiveFullLights = archiveFull.chainNodes.map(chainLight);
@@ -4231,6 +4313,8 @@ async function testScrollMotionSystem(cdp, results, screenshots, label, mobile, 
         fullChainLights: fullLights,
         scanDelays,
         activePanel: automationLighting.panel.id,
+        chainEnergy: automationLighting.panel.vars.chain,
+        conductor: current,
       },
       archive: {
         screenshot: archiveShot.relativePath,
@@ -4294,6 +4378,147 @@ async function testWheelSequenceSmoke(cdp, results, screenshots, label, mobile, 
     await capture(screenshots, cdp, `${label}-${language}-automation-wheel-smoke`);
     return { panels: outcome.visible.length, activated: outcome.activated.length };
   });
+}
+
+
+async function testAutomationScanlineSequenceFix(cdp, results, screenshots, label) {
+  await attempt(results, `${label}:fix-automation-scanline-semantic-sequence`, async () => {
+    await evaluate(cdp, `(() => { document.getElementById('automation-system-control-desk')?.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' }); return true; })()`);
+    await sleep(900);
+    const audit = await evaluate(cdp, `(() => {
+      const number = (value) => Math.round(value * 1000) / 1000;
+      const panel = document.getElementById('automation-system-control-desk');
+      const nodes = panel ? [...panel.querySelectorAll('.automation-node')].map((element) => {
+        const pseudo = getComputedStyle(element, '::after');
+        const role = element.className.includes('automation-node--input') ? 'input' : element.className.includes('automation-node--process') ? 'process' : element.className.includes('automation-node--output') ? 'output' : 'unknown';
+        return {
+          role,
+          className: String(element.className),
+          animationName: pseudo.animationName,
+          animationDuration: pseudo.animationDuration,
+          animationDelay: pseudo.animationDelay,
+          delaySeconds: Number.parseFloat(pseudo.animationDelay) || 0,
+          opacity: number(Number.parseFloat(pseudo.opacity) || 0),
+        };
+      }) : [];
+      return { panelExists: Boolean(panel), active: Boolean(panel?.hasAttribute('data-active')), nodes };
+    })()`);
+    assert(audit.panelExists && audit.active, `control-desk automation panel is missing or not scroll-active for scanline measurement: ${JSON.stringify(audit)}`);
+    for (const [role, expectedDelay] of [['input', 0], ['process', 0.35], ['output', 0.7]]) {
+      const node = audit.nodes.find((item) => item.role === role);
+      assert(node, `automation scanline ${role} node missing: ${JSON.stringify(audit.nodes)}`);
+      assert(String(node.animationName).includes('artifact-scanline') && Number.parseFloat(node.animationDuration) > 0, `automation scanline ${role} is not animated: ${JSON.stringify(node)}`);
+      assert(Math.abs(node.delaySeconds - expectedDelay) <= 0.04, `automation scanline ${role} delay ${node.delaySeconds}s, expected ${expectedDelay}s`);
+    }
+    const ordered = ['input', 'process', 'output'].map((role) => audit.nodes.find((item) => item.role === role)?.delaySeconds ?? -1);
+    assert(ordered[0] < ordered[1] && ordered[1] < ordered[2], `automation scanline sequence is not input→process→output: ${JSON.stringify(ordered)}`);
+    await capture(screenshots, cdp, `${label}-fix-automation-scanline`);
+    return { delays: ordered, nodes: audit.nodes };
+  });
+}
+
+async function testSystemsArchiveFitFix(cdp, results, screenshots, label) {
+  await attempt(results, `${label}:fix-systems-archive-viewport-fit`, async () => {
+    const measure = await scrollViewportFitTarget(cdp, 'systems', 'start');
+    const problems = validateStaticChapterFit(measure, 'systems');
+    assert(problems.length === 0, problems.join(' | '));
+    const row6 = measure.systems.rows.find((row) => row.index === 5) ?? measure.systems.rows.at(-1);
+    const detailTop = measure.systems.command?.top ?? measure.systems.detail?.top;
+    const commandBottom = measure.systems.command?.bottom ?? measure.systems.detail?.bottom;
+    const evidence = {
+      row6Bottom: row6?.rect?.bottom ?? null,
+      detailTop: detailTop ?? null,
+      rowGap: detailTop != null && row6?.rect ? Math.round((detailTop - row6.rect.bottom) * 100) / 100 : null,
+      commandBottom: commandBottom ?? null,
+      usableBottom: measure.usable?.bottom ?? null,
+      bottomMargin: commandBottom != null && measure.usable ? Math.round((measure.usable.bottom - commandBottom) * 100) / 100 : null,
+      usable: measure.usable,
+    };
+    assert(evidence.rowGap == null || evidence.rowGap > 2, `archive row 6 is still too close/overlapped by the detail command: ${JSON.stringify(evidence)}`);
+    assert(evidence.bottomMargin == null || evidence.bottomMargin >= 2, `archive detail command still runs beneath the bottom HUD: ${JSON.stringify(evidence)}`);
+    await capture(screenshots, cdp, `${label}-fix-systems-archive-fit`);
+    return evidence;
+  });
+}
+
+async function testMobileArchiveHudFix(cdp, results, screenshots, label) {
+  await attempt(results, `${label}:fix-mobile-archive-rows-inside-huds-en`, async () => {
+    await evaluate(cdp, `window.localStorage.setItem('portfolio-language', 'en')`);
+    const englishUrl = new URL(appUrl);
+    englishUrl.searchParams.set('fix-mobile-archive-en', String(Date.now()));
+    await navigate(cdp, englishUrl.toString());
+    await waitForCinematicShell(cdp, 11000);
+    await sleep(360);
+    await dismissIntroIfPresent(cdp);
+    assert((await evaluate(cdp, 'document.documentElement.lang')) === 'en', 'mobile archive verification did not reload in English');
+    await scrollToChapter(cdp, 'systems');
+    await evaluate(cdp, `(() => {
+      const chapter = document.getElementById('systems');
+      const rect = chapter.getBoundingClientRect();
+      window.scrollTo({ top: rect.top + window.scrollY + rect.height - window.innerHeight + 2, behavior: 'instant' });
+    })()`);
+    await sleep(360);
+    const archiveEnd = await measureChapterArrivalComposition(cdp, 'systems');
+    const tailRows = archiveEnd.rows.slice(-2);
+    const failures = tailRows.filter((row) => !row.rect || row.rect.top < archiveEnd.hudTop.bottom - 1 || row.rect.bottom > archiveEnd.hudBottom.top - 2 || row.rect.height < 40);
+    assert(archiveEnd.rows.length === expectedProjects.length, `mobile archive row count mismatch after fix: ${archiveEnd.rows.length}`);
+    assert(failures.length === 0, `mobile archive rows are not inside HUD clearance after fix: ${JSON.stringify({ failures, rows: archiveEnd.rows, hudTop: archiveEnd.hudTop, hudBottom: archiveEnd.hudBottom })}`);
+    await capture(screenshots, cdp, `${label}-fix-mobile-archive-hud`);
+    return {
+      tailRows: tailRows.map((row) => ({ name: row.name, rect: row.rect })),
+      hudTop: archiveEnd.hudTop,
+      hudBottom: archiveEnd.hudBottom,
+    };
+  });
+}
+
+async function runFixVerificationViewport({ label, width, height, mobile, scanline = false, archiveFit = false, mobileArchive = false, wheel = false }) {
+  const pointerSettings = mobile
+    ? 'primaryHoverType=1,availableHoverTypes=1,primaryPointerType=2,availablePointerTypes=2'
+    : 'primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4';
+  const browser = await launchChromium({ name: `${label}-fix-verification`, tmpDir, width, height, extraArgs: ['--use-angle=gl', `--blink-settings=${pointerSettings}`] });
+  const results = [];
+  const screenshots = [];
+  const info = { label, width, height, mobile, targeted: 'fix-verification', browserVersion: browser.browserVersion };
+  const observations = createObservations(browser.cdp);
+  try {
+    await preparePage(browser.cdp, observations);
+    await setViewport(browser.cdp, width, height, mobile);
+    await navigate(browser.cdp, appUrl);
+    await waitForCinematicShell(browser.cdp, mobile ? 11000 : 13000);
+    await sleep(320);
+    await dismissIntroIfPresent(browser.cdp);
+    if (scanline) await testAutomationScanlineSequenceFix(browser.cdp, results, screenshots, label);
+    if (archiveFit) await testSystemsArchiveFitFix(browser.cdp, results, screenshots, label);
+    if (mobileArchive) await testMobileArchiveHudFix(browser.cdp, results, screenshots, label);
+    if (wheel) {
+      await evaluate(browser.cdp, `window.localStorage.setItem('portfolio-language', 'vi')`);
+      const vietnameseUrl = new URL(appUrl);
+      vietnameseUrl.searchParams.set('fix-wheel-language', `vi-${Date.now()}`);
+      await navigate(browser.cdp, vietnameseUrl.toString());
+      await waitForCinematicShell(browser.cdp, mobile ? 11000 : 13000);
+      await sleep(360);
+      await dismissIntroIfPresent(browser.cdp);
+      await testWheelSequenceSmoke(browser.cdp, results, screenshots, label, mobile, 'vi');
+      await evaluate(browser.cdp, `window.localStorage.setItem('portfolio-language', 'en')`);
+      const englishUrl = new URL(appUrl);
+      englishUrl.searchParams.set('fix-wheel-language', `en-${Date.now()}`);
+      await navigate(browser.cdp, englishUrl.toString());
+      await waitForCinematicShell(browser.cdp, mobile ? 11000 : 13000);
+      await sleep(360);
+      await dismissIntroIfPresent(browser.cdp);
+      await testWheelSequenceSmoke(browser.cdp, results, screenshots, label, mobile, 'en');
+    }
+    info.final = await snapshot(browser.cdp);
+  } catch (error) {
+    record(results, `${label}:fix-verification-fatal`, 'fail', error instanceof Error ? error.message : String(error));
+  } finally {
+    info.performanceMetrics = await collectPerformanceMetrics(browser.cdp);
+    info.observations = observations;
+    info.browserStderrTail = browser.stderr().slice(-1400);
+    await browser.close();
+  }
+  return { info, results, screenshots };
 }
 
 const radiusAuditExpression = String.raw`(() => {
@@ -4672,7 +4897,160 @@ async function testPointerChoreographyContract(cdp, results, screenshots, label,
   });
 }
 
+
+const interiorOceanExpression = String.raw`(() => {
+  const number = (value) => Math.round(value * 1000) / 1000;
+  const styleOf = (element, pseudo) => element ? getComputedStyle(element, pseudo ?? null) : null;
+  const animatedCount = (selector, expectedName) => [...document.querySelectorAll(selector)].filter((element) => {
+    const style = getComputedStyle(element);
+    return String(style.animationName).includes(expectedName) && Number.parseFloat(style.animationDuration) > 0;
+  }).length;
+  const shell = document.querySelector('[data-cinematic-shell]');
+  const shellStyle = shell ? getComputedStyle(shell) : null;
+  const ocean = document.querySelector('.interior-ocean');
+  const oceanStyle = styleOf(ocean);
+  const rays = [...document.querySelectorAll('.interior-ocean__rays i')];
+  const caustics = document.querySelector('.interior-ocean__caustics');
+  const heroChapter = document.querySelector('.film-chapter--hero');
+  const heroAfter = styleOf(heroChapter, '::after');
+  const orbit = document.querySelector('.hero-orbit, .film-hero-orbit');
+  const wordmark = document.querySelector('.daniel-wordmark');
+  const inlineVar = (name) => shell?.style.getPropertyValue(name)?.trim() ?? '';
+  const computedVar = (name) => shellStyle?.getPropertyValue(name)?.trim() ?? '';
+  return {
+    media: {
+      fine: matchMedia('(pointer: fine)').matches,
+      coarse: matchMedia('(pointer: coarse)').matches,
+      reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
+    },
+    booting: Boolean(shell?.hasAttribute('data-booting')),
+    shellVars: {
+      inlineX: inlineVar('--pointer-x-percent'),
+      inlineY: inlineVar('--pointer-y-percent'),
+      inlineEnergy: inlineVar('--pointer-energy'),
+      computedX: computedVar('--pointer-x-percent'),
+      computedY: computedVar('--pointer-y-percent'),
+      computedEnergy: computedVar('--pointer-energy'),
+    },
+    pointerInlineCount: ['--pointer-x-percent', '--pointer-y-percent', '--pointer-energy'].filter((name) => inlineVar(name)).length,
+    magneticAttributeCount: document.querySelectorAll('[data-magnetic]').length,
+    tiltLiveCount: document.querySelectorAll('[data-tilt-live]').length,
+    motionInstrumentedPanelCount: [...document.querySelectorAll('[data-motion-panel]')].filter((element) => element.style.getPropertyValue('--motion-enter')).length,
+    cursor: {
+      exists: Boolean(document.querySelector('.orbital-cursor')),
+      display: document.querySelector('.orbital-cursor') ? getComputedStyle(document.querySelector('.orbital-cursor')).display : null,
+      opacity: document.querySelector('.orbital-cursor') ? Number.parseFloat(getComputedStyle(document.querySelector('.orbital-cursor')).opacity) || 0 : 0,
+      visible: Boolean(document.querySelector('.orbital-cursor')?.hasAttribute('data-visible')),
+    },
+    interior: {
+      count: document.querySelectorAll('.interior-ocean').length,
+      ariaHidden: ocean?.getAttribute('aria-hidden') ?? null,
+      opacity: oceanStyle ? Number.parseFloat(oceanStyle.opacity) || 0 : 0,
+      zIndex: oceanStyle?.zIndex ?? null,
+      pointerEvents: oceanStyle?.pointerEvents ?? null,
+      mixBlendMode: oceanStyle?.mixBlendMode ?? null,
+      depthBackground: styleOf(document.querySelector('.interior-ocean__depth'))?.backgroundImage ?? '',
+      rayCount: rays.length,
+      rayAnimatedCount: animatedCount('.interior-ocean__rays i', 'interior-ray-breathe'),
+      rayOpacities: rays.map((element) => number(Number.parseFloat(getComputedStyle(element).opacity) || 0)),
+      rayDurations: rays.map((element) => getComputedStyle(element).animationDuration),
+      causticCount: document.querySelectorAll('.interior-ocean__caustics').length,
+      causticAnimation: caustics ? getComputedStyle(caustics).animationName : null,
+      causticDuration: caustics ? getComputedStyle(caustics).animationDuration : null,
+      causticOpacity: caustics ? Number.parseFloat(getComputedStyle(caustics).opacity) || 0 : 0,
+      snowCount: document.querySelectorAll('.interior-ocean__snow i').length,
+      snowAnimatedCount: animatedCount('.interior-ocean__snow i', 'interior-snow-drift'),
+      biolumeCount: document.querySelectorAll('.interior-ocean__biolume i').length,
+      biolumeAnimatedCount: animatedCount('.interior-ocean__biolume i', 'interior-biolume-pulse'),
+    },
+    hero: {
+      afterBackground: heroAfter?.backgroundImage ?? '',
+      afterOpacity: heroAfter ? Number.parseFloat(heroAfter.opacity) || 0 : 0,
+      orbitTransform: orbit ? getComputedStyle(orbit).transform : null,
+      orbitFilter: orbit ? getComputedStyle(orbit).filter : null,
+      wordmarkTextShadow: wordmark ? getComputedStyle(wordmark).textShadow : null,
+    },
+    automationPackets: {
+      count: document.querySelectorAll('.automation-flow-cards__current i').length,
+      animatedCount: animatedCount('.automation-flow-cards__current i', 'automation-packet-flow'),
+    },
+  };
+})()`;
+
+function percentValue(value) {
+  return Number.parseFloat(String(value).replace('%', '')) || 0;
+}
+
+async function testInteriorOceanContract(cdp, results, screenshots, label, mobile) {
+  await attempt(results, `${label}:interior-ocean-pointer-hero-gating-contract`, async () => {
+    await scrollToChapter(cdp, 'hero');
+    await sleep(mobile ? 420 : 680);
+    const ambient = await evaluate(cdp, interiorOceanExpression);
+    assert(!ambient.booting, `interior ocean measurement ran while the intro was still booting: ${JSON.stringify(ambient)}`);
+
+    if (mobile) {
+      await moveMouse(cdp, 180, 300);
+      await sleep(260);
+      const touchState = await evaluate(cdp, interiorOceanExpression);
+      assert(touchState.media.coarse && !touchState.media.fine, `touch acceptance must emulate coarse pointer media: ${JSON.stringify(touchState.media)}`);
+      assert(touchState.pointerInlineCount === 0, `touch/coarse leaks pointer-reactive hero shell variables: ${JSON.stringify(touchState.shellVars)}`);
+      assert(touchState.magneticAttributeCount === 0 && touchState.tiltLiveCount === 0, `touch/coarse leaks magnetic or tilt state: ${JSON.stringify(touchState)}`);
+      assert(touchState.cursor.display === 'none' || (!touchState.cursor.visible && touchState.cursor.opacity === 0), `touch/coarse exposes the pointer lamp cursor: ${JSON.stringify(touchState.cursor)}`);
+      assert(touchState.interior.count === 1 && touchState.interior.opacity > 0.12, `passive post-intro ocean ambience missing on touch (pointer effects must remain off): ${JSON.stringify(touchState.interior)}`);
+      await capture(screenshots, cdp, `${label}-interior-ocean-touch-passive-pointer-clean`);
+      return {
+        mobile: true,
+        media: touchState.media,
+        pointerInlineCount: touchState.pointerInlineCount,
+        magneticAttributeCount: touchState.magneticAttributeCount,
+        tiltLiveCount: touchState.tiltLiveCount,
+        passiveAmbient: { opacity: touchState.interior.opacity, rays: touchState.interior.rayCount, snow: touchState.interior.snowCount },
+      };
+    }
+
+    assert(ambient.media.fine && !ambient.media.coarse, `desktop 1440 acceptance must emulate fine pointer media: ${JSON.stringify(ambient.media)}`);
+    assert(ambient.interior.count === 1 && ambient.interior.ariaHidden === 'true' && ambient.interior.pointerEvents === 'none', `interior ocean layer missing or interactive/accessible in the wrong way: ${JSON.stringify(ambient.interior)}`);
+    assert(ambient.interior.opacity >= 0.25, `post-intro interior ocean is not materially visible after the intro: opacity=${ambient.interior.opacity}`);
+    assert(ambient.interior.rayCount >= 3 && ambient.interior.rayAnimatedCount >= 3, `god-ray layer missing/not animated: ${JSON.stringify(ambient.interior)}`);
+    assert(ambient.interior.causticCount === 1 && String(ambient.interior.causticAnimation).includes('interior-caustic-drift') && Number.parseFloat(ambient.interior.causticDuration) > 0, `caustic layer missing/not animated: ${JSON.stringify(ambient.interior)}`);
+    assert(ambient.interior.snowCount >= 24 && ambient.interior.snowAnimatedCount >= 24, `marine snow field missing/not animated: ${JSON.stringify(ambient.interior)}`);
+    assert(ambient.interior.biolumeCount >= 12 && ambient.interior.biolumeAnimatedCount >= 12, `bioluminescent depth motes missing/not animated: ${JSON.stringify(ambient.interior)}`);
+    assert(ambient.interior.depthBackground.includes('radial-gradient') && ambient.interior.depthBackground.includes('linear-gradient'), `interior depth backdrop is not layered: ${ambient.interior.depthBackground.slice(0, 240)}`);
+
+    await moveMouse(cdp, 320, 680);
+    await sleep(130);
+    const first = await evaluate(cdp, interiorOceanExpression);
+    await moveMouse(cdp, 1085, 230);
+    await moveMouse(cdp, 1055, 255);
+    await sleep(120);
+    const second = await evaluate(cdp, interiorOceanExpression);
+    const firstX = percentValue(first.shellVars.inlineX);
+    const secondX = percentValue(second.shellVars.inlineX);
+    const firstY = percentValue(first.shellVars.inlineY);
+    const secondY = percentValue(second.shellVars.inlineY);
+    const energy = Number.parseFloat(second.shellVars.inlineEnergy) || 0;
+    assert(secondX - firstX > 24 && firstY - secondY > 24, `pointer hero variables do not track the pointer across the hero: first=${JSON.stringify(first.shellVars)} second=${JSON.stringify(second.shellVars)}`);
+    assert(energy > 0.004, `pointer hero energy is not live after movement: ${JSON.stringify(second.shellVars)}`);
+    assert(second.hero.afterBackground.includes('radial-gradient') && second.hero.afterOpacity > 0.5, `pointer-lit hero overlay missing: ${JSON.stringify(second.hero)}`);
+    assert(second.hero.orbitTransform !== 'none' && (second.hero.orbitTransform !== first.hero.orbitTransform || second.hero.orbitFilter !== first.hero.orbitFilter || second.hero.afterBackground !== first.hero.afterBackground), `hero orbit/light does not react measurably to pointer movement: first=${JSON.stringify(first.hero)} second=${JSON.stringify(second.hero)}`);
+    await capture(screenshots, cdp, `${label}-interior-ocean-pointer-reactive-hero`);
+    return {
+      mobile: false,
+      ambient: {
+        opacity: ambient.interior.opacity,
+        rays: `${ambient.interior.rayAnimatedCount}/${ambient.interior.rayCount}`,
+        snow: `${ambient.interior.snowAnimatedCount}/${ambient.interior.snowCount}`,
+        biolume: `${ambient.interior.biolumeAnimatedCount}/${ambient.interior.biolumeCount}`,
+        causticAnimation: ambient.interior.causticAnimation,
+      },
+      pointer: { first: first.shellVars, second: second.shellVars, energy },
+      heroEvidence: { before: first.hero, after: second.hero },
+    };
+  });
+}
+
 async function testRichnessContract(cdp, results, info, screenshots, label, mobile) {
+  await testInteriorOceanContract(cdp, results, screenshots, label, mobile);
   await attempt(results, `${label}:chapter-rail-mobile-navigation-richness`, async () => {
     await scrollToChapter(cdp, 'hero');
     const before = await richnessState(cdp);
@@ -6176,7 +6554,9 @@ function assertFallbackContent(snap, mode) {
   check(snap.bodyText.includes('Daniel'), `${mode} fallback missing owner identity`);
   check(!/lorem ipsum|placeholder|todo/i.test(snap.bodyText), `${mode} fallback contains placeholder copy`);
   check(!/token|secret|api key|private customer/i.test(snap.bodyText), `${mode} fallback contains secret/private-like wording`);
-  check(!/phonh\.io\.vn/i.test(snap.bodyText) && !/\bPhong\b/.test(snap.bodyText), `${mode} fallback copies reference identity or URL`);
+  const referenceScrubbed = snap.bodyText.replace(/cùng Phong|together with Phong/gi, '');
+  check(!/phonh\.io\.vn/i.test(snap.bodyText) && !/\bPhong\b/.test(referenceScrubbed), `${mode} fallback copies reference identity or URL beyond the factual PaintCode collaboration`);
+  check(!/IELTS\s+Tutor|Dynamic\s+Taskbar|ielts-tutor|dynamic-taskbar/i.test(snap.bodyText), `${mode} fallback exposes retired IELTS Tutor/Dynamic Taskbar lineup copy`);
   check(snap.portraitAssetCount === 0, `${mode} fallback still uses portrait asset: ${snap.portraitAssetCount}`);
 
   const missingProjects = expectedProjects.filter((project) => !snap.bodyText.includes(project.name)).map((project) => project.name);
@@ -6267,6 +6647,14 @@ async function runFallbackViewport({ label, width, height, mobile, mode }) {
       assert(state.cleanliness.magneticAttributeCount === 0 && state.cleanliness.tiltLiveCount === 0 && state.cleanliness.inlineMagnetCount === 0 && state.cleanliness.inlineTiltCount === 0 && state.cleanliness.inlineSheenCount === 0, `${mode} fallback leaks magnetic/tilt/sheen state: ${JSON.stringify(state.cleanliness)}`);
       return { media: state.media, cursorExists: state.cursor.exists, cleanliness: state.cleanliness };
     });
+    await attempt(results, `${label}:interior-richness-absent-clean-${mode}`, async () => {
+      const state = await evaluate(browser.cdp, interiorOceanExpression);
+      assert(state.interior.count === 0, `${mode} fallback leaks the post-intro interior ocean layer: ${JSON.stringify(state.interior)}`);
+      assert(state.pointerInlineCount === 0, `${mode} fallback leaks pointer-reactive hero shell variables: ${JSON.stringify(state.shellVars)}`);
+      assert(state.motionInstrumentedPanelCount === 0, `${mode} fallback leaks live scroll-motion instrumentation: panels=${state.motionInstrumentedPanelCount}`);
+      assert(state.automationPackets.count === 0 || state.automationPackets.animatedCount === 0, `${mode} fallback leaks animated scroll-lit automation packets: ${JSON.stringify(state.automationPackets)}`);
+      return { media: state.media, interiorCount: state.interior.count, pointerInlineCount: state.pointerInlineCount, motionInstrumentedPanelCount: state.motionInstrumentedPanelCount };
+    });
     await testSoftGeometryContract(browser.cdp, results, label, mode);
     await capture(screenshots, browser.cdp, `${label}-01-fallback-opening`);
     await testFallbackBilingualContract(browser.cdp, results, screenshots, label, mode);
@@ -6353,6 +6741,22 @@ async function testContentCopyContract(results) {
   await attempt(results, 'production:content-copy-parity-factual-scan', async () => {
     assert(contentContract.issues.length === 0, `content copy contract failed: ${contentContract.issues.join(' | ')}`);
     const projectStepCount = contentContract.projects.reduce((total, project) => total + project.machine.length, 0);
+    const paintcode = contentContract.projects.find((project) => project.id === 'paintcode-finder');
+    assert(paintcode, 'PaintCode Finder is missing from the canonical six-project content contract');
+    const paintcodeText = [
+      paintcode.role, paintcode.hook, paintcode.summary, paintcode.detail,
+      ...paintcode.machine.flatMap((step) => [step.title, step.body, step.input, step.output]),
+    ].map((item) => `${item.vi}\n${item.en}`).join('\n');
+    for (const [name, pattern] of Object.entries({
+      ukAudience: /UK|bodyshop|garage|paint mixer/i,
+      registrationOrVin: /registration|\bVIN\b|biển số|\bVRM\b/i,
+      oemPaintCode: /OEM paint code|mã sơn OEM/i,
+      stripeCredits: /Stripe[\s\S]{0,180}credit|credit[\s\S]{0,180}Stripe/i,
+      phongCollaboration: /cùng Phong|together with Phong/i,
+    })) {
+      assert(pattern.test(paintcodeText), `PaintCode Finder factual copy missing ${name}`);
+    }
+    assert(paintcode.visualAsset?.src === 'assets/project-captures/paintcode-finder.webp', `PaintCode Finder does not use its real public capture: ${JSON.stringify(paintcode.visualAsset)}`);
     const templateCount = contentContract.localizedPairs.filter((pair) => pair.vi.includes('{') || pair.en.includes('{')).length;
     return {
       localizedPairCount: contentContract.localizedPairs.length,
@@ -6426,8 +6830,9 @@ async function testProductionAssets(results) {
       'control-desk.webp': 'operator roster uses only *@example.test synthetic addresses; cost/token fields are synthetic fixture values, not credentials',
       'duosync.webp': 'messages are explicitly labelled a dark conversation fixture and use test personas/content',
       'reel-desk.webp': 'channel/persona labels are disconnected draft/sample channels (YouTube not connected); no messages, emails, credentials or customer files visible',
-      'ielts-tutor.webp': 'generic IELTS practice content with a signed-out control; no personal account or customer data visible',
+      'tern.webp': 'generic IELTS practice content with a signed-out control; the in-product legacy Tern/IELTS branding is factual image content and no personal account or customer data is visible',
       'lexinote.webp': 'demo study notes and settings copy only; no Gemini key or personal note content visible',
+      'paintcode-finder.webp': 'public sample paint-code lookup/page furniture only; no customer account, payment secret, email, phone or private vehicle-owner data visible',
     };
     for (const project of expectedProjects.filter((item) => item.visual.type === 'capture')) {
       const fileName = project.visual.file;
@@ -6501,6 +6906,11 @@ async function main() {
   if (scenarioFilters.has('targeted')) {
     scenarios.push(await runTargetedInteractiveViewport({ label: 'desktop-1440', width: 1440, height: 900, mobile: false }));
     scenarios.push(await runTargetedInteractiveViewport({ label: 'mobile-390', width: 390, height: 844, mobile: true }));
+  }
+  if (scenarioFilters.has('fix-verification')) {
+    scenarios.push(await runFixVerificationViewport({ label: 'fix-1280x720', width: 1280, height: 720, mobile: false, scanline: true, archiveFit: true, wheel: true }));
+    scenarios.push(await runFixVerificationViewport({ label: 'fix-1920x1080', width: 1920, height: 1080, mobile: false, archiveFit: true }));
+    scenarios.push(await runFixVerificationViewport({ label: 'fix-mobile-390', width: 390, height: 844, mobile: true, mobileArchive: true, wheel: true }));
   }
   if (scenarioFilters.has('keyboard')) {
     scenarios.push(await runKeyboardTargetViewport({ label: 'desktop-1440', width: 1440, height: 900, mobile: false }));

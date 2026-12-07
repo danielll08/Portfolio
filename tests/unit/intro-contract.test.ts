@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { auroraIntroPalette, introDurationMs, introScenes } from '../../src/content/intro-sequence';
 
 describe('Aurora Orbital Cinema intro contract', () => {
-  it('defines eight directed scenes in the approved order', () => {
+  it('defines nine directed scenes in the approved order', () => {
     expect(introScenes.map((scene) => scene.id)).toEqual([
       'water-drop',
       'boot-signal',
