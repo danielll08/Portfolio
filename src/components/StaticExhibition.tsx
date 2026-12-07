@@ -16,9 +16,9 @@ const auroraProjectAccents: Record<ProjectId, string> = {
   'control-desk': '#6fc8ff',
   duosync: '#8ab8ff',
   'reel-desk': '#8ed0ff',
-  'ielts-tutor': '#62c8ff',
+  'tern': '#62c8ff',
   lexinote: '#9db9ff',
-  'dynamic-taskbar': '#45b5f2',
+  'paintcode-finder': '#45b5f2',
 };
 
 function StaticProjectVisual({ project }: { project: ProjectContent }) {

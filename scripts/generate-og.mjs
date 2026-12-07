@@ -10,9 +10,9 @@ const systems = [
   ['01', 'CONTROL DESK'],
   ['02', 'DUOSYNC'],
   ['03', 'REEL DESK'],
-  ['04', 'IELTS TUTOR'],
+  ['04', 'TERN'],
   ['05', 'LEXINOTE'],
-  ['06', 'DYNAMIC TASKBAR'],
+  ['06', 'PAINTCODE FINDER'],
 ];
 
 const strip = systems.map(([number, name], index) => {
@@ -80,7 +80,7 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${
   <text x="64" y="74" fill="#55d7ff" font-family="Noto Sans Mono" font-size="18" font-weight="700" letter-spacing="4">ĐẶNG TUẤN KIỆT / PORTFOLIO</text>
   <text x="61" y="190" fill="#eef6ff" font-family="Noto Sans" font-size="112" font-weight="700" letter-spacing="-5">DANIEL</text>
   <text x="64" y="247" fill="#eef6ff" font-family="Noto Sans" font-size="34" font-weight="600">Sáu hệ thống phần mềm vận hành thật.</text>
-  <text x="64" y="292" fill="#a9bdd0" font-family="Noto Sans" font-size="24">AI · automation · học tập · desktop tools</text>
+  <text x="64" y="292" fill="#a9bdd0" font-family="Noto Sans" font-size="24">AI · automation · học tập · công cụ thật</text>
 
   <g transform="translate(64 340)">
     <path d="M0 24H458" stroke="#55d7ff" stroke-opacity="0.45"/>

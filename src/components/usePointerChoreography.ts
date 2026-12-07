@@ -118,6 +118,7 @@ export function usePointerChoreography(
     let activeTilt: HTMLElement | null = null;
     const magnetics = new Map<HTMLElement, SpringPair>();
     const tilts = new Map<HTMLElement, TiltState>();
+    const shell = cursor.closest<HTMLElement>('[data-cinematic-shell]');
 
     function ensureMagnetic(element: HTMLElement) {
       let state = magnetics.get(element);
@@ -251,6 +252,9 @@ export function usePointerChoreography(
       cursor.style.setProperty('--cursor-angle', `${cursorAngle.toFixed(2)}deg`);
       cursor.style.setProperty('--cursor-speed', cursorSpeed.toFixed(3));
       cursor.style.setProperty('--cursor-wake-opacity', (0.15 + cursorSpeed * 0.33).toFixed(3));
+      shell?.style.setProperty('--pointer-x-percent', `${((cursorX / Math.max(1, window.innerWidth)) * 100).toFixed(2)}%`);
+      shell?.style.setProperty('--pointer-y-percent', `${((cursorY / Math.max(1, window.innerHeight)) * 100).toFixed(2)}%`);
+      shell?.style.setProperty('--pointer-energy', cursorSpeed.toFixed(3));
       if (remainingDistance > 0.18 || cursorSpeed > 0.012) keepAnimating = true;
 
       updateMagnetic();
@@ -390,6 +394,9 @@ export function usePointerChoreography(
       if (frame) cancelAnimationFrame(frame);
       for (const element of magnetics.keys()) clearMagnetic(element);
       for (const element of tilts.keys()) clearTilt(element);
+      shell?.style.removeProperty('--pointer-x-percent');
+      shell?.style.removeProperty('--pointer-y-percent');
+      shell?.style.removeProperty('--pointer-energy');
     };
   }, [cursorRef, onLabelChange]);
 }

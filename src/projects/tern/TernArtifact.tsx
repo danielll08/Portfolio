@@ -114,7 +114,7 @@ function SkillEmblem({ kind, color }: { kind: SkillKind; color: string }) {
   );
 }
 
-export function IeltsTutorArtifact({
+export function TernArtifact({
   project,
   active,
   machineOpen,

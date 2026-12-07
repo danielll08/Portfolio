@@ -48,8 +48,8 @@ export const artifactInterfaceCopy = {
     rows: [text('Mở đầu', 'Opening'), text('Lời dẫn', 'Narration'), text('Khung kết', 'Closing frame')],
     status: [text('00:00', '00:00'), text('00:04', '00:04'), text('00:12', '00:12')],
   },
-  'ielts-tutor': {
-    route: text('tutor / luyện đọc', 'tutor / reading practice'),
+  'tern': {
+    route: text('tern / luyện đọc', 'tern / reading practice'),
     title: text('Bài luyện đọc', 'Reading practice'),
     tabs: [text('Bài đọc', 'Passage'), text('Câu hỏi', 'Questions'), text('Ôn tập', 'Review')],
     metric: text('Câu đã ôn', 'Reviewed answers'),
@@ -68,17 +68,17 @@ export const artifactInterfaceCopy = {
     rows: [text('assemble', 'assemble'), text('resolve', 'resolve'), text('handoff', 'handoff')],
     status: [text('Mới', 'New'), text('Đang học', 'Learning'), text('Ôn lại', 'Review')],
   },
-  'dynamic-taskbar': {
-    route: text('taskbar / ngữ cảnh', 'taskbar / context'),
-    title: text('Thanh tác vụ', 'Taskbar'),
-    tabs: [text('Môi trường', 'Environment'), text('Cấu hình', 'Configuration'), text('Chủ đề', 'Theme')],
-    metric: text('Cấu hình', 'Configuration'),
+  'paintcode-finder': {
+    route: text('paintcode / tra mã', 'paintcode / lookup'),
+    title: text('Tra mã sơn OEM', 'OEM paint lookup'),
+    tabs: [text('Tra mã', 'Lookup'), text('Kết quả', 'Result'), text('Credit', 'Credit')],
+    metric: text('Mã sơn OEM', 'OEM paint code'),
     rows: [
-      text('Cửa sổ hiện tại', 'Current window'),
-      text('Không gian làm việc', 'Workspace'),
-      text('Chủ đề theo ngữ cảnh', 'Contextual theme'),
+      text('Nhập VRM hoặc VIN', 'Enter VRM or VIN'),
+      text('Xác minh xe và credit', 'Verify vehicle and credit'),
+      text('Nhận mã sơn OEM', 'Receive OEM paint code'),
     ],
-    status: [text('Đã nhận', 'Detected'), text('Đã khớp', 'Matched'), text('Đang áp dụng', 'Applying')],
+    status: [text('Đã nhận', 'Received'), text('Đã kiểm tra', 'Checked'), text('Sẵn sàng pha', 'Ready to mix')],
   },
 } satisfies Record<ProjectId, ArtifactInterfaceText>;
 
@@ -94,43 +94,10 @@ function ArtifactPanel({ project, language }: { project: ProjectContent; languag
       <div className="artifact-timeline"><i /><i /><i /></div>
     </div>;
   }
-  if (project.id === 'dynamic-taskbar') {
-    return <div className="artifact-preview artifact-preview--taskbar">
-      <div className="taskbar-desktop-glow" aria-hidden="true" />
-      <div className="taskbar-strip" aria-hidden="true">
-        <div className="taskbar-pill taskbar-stats">
-          <span><b>CPU</b> 42° <small>18%</small></span>
-          <span><b>GPU</b> 39° <small>11%</small></span>
-          <span><b>RAM</b> 3.8/7.7 <small>49%</small></span>
-          <span><b>SSD</b> 182/476 <small>38%</small></span>
-        </div>
-        <div className="taskbar-island">
-          <i className="taskbar-media-dot" />
-          <strong>21:48</strong>
-          <span>Working 2</span>
-        </div>
-        <div className="taskbar-pill taskbar-status">
-          <span className="taskbar-workspaces"><b>1</b><i>2</i><i>3</i><i>4</i><i>5</i></span>
-          <span className="taskbar-icons">
-            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6.5c3.6-3.2 8.4-3.2 12 0M4.5 9c2.1-1.8 4.9-1.8 7 0M8 11.7h.01" /></svg>
-            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11.8 9.8A4.8 4.8 0 0 1 6.2 4.2 4.8 4.8 0 1 0 11.8 9.8Z" /></svg>
-            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8.8 1.8 4 8.7h3.2l-.8 5.5L11.2 7H8l.8-5.2Z" /></svg>
-          </span>
-          <span className="taskbar-battery">84%</span>
-          <span className="taskbar-date">laptop · 07/12</span>
-        </div>
-      </div>
-      <div className="taskbar-menu" aria-hidden="true">
-        <div><span>CPU</span><svg viewBox="0 0 96 24" preserveAspectRatio="none"><path d="M0 18 10 16 20 17 30 11 40 14 50 8 60 12 70 7 80 10 96 5" /></svg></div>
-        <div><span>RAM</span><svg viewBox="0 0 96 24" preserveAspectRatio="none"><path d="M0 15 12 14 24 15 36 12 48 13 60 10 72 11 84 9 96 8" /></svg></div>
-        <div><span>Agents</span><strong>2 running · 1 waiting</strong></div>
-      </div>
-    </div>;
-  }
-  if (project.id === 'ielts-tutor' || project.id === 'lexinote') {
+  if (project.id === 'tern' || project.id === 'lexinote') {
     return <div className="artifact-preview artifact-preview--reading">
-      <span>{project.id === 'ielts-tutor' ? 'READING / 01' : 'REVIEW / 01'}</span>
-      <b>{project.id === 'ielts-tutor' ? localized(text('Đọc trong ngữ cảnh', 'Read in context'), language) : 'assemble'}</b>
+      <span>{project.id === 'tern' ? 'READING / 01' : 'REVIEW / 01'}</span>
+      <b>{project.id === 'tern' ? localized(text('Đọc trong ngữ cảnh', 'Read in context'), language) : 'assemble'}</b>
       <i /><i /><i />
     </div>;
   }

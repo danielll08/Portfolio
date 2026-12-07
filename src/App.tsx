@@ -6,6 +6,7 @@ import { AboutClosing } from './components/AboutClosing';
 import { AutomationObservatory, automationSystemPanelId, scrollToAutomationSystemPanel } from './components/AutomationObservatory';
 import { ProjectDialog, ProjectFeature, ProjectIndex, orderLabel, projectFeaturePanelId, scrollToProjectFeaturePanel } from './components/CinematicProjects';
 import { OrbitalCursor } from './components/OrbitalCursor';
+import { InteriorOcean } from './components/InteriorOcean';
 import { LanguageToggle } from './components/LanguageToggle';
 import { SceneErrorBoundary } from './components/SceneErrorBoundary';
 import { StaticExhibition } from './components/StaticExhibition';
@@ -399,6 +400,7 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
   return (
     <div data-cinematic-shell data-active-chapter={cinematicChapters[currentChapter].id} data-booting={showBoot ? '' : undefined} className="cinematic-shell" style={auroraColors}>
       <div key={currentChapter} className="film-cut" aria-hidden="true" />
+      <InteriorOcean />
       <OrbitalCursor />
       <FilmHud chapter={cinematicChapters[currentChapter]} progress={progress} booting={showBoot} onSkip={skipIntro} onNavigate={navigateFromMenu} />
       <ChapterRail currentChapter={currentChapter} progress={progress} booting={showBoot} onNavigate={navigateFromMenu} />

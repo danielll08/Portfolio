@@ -7,7 +7,7 @@
 - 06/12/2026 — "lúc mà nước chảy xuống ấy thì bỏ bớt mấy cái thanh đi với lại chọn màu kiểu xanh đen nhưng đen nhiều hơn xíu ấy": trong lúc descent phải gỡ bớt chrome (HUD/nav/rail/progress bars) để immersion trọn vẹn — chrome chỉ trở lại khi handoff; palette đen-xanh nhưng nghiêng đen hơn nữa, radiance vẫn giữ để không âm u phẳng.
 - 06/12/2026 — "Nhìn cái nước chưa thật với tự nhiên lướt ngang nhìn nó xấu quá... nhiều chỗ nó cứ bị kiểu bí bách": (1) nước phải thật hơn; (2) BỎ hoàn toàn motion trượt ngang film-strip — user chốt intro thành CAMERA LẶN XUỐNG BIỂN SÂU: sau impact camera lao xuống nước, hành trình chìm dần với god-ray, nội dung hiện dọc độ sâu, DANIEL ở cuối; (3) các section nội dung (feature/automation/archive) đang bí bách — phải giãn spacing, giảm mật độ đồng thời, nhiều không gian thở hơn.
 - 06/12/2026 — "làm intro được hơn xíu đi nó cảm giác chưa được lắm" → user xác nhận vấn đề là "rời rạc như slideshow": intro phải như MỘT camera-move liên tục xuyên suốt — yếu tố hình học/typography/ánh sáng tồn tại và biến đổi liên tục qua các cảnh, không cắt rời từng slide.
-- 07/12/2026 — Intro phải chromeless ngay từ frame đầu: trong toàn bộ intro chỉ còn nước/cinematic scene và nút skip tối thiểu; HUD/nav/rail/progress chỉ quay lại ở hero handoff hoặc ngay khi skip. Imagery project ưu tiên UI thật an toàn (Control Desk, DuoSync, Reel Desk, IELTS Tutor, LexiNote) trong khung artifact đại dương; Dynamic Taskbar dùng mirror procedural trung thực vì không được chụp desktop thật. Nước mở màn cần phản chiếu/specular, splash, refraction, god rays và depth grading giàu hơn nhưng vẫn dispose GL/fallback đúng.
+- 07/12/2026 — Intro phải chromeless ngay từ frame đầu: trong toàn bộ intro chỉ còn nước/cinematic scene và nút skip tối thiểu; HUD/nav/rail/progress chỉ quay lại ở hero handoff hoặc ngay khi skip. Imagery project ưu tiên UI thật an toàn (Control Desk, DuoSync, Reel Desk, Tern, LexiNote, PaintCode Finder) trong khung artifact đại dương. Nước mở màn cần phản chiếu/specular, splash, refraction, god rays và depth grading giàu hơn nhưng vẫn dispose GL/fallback đúng.
 - 06/12/2026 — "tôi bảo đổi màu cho nó tối xíu mà đen xanh đó cũng được": bản luminous azure quá sáng — user chốt "đen xanh sâu + vẫn rực sáng": nền đen-xanh sâu cinematic nhưng GIỮ glow/gradient/ánh sáng rực và bo góc mềm; điểm ngọt là tương phản nền sâu × ánh sáng mạnh, không quay về void đen âm u.
 - 06/12/2026 — "nó hơi ma mị xíu" + "cứ hay làm website mà nó cứ mấy cái nút vuông vuông ấy": palette deep-navy gần đen cho cảm giác âm u/ma mị — phải giữ cinematic tối nhưng rực sáng hơn (azure sáng, nhiều ánh sáng sống động); hình học UI quá vuông vức/boxy — phải mềm hơn (bo góc, control pill), vẫn giữ chất instrument.
 - 06/12/2026 — “Giới thiệu chưa đủ hấp hấp hẫn… như lướt như bên phong là show hết tất cả còn bây giờ hiện tại mình phải bấm từng cái để coi”: scroll phải là cơ chế khám phá chính; nội dung project/automation quan trọng không được bắt người xem bấm từng tab/card mới thấy. Click chỉ là shortcut/kiểm soát phụ.
@@ -120,9 +120,9 @@ The six project visuals are independent procedural artifacts, not copied referen
 - **Control Desk:** control-room/dashboard geometry with queue, permission and agent-signal structure.
 - **DuoSync:** paired workspace/browser planes linked by contextual milestones and reopenable state.
 - **Reel Desk:** vertical video/pipeline composition with script, QA gate and publish path.
-- **IELTS Tutor:** layered learning objects for reading, practice and vocabulary retention.
+- **Tern:** layered learning objects for reading, practice and vocabulary retention.
 - **LexiNote:** notebook/Markdown planes with lookup/enrichment and spaced-review structure.
-- **Dynamic Taskbar:** compact desktop/taskbar instrument geometry with contextual system-state modules.
+- **PaintCode Finder:** public SaaS capture and lookup instrument geometry for VRM/VIN → verification/credit → OEM paint code.
 
 Artifacts are visualizations of system shape and behavior. Copy must continue to say they are simulations/mô phỏng, not live operational data.
 
@@ -162,6 +162,12 @@ The cinematic system must remain spacious, but laptop viewport fit is part of th
 - Automation panels remain airier than dense dashboards, yet their sticky wayfinding controls must not become a full-width curtain over the content.
 - The system archive becomes a true ledger on short screens: two-line rows, compact metadata and a command strip with the selected outcome plus actions. Secondary telemetry is reserved for taller viewports because the same facts already exist in the ledger rows and machine console.
 - Contact keeps the oversized closing statement, balanced against a compact facts card; decorative oversized email text stays behind content and never dictates layout height.
+
+## Content lineup and interior richness — 07/12/2026 wave
+
+The system lineup is exactly six: Control Desk, DuoSync, Reel Desk, Tern, LexiNote and PaintCode Finder. “Tern” is the new public portfolio brand for the same factual IELTS practice product; its existing real capture may retain old in-product branding because that is honest evidence. Dynamic Taskbar is removed from the portfolio rather than visually hidden. PaintCode Finder is a real public SaaS built together with Phong; copy stays factual: UK registration/VIN lookup, verification plus credit check, OEM paint-code result, Stripe-backed credits. No invented metrics.
+
+Post-intro richness must keep the feeling of one continuous ocean: faint god-rays, sparse marine snow, caustic echoes and abyssal glow continue through hero, project, automation, archive and contact with intensity varying by chapter. These layers are atmospheric and never reduce body-copy contrast. Hero instrumentation reacts to pointer position/energy inside the existing fine-pointer cursor system; touch and reduced-motion paths stay clean. Automation chains read as physical flow: input energizes, process transforms, output crystallizes, with scroll-driven sequential lighting. Feature panels receive layered shadows/internal parallax; archive and contact receive telemetry detail and micro-interactions. All effects remain transform/opacity/CSS-variable based, reduced-motion and no-WebGL users receive the complete static exhibition, and GL disposal contracts remain unchanged.
 
 ## Finish review ledger
 

@@ -136,20 +136,24 @@ export function AutomationObservatory({ projects }: { projects: ProjectContent[]
                       <span>{formatCopy(copy.projects.indexSystems, { count: formatOrder(projects.length) })} · {formatCopy(copy.projects.indexSteps, { count: formatOrder(totalSteps) })}</span>
                     </p>
                     <div className="automation-flow-cards" data-motion-item="artifact">
+                      <span className="automation-flow-cards__current" aria-hidden="true"><i /><i /><i /></span>
                       <article className="automation-node automation-node--input">
                         <span className="film-mono">01 / {copy.common.input}</span>
                         <strong>{localize(first.input)}</strong>
                         <p>{localize(first.body)}</p>
+                        <i className="automation-node__core" aria-hidden="true" />
                       </article>
                       <article className="automation-node automation-node--process">
                         <span className="film-mono">02 / {copy.common.process}</span>
                         <strong>{localize(middle.title)}</strong>
                         <p>{localize(middle.body)}</p>
+                        <i className="automation-node__core" aria-hidden="true" />
                       </article>
                       <article className="automation-node automation-node--output">
                         <span className="film-mono">03 / {copy.common.output}</span>
                         <strong>{localize(last.output)}</strong>
                         <p>{localize(last.body)}</p>
+                        <i className="automation-node__core" aria-hidden="true" />
                       </article>
                     </div>
                     <ol className="automation-chain" data-motion-item="chain" aria-label={formatCopy(copy.automation.chainAria, { name: project.name })}>
