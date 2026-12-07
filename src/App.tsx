@@ -203,7 +203,7 @@ function Blueprint({ onUnavailable }: { onUnavailable(): void }) {
       <div className="film-blueprint-label">
         <h2 id="blueprint-title" tabIndex={-1}>{copy.blueprint.title}</h2>
       </div>
-      <a className="film-next film-mono" href="#hero">{copy.blueprint.next} <FilmIcon name="down" /></a>
+      <a className="film-next film-mono" href="#hero" onClick={(event) => { event.preventDefault(); document.getElementById('hero')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>{copy.blueprint.next} <FilmIcon name="down" /></a>
     </Chapter>
   );
 }
