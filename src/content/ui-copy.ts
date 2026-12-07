@@ -1,7 +1,7 @@
 const viCopy = {
   meta: {
     title: 'Daniel — Aurora Orbital Cinema',
-    description: 'Sáu hệ thống phần mềm vận hành thật về AI, học tập, automation và desktop trong Aurora Orbital Cinema của Daniel.',
+    description: 'Sáu hệ thống phần mềm vận hành thật về AI, học tập, automation và công cụ sản phẩm trong Aurora Orbital Cinema của Daniel.',
     imageAlt: 'Thẻ giới thiệu Aurora Orbital Cinema của Daniel với sáu hệ thống phần mềm',
     locale: 'vi_VN',
   },
@@ -210,7 +210,7 @@ export type UiCopy = typeof viCopy;
 const enCopy: UiCopy = {
   meta: {
     title: 'Daniel — Aurora Orbital Cinema',
-    description: 'Six operational software systems across AI, learning, automation and desktop tools in Daniel’s Aurora Orbital Cinema.',
+    description: 'Six operational software systems across AI, learning, automation and real product tools in Daniel’s Aurora Orbital Cinema.',
     imageAlt: 'Daniel’s Aurora Orbital Cinema card featuring six software systems',
     locale: 'en_US',
   },

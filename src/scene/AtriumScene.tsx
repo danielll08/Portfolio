@@ -19,9 +19,9 @@ const preferredStageRotations: Record<string, number> = {
   'control-desk': 0,
   duosync: -1.72,
   'reel-desk': 2.82,
-  'ielts-tutor': -1.06,
+  'tern': -1.06,
   lexinote: 2.16,
-  'dynamic-taskbar': Math.PI + 0.58,
+  'paintcode-finder': Math.PI + 0.58,
 };
 
 function applyCanvasAccessibility(state: RootState, label: string) {

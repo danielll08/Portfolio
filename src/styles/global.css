@@ -2996,7 +2996,7 @@ html:has([data-booting]) { overflow: hidden; }
   --panel-accent-soft: rgb(142 208 255 / 0.14);
 }
 
-.feature-panel[data-project-feature-panel='ielts-tutor'] {
+.feature-panel[data-project-feature-panel='tern'] {
   --panel-accent: #62c8ff;
   --panel-accent-soft: rgb(98 200 255 / 0.14);
 }
@@ -3006,7 +3006,7 @@ html:has([data-booting]) { overflow: hidden; }
   --panel-accent-soft: rgb(157 185 255 / 0.14);
 }
 
-.feature-panel[data-project-feature-panel='dynamic-taskbar'] {
+.feature-panel[data-project-feature-panel='paintcode-finder'] {
   --panel-accent: #45b5f2;
   --panel-accent-soft: rgb(69 181 242 / 0.14);
 }
@@ -4947,246 +4947,6 @@ body {
   }
 }
 
-/* Faithful Dynamic Taskbar mirror: the real bar cannot be captured without exposing the user's desktop. */
-.artifact-preview--taskbar {
-  display: grid;
-  align-content: start;
-  gap: 12px;
-  min-height: clamp(150px, 24cqw, 250px);
-  padding: 14px 12px;
-  overflow: hidden;
-  border: 1px solid rgb(111 200 255 / 0.18);
-  border-radius: var(--radius-sm);
-  background:
-    radial-gradient(circle at 68% 12%, rgb(111 200 255 / 0.13), transparent 32%),
-    linear-gradient(145deg, #07192a, #020a13 70%);
-}
-
-.taskbar-desktop-glow {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(circle at 18% 88%, rgb(138 184 255 / 0.1), transparent 28%),
-    repeating-linear-gradient(90deg, transparent 0 42px, rgb(111 200 255 / 0.025) 43px, transparent 44px);
-}
-
-.taskbar-strip {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  grid-template-columns: minmax(0, 1.22fr) auto minmax(0, 1.08fr);
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-}
-
-.taskbar-pill,
-.taskbar-island {
-  display: flex;
-  align-items: center;
-  min-height: 24px;
-  border: 1px solid rgb(231 245 255 / 0.11);
-  border-radius: var(--radius-pill);
-  background: linear-gradient(180deg, rgb(33 45 57 / 0.88), rgb(14 22 30 / 0.86));
-  box-shadow: 0 10px 24px rgb(0 0 0 / 0.34), inset 0 1px 0 rgb(255 255 255 / 0.07);
-  color: rgb(237 237 237 / 0.92);
-  font-family: var(--font-ui);
-  backdrop-filter: blur(10px);
-}
-
-.taskbar-stats {
-  justify-content: space-evenly;
-  gap: 5px;
-  padding: 3px 7px;
-  font-size: clamp(0.36rem, 1.1cqw, 0.54rem);
-  white-space: nowrap;
-}
-
-.taskbar-stats span + span {
-  padding-left: 5px;
-  border-left: 1px solid rgb(255 255 255 / 0.12);
-}
-
-.taskbar-stats b {
-  margin-right: 2px;
-  color: rgb(255 255 255 / 0.62);
-  font-size: 0.82em;
-  font-weight: 600;
-}
-
-.taskbar-stats small {
-  margin-left: 2px;
-  color: rgb(255 255 255 / 0.48);
-  font-size: 0.86em;
-}
-
-.taskbar-island {
-  position: relative;
-  gap: 7px;
-  min-width: clamp(104px, 18cqw, 150px);
-  justify-content: center;
-  padding: 3px 10px;
-  background: linear-gradient(180deg, #20262c, #111920);
-  font-size: clamp(0.4rem, 1.25cqw, 0.58rem);
-}
-
-.taskbar-island::before {
-  position: absolute;
-  inset: -4px 18% auto;
-  height: 3px;
-  content: '';
-  border-radius: 0 0 999px 999px;
-  background: rgb(2 8 13 / 0.9);
-}
-
-.taskbar-island strong {
-  color: #f5f5f5;
-  font-weight: 650;
-  letter-spacing: 0.03em;
-}
-
-.taskbar-island span {
-  color: rgb(188 188 188 / 0.9);
-}
-
-.taskbar-media-dot {
-  width: 12px;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: radial-gradient(circle at 34% 28%, #e7f5ff, #6fc8ff 48%, #12466f);
-  box-shadow: 0 0 12px rgb(111 200 255 / 0.48);
-}
-
-.taskbar-status {
-  justify-content: flex-end;
-  gap: 7px;
-  padding: 3px 7px;
-  font-size: clamp(0.35rem, 1.05cqw, 0.52rem);
-}
-
-.taskbar-workspaces {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-}
-
-.taskbar-workspaces b,
-.taskbar-workspaces i {
-  display: grid;
-  place-items: center;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  font-style: normal;
-  font-size: 0.78em;
-}
-
-.taskbar-workspaces b {
-  color: #101820;
-  background: #ededed;
-}
-
-.taskbar-workspaces i {
-  border: 1px solid rgb(255 255 255 / 0.18);
-  color: rgb(255 255 255 / 0.56);
-}
-
-.taskbar-icons {
-  display: inline-flex;
-  gap: 4px;
-  color: rgb(188 188 188 / 0.8);
-}
-
-.taskbar-battery {
-  color: rgb(237 237 237 / 0.9);
-  font-weight: 600;
-}
-
-.taskbar-date {
-  color: rgb(188 188 188 / 0.8);
-}
-
-.taskbar-menu {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  width: min(88%, 420px);
-  margin-top: 4px;
-  margin-left: 8px;
-  padding: 8px;
-  border: 1px solid rgb(231 245 255 / 0.1);
-  border-radius: 14px;
-  background: linear-gradient(180deg, rgb(25 25 25 / 0.9), rgb(12 15 19 / 0.88));
-  box-shadow: 0 18px 40px rgb(0 0 0 / 0.34), inset 0 1px 0 rgb(255 255 255 / 0.06);
-}
-
-.taskbar-menu div {
-  display: grid;
-  gap: 5px;
-  min-height: 42px;
-  padding: 7px;
-  border-radius: 10px;
-  background: rgb(255 255 255 / 0.035);
-}
-
-.taskbar-menu span {
-  color: rgb(188 188 188 / 0.78);
-  font-size: 0.52rem;
-  font-weight: 650;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.taskbar-menu strong {
-  color: rgb(237 237 237 / 0.86);
-  font-size: 0.52rem;
-  line-height: 1.25;
-}
-
-.taskbar-menu svg {
-  width: 100%;
-  height: 24px;
-}
-
-.taskbar-menu path {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 2;
-  filter: drop-shadow(0 0 4px rgb(111 200 255 / 0.52));
-}
-
-@media (max-width: 720px) {
-  .taskbar-strip {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .taskbar-island {
-    order: -1;
-    justify-self: center;
-  }
-  .taskbar-stats span:nth-child(2),
-  .taskbar-stats span:nth-child(4),
-  .taskbar-date {
-    display: none;
-  }
-  .taskbar-menu {
-    width: 100%;
-    margin-left: 0;
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-.taskbar-icons svg {
-  width: 10px;
-  height: 10px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.35;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
 /* Scroll-driven surfacing system — native scroll, measured in rAF and rendered as CSS variables. */
 [data-motion-panel] {
   --motion-enter: 1;
@@ -6328,11 +6088,6 @@ body {
     height: clamp(18px, 4.5svh, 36px);
   }
 
-  .project-index-grid .artifact-preview--taskbar {
-    min-height: 0;
-    height: clamp(72px, 14svh, 146px);
-    padding: 8px;
-  }
 
   .project-index-grid .artifact-rows {
     display: grid;
@@ -6463,10 +6218,6 @@ body {
     height: clamp(20px, 7.2cqw, 46px);
   }
 
-  .feature-panel .artifact-preview--taskbar {
-    min-height: clamp(112px, 20cqw, 204px);
-    padding: 9px;
-  }
 
   .feature-panel .artifact-rows div {
     padding-block: 2px;
@@ -6775,36 +6526,6 @@ body {
   .feature-panel .artifact-realshot img {
     height: 100%;
     min-height: 0;
-  }
-}
-
-@media (min-width: 721px) {
-  .feature-panel .artifact-preview--taskbar {
-    gap: 7px;
-    height: clamp(96px, 19cqw, 166px);
-    min-height: 0;
-    padding: 7px 8px;
-  }
-
-  .feature-panel .taskbar-pill,
-  .feature-panel .taskbar-island {
-    min-height: 20px;
-  }
-
-  .feature-panel .taskbar-menu {
-    gap: 5px;
-    margin-top: 0;
-    padding: 5px;
-  }
-
-  .feature-panel .taskbar-menu div {
-    gap: 3px;
-    min-height: 30px;
-    padding: 5px;
-  }
-
-  .feature-panel .taskbar-menu svg {
-    height: 14px;
   }
 }
 
@@ -7159,5 +6880,427 @@ body {
   .intro-abyss-motes i {
     animation: none !important;
     opacity: calc(var(--mote-alpha) * .34);
+  }
+}
+
+/* Interior ocean continuity and richness wave — post-intro ambience, physical flow and layered depth. */
+.interior-ocean {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  opacity: 0;
+  transition: opacity 700ms ease;
+}
+
+.cinematic-shell:not([data-booting]) .interior-ocean {
+  opacity: var(--interior-ocean-opacity, 0.34);
+}
+
+.cinematic-shell[data-active-chapter='hero'] { --interior-ocean-opacity: 0.48; }
+.cinematic-shell[data-active-chapter='project-index'] { --interior-ocean-opacity: 0.32; }
+.cinematic-shell[data-active-chapter='project-feature'] { --interior-ocean-opacity: 0.27; }
+.cinematic-shell[data-active-chapter='automation'] { --interior-ocean-opacity: 0.42; }
+.cinematic-shell[data-active-chapter='systems'] { --interior-ocean-opacity: 0.3; }
+.cinematic-shell[data-active-chapter='contact'] { --interior-ocean-opacity: 0.38; }
+
+.interior-ocean__depth,
+.interior-ocean__rays,
+.interior-ocean__caustics,
+.interior-ocean__snow,
+.interior-ocean__biolume {
+  position: absolute;
+  inset: 0;
+}
+
+.interior-ocean__depth {
+  background:
+    radial-gradient(ellipse at 50% -18%, rgb(111 200 255 / 0.18), transparent 36%),
+    radial-gradient(ellipse at 82% 82%, rgb(34 104 165 / 0.11), transparent 44%),
+    linear-gradient(180deg, rgb(4 28 48 / 0.12), rgb(0 5 13 / 0.22));
+}
+
+.interior-ocean__rays i {
+  position: absolute;
+  top: -22%;
+  width: clamp(150px, 20vw, 340px);
+  height: 138%;
+  background: linear-gradient(180deg, rgb(231 245 255 / 0.095), rgb(111 200 255 / 0.046) 38%, transparent 82%);
+  clip-path: polygon(43% 0, 57% 0, 100% 100%, 0 100%);
+  filter: blur(13px);
+  opacity: 0.58;
+  transform-origin: 50% 0;
+  animation: interior-ray-breathe 13s ease-in-out infinite alternate;
+}
+
+.interior-ocean__rays i:nth-child(1) { left: 2%; transform: rotate(15deg); }
+.interior-ocean__rays i:nth-child(2) { left: 41%; width: clamp(180px, 27vw, 430px); opacity: 0.42; animation-delay: -5s; }
+.interior-ocean__rays i:nth-child(3) { right: 2%; transform: rotate(-14deg); opacity: 0.32; animation-delay: -8s; }
+
+@keyframes interior-ray-breathe {
+  from { translate: -1.7vw 0; opacity: 0.24; }
+  to { translate: 1.9vw 0; opacity: 0.62; }
+}
+
+.interior-ocean__caustics {
+  opacity: 0.24;
+  filter: blur(1.1px);
+  background:
+    repeating-radial-gradient(ellipse 44% 22% at 22% 9%, transparent 0 24px, rgb(111 200 255 / 0.09) 25px 26px, transparent 27px 48px),
+    repeating-radial-gradient(ellipse 38% 19% at 82% 2%, transparent 0 31px, rgb(138 184 255 / 0.065) 32px 33px, transparent 34px 59px);
+  mask-image: linear-gradient(180deg, #000 0 20%, transparent 56%);
+  animation: interior-caustic-drift 18s ease-in-out infinite alternate;
+}
+
+.interior-ocean__caustics i {
+  position: absolute;
+  inset: 8% -8% auto;
+  height: 32%;
+  background: radial-gradient(ellipse at 50% 50%, rgb(111 200 255 / 0.07), transparent 62%);
+  transform: skewY(-7deg);
+}
+
+.interior-ocean__caustics i:nth-child(2) {
+  transform: skewY(8deg) translateX(14%);
+  opacity: 0.62;
+}
+
+@keyframes interior-caustic-drift {
+  from { transform: translate3d(-1.2%, -0.6%, 0) scale(1); }
+  to { transform: translate3d(1.4%, 1%, 0) scale(1.025); }
+}
+
+.interior-ocean__snow i,
+.interior-ocean__biolume i {
+  position: absolute;
+  left: var(--mote-x);
+  top: var(--mote-y);
+  width: var(--mote-size);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  opacity: 0;
+}
+
+.interior-ocean__snow i {
+  background: rgb(218 240 255 / 0.58);
+  box-shadow: 0 0 6px rgb(176 221 255 / 0.26);
+  animation: interior-snow-drift var(--mote-duration) linear infinite;
+  animation-delay: var(--mote-delay);
+}
+
+.interior-ocean__biolume i {
+  width: calc(var(--mote-size) * 1.5);
+  background: rgb(111 216 255 / 0.74);
+  box-shadow: 0 0 11px rgb(111 216 255 / 0.72), 0 0 28px rgb(111 200 255 / 0.28);
+  animation: interior-biolume-pulse calc(var(--mote-duration) * 0.8) ease-in-out infinite;
+  animation-delay: var(--mote-delay);
+}
+
+@keyframes interior-snow-drift {
+  0% { opacity: 0; transform: translate3d(0, 7vh, 0) scale(.74); }
+  14% { opacity: var(--mote-alpha); }
+  76% { opacity: calc(var(--mote-alpha) * .66); }
+  100% { opacity: 0; transform: translate3d(var(--mote-drift), -46vh, 0) scale(1.08); }
+}
+
+@keyframes interior-biolume-pulse {
+  0%, 100% { opacity: 0; transform: translate3d(0, 3vh, 0) scale(.58); }
+  32% { opacity: calc(var(--mote-alpha) * .92); }
+  54% { opacity: calc(var(--mote-alpha) * .28); }
+  72% { opacity: var(--mote-alpha); transform: translate3d(calc(var(--mote-drift) * .5), -9vh, 0) scale(1); }
+}
+
+/* Hero: the instrument is lit by the pointer inside the existing cursor system. */
+.cinematic-shell {
+  --pointer-x-percent: 72%;
+  --pointer-y-percent: 38%;
+  --pointer-energy: 0;
+}
+
+.film-chapter--hero::after {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  content: '';
+  pointer-events: none;
+  background:
+    radial-gradient(circle 310px at var(--pointer-x-percent) var(--pointer-y-percent), rgb(111 200 255 / calc(0.09 + var(--pointer-energy) * 0.13)), transparent 68%),
+    radial-gradient(circle at 72% 30%, rgb(231 245 255 / 0.09), transparent 24%);
+  mix-blend-mode: screen;
+  opacity: 0.86;
+}
+
+.film-hero-orbit {
+  filter: saturate(calc(1.04 + var(--pointer-energy) * 0.22)) brightness(calc(1 + var(--pointer-energy) * 0.1)) drop-shadow(0 0 28px rgb(111 200 255 / calc(0.15 + var(--pointer-energy) * 0.18)));
+  transform: translate3d(calc((var(--pointer-x-percent) - 72%) * 0.018), calc((var(--pointer-y-percent) - 38%) * 0.014), 0);
+  transition: filter 180ms ease;
+}
+
+.daniel-wordmark {
+  text-shadow: 0 0 0 transparent, 0 18px 62px rgb(0 5 13 / 0.42), 0 0 calc(26px + var(--pointer-energy) * 24px) rgb(111 200 255 / calc(0.08 + var(--pointer-energy) * 0.12));
+}
+
+.hero-tech-track li {
+  box-shadow: inset 0 1px 0 rgb(242 248 255 / 0.035), 0 0 0 rgb(111 200 255 / 0);
+  transition: border-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
+}
+
+.hero-tech-track:hover li {
+  border-color: rgb(111 200 255 / 0.32);
+  color: var(--aurora-ice);
+  box-shadow: 0 0 16px rgb(111 200 255 / 0.08);
+}
+
+/* Feature panels: nested pressure depth, internal parallax and artifact materiality. */
+.feature-panel {
+  box-shadow:
+    0 34px 95px rgb(0 0 0 / 0.34),
+    0 8px 28px rgb(0 0 0 / 0.24),
+    inset 0 1px 0 rgb(242 248 255 / 0.055),
+    inset 0 -28px 70px rgb(0 5 13 / 0.16);
+}
+
+.feature-panel .feature-stage::after {
+  position: absolute;
+  inset: 4% 0 9%;
+  z-index: -1;
+  content: '';
+  border-radius: 32px;
+  background:
+    radial-gradient(ellipse at 72% 30%, color-mix(in srgb, var(--panel-accent) 14%, transparent), transparent 36%),
+    linear-gradient(112deg, transparent 0 38%, rgb(231 245 255 / 0.045) 47%, transparent 62%);
+  filter: blur(0.2px);
+  opacity: calc(0.44 + var(--motion-focus, 1) * 0.34);
+  transform: translate3d(calc(var(--motion-parallax, 0px) * -0.42), calc(var(--motion-parallax, 0px) * 0.28), 0);
+  pointer-events: none;
+}
+
+.feature-panel .aurora-artifact {
+  box-shadow:
+    0 24px 66px rgb(0 0 0 / 0.28),
+    inset 0 1px 0 rgb(242 248 255 / 0.06),
+    inset 0 -1px 0 rgb(0 5 13 / 0.34);
+}
+
+.feature-panel .artifact-window {
+  position: relative;
+  transform-style: preserve-3d;
+  box-shadow:
+    0 24px 54px rgb(0 0 0 / 0.42),
+    0 4px 14px rgb(0 0 0 / 0.28),
+    0 0 34px color-mix(in srgb, var(--panel-accent) 11%, transparent),
+    inset 0 1px 0 rgb(242 248 255 / 0.09);
+}
+
+.feature-panel .artifact-realshot {
+  position: relative;
+  overflow: hidden;
+  border-radius: calc(var(--radius-sm) + 2px);
+  box-shadow: inset 0 0 0 1px rgb(111 200 255 / 0.13), inset 0 -22px 38px rgb(0 5 13 / 0.22);
+}
+
+.feature-panel .artifact-realshot img {
+  transform: scale(1.018) translate3d(0, calc(var(--motion-parallax, 0px) * -0.16), 0);
+  transition: transform 260ms ease-out, filter 260ms ease-out;
+}
+
+.feature-panel[data-active] .artifact-realshot img {
+  filter: saturate(1.08) contrast(1.035);
+}
+
+.feature-machine-strip li,
+.automation-chain li {
+  box-shadow: inset 0 1px 0 rgb(242 248 255 / 0.04), 0 calc(var(--chain-light) * 12px) calc(var(--chain-light) * 24px) rgb(0 0 0 / 0.18), 0 0 calc(var(--chain-light) * 18px) rgb(111 200 255 / calc(var(--chain-light) * 0.1));
+}
+
+/* Automation: input energizes, process transforms, output crystallizes; scroll lights the conductor. */
+.automation-flow-cards {
+  position: relative;
+  isolation: isolate;
+}
+
+.automation-flow-cards__current {
+  position: absolute;
+  z-index: -1;
+  inset: 12% 3%;
+  border-radius: 999px;
+  background:
+    linear-gradient(90deg, transparent, rgb(111 200 255 / calc(var(--motion-chain, 1) * 0.16)) 34%, rgb(231 245 255 / calc(var(--motion-chain, 1) * 0.14)) 50%, rgb(138 184 255 / calc(var(--motion-chain, 1) * 0.13)) 66%, transparent),
+    radial-gradient(ellipse at 50% 50%, rgb(111 200 255 / 0.12), transparent 68%);
+  filter: blur(16px);
+  opacity: calc(0.2 + var(--motion-chain, 1) * 0.62);
+  transform: scaleX(calc(0.82 + var(--motion-chain, 1) * 0.18));
+}
+
+.automation-flow-cards__current i {
+  position: absolute;
+  top: 50%;
+  width: 7px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--aurora-ice);
+  box-shadow: 0 0 12px rgb(111 200 255 / 0.9), 0 0 32px rgb(111 200 255 / 0.42);
+  opacity: calc(var(--motion-chain, 1) * 0.86);
+  animation: automation-packet-flow 2.9s linear infinite;
+}
+
+.automation-flow-cards__current i:nth-child(2) { animation-delay: -0.95s; }
+.automation-flow-cards__current i:nth-child(3) { animation-delay: -1.9s; }
+
+@keyframes automation-packet-flow {
+  from { left: 0; transform: translateY(-50%) scale(.62); }
+  48% { transform: translateY(-50%) scale(1); }
+  to { left: calc(100% - 7px); transform: translateY(-50%) scale(.72); }
+}
+
+.automation-node {
+  overflow: hidden;
+  box-shadow: inset 0 1px 0 rgb(242 248 255 / 0.045), 0 12px 34px rgb(0 0 0 / 0.2);
+}
+
+.automation-node::before {
+  position: absolute;
+  inset: 0;
+  content: '';
+  pointer-events: none;
+  opacity: calc(0.18 + var(--motion-chain, 1) * 0.5);
+  transition: opacity 220ms ease;
+}
+
+.automation-node--input::before {
+  background: radial-gradient(circle at 0% 50%, rgb(111 200 255 / 0.18), transparent 48%), linear-gradient(90deg, rgb(111 200 255 / 0.09), transparent 62%);
+}
+
+.automation-node--process::before {
+  background:
+    repeating-linear-gradient(115deg, transparent 0 18px, rgb(138 184 255 / 0.065) 19px 20px),
+    radial-gradient(circle at 50% 50%, rgb(111 200 255 / 0.14), transparent 58%);
+}
+
+.automation-node--output::before {
+  background: radial-gradient(circle at 100% 50%, rgb(231 245 255 / 0.16), transparent 44%), linear-gradient(270deg, rgb(111 200 255 / 0.13), transparent 64%);
+}
+
+.automation-node__core {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  width: 10px;
+  border-radius: 50%;
+  aspect-ratio: 1;
+  background: rgb(111 200 255 / 0.64);
+  box-shadow: 0 0 calc(8px + var(--motion-chain, 1) * 14px) rgb(111 200 255 / 0.5);
+  opacity: calc(0.34 + var(--motion-chain, 1) * 0.56);
+}
+
+.automation-node--output .automation-node__core {
+  background: var(--aurora-ice);
+  box-shadow: 0 0 18px rgb(231 245 255 / 0.64), 0 0 44px rgb(111 200 255 / 0.28);
+}
+
+.automation-system-panel[data-active] .automation-node--input { border-left-color: rgb(111 200 255 / 0.68); }
+.automation-system-panel[data-active] .automation-node--process { border-top-color: rgb(138 184 255 / 0.72); }
+.automation-system-panel[data-active] .automation-node--output { border-right-color: rgb(231 245 255 / 0.62); }
+
+/* Archive/contact micro-instrumentation: rows feel scanned and the close keeps telemetry alive. */
+.archive-row {
+  transform: translate3d(0, calc((1 - var(--chain-light, 1)) * 7px), 0);
+}
+
+.archive-row__scan {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgb(111 200 255 / calc(var(--chain-light, 1) * 0.08)), transparent);
+  opacity: calc(var(--chain-light, 1) * 0.72);
+  transform: translateX(calc((1 - var(--chain-light, 1)) * -18%));
+}
+
+.archive-row__steps::after {
+  width: 100%;
+  height: 1px;
+  content: '';
+  background: linear-gradient(90deg, transparent, rgb(111 200 255 / calc(var(--chain-light, 1) * 0.48)), transparent);
+  box-shadow: 0 0 10px rgb(111 200 255 / calc(var(--chain-light, 1) * 0.3));
+}
+
+.system-archive__detail {
+  box-shadow: 0 24px 64px rgb(0 0 0 / 0.32), inset 0 1px 0 rgb(242 248 255 / 0.055), 0 0 30px rgb(111 200 255 / 0.06);
+}
+
+.archive-command__telemetry {
+  position: relative;
+}
+
+.archive-command__telemetry::after {
+  display: block;
+  width: 100%;
+  height: 34px;
+  margin-top: 8px;
+  content: '';
+  opacity: 0.62;
+  background:
+    linear-gradient(90deg, rgb(111 200 255 / 0.0), rgb(111 200 255 / 0.24), rgb(138 184 255 / 0.08), transparent),
+    repeating-linear-gradient(90deg, transparent 0 12px, rgb(111 200 255 / 0.18) 13px 14px, transparent 15px 28px);
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 84%, transparent);
+}
+
+.about-facts {
+  box-shadow: 0 30px 82px rgb(0 0 0 / 0.38), inset 0 1px 0 rgb(242 248 255 / 0.055), 0 0 34px rgb(111 200 255 / 0.055);
+}
+
+.contact-links a,
+.contact-copy {
+  position: relative;
+  overflow: hidden;
+}
+
+.contact-links a::before,
+.contact-copy::before {
+  position: absolute;
+  inset: 0;
+  content: '';
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgb(111 200 255 / 0.09), transparent);
+  opacity: 0;
+  transform: translateX(-70%);
+  transition: opacity 180ms ease, transform 520ms ease;
+}
+
+.contact-links a:is(:hover, :focus-visible)::before,
+.contact-copy:is(:hover, :focus-visible)::before {
+  opacity: 1;
+  transform: translateX(70%);
+}
+
+.about-orbit {
+  animation: contact-orbit-breathe 4.8s ease-in-out infinite alternate;
+}
+
+@keyframes contact-orbit-breathe {
+  from { box-shadow: inset 0 0 0 16px rgb(111 200 255 / 0.03), 0 0 18px rgb(111 200 255 / 0.1); }
+  to { box-shadow: inset 0 0 0 16px rgb(111 200 255 / 0.06), 0 0 34px rgb(111 200 255 / 0.22); }
+}
+
+@media (max-width: 720px) {
+  .interior-ocean__rays i:nth-child(3),
+  .interior-ocean__caustics i:nth-child(2) { display: none; }
+  .cinematic-shell:not([data-booting]) .interior-ocean { opacity: calc(var(--interior-ocean-opacity, 0.3) * 0.78); }
+  .automation-flow-cards__current { inset: 4% 0; }
+  .automation-node__core { right: 8px; bottom: 8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .interior-ocean,
+  .interior-ocean i,
+  .automation-flow-cards__current i,
+  .about-orbit {
+    animation: none !important;
+  }
+
+  .interior-ocean {
+    opacity: 0.18 !important;
   }
 }

@@ -515,7 +515,7 @@ function ProjectDepthStop({ project, stopIndex, focusIndex }: {
       <span className="intro-project-zonewash intro-project-zonewash--twilight" aria-hidden="true" />
       <span className="intro-project-zonewash intro-project-zonewash--midnight" aria-hidden="true" />
       <div className="intro-project-depth film-mono" aria-hidden="true">
-        <span>{String(project.order).padStart(2, '0')} / 06</span>
+        <span>{String(project.order).padStart(2, '0')} / {String(projects.length).padStart(2, '0')}</span>
         <span>{copy.intro.depthStop} · {depthMeters}M</span>
       </div>
       <div className="intro-project-copy">

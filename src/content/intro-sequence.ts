@@ -67,7 +67,7 @@ export const introScenes: IntroSceneContract[] = [
     start: 7.2,
     end: 10.4,
     cut: 'leak',
-    purpose: 'Second depth-pass for IELTS Tutor, Lexinote and Dynamic Taskbar; the camera continues through z-depth without lateral sliding.',
+    purpose: 'Second depth-pass for Tern, LexiNote and PaintCode Finder; the camera continues through z-depth without lateral sliding.',
   },
   {
     id: 'automation-flow',
@@ -124,9 +124,9 @@ export const introProjectStops: IntroProjectStopContract[] = [
   { projectId: 'control-desk', sceneId: 'project-reel-one', start: 4, end: 5.0667 },
   { projectId: 'duosync', sceneId: 'project-reel-one', start: 5.0667, end: 6.1333 },
   { projectId: 'reel-desk', sceneId: 'project-reel-one', start: 6.1333, end: 7.2 },
-  { projectId: 'ielts-tutor', sceneId: 'project-reel-two', start: 7.2, end: 8.2667 },
+  { projectId: 'tern', sceneId: 'project-reel-two', start: 7.2, end: 8.2667 },
   { projectId: 'lexinote', sceneId: 'project-reel-two', start: 8.2667, end: 9.3333 },
-  { projectId: 'dynamic-taskbar', sceneId: 'project-reel-two', start: 9.3333, end: 10.4 },
+  { projectId: 'paintcode-finder', sceneId: 'project-reel-two', start: 9.3333, end: 10.4 },
 ];
 
 export const introSceneCount = introScenes.length;

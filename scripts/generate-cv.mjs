@@ -69,7 +69,7 @@ doc.moveDown(0.55);
 doc.moveTo(doc.page.margins.left, doc.y).lineTo(doc.page.margins.left + width, doc.y).lineWidth(1.2).strokeColor(green).stroke();
 
 heading('Tóm tắt');
-text('Sinh viên Công nghệ thông tin tại FPT PolySchool, tập trung xây những hệ thống phần mềm có thể vận hành thật: điều phối agent, automation có cổng kiểm soát, công cụ học tập và desktop tools. Kinh nghiệm nổi bật nằm ở việc biến các luồng công việc phức tạp thành giao diện rõ trạng thái, kiểm thử được và an toàn để người dùng kiểm soát.', { size: 9.2 });
+text('Sinh viên Công nghệ thông tin tại FPT PolySchool, tập trung xây những hệ thống phần mềm có thể vận hành thật: điều phối agent, automation có cổng kiểm soát, công cụ học tập và sản phẩm SaaS nhỏ. Kinh nghiệm nổi bật nằm ở việc biến các luồng công việc phức tạp thành giao diện rõ trạng thái, kiểm thử được và an toàn để người dùng kiểm soát.', { size: 9.2 });
 
 heading('Dự án tiêu biểu');
 item('Control Desk', 'TypeScript · Node.js · SQLite · React · MCP',
@@ -81,15 +81,15 @@ item('DuoSync', 'Next.js · React · TypeScript · AI agents · Tailscale',
 item('Reel Desk', 'Python · React · FFmpeg · automation',
   'Xưởng video ngắn tự động có cổng duyệt: kịch bản AI, kiểm chứng nguồn, giọng đọc, dựng video, QA và phân phối.',
   'Điểm nhấn: automation nhanh nhưng vẫn có kiểm soát trước khi xuất bản.');
-item('IELTS Tutor', 'Next.js · React · TypeScript',
+item('Tern', 'Next.js · React · TypeScript',
   'Môi trường tự học IELTS tương tác với bài đọc, luyện tập, ghi âm, tự chấm và hệ thống từ vựng.',
   'Điểm nhấn: trải nghiệm học tập rõ tiến trình, có review và ghi nhớ ngữ cảnh.');
 item('LexiNote', 'Electron · React · TypeScript · SQLite',
   'Ứng dụng ghi chú desktop kết hợp học từ vựng, tra cứu, làm giàu nội dung và ôn tập ngắt quãng.',
   'Điểm nhấn: xử lý dữ liệu cục bộ, trạng thái editor rõ ràng và vòng đời từ vựng dài hạn.');
-item('Dynamic Taskbar', 'Quickshell · QML · Wayland',
-  'Taskbar động cho desktop Linux với các module trạng thái hệ thống, workspace và tiện ích theo ngữ cảnh.',
-  'Điểm nhấn: tuỳ biến hệ thống thật trên môi trường đang dùng, không chỉ là bản demo giao diện.');
+item('PaintCode Finder', 'Next.js · React · Stripe',
+  'SaaS công khai xây cùng Phong: tra mã sơn OEM xe UK từ biển số/VIN, kiểm tra dữ liệu và credit trước khi trả kết quả.',
+  'Điểm nhấn: vòng sản phẩm thật có thanh toán Stripe, credit và trạng thái lookup rõ ràng.');
 
 heading('Kỹ năng');
 bullet('Frontend: React, TypeScript, Next.js, state modeling, responsive UI, accessibility cơ bản.');

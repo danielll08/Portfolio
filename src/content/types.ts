@@ -4,9 +4,9 @@ export type ProjectId =
   | 'control-desk'
   | 'duosync'
   | 'reel-desk'
-  | 'ielts-tutor'
+  | 'tern'
   | 'lexinote'
-  | 'dynamic-taskbar';
+  | 'paintcode-finder';
 
 export type MaterialKey = 'teal' | 'moss' | 'clay' | 'blue' | 'amber' | 'graphite';
 
