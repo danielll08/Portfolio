@@ -188,6 +188,15 @@ User asked "nâng cấp thêm nữa đi"; leader offered 4 directions, user pick
 | --- | --- | --- |
 | Cursor/hover interaction richness | Devin UI owner `aurora-luminous-portfolio` | dispatching |
 
+
+## Fit-to-viewport + continued upgrade wave, 07/12/2026
+
+User asks (verbatim): "Nâng cấp thêm đi kiểu với lại tôi thấy là nó đang kiểu vài chỗ hơi to làm tôi phải ctrl - mới thấy full" — several places are too big; user must zoom out (ctrl-) to see full content. Leader direction: AUDIT first at realistic laptop sizes (1280x720/1366x768/1536x864/1920x1080) to find exactly which sections/elements overflow or force zoom-out (suspects: hero type scale, feature panels, depth-stop typography, section min-heights), then rebalance with fluid clamps — fit without zoom-out while keeping cinematic scale where it matters; plus continued general upgrades. MUST NOT regress de-cramping spaciousness direction or scroll-first 6/6+6/6.
+
+| Assignment | Owner | Status |
+| --- | --- | --- |
+| Fit-to-viewport audit + rebalance + upgrades | Devin UI owner `aurora-luminous-portfolio` | dispatching on run_ef8c9f1b8a92 |
+
 ## Verification ledger — scrollfx + depth-stop wave deployed 07/12/2026
 
 - Acceptance `5b50d61`: 135/140 — depth-stops 6/6 readable, wheel 6/6+6/6 pass; water regression + archive coverage failed, fixed in `cdded7f`; targeted re-verify `bf1932e` 10/10 PASS (water specular +100.8%, cyan +22.9%, edge +6.3%, archive 15/15). Final verdict PASS, zero console/page/HTTP/network errors. Evidence `/home/daniel/orca/workspaces/portfolio/aurora-tester-portfolio/.tmp/acceptance-bf1932e-final-verdict.json`.
