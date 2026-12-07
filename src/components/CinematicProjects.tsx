@@ -37,9 +37,9 @@ export function ProjectIndex({ projects, onSelect }: {
         <span>{formatCopy(copy.projects.indexSteps, { count: orderLabel(totalSteps) })}</span>
         <span>{copy.projects.indexHint}</span>
       </div>
-      <div className="project-index-grid" aria-describedby="project-visual-note">
+      <div className="project-index-grid" data-motion-panel="project-index" aria-describedby="project-visual-note">
         {projects.map((project) => (
-          <a href={`#${projectFeaturePanelId(project.id)}`} key={project.id} data-project-card={project.id} data-cursor={copy.cursor.openProject}
+          <a href={`#${projectFeaturePanelId(project.id)}`} key={project.id} data-project-card={project.id} data-motion-item="artifact" data-cursor={copy.cursor.openProject}
             onClick={(event) => {
               if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
               event.preventDefault();
@@ -134,35 +134,36 @@ export function ProjectFeature({ projects, project, onSelect, onOpen }: {
               id={projectFeaturePanelId(item.id)}
               data-project-card={item.id}
               data-project-feature-panel={item.id}
+              data-motion-panel="feature"
               data-active={item.id === project.id ? '' : undefined}
               aria-labelledby={projectFeatureTitleId(item.id)}
             >
               <span className="feature-panel__ordinal film-mono" aria-hidden="true">{orderLabel(itemIndex + 1)} / {orderLabel(projects.length)}</span>
               <div className="feature-stage">
                 <div className="feature-plane" aria-hidden="true" />
-                <h3 id={projectFeatureTitleId(item.id)} className="film-title" tabIndex={-1} data-sequence-focus>{item.name}</h3>
-                <ProjectArt project={item} featured />
+                <h3 id={projectFeatureTitleId(item.id)} className="film-title" tabIndex={-1} data-sequence-focus data-motion-item="copy">{item.name}</h3>
+                <div className="feature-artifact-motion" data-motion-item="artifact"><ProjectArt project={item} featured /></div>
               </div>
               <div className="feature-details">
-                <div className="feature-copy">
+                <div className="feature-copy" data-motion-item="copy">
                   <p className="feature-panel__role">{localize(item.role)}</p>
                   <p>{localize(item.summary)}</p>
                   <p className="feature-detail-copy">{localize(item.detail)}</p>
                 </div>
-                <dl className="feature-readout" aria-label={copy.projects.techAndChainAria}>
-                  <div><dt>{copy.common.technologies}</dt><dd>{item.technologies.join(' · ')}</dd></div>
+                <dl className="feature-readout" data-motion-item="tags" aria-label={copy.projects.techAndChainAria}>
+                  <div><dt>{copy.common.technologies}</dt><dd><span className="feature-tech-tags">{item.technologies.map((technology) => <span key={technology}>{technology}</span>)}</span></dd></div>
                   <div><dt>{copy.common.machineChain}</dt><dd>{formatCopy(copy.projects.simulatedStepCount, { count: item.machine.length })}</dd></div>
                 </dl>
-                <ol className="feature-machine-strip" aria-label={formatCopy(copy.projects.featureChainAria, { name: item.name })}>
+                <ol className="feature-machine-strip" data-motion-item="chain" aria-label={formatCopy(copy.projects.featureChainAria, { name: item.name })}>
                   {item.machine.map((step, stepIndex) => (
-                    <li key={step.id}>
+                    <li key={step.id} data-chain-node style={{ '--chain-index': stepIndex } as React.CSSProperties}>
                       <span className="film-mono">{orderLabel(stepIndex + 1)}</span>
                       <strong>{localize(step.title)}</strong>
                       <small>{localize(step.input)} → {localize(step.output)}</small>
                     </li>
                   ))}
                 </ol>
-                <button type="button" className="film-button" data-cursor={copy.cursor.openMachine} onClick={() => onOpen(item.id)}>{copy.projects.viewHow} <FilmIcon name="upRight" /></button>
+                <button type="button" className="film-button" data-motion-item="action" data-cursor={copy.cursor.openMachine} onClick={() => onOpen(item.id)}>{copy.projects.viewHow} <FilmIcon name="upRight" /></button>
               </div>
             </article>
           </li>

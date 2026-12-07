@@ -65,6 +65,9 @@ const viCopy = {
     ledgerTitleTop: 'Chỉ mục',
     ledgerTitleBottom: 'hệ thống.',
     processSummary: 'Quét trạng thái, xếp hàng',
+    depthStop: 'Điểm dừng sâu',
+    glimpseReal: 'Một thoáng giao diện thật',
+    glimpseSimulated: 'Gương mô phỏng trung thực',
   },
   blueprint: {
     title: 'Từ bản vẽ đến vận hành.',
@@ -271,6 +274,9 @@ const enCopy: UiCopy = {
     ledgerTitleTop: 'Systems',
     ledgerTitleBottom: 'index.',
     processSummary: 'Scan state, queue work',
+    depthStop: 'Depth stop',
+    glimpseReal: 'A glimpse of the real interface',
+    glimpseSimulated: 'A faithful procedural mirror',
   },
   blueprint: {
     title: 'From blueprint to operation.',

@@ -29,7 +29,7 @@ export const introScenes: IntroSceneContract[] = [
     titleVi: 'Giọt nước',
     titleEn: 'Water drop',
     start: 0,
-    end: 3,
+    end: 2,
     cut: 'leak',
     purpose: 'A realistic drop falls into the dark ocean; impact rings propagate across the water and resolve into the orbital instrument.',
   },
@@ -37,8 +37,8 @@ export const introScenes: IntroSceneContract[] = [
     id: 'boot-signal',
     titleVi: 'Mở máy',
     titleEn: 'Roll',
-    start: 3,
-    end: 4.2,
+    start: 2,
+    end: 2.9,
     cut: 'cut',
     purpose: 'Near-black opening, sparse aurora bokeh/particles and one precise signal ping; establish cinematic quiet before information appears.',
   },
@@ -46,8 +46,8 @@ export const introScenes: IntroSceneContract[] = [
     id: 'orbital-blueprint',
     titleVi: 'Bản vẽ quỹ đạo',
     titleEn: 'Orbital blueprint',
-    start: 4.2,
-    end: 5.9,
+    start: 2.9,
+    end: 4,
     cut: 'flash',
     purpose: 'Large Vietnamese typography on the left and a precise orbital measurement instrument on the right; typography carries the scene.',
   },
@@ -55,26 +55,26 @@ export const introScenes: IntroSceneContract[] = [
     id: 'project-reel-one',
     titleVi: 'Hệ thống một',
     titleEn: 'Systems I',
-    start: 5.9,
-    end: 7.7,
+    start: 4,
+    end: 7.2,
     cut: 'cut',
-    purpose: 'Project-first reel frame: big heading plus two rich procedural browser/system cards for Control Desk and DuoSync.',
+    purpose: 'Project-first depth-pass: Control Desk, DuoSync and Reel Desk each receive one readable focal stop inside the continuous descent.',
   },
   {
     id: 'project-reel-two',
     titleVi: 'Hệ thống hai',
     titleEn: 'Systems II',
-    start: 7.7,
-    end: 9.3,
+    start: 7.2,
+    end: 10.4,
     cut: 'leak',
-    purpose: 'Second project reel frame for Reel Desk and IELTS Tutor; cards slide/recompose rather than merely fading.',
+    purpose: 'Second depth-pass for IELTS Tutor, Lexinote and Dynamic Taskbar; the camera continues through z-depth without lateral sliding.',
   },
   {
     id: 'automation-flow',
     titleVi: 'Tự động hóa',
     titleEn: 'Automation',
-    start: 9.3,
-    end: 11,
+    start: 10.4,
+    end: 11.7,
     cut: 'leak',
     purpose: 'Input → process → output becomes a spatial network with labeled nodes, moving packets and a controlled light leak.',
   },
@@ -82,8 +82,8 @@ export const introScenes: IntroSceneContract[] = [
     id: 'system-index',
     titleVi: 'Chỉ mục',
     titleEn: 'Systems index',
-    start: 11,
-    end: 12.7,
+    start: 11.7,
+    end: 12.75,
     cut: 'cut',
     purpose: 'A compressed six-system ledger plus constellation/index geometry; dense but still readable.',
   },
@@ -91,7 +91,7 @@ export const introScenes: IntroSceneContract[] = [
     id: 'converge',
     titleVi: 'Hội tụ',
     titleEn: 'Converge',
-    start: 12.7,
+    start: 12.75,
     end: 13.9,
     cut: 'flash',
     purpose: 'Particles, project nodes and scan arcs converge into the Daniel signal core; the wordmark assembles late, not at the start.',
@@ -105,6 +105,28 @@ export const introScenes: IntroSceneContract[] = [
     cut: 'iris',
     purpose: 'A final white/cyan flash or iris resolves into the hero; the intro must feel continuous with the page rather than a separate poster.',
   },
+];
+
+
+export interface IntroProjectStopContract {
+  projectId: string;
+  sceneId: 'project-reel-one' | 'project-reel-two';
+  start: number;
+  end: number;
+}
+
+/**
+ * Inside the two legacy reel scenes the camera now makes six individual
+ * depth-stops. Keeping the stops inside the existing scene contract preserves
+ * the public intro clock while making one project focal at a time.
+ */
+export const introProjectStops: IntroProjectStopContract[] = [
+  { projectId: 'control-desk', sceneId: 'project-reel-one', start: 4, end: 5.0667 },
+  { projectId: 'duosync', sceneId: 'project-reel-one', start: 5.0667, end: 6.1333 },
+  { projectId: 'reel-desk', sceneId: 'project-reel-one', start: 6.1333, end: 7.2 },
+  { projectId: 'ielts-tutor', sceneId: 'project-reel-two', start: 7.2, end: 8.2667 },
+  { projectId: 'lexinote', sceneId: 'project-reel-two', start: 8.2667, end: 9.3333 },
+  { projectId: 'dynamic-taskbar', sceneId: 'project-reel-two', start: 9.3333, end: 10.4 },
 ];
 
 export const introSceneCount = introScenes.length;
