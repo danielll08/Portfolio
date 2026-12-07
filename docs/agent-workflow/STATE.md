@@ -11,6 +11,16 @@
 
 - User memory lift 06/12/2026: user explicitly chose “Cho phép 1.2GB” for the current Aurora richness-expansion wave only; heavy checks must still serialize through the machine-wide lock.
 
+## Wave ledger — lineup restructure + interior richness (closed 06/12/2026)
+- User asks: rename IELTS Tutor -> Tern ("nghe như gia sư, trong khi nó là website"); remove Dynamic Taskbar ("bỏ dynamic đi"); add PaintCode Finder built with Phong ("có dự án paint của tôi với phong làm chung kia bỏ vô"); interior richer ("bên trong vẫn chưa được lắm, cứ tiếp tục làm thêm, đừng sợ máy yếu làm nhiều lên").
+- UI worker commit 54ef87a (merge 9e1c716): Tern rename, Dynamic Taskbar removed, PaintCode Finder added with real public-site capture (paint-code-lookup-saas.vercel.app) and "together with Phong" credit, interior richness (post-intro god-rays/marine snow/caustics, pointer-reactive hero, scroll-lit chain energy).
+- First acceptance on 9e1c716: 248 pass / 7 fail — automation scanline sequence regression, 1280x720 archive-row overlap, 1920x1080 HUD overflow, mobile archive HUD.
+- Repair fb81413 (merge 6b24767): semantic input/process/output scan delays [0,0.35,0.7], HUD-height-budgeted archive console, parallax isolated from archive geometry, mobile progressive disclosure.
+- Final targeted acceptance on exact 6b24767: PASS 18/0, zero console/page/HTTP/network errors; wheel smoke 6/6+6/6 VI/EN desktop/mobile. Harness commit 6544475 merged af85b36.
+- Live verified: HTTP 200, bundle index-BCOzhN9c.js matches exact accepted build. Pages run for 6b24767 success.
+- PRD.md/PRODUCT.md updated for Tern/PaintCode Finder lineup and Dynamic Taskbar removal.
+- Also this session: 73 clean unused Orca worktrees removed at user request (118 -> 45); dirty worktrees preserved.
+
 ## User checklist (quoted verbatim)
 1. “tôi muốn xây dựng 1 portfolio cho riêng mình để khoe ra những dự án đắt giá của tôi.”
 2. “nhưng mà nó phải hiệu ứng đẹp lên cực kì đẹp 3d sắc nét rồi chia sẻ ra những dự án tôi làm họat dộng như nào nói chung tôi gợi ý như vậy bạn dựa theo đó mà phát triển thêm nhiều nhiều thứ mới mẻ hơn”

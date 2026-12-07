@@ -46,9 +46,9 @@ Thành công tối thiểu:
   1. Control Desk — trung tâm điều phối agent, ca đêm, quota, review và hành động có kiểm soát.
   2. DuoSync — không gian làm việc hai người, giao việc cho AI, theo dõi dự án từ yêu cầu đến bàn giao.
   3. Reel Desk — xưởng sản xuất video ngắn và quản lý hai kênh TikTok/YouTube với các cổng duyệt.
-  4. IELTS Tutor — môi trường tự học Reading/Writing/Listening/Speaking và vocabulary.
+  4. Tern — phòng luyện IELTS: Reading/Writing/Listening/Speaking và vocabulary (tên brand Tern, đổi từ IELTS Tutor theo yêu cầu user 06/12/2026).
   5. LexiNote — app ghi chú Markdown kèm bắt từ vựng, SRS và popup học từ.
-  6. Dynamic Taskbar — thanh hệ thống Omarchy hiển thị hiệu năng và trạng thái theo ngữ cảnh.
+  6. PaintCode Finder — SaaS tra mã sơn xe theo biển UK/VIN, trả credit qua Stripe, xây cùng Phong (user 06/12/2026: thay thế Dynamic Taskbar, đã bỏ Dynamic khỏi lineup).
 - Có thể thêm “Early foundations” nhỏ cho các website học kỳ cũ, nhưng không làm lu mờ 6 dự án chính.
 - Phần About/Contact ngắn dùng dữ liệu thật từ portfolio cũ: tên, vai trò, email, địa điểm, GitHub, CV nếu còn dùng.
 - Hỗ trợ tiếng Việt trước; cấu trúc nội dung cho phép tiếng Anh.
@@ -77,9 +77,9 @@ Thành công tối thiểu:
 - Control Desk: mission-control machine — orbit/lanes của agents, job cards đi qua review gate, quota rings.
 - DuoSync: hai bàn làm việc/nodes nối bằng các luồng PRD, demo, báo giá, bàn giao; AI office như tòa nhà mô phỏng.
 - Reel Desk: conveyor/pipeline dọc — idea, script, verification, voice, render, approval, publish gates.
-- IELTS Tutor: layered open book/reading prism — passage, vocabulary, writing feedback, speaking/listening stations.
+- Tern: layered open book/reading prism — passage, vocabulary, writing feedback, speaking/listening stations.
 - LexiNote: notebook và floating word particles — capture, dictionary, SRS cards, notes.
-- Dynamic Taskbar: precision horizontal instrument — CPU/GPU/RAM/SSD gauges và một “dynamic island” trung tâm.
+- PaintCode Finder: lookup console — biển UK/VIN vào, xác minh credit Stripe, mã sơn OEM ra.
 
 ## 5. Kiến trúc kỹ thuật
 

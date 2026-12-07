@@ -36,7 +36,7 @@ Visitors may use reduced-motion settings, low-power mobile devices, or browsers 
 - Do not expose private customer data, secrets, tokens, personal message content or private operational details in copy, screenshots or generated media.
 - Demonstrations may be stylized and synthetic, but must be labelled or framed as visualizations rather than real production data when they depict internal systems.
 - Factual claims already evidenced in the old portfolio include the owner's name, email, phone, location, GitHub identity, FPT PolySchool education, older frontend work, English self-assessment and hobby list. Treat phone/reference details as optional and avoid making them more prominent than needed.
-- Project source material available locally includes Control Desk, DuoSync, Dynamic Taskbar, IELTS Tutor, LexiNote and Reel Desk/YouTube Shorts automation. Older student work in the existing portfolio can be mentioned as early foundations, not the main proof.
+- Project source material available locally includes Control Desk, DuoSync, Tern (formerly IELTS Tutor, renamed at user request), LexiNote, Reel Desk/YouTube Shorts automation and PaintCode Finder (live at paint-code-lookup-saas.vercel.app, built together with Phong). Dynamic Taskbar was removed from the lineup at user request (06/12/2026). Older student work in the existing portfolio can be mentioned as early foundations, not the main proof.
 
 ## Brand Commitments
 
