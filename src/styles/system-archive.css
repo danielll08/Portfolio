@@ -2013,6 +2013,7 @@ html {
   }
 
   .film-chapter--systems .archive-row__summary,
+  .film-chapter--systems .archive-row__technologies,
   .film-chapter--systems .archive-row__steps {
     display: none;
   }
@@ -2803,7 +2804,7 @@ html {
 
 @media (min-width: 721px) {
   .film-chapter--systems {
-    padding-top: calc(var(--film-bar) + clamp(14px, 2.5svh, 34px));
+    padding-top: var(--film-bar);
     padding-bottom: calc(var(--film-bar) + clamp(16px, 2.7svh, 38px));
   }
 
@@ -3146,11 +3147,6 @@ html {
     text-align: right;
   }
 
-  .film-chapter--systems .archive-row,
-  .archive-row {
-    min-height: 66px;
-  }
-
   .archive-command__telemetry {
     gap: 3px;
     padding-top: 4px;
@@ -3194,4 +3190,38 @@ html {
     gap: 4px;
     margin-bottom: 4px;
   }
+}
+
+@media (min-width: 721px) {
+  .film-chapter--systems .system-archive {
+    display: grid;
+    min-height: calc(100svh - (var(--film-bar) * 2));
+  }
+
+  .film-chapter--systems .system-archive__frame {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .film-chapter--systems .system-archive__console {
+    align-items: stretch;
+    grid-template-rows: minmax(0, 1fr) auto;
+    min-height: 0;
+  }
+
+  .film-chapter--systems .system-archive__ledger {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .film-chapter--systems .archive-row {
+    flex: 1 1 0;
+    min-height: 48px;
+    max-height: 76px;
+  }
+}
+
+.film-chapter--systems .system-archive__console {
+  --motion-parallax: 0px;
 }
