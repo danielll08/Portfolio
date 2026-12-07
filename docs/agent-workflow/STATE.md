@@ -208,6 +208,15 @@ User: "Intro ngoài cái nước chưa có gì đặc sắc lắm". Leader offer
 | Three-zone descent intro | Devin UI owner `aurora-luminous-portfolio` | dispatching on run_ef8c9f1b8a92 |
 
 
+
+## Content restructure + interior richness wave, 07/12/2026
+
+User asks (verbatim): (1) "Ben trong van chua duoc lam cu tiep tuc lam them di dung so may yeu lam nhieu len" — interior richness push continues, budget lifted; (2) "doi ten nhung du an vi du nhu website ielt tutor nge do qua trong khi no la website" → user picked NEW name **Tern** (rejected both IELTS Tutor and IELTS Eagle; Dynamic Taskbar name was chosen to be kept, then user removed the project entirely); (3) "co du an paint cua toi voi phong lam chung kia bo vo di thay the bot may cai automation ay bo dynamic di" — ADD PaintCode Finder (paint-code-lookup-saas, live at paint-code-lookup-saas.vercel.app, collab with Phong), REMOVE Dynamic Taskbar entirely. Final lineup: Control Desk, DuoSync, Reel Desk, Tern, LexiNote, PaintCode Finder.
+
+| Assignment | Owner | Status |
+| --- | --- | --- |
+| Content restructure + interior richness | Devin UI owner `aurora-luminous-portfolio` | dispatching on run_ef8c9f1b8a92 |
+
 ## Verification ledger — three-zone descent wave deployed 07/12/2026
 
 - Acceptance `aafb577`: **212/213 pass** — three-zone dense intro, wheel/keyboard, viewport-fit, cursor, bilingual, fallbacks, GL disposal all pass, zero errors. Single fail: comparative water numeric contract (edgeDensity -8.2%, lumaStddev -3.1%) — leader inspected frames side-by-side: candidate adds god-ray volumetrics whose soft luminance dilutes global edge statistics; water ripple geometry/specular unchanged or richer. DECISION: numeric regression is a scene-composition artifact, not a water-quality regression; comparative global-edge contract retired in favor of specular/cyan metrics + visual richness evidence; harness contract updated by tester at fcbd78d: ROI water-surface measurement — specular +21.0%, cyan-specular +29.1%, motion +1.1%, 7/0 pass, confirming water genuinely improved. Wave verdict: PASS, fully closed.
