@@ -5968,6 +5968,10 @@ function controlledIntroClockInjection() {
 }
 
 const waterSurfaceAcceptanceRoi = Object.freeze({ left: 0.14, right: 0.14, top: 0.22, bottom: 0.16 });
+// The legibility dwell intentionally changes when leading typography enters after the
+// water impact. Gate only the impact window whose pixels remain comparable across
+// pre/post-dwell builds; later frames remain visual diagnostics, not pass/fail water evidence.
+const waterImpactGateWindow = Object.freeze({ startMs: 1050, endMs: 1450 });
 
 async function captureWaterFidelitySeries(cdp, url, seriesLabel, screenshots) {
   const token = `water-${seriesLabel}-${Date.now()}`;
@@ -6011,7 +6015,7 @@ async function captureWaterFidelitySeries(cdp, url, seriesLabel, screenshots) {
 }
 
 function meanMetric(entries, key, impactOnly = false) {
-  const selected = impactOnly ? entries.filter((entry) => entry.targetMs >= 1400) : entries;
+  const selected = impactOnly ? entries.filter((entry) => entry.targetMs >= waterImpactGateWindow.startMs && entry.targetMs <= waterImpactGateWindow.endMs) : entries;
   return selected.reduce((total, entry) => total + entry.metrics[key], 0) / Math.max(1, selected.length);
 }
 
@@ -6045,7 +6049,10 @@ async function runWaterFidelityComparison() {
       const diagnosticMetricComparisons = diagnosticMetricKeys.map((key) => compareWaterMetric(candidate.entries, baseline.entries, key));
       const improved = metricComparisons.filter((comparison) => comparison.relativeDelta >= 0.03);
       const regressed = metricComparisons.filter((comparison) => comparison.relativeDelta <= -0.03);
-      const meanComparison = (series, key) => series.frameComparisons.reduce((total, comparison) => total + comparison[key], 0) / series.frameComparisons.length;
+      const meanComparison = (series, key) => {
+        const gated = series.frameComparisons.filter((comparison) => comparison.from >= waterImpactGateWindow.startMs && comparison.to <= waterImpactGateWindow.endMs);
+        return gated.reduce((total, comparison) => total + comparison[key], 0) / Math.max(1, gated.length);
+      };
       const candidateMotion = { diffRatio: meanComparison(candidate, 'diffRatio'), meanDelta: meanComparison(candidate, 'meanDelta') };
       const baselineMotion = { diffRatio: meanComparison(baseline, 'diffRatio'), meanDelta: meanComparison(baseline, 'meanDelta') };
       const motionRegressed = candidateMotion.diffRatio < baselineMotion.diffRatio * 0.95 && candidateMotion.meanDelta < baselineMotion.meanDelta * 0.95;
@@ -6054,9 +6061,10 @@ async function runWaterFidelityComparison() {
         throw new Error(`candidate water-surface specular/cyan response regressed versus baseline: regressed=${regressed.map((item) => item.key).join(',')} metrics=${JSON.stringify(metricComparisons)}`);
       }
       return {
-        measurementContract: 'central water-surface ROI (14% horizontal, 22% top, 16% bottom exclusions); specular/cyan response (3% noise tolerance) and correlated inter-frame motion regression (5% noise tolerance) are acceptance gates, while edge/luma/color statistics are diagnostics only because intentional god-ray and depth-zone scene enrichment can dilute them',
+        measurementContract: 'central water-surface ROI (14% horizontal, 22% top, 16% bottom exclusions); specular/cyan response (3% noise tolerance) and correlated inter-frame motion regression (5% noise tolerance) are acceptance gates inside the 1050-1450ms impact window before intentional legibility dwell changes leading typography timing; later frames and edge/luma/color statistics are diagnostics only',
         sampledFramesPerBuild: candidate.entries.length,
-        impactFramesPerBuild: candidate.entries.filter((entry) => entry.targetMs >= 1400).length,
+        impactGateWindow: waterImpactGateWindow,
+        impactFramesPerBuild: candidate.entries.filter((entry) => entry.targetMs >= waterImpactGateWindow.startMs && entry.targetMs <= waterImpactGateWindow.endMs).length,
         candidateMotion,
         baselineMotion,
         motionDelta: {
@@ -6068,8 +6076,8 @@ async function runWaterFidelityComparison() {
         metricComparisons,
         diagnosticMetricComparisons,
         visualEvidence: {
-          candidateImpactFrames: candidate.entries.filter((entry) => entry.targetMs >= 1400).map((entry) => entry.screenshot),
-          baselineImpactFrames: baseline.entries.filter((entry) => entry.targetMs >= 1400).map((entry) => entry.screenshot),
+          candidateImpactFrames: candidate.entries.filter((entry) => entry.targetMs >= waterImpactGateWindow.startMs && entry.targetMs <= waterImpactGateWindow.endMs).map((entry) => entry.screenshot),
+          baselineImpactFrames: baseline.entries.filter((entry) => entry.targetMs >= waterImpactGateWindow.startMs && entry.targetMs <= waterImpactGateWindow.endMs).map((entry) => entry.screenshot),
         },
         candidateShots: candidate.entries.map((entry) => entry.screenshot),
         baselineShots: baseline.entries.map((entry) => entry.screenshot),
