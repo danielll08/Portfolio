@@ -13,13 +13,31 @@ import { StaticExhibition } from './components/StaticExhibition';
 import { SystemArchive } from './components/SystemArchive';
 import { useScrollMotionSystem } from './components/useScrollSequence';
 import { cinematicChapters } from './content/cinematic';
-import { useLanguage } from './content/language';
+import { formatCopy, useLanguage } from './content/language';
 import { profile } from './content/profile';
 import { projects } from './content/projects';
 import type { CinematicChapterId, ProjectId } from './content/types';
 
 const CinematicSignal = lazy(() => import('./scene/CinematicSignal'));
 const motionQuery = '(prefers-reduced-motion: reduce)';
+
+const heroSatellites = Array.from({ length: 12 }, (_, index) => ({
+  angle: index * 30 + (index % 2 ? 9 : -6),
+  radius: 35 + (index % 4) * 5,
+  size: 3 + (index % 3),
+  delay: -(index * 1.7),
+  duration: 18 + (index % 5) * 3.5,
+}));
+
+const heroSnow = Array.from({ length: 28 }, (_, index) => ({
+  x: (index * 37) % 100,
+  y: (index * 53) % 100,
+  size: 1.4 + (index % 4) * 0.55,
+  drift: ((index % 7) - 3) * 8,
+  duration: 15 + (index % 6) * 3,
+  delay: -(index * 1.13),
+  alpha: 0.18 + (index % 5) * 0.08,
+}));
 
 function Chapter({ id, title, children }: { id: CinematicChapterId; title: string; children: ReactNode }) {
   return (
@@ -425,8 +443,39 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
         <div inert={showBoot}>
           <Blueprint onUnavailable={onUnavailable} />
           <Chapter id="hero" title="hero-title">
-            <div className="film-hero-orbit" data-parallax="-38" aria-hidden="true">
-              <Suspense fallback={null}><CinematicSignal variant="blueprint" onUnavailable={onUnavailable} /></Suspense>
+            <div className="hero-observatory" aria-hidden="true">
+              <div className="hero-depth-haze"><i /><i /><i /></div>
+              <div className="hero-godrays"><i /><i /><i /></div>
+              <div className="hero-instrument-stage" data-parallax="-38">
+                <div className="film-hero-orbit">
+                  <Suspense fallback={null}><CinematicSignal variant="blueprint" onUnavailable={onUnavailable} /></Suspense>
+                </div>
+                <div className="hero-instrument-glow" />
+                <div className="hero-orbit-ring hero-orbit-ring--outer"><i /></div>
+                <div className="hero-orbit-ring hero-orbit-ring--middle"><i /></div>
+                <div className="hero-orbit-ring hero-orbit-ring--inner"><i /></div>
+                <div className="hero-scan-sweep" />
+                <div className="hero-satellites">
+                  {heroSatellites.map((satellite, index) => <i key={index} style={{
+                    '--satellite-angle': `${satellite.angle}deg`,
+                    '--satellite-radius': `${satellite.radius}%`,
+                    '--satellite-size': `${satellite.size}px`,
+                    '--satellite-delay': `${satellite.delay}s`,
+                    '--satellite-duration': `${satellite.duration}s`,
+                  } as CSSProperties} />)}
+                </div>
+              </div>
+              <div className="hero-marine-snow">
+                {heroSnow.map((mote, index) => <i key={index} style={{
+                  '--mote-x': `${mote.x}%`,
+                  '--mote-y': `${mote.y}%`,
+                  '--mote-size': `${mote.size}px`,
+                  '--mote-drift': `${mote.drift}px`,
+                  '--mote-duration': `${mote.duration}s`,
+                  '--mote-delay': `${mote.delay}s`,
+                  '--mote-alpha': mote.alpha,
+                } as CSSProperties} />)}
+              </div>
             </div>
             <div className="film-hero-copy">
               <h1 id="hero-title" className="film-title daniel-wordmark" data-word="DANIEL" tabIndex={-1}><span>DANIEL</span><em>.</em></h1>
@@ -436,7 +485,10 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
                   <p className="film-mono hero-location">{localize(profile.location)} · {copy.hero.privateConsole}</p>
                   <p className="hero-thesis">{localize(profile.positioning)}</p>
                 </div>
-                <a className="film-button" href="#project-index" data-cursor={copy.cursor.openProject}>{copy.hero.viewProjects} <FilmIcon name="downRight" /></a>
+                <div className="hero-action-row">
+                  <a className="film-button hero-view-work" href="#project-index" data-cursor={copy.cursor.openProject}>{copy.hero.viewProjects} <FilmIcon name="downRight" /></a>
+                  <span className="hero-action-meta film-mono">{formatCopy(copy.projects.indexSystems, { count: orderLabel(projects.length) })}</span>
+                </div>
               </div>
               <div className="hero-tech-belt" aria-label={copy.hero.technologyAria}>
                 <span className="hero-tech-label film-mono">{copy.hero.technologyLabel}</span>
