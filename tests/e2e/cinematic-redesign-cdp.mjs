@@ -1782,6 +1782,7 @@ const introContinuitySnapshotExpression = String.raw`(() => {
       display: style.display,
       visibility: style.visibility,
       opacity: Number.parseFloat(style.opacity) || 0,
+      textShadow: style.textShadow,
     };
   };
   const filterBlur = (value) => {
@@ -1849,6 +1850,24 @@ const introContinuitySnapshotExpression = String.raw`(() => {
         identity: textState(copy?.querySelector('p')),
         technologies: textState(copy?.querySelector(':scope > span')),
         depth: textState(panel.querySelector('.intro-project-depth')),
+        copyStyle: (() => {
+          if (!copy) return null;
+          const style = getComputedStyle(copy);
+          return {
+            opacity: Number.parseFloat(style.opacity) || 0,
+            rect: rectOf(copy),
+            paddingLeft: Number.parseFloat(style.paddingLeft) || 0,
+            paddingRight: Number.parseFloat(style.paddingRight) || 0,
+            paddingTop: Number.parseFloat(style.paddingTop) || 0,
+            paddingBottom: Number.parseFloat(style.paddingBottom) || 0,
+            borderRadius: Number.parseFloat(style.borderTopLeftRadius) || 0,
+            backgroundImage: style.backgroundImage,
+            boxShadow: style.boxShadow,
+            backdropFilter: style.backdropFilter,
+          };
+        })(),
+        stopCopyOpacity: Number.parseFloat(panel.style.getPropertyValue('--stop-copy-opacity') || '1') || 0,
+        chain: textState(copy?.querySelector('.intro-project-chain')),
         artifact: { exists: Boolean(artifact), rect: rectOf(artifact) },
         capture: {
           exists: Boolean(captureImage),
@@ -2114,6 +2133,70 @@ function validateProjectDepthStopState(state, expectedProject, stop, stopIndex, 
   return { issues, evidence };
 }
 
+function analyzeIntroLegibilityFrames(introSamples, mobile, language) {
+  const issues = [];
+  const evidence = [];
+  const reelSamples = introSamples.filter((sample) => sample.scene === 'project-reel-one' || sample.scene === 'project-reel-two');
+  const transitionSamples = reelSamples.filter((sample) => sample.targetTransition);
+  const expectedTransitionCount = Math.max(0, introContract.projectStops.length - 1);
+  if (transitionSamples.length < expectedTransitionCount) {
+    issues.push(`dense legibility probe captured only ${transitionSamples.length}/${expectedTransitionCount} targeted project-to-project mid-transition frames`);
+  }
+  const transitionPairs = new Set();
+  for (const sample of reelSamples) {
+    const states = sample.projectStops ?? [];
+    const at = `${sample.scene}@${Math.round(sample.elapsedMs)}ms`;
+    if (states.length !== expectedProjects.length) {
+      issues.push(`${at} project depth-stop state count ${states.length}, not six`);
+      continue;
+    }
+    const overBlur = states.filter((state) => state.blur > 0.66);
+    if (overBlur.length > 0) issues.push(`${at} project-stop blur cap exceeded: ${overBlur.map((state) => `${state.projectId}@${state.blur}px`).join(',')}`);
+    const copyVisible = states.filter((state) => ((state.copyStyle?.opacity ?? 1) * state.opacity) > 0.25 || ((state.stopCopyOpacity ?? 1) * state.opacity) > 0.25);
+    const mechanismActive = Number.isFinite(sample.cameraX) && sample.cameraX >= 2.8 && sample.cameraX <= 8.2;
+    if (copyVisible.length !== 1 && (mechanismActive || copyVisible.length > 1)) {
+      issues.push(`${at} readable project copy is ambiguous/absent (${copyVisible.map((state) => state.projectId).join(',') || 'none'} visible, camera=${sample.cameraX})`);
+      continue;
+    }
+    if (copyVisible.length === 0) continue;
+    const focal = copyVisible[0];
+    const copy = focal.copyStyle;
+    const frameProblems = [];
+    if (focal.opacity < 0.58) frameProblems.push(`panel opacity ${focal.opacity}`);
+    if (focal.blur > 0.66) frameProblems.push(`panel blur ${focal.blur}px`);
+    if (!copy || copy.opacity < 0.95) frameProblems.push(`copy opacity ${copy?.opacity ?? 'missing'}`);
+    if (!copy || !copy.backgroundImage.includes('linear-gradient') || !copy.backgroundImage.includes('radial-gradient')) frameProblems.push('reading scrim is not layered dark paneling');
+    if (!copy || !String(copy.backdropFilter).includes('blur')) frameProblems.push(`reading scrim backdrop missing: ${copy?.backdropFilter}`);
+    if (!copy || copy.boxShadow === 'none') frameProblems.push('reading scrim elevation shadow missing');
+    if (!copy || copy.borderRadius < (mobile ? 14 : 18) || copy.paddingLeft < (mobile ? 9 : 12) || copy.paddingTop < (mobile ? 9 : 12)) frameProblems.push(`reading scrim padding/radius too small: ${JSON.stringify(copy)}`);
+    if (!focal.title || focal.title.fontSize < (mobile ? 28 : 42) || !focal.title.textShadow || focal.title.textShadow === 'none') frameProblems.push(`title not crisp/legible: ${JSON.stringify(focal.title)}`);
+    if (!focal.identity || focal.identity.fontSize < 9.2 || !focal.identity.textShadow || focal.identity.textShadow === 'none') frameProblems.push(`identity copy not crisp/legible: ${JSON.stringify(focal.identity)}`);
+    if (!focal.depth || focal.depth.opacity < 0.95 || !focal.depth.text.includes('/ 06')) frameProblems.push(`depth marker not co-visible/legible: ${JSON.stringify(focal.depth)}`);
+    const leakingCopy = states.filter((state) => state.projectId !== focal.projectId && ((state.copyStyle?.opacity ?? 0) > 0.08 || state.stopCopyOpacity > 0.08));
+    if (leakingCopy.length > 0) frameProblems.push(`non-focal copy leaks: ${leakingCopy.map((state) => `${state.projectId}@${state.copyStyle?.opacity ?? state.stopCopyOpacity}`).join(',')}`);
+    if (frameProblems.length > 0) issues.push(`${at} ${focal.projectId} copy is not legible during dense playback: ${frameProblems.join(' | ')}`);
+    if (sample.targetTransition) {
+      transitionPairs.add(sample.targetTransition);
+      const cameraFraction = Math.abs((sample.cameraX ?? 0) % 1);
+      const nearHalf = Math.abs(cameraFraction - 0.5) < 0.22;
+      if (!nearHalf) issues.push(`${at} targeted transition frame is not near the halfway camera position: camera=${sample.cameraX}, pair=${sample.targetTransition}`);
+      evidence.push({
+        pair: sample.targetTransition,
+        elapsedMs: Math.round(sample.elapsedMs),
+        cameraX: sample.cameraX,
+        focalProject: focal.projectId,
+        focalBlur: focal.blur,
+        panelOpacity: focal.opacity,
+        copyOpacity: copy?.opacity ?? null,
+        titleFontSize: focal.title?.fontSize ?? null,
+        screenshot: sample.screenshot ?? null,
+      });
+    }
+  }
+  if (transitionPairs.size < expectedTransitionCount) issues.push(`targeted mid-transition coverage missed pairs: ${transitionPairs.size}/${expectedTransitionCount}`);
+  return { issues, evidence, sampledFrames: reelSamples.length, transitionFrames: transitionSamples.length };
+}
+
 function analyzeProjectDepthStops(introSamples, mobile, language) {
   const issues = [];
   const evidence = [];
@@ -2268,10 +2351,12 @@ function analyzeIntroContinuitySamples(samples, mobile, language) {
 
   const depthStops = analyzeProjectDepthStops(introSamples, mobile, language);
   issues.push(...depthStops.issues);
+  const legibility = analyzeIntroLegibilityFrames(introSamples, mobile, language);
+  issues.push(...legibility.issues);
   const depthZones = analyzeIntroDepthZones(introSamples, { mobile, language, rootDir, introContract });
   issues.push(...depthZones.issues);
 
-  return { issues, sampleCount: introSamples.length, sceneIds, cameraDeltas: deltas, movingSteps, continuousSmallSteps, firstCanvasScene: firstCanvasIndex >= 0 ? introSamples[firstCanvasIndex].scene : null, chromelessFrames: chromelessFrames.length, openingScene: introSamples[0]?.scene ?? null, openingElapsedMs: introSamples[0]?.elapsedMs ?? null, depthStopEvidence: depthStops.evidence, readableDepthStops: depthStops.evidence.length, depthZoneEvidence: depthZones.evidence };
+  return { issues, sampleCount: introSamples.length, sceneIds, cameraDeltas: deltas, movingSteps, continuousSmallSteps, firstCanvasScene: firstCanvasIndex >= 0 ? introSamples[firstCanvasIndex].scene : null, chromelessFrames: chromelessFrames.length, openingScene: introSamples[0]?.scene ?? null, openingElapsedMs: introSamples[0]?.elapsedMs ?? null, depthStopEvidence: depthStops.evidence, readableDepthStops: depthStops.evidence.length, legibilityEvidence: legibility.evidence, transitionLegibilityFrames: legibility.transitionFrames, depthZoneEvidence: depthZones.evidence };
 }
 
 async function testIntroContinuitySequence(cdp, results, screenshots, label, mobile, language = 'vi') {
@@ -2301,6 +2386,16 @@ async function testIntroContinuitySequence(cdp, results, screenshots, label, mob
       const targetTimes = [];
       for (let time = 0; time <= introContract.durationMs - 430; time += 350) targetTimes.push(time);
       for (const stop of introContract.projectStops) targetTimes.push(((stop.start + stop.end) / 2) * 1000);
+      const transitionTargets = [];
+      for (let index = 0; index < introContract.projectStops.length - 1; index += 1) {
+        const from = introContract.projectStops[index];
+        const to = introContract.projectStops[index + 1];
+        const fromMid = (from.start + from.end) / 2;
+        const toMid = (to.start + to.end) / 2;
+        const time = (fromMid + (toMid - fromMid) * 0.72) * 1000;
+        transitionTargets.push({ pair: `${from.projectId}>${to.projectId}`, time });
+        targetTimes.push(time);
+      }
       targetTimes.push(introContract.durationMs - 120);
       targetTimes.sort((a, b) => a - b);
       const waterEndMs = (introContract.scenes.find((scene) => scene.id === 'water-drop')?.end ?? 0) * 1000;
@@ -2324,6 +2419,7 @@ async function testIntroContinuitySequence(cdp, results, screenshots, label, mob
         continuity.elapsedMs = continuity.now;
         continuity.targetMs = targetMs;
         continuity.targetDepthStop = introContract.projectStops.find((stop) => Math.abs(((stop.start + stop.end) / 2) * 1000 - targetMs) < 2)?.projectId ?? null;
+        continuity.targetTransition = transitionTargets.find((target) => Math.abs(target.time - targetMs) < 2)?.pair ?? null;
         continuity.sequenceIndex = index;
         if (!continuity.scene && samples.length > 12) break;
         if (continuity.scene) {
@@ -2362,6 +2458,8 @@ async function testIntroContinuitySequence(cdp, results, screenshots, label, mob
         targetFrameCount: targetTimes.length,
         depthStopFrames: analysis.depthStopEvidence,
         readableDepthStops: analysis.readableDepthStops,
+        transitionLegibilityFrames: analysis.transitionLegibilityFrames,
+        transitionLegibilityEvidence: analysis.legibilityEvidence,
         depthZoneEvidence: analysis.depthZoneEvidence,
         controlledIntroClock: true,
       };
@@ -4905,6 +5003,11 @@ const interiorOceanExpression = String.raw`(() => {
     const style = getComputedStyle(element);
     return String(style.animationName).includes(expectedName) && Number.parseFloat(style.animationDuration) > 0;
   }).length;
+  const rectOf = (element) => {
+    if (!element) return null;
+    const rect = element.getBoundingClientRect();
+    return { left: number(rect.left), top: number(rect.top), right: number(rect.right), bottom: number(rect.bottom), width: number(rect.width), height: number(rect.height) };
+  };
   const shell = document.querySelector('[data-cinematic-shell]');
   const shellStyle = shell ? getComputedStyle(shell) : null;
   const ocean = document.querySelector('.interior-ocean');
@@ -4915,6 +5018,12 @@ const interiorOceanExpression = String.raw`(() => {
   const heroAfter = styleOf(heroChapter, '::after');
   const orbit = document.querySelector('.hero-orbit, .film-hero-orbit');
   const wordmark = document.querySelector('.daniel-wordmark');
+  const observatory = document.querySelector('.hero-observatory');
+  const stage = document.querySelector('.hero-instrument-stage');
+  const scan = document.querySelector('.hero-scan-sweep');
+  const actionRow = document.querySelector('.hero-action-row');
+  const viewWork = document.querySelector('.hero-view-work');
+  const actionMeta = document.querySelector('.hero-action-meta');
   const inlineVar = (name) => shell?.style.getPropertyValue(name)?.trim() ?? '';
   const computedVar = (name) => shellStyle?.getPropertyValue(name)?.trim() ?? '';
   return {
@@ -4969,6 +5078,31 @@ const interiorOceanExpression = String.raw`(() => {
       orbitTransform: orbit ? getComputedStyle(orbit).transform : null,
       orbitFilter: orbit ? getComputedStyle(orbit).filter : null,
       wordmarkTextShadow: wordmark ? getComputedStyle(wordmark).textShadow : null,
+      observatory: {
+        exists: Boolean(observatory),
+        ariaHidden: observatory?.getAttribute('aria-hidden') ?? null,
+        pointerEvents: observatory ? getComputedStyle(observatory).pointerEvents : null,
+        rect: rectOf(observatory),
+        stageRect: rectOf(stage),
+        stageTransform: stage ? getComputedStyle(stage).transform : null,
+        stageFilter: stage ? getComputedStyle(stage).filter : null,
+        canvasCount: observatory?.querySelectorAll('canvas').length ?? 0,
+        godrayCount: document.querySelectorAll('.hero-godrays i').length,
+        godrayAnimatedCount: animatedCount('.hero-godrays i', 'hero-ray-breathe'),
+        ringCount: document.querySelectorAll('.hero-orbit-ring').length,
+        ringAnimatedCount: [...document.querySelectorAll('.hero-orbit-ring')].filter((element) => String(getComputedStyle(element).animationName).includes('hero-ring-spin') && Number.parseFloat(getComputedStyle(element).animationDuration) > 0).length,
+        scanAnimation: scan ? getComputedStyle(scan).animationName : null,
+        scanDuration: scan ? getComputedStyle(scan).animationDuration : null,
+        satelliteCount: document.querySelectorAll('.hero-satellites i').length,
+        satelliteAnimatedCount: animatedCount('.hero-satellites i', 'hero-satellite-orbit'),
+        snowCount: document.querySelectorAll('.hero-marine-snow i').length,
+        snowAnimatedCount: animatedCount('.hero-marine-snow i', 'hero-snow-drift'),
+        glowAnimation: document.querySelector('.hero-instrument-glow') ? getComputedStyle(document.querySelector('.hero-instrument-glow')).animationName : null,
+        actionRow: rectOf(actionRow),
+        viewWork: { rect: rectOf(viewWork), text: viewWork?.textContent?.replace(/\s+/g, ' ').trim() ?? '' },
+        actionMeta: { rect: rectOf(actionMeta), text: actionMeta?.textContent?.replace(/\s+/g, ' ').trim() ?? '' },
+        viewport: { width: window.innerWidth, height: window.innerHeight },
+      },
     },
     automationPackets: {
       count: document.querySelectorAll('.automation-flow-cards__current i').length,
@@ -4979,6 +5113,34 @@ const interiorOceanExpression = String.raw`(() => {
 
 function percentValue(value) {
   return Number.parseFloat(String(value).replace('%', '')) || 0;
+}
+
+function assertHeroObservatoryContract(hero, mobile, context) {
+  const observatory = hero?.observatory;
+  assert(observatory?.exists, `${context} hero observatory layer missing`);
+  assert(observatory.ariaHidden === 'true' && observatory.pointerEvents === 'none', `${context} hero observatory must be decorative/non-interactive: ${JSON.stringify(observatory)}`);
+  assert(observatory.canvasCount >= 1, `${context} hero observatory WebGL instrument canvas missing: ${JSON.stringify(observatory)}`);
+  assert(observatory.godrayCount >= 3 && observatory.godrayAnimatedCount >= 3, `${context} hero god rays missing/not animated: ${JSON.stringify(observatory)}`);
+  assert(observatory.ringCount >= 3 && observatory.ringAnimatedCount >= 3, `${context} layered hero orbit rings missing/not animated: rings=${observatory.ringAnimatedCount}/${observatory.ringCount}`);
+  assert(String(observatory.scanAnimation).includes('hero-scan-rotate') && Number.parseFloat(observatory.scanDuration) > 0, `${context} hero scan sweep missing/not animated: ${JSON.stringify(observatory)}`);
+  assert(observatory.satelliteCount >= 12 && observatory.satelliteAnimatedCount >= 12, `${context} hero satellite constellation incomplete/not animated: ${observatory.satelliteAnimatedCount}/${observatory.satelliteCount}`);
+  assert(observatory.snowCount >= 24 && observatory.snowAnimatedCount >= 24, `${context} hero marine snow incomplete/not animated: ${observatory.snowAnimatedCount}/${observatory.snowCount}`);
+  assert(String(observatory.glowAnimation).includes('hero-core-breathe'), `${context} hero core glow is not breathing: ${observatory.glowAnimation}`);
+  const rect = observatory.rect;
+  const stage = observatory.stageRect;
+  const viewport = observatory.viewport ?? rect;
+  assert(rect?.width > 300 && rect?.height > 300 && stage?.width > 300 && stage?.height > 300, `${context} hero observatory/stage geometry missing: ${JSON.stringify(observatory)}`);
+  const centerX = stage.left + stage.width / 2;
+  const centerY = stage.top + stage.height / 2;
+  if (mobile) {
+    assert(centerX > viewport.width * 0.35 && centerX < viewport.width * 0.65 && centerY < viewport.height * 0.5, `${context} mobile hero observatory is not centered in the upper composition: ${JSON.stringify({ viewport, stage, centerX, centerY })}`);
+  } else {
+    assert(centerX > viewport.width * 0.55 && stage.width >= 500, `${context} desktop hero observatory is not a substantial right-side instrument: ${JSON.stringify({ viewport, stage, centerX })}`);
+  }
+  const action = observatory.viewWork;
+  const meta = observatory.actionMeta;
+  assert(action?.rect && action.rect.width >= 120 && action.rect.height >= 44 && action.rect.left >= -2 && action.rect.right <= viewport.width + 2 && action.rect.bottom <= viewport.height + 2, `${context} integrated hero CTA is missing/below 44px/out of frame: ${JSON.stringify({ action, viewport })}`);
+  assert(meta?.text.length > 4 && meta.rect && meta.rect.height >= 28, `${context} integrated hero CTA system-count meta missing: ${JSON.stringify(meta)}`);
 }
 
 async function testInteriorOceanContract(cdp, results, screenshots, label, mobile) {
@@ -4997,6 +5159,7 @@ async function testInteriorOceanContract(cdp, results, screenshots, label, mobil
       assert(touchState.magneticAttributeCount === 0 && touchState.tiltLiveCount === 0, `touch/coarse leaks magnetic or tilt state: ${JSON.stringify(touchState)}`);
       assert(touchState.cursor.display === 'none' || (!touchState.cursor.visible && touchState.cursor.opacity === 0), `touch/coarse exposes the pointer lamp cursor: ${JSON.stringify(touchState.cursor)}`);
       assert(touchState.interior.count === 1 && touchState.interior.opacity > 0.12, `passive post-intro ocean ambience missing on touch (pointer effects must remain off): ${JSON.stringify(touchState.interior)}`);
+      assertHeroObservatoryContract(touchState.hero, true, `${label} touch`);
       await capture(screenshots, cdp, `${label}-interior-ocean-touch-passive-pointer-clean`);
       return {
         mobile: true,
@@ -5016,6 +5179,7 @@ async function testInteriorOceanContract(cdp, results, screenshots, label, mobil
     assert(ambient.interior.snowCount >= 24 && ambient.interior.snowAnimatedCount >= 24, `marine snow field missing/not animated: ${JSON.stringify(ambient.interior)}`);
     assert(ambient.interior.biolumeCount >= 12 && ambient.interior.biolumeAnimatedCount >= 12, `bioluminescent depth motes missing/not animated: ${JSON.stringify(ambient.interior)}`);
     assert(ambient.interior.depthBackground.includes('radial-gradient') && ambient.interior.depthBackground.includes('linear-gradient'), `interior depth backdrop is not layered: ${ambient.interior.depthBackground.slice(0, 240)}`);
+    assertHeroObservatoryContract(ambient.hero, false, `${label} desktop`);
 
     await moveMouse(cdp, 320, 680);
     await sleep(130);
@@ -6653,7 +6817,10 @@ async function runFallbackViewport({ label, width, height, mobile, mode }) {
       assert(state.pointerInlineCount === 0, `${mode} fallback leaks pointer-reactive hero shell variables: ${JSON.stringify(state.shellVars)}`);
       assert(state.motionInstrumentedPanelCount === 0, `${mode} fallback leaks live scroll-motion instrumentation: panels=${state.motionInstrumentedPanelCount}`);
       assert(state.automationPackets.count === 0 || state.automationPackets.animatedCount === 0, `${mode} fallback leaks animated scroll-lit automation packets: ${JSON.stringify(state.automationPackets)}`);
-      return { media: state.media, interiorCount: state.interior.count, pointerInlineCount: state.pointerInlineCount, motionInstrumentedPanelCount: state.motionInstrumentedPanelCount };
+      const heroObservatory = state.hero?.observatory;
+      const liveHeroAnimationCount = (heroObservatory?.godrayAnimatedCount ?? 0) + (heroObservatory?.ringAnimatedCount ?? 0) + (heroObservatory?.satelliteAnimatedCount ?? 0) + (heroObservatory?.snowAnimatedCount ?? 0) + (String(heroObservatory?.scanAnimation).includes('hero-scan-rotate') ? 1 : 0) + (String(heroObservatory?.glowAnimation).includes('hero-core-breathe') ? 1 : 0);
+      assert(!heroObservatory?.exists || liveHeroAnimationCount === 0, `${mode} fallback leaks live hero observatory animation: ${JSON.stringify(heroObservatory)}`);
+      return { media: state.media, interiorCount: state.interior.count, pointerInlineCount: state.pointerInlineCount, motionInstrumentedPanelCount: state.motionInstrumentedPanelCount, heroObservatoryExists: Boolean(heroObservatory?.exists), liveHeroAnimationCount };
     });
     await testSoftGeometryContract(browser.cdp, results, label, mode);
     await capture(screenshots, browser.cdp, `${label}-01-fallback-opening`);
