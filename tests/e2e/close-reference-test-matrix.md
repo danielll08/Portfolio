@@ -2,7 +2,7 @@
 
 Harness: `tests/e2e/cinematic-redesign-cdp.mjs` (production build or any `PORTFOLIO_URL`).
 Evidence: `.tmp/cinematic-e2e-evidence/`; report: `.tmp/cinematic-e2e-report.json`. The `PORTFOLIO_SCENARIO_FILTER=wavefix` targeted mode reruns comparative water fidelity, desktop/mobile VI+EN scroll-motion/archive coverage, and a three-frame desktop depth-stop spot check for fix waves.
-Viewports: 1440×900 desktop and 390×844 mobile for interaction regression, plus 1280×720, 1366×768, 1536×864 and 1920×1080 for the laptop viewport-fit matrix. Browser evidence uses headless Chromium with `--force-color-profile=srgb`.
+Viewports: 1440×900 desktop and 390×844 mobile for interaction regression, plus 1280×720, 1366×768, 1536×864 and 1920×1080 for the bilingual laptop viewport-fit matrix. Targeted repair mode also smoke-proves 6/6 project-feature plus 6/6 automation wheel activation in VI and EN at desktop/mobile. Browser evidence uses headless Chromium with `--force-color-profile=srgb`.
 
 The file name is retained for compatibility with earlier waves. The active contract is the Aurora Orbital Cinema direction in `PRD.md`, `DESIGN.md`, `src/content/cinematic.ts`, and `src/content/intro-sequence.ts`.
 

@@ -4161,6 +4161,30 @@ async function testScrollFirstSequences(cdp, results, screenshots, label, mobile
   });
 }
 
+
+async function testWheelSequenceSmoke(cdp, results, screenshots, label, mobile, language = 'vi') {
+  const expectedProjectPanelIds = expectedProjects.map((project) => `project-feature-${project.id}`);
+  const expectedAutomationPanelIds = expectedProjects.map((project) => `automation-system-${project.id}`);
+  await attempt(results, `${label}:project-feature-wheel-smoke-${language}`, async () => {
+    const outcome = await exerciseWheelSequence(cdp, 'project-feature', '[data-project-feature-panel]', expectedProjectPanelIds, mobile);
+    assert(outcome.lang === language, `project wheel smoke ran in wrong language: expected ${language}, got ${outcome.lang}`);
+    assert(outcome.missingVisible.length === 0, `project wheel smoke did not reveal 6/6 feature panels in ${language}: missing=${JSON.stringify(outcome.missingVisible)}`);
+    assert(outcome.missingActivated.length === 0, `project wheel smoke did not activate 6/6 feature panels in ${language}: missing=${JSON.stringify(outcome.missingActivated)}`);
+    assertResponsiveSafety(await snapshot(cdp));
+    await capture(screenshots, cdp, `${label}-${language}-project-wheel-smoke`);
+    return { panels: outcome.visible.length, activated: outcome.activated.length };
+  });
+  await attempt(results, `${label}:automation-wheel-smoke-${language}`, async () => {
+    const outcome = await exerciseWheelSequence(cdp, 'automation', '[data-automation-system-panel]', expectedAutomationPanelIds, mobile);
+    assert(outcome.lang === language, `automation wheel smoke ran in wrong language: expected ${language}, got ${outcome.lang}`);
+    assert(outcome.missingVisible.length === 0, `automation wheel smoke did not reveal 6/6 flows in ${language}: missing=${JSON.stringify(outcome.missingVisible)}`);
+    assert(outcome.missingActivated.length === 0, `automation wheel smoke did not activate 6/6 flows in ${language}: missing=${JSON.stringify(outcome.missingActivated)}`);
+    assertResponsiveSafety(await snapshot(cdp));
+    await capture(screenshots, cdp, `${label}-${language}-automation-wheel-smoke`);
+    return { panels: outcome.visible.length, activated: outcome.activated.length };
+  });
+}
+
 const radiusAuditExpression = String.raw`(() => {
   const groups = {
     hero: ['.film-hero-copy a[data-cursor]', '.hero-tech-track li'],
@@ -5427,6 +5451,15 @@ const viewportFitMeasurementExpression = String.raw`(() => {
   const panel = (element) => element ? {
     id: element.id,
     rect: rectOf(element),
+    padding: (() => {
+      const style = getComputedStyle(element);
+      return {
+        top: number(Number.parseFloat(style.paddingTop)),
+        right: number(Number.parseFloat(style.paddingRight)),
+        bottom: number(Number.parseFloat(style.paddingBottom)),
+        left: number(Number.parseFloat(style.paddingLeft)),
+      };
+    })(),
     header: rectOf(element.querySelector('.automation-system-panel__header')),
     stage: rectOf(element.querySelector('.feature-stage')),
     details: rectOf(element.querySelector('.feature-details, .automation-readout')),
@@ -5521,7 +5554,10 @@ function viewportFitControlProblems(control, label) {
   const problems = [];
   const width = control.rect?.offsetWidth ?? 0;
   const height = control.rect?.offsetHeight ?? 0;
+  const renderedWidth = control.rect?.width ?? 0;
+  const renderedHeight = control.rect?.height ?? 0;
   if (width < 43.75 || height < 43.75) problems.push(`${label} layout target ${width}x${height} is below 44px`);
+  if (renderedWidth < 43.75 || renderedHeight < 43.75) problems.push(`${label} post-transform target ${renderedWidth}x${renderedHeight} is below 44px`);
   return problems;
 }
 
@@ -5588,6 +5624,9 @@ function validateFeaturePanelFit(measure, projectId) {
   const panel = measure.features.find((item) => item.id === `project-feature-${projectId}` || item.id === projectId);
   if (!panel) return [...problems, `${projectId} feature panel missing`];
   problems.push(...viewportFitRectProblems(panel.rect, usable, `${projectId} feature panel`, 3, measure.viewport.width));
+  if (!panel.padding || panel.padding.top < 51.75 || panel.padding.bottom < 51.75 || panel.padding.left < 46.75 || panel.padding.right < 46.75) {
+    problems.push(`${projectId} feature padding ${JSON.stringify(panel.padding)} is below the 52px vertical / 47px horizontal floor`);
+  }
   for (const [name, rect] of [['stage', panel.stage], ['details', panel.details], ['chain', panel.chain], ['action', panel.action]]) {
     problems.push(...viewportFitInsidePanelProblems(rect, panel.rect, usable, `${projectId} feature ${name}`));
   }
@@ -5603,6 +5642,9 @@ function validateAutomationPanelFit(measure, projectId) {
   const panel = measure.automations.find((item) => item.id === `automation-system-${projectId}` || item.id === projectId);
   if (!panel) return [...problems, `${projectId} automation panel missing`];
   problems.push(...viewportFitRectProblems(panel.rect, usable, `${projectId} automation panel`, 3, measure.viewport.width));
+  if (!panel.padding || panel.padding.top < 47.75 || panel.padding.bottom < 47.75 || panel.padding.left < 47.75 || panel.padding.right < 47.75) {
+    problems.push(`${projectId} automation padding ${JSON.stringify(panel.padding)} is below the 48px floor`);
+  }
   for (const [name, rect] of [['header', panel.header], ['readout', panel.details], ['chain', panel.chain]]) {
     problems.push(...viewportFitInsidePanelProblems(rect, panel.rect, usable, `${projectId} automation ${name}`));
   }
@@ -5720,8 +5762,8 @@ async function testViewportFitStaticChapters(cdp, results, screenshots, label) {
   });
 }
 
-async function testViewportFitSequences(cdp, results, screenshots, label) {
-  await attempt(results, `${label}:viewport-fit-feature-panels`, async () => {
+async function testViewportFitSequences(cdp, results, screenshots, label, language = 'vi') {
+  await attempt(results, `${label}:viewport-fit-feature-panels-${language}`, async () => {
     const problems = [];
     const geometry = {};
     for (const project of expectedProjects) {
@@ -5731,13 +5773,13 @@ async function testViewportFitSequences(cdp, results, screenshots, label) {
       problems.push(...validateFeaturePanelFit(measure, project.id));
       const panel = measure.features.find((item) => item.id === `project-feature-${project.id}`);
       geometry[project.id] = { panel: panel?.rect ?? null, details: panel?.details ?? null, chain: panel?.chain ?? null, usable: measure.usable };
-      if (project.id === expectedProjects[0].id) await capture(screenshots, cdp, `${label}-fit-feature-${project.id}`);
+      if (project.id === expectedProjects[0].id) await capture(screenshots, cdp, `${label}-fit-feature-${project.id}-${language}`);
     }
     assert(problems.length === 0, [...new Set(problems)].join(' | '));
     return geometry;
   });
 
-  await attempt(results, `${label}:viewport-fit-automation-panels`, async () => {
+  await attempt(results, `${label}:viewport-fit-automation-panels-${language}`, async () => {
     const problems = [];
     const geometry = {};
     for (const project of expectedProjects) {
@@ -5747,7 +5789,7 @@ async function testViewportFitSequences(cdp, results, screenshots, label) {
       problems.push(...validateAutomationPanelFit(measure, project.id));
       const panel = measure.automations.find((item) => item.id === `automation-system-${project.id}`);
       geometry[project.id] = { panel: panel?.rect ?? null, readout: panel?.details ?? null, chain: panel?.chain ?? null, usable: measure.usable };
-      if (project.id === expectedProjects[0].id) await capture(screenshots, cdp, `${label}-fit-automation-${project.id}`);
+      if (project.id === expectedProjects[0].id) await capture(screenshots, cdp, `${label}-fit-automation-${project.id}-${language}`);
     }
     assert(problems.length === 0, [...new Set(problems)].join(' | '));
     return geometry;
@@ -5774,7 +5816,11 @@ async function runViewportFitViewport({ label, width, height }) {
       await sleep(520);
     }
     await testViewportFitStaticChapters(browser.cdp, results, screenshots, label);
-    await testViewportFitSequences(browser.cdp, results, screenshots, label);
+    await testViewportFitSequences(browser.cdp, results, screenshots, label, 'vi');
+    await clickSelector(browser.cdp, '[data-language-toggle] button[lang="en"]', 0, { scrollIntoView: false });
+    await waitFor(browser.cdp, `document.documentElement.lang === 'en'`, 'viewport-fit English language state', 3500);
+    await sleep(360);
+    await testViewportFitSequences(browser.cdp, results, screenshots, label, 'en');
     info.final = await snapshot(browser.cdp);
   } catch (error) {
     record(results, `${label}:viewport-fit-scenario-fatal`, 'fail', error instanceof Error ? error.message : String(error));
@@ -5915,6 +5961,10 @@ async function runTargetedInteractiveViewport({ label, width, height, mobile }) 
     await sleep(500);
     await testRealProductImagery(browser.cdp, results, screenshots, label, mobile);
     await testRichnessContract(browser.cdp, results, info, screenshots, label, mobile);
+    await testWheelSequenceSmoke(browser.cdp, results, screenshots, label, mobile, 'vi');
+    await clickSelector(browser.cdp, '[data-language-toggle] button[lang="en"]', 0, { scrollIntoView: false });
+    await waitFor(browser.cdp, `document.documentElement.lang === 'en'`, 'targeted English language state', 3500);
+    await testWheelSequenceSmoke(browser.cdp, results, screenshots, label, mobile, 'en');
     info.final = await snapshot(browser.cdp);
   } catch (error) {
     record(results, `${label}:targeted-scenario-fatal`, 'fail', error instanceof Error ? error.message : String(error));
