@@ -10,6 +10,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import {
   attempt,
@@ -31,7 +32,7 @@ import {
   sleep,
   waitFor,
 } from './cdp-lib.mjs';
-import { comparePngFiles } from './png-lib.mjs';
+import { analyzePngFile, comparePngFiles } from './png-lib.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const e2eDir = path.dirname(__filename);
@@ -41,6 +42,12 @@ const evidenceDir = path.join(tmpDir, 'cinematic-e2e-evidence');
 const reportPath = path.join(tmpDir, 'cinematic-e2e-report.json');
 const matrixPath = path.join(e2eDir, 'close-reference-test-matrix.md');
 const appUrl = process.env.PORTFOLIO_URL ?? 'http://127.0.0.1:4173/Portfolio/';
+const baselineAppUrl = process.env.PORTFOLIO_BASELINE_URL ?? null;
+const sourceRoot = process.env.PORTFOLIO_SOURCE_ROOT
+  ? path.resolve(rootDir, process.env.PORTFOLIO_SOURCE_ROOT)
+  : rootDir;
+const expectedSourceSha = process.env.PORTFOLIO_EXPECTED_SHA ?? null;
+const scenarioFilter = process.env.PORTFOLIO_SCENARIO_FILTER ?? 'all';
 
 fs.mkdirSync(evidenceDir, { recursive: true });
 fs.mkdirSync(tmpDir, { recursive: true });
@@ -57,12 +64,12 @@ const expectedChapters = [
 ];
 
 const expectedProjects = [
-  { id: 'control-desk', order: 1, name: 'Control Desk', technologies: ['TypeScript', 'Node.js', 'SQLite', 'React', 'MCP'] },
-  { id: 'duosync', order: 2, name: 'DuoSync', technologies: ['Next.js', 'React', 'TypeScript', 'AI agents', 'Tailscale'] },
-  { id: 'reel-desk', order: 3, name: 'Reel Desk', technologies: ['Python', 'React', 'FFmpeg', 'YouTube API', 'TikTok API'] },
-  { id: 'ielts-tutor', order: 4, name: 'IELTS Tutor', technologies: ['Next.js', 'React', 'TypeScript', 'Tailwind CSS'] },
-  { id: 'lexinote', order: 5, name: 'LexiNote', technologies: ['Electron', 'React', 'TypeScript', 'Markdown/JSON', 'TTS'] },
-  { id: 'dynamic-taskbar', order: 6, name: 'Dynamic Taskbar', technologies: ['Quickshell', 'QML', 'Wayland', 'Omarchy'] },
+  { id: 'control-desk', order: 1, name: 'Control Desk', technologies: ['TypeScript', 'Node.js', 'SQLite', 'React', 'MCP'], visual: { type: 'capture', file: 'control-desk.webp', width: 1440, height: 900 } },
+  { id: 'duosync', order: 2, name: 'DuoSync', technologies: ['Next.js', 'React', 'TypeScript', 'AI agents', 'Tailscale'], visual: { type: 'capture', file: 'duosync.webp', width: 1280, height: 950 } },
+  { id: 'reel-desk', order: 3, name: 'Reel Desk', technologies: ['Python', 'React', 'FFmpeg', 'YouTube API', 'TikTok API'], visual: { type: 'capture', file: 'reel-desk.webp', width: 1440, height: 900 } },
+  { id: 'ielts-tutor', order: 4, name: 'IELTS Tutor', technologies: ['Next.js', 'React', 'TypeScript', 'Tailwind CSS'], visual: { type: 'capture', file: 'ielts-tutor.webp', width: 1440, height: 900 } },
+  { id: 'lexinote', order: 5, name: 'LexiNote', technologies: ['Electron', 'React', 'TypeScript', 'Markdown/JSON', 'TTS'], visual: { type: 'capture', file: 'lexinote.webp', width: 1440, height: 900 } },
+  { id: 'dynamic-taskbar', order: 6, name: 'Dynamic Taskbar', technologies: ['Quickshell', 'QML', 'Wayland', 'Omarchy'], visual: { type: 'faithful-artifact' } },
 ];
 
 const expectedIntroSceneIds = [
@@ -142,7 +149,7 @@ function validateIntroContract(contract) {
 }
 
 function validateHarnessAgainstSourceContract() {
-  const contractPath = path.join(rootDir, 'src/content/cinematic.ts');
+  const contractPath = path.join(sourceRoot, 'src/content/cinematic.ts');
   const source = fs.readFileSync(contractPath, 'utf8');
   const sourceIds = [...source.matchAll(/^\s+id: '([^']+)',$/gm)].map((match) => match[1]);
   const expectedIds = expectedChapters.map((chapter) => chapter.id);
@@ -163,13 +170,20 @@ function validateHarnessAgainstSourceContract() {
     if (!source.includes(selector)) throw new Error(`Harness DOM contract ${key}=${selector} is missing from src/content/cinematic.ts`);
   }
 
-  const introPath = path.join(rootDir, 'src/content/intro-sequence.ts');
+  const introPath = path.join(sourceRoot, 'src/content/intro-sequence.ts');
   const introContract = parseIntroContractSource(fs.readFileSync(introPath, 'utf8'));
   validateIntroContract(introContract);
-  const oceanSource = fs.readFileSync(path.join(rootDir, 'src/components/OrbitalIntroCanvas.tsx'), 'utf8');
-  for (const token of ['specular', 'foam', 'caustics', 'particleLayer', 'shaftA', 'OceanDepthCanvas', 'loseContext']) {
+  const oceanSource = fs.readFileSync(path.join(sourceRoot, 'src/components/OrbitalIntroCanvas.tsx'), 'utf8');
+  for (const token of ['specular', 'microFacet', 'foam', 'caustics', 'particleLayer', 'reboundSpray', 'interference', 'shaftA', 'OceanDepthCanvas', 'loseContext']) {
     if (!oceanSource.includes(token)) throw new Error(`ocean descent shader/cleanup contract missing ${token}`);
   }
+  const projectsSource = fs.readFileSync(path.join(sourceRoot, 'src/content/projects.ts'), 'utf8');
+  for (const project of expectedProjects.filter((item) => item.visual.type === 'capture')) {
+    const assetPath = `assets/project-captures/${project.visual.file}`;
+    if (!projectsSource.includes(assetPath)) throw new Error(`real-capture imagery contract missing ${assetPath} for ${project.id}`);
+    if (!fs.existsSync(path.join(sourceRoot, 'public', assetPath))) throw new Error(`capture asset ${assetPath} is absent from the exact source tree`);
+  }
+  if (/dynamic-taskbar[\s\S]{0,1200}visualAsset/.test(projectsSource)) throw new Error('dynamic-taskbar unexpectedly uses a captured visual instead of the privacy-safe faithful artifact');
   return introContract;
 }
 
@@ -570,6 +584,9 @@ const richnessSnapshotExpression = String.raw`(() => {
       artifactScanAnimation: feature?.querySelector('.artifact-preview') ? getComputedStyle(feature.querySelector('.artifact-preview'), '::after').animationName : null,
       artifactPlotAnimation: feature?.querySelector('.artifact-plot') ? getComputedStyle(feature.querySelector('.artifact-plot')).animationName : null,
       artifactPulseCount: feature?.querySelectorAll('.artifact-timeline i, .artifact-preview--reading i').length ?? 0,
+      realshotScanAnimation: feature?.querySelector('.artifact-realshot__scan') ? getComputedStyle(feature.querySelector('.artifact-realshot__scan')).animationName : null,
+      realshotGlintCount: feature?.querySelectorAll('.artifact-realshot__glint').length ?? 0,
+      realshotImageCount: feature?.querySelectorAll('.artifact-realshot img').length ?? 0,
     },
     automation: {
       tabCount: automationTabs.length,
@@ -1444,6 +1461,17 @@ const introContinuitySnapshotExpression = String.raw`(() => {
   const skip = document.querySelector('[data-skip-intro]');
   const skipRect = skip?.getBoundingClientRect();
   const skipHit = skipRect ? document.elementFromPoint(skipRect.left + skipRect.width / 2, skipRect.top + skipRect.height / 2) : null;
+  const visibleElement = (element) => {
+    if (!element) return false;
+    const style = getComputedStyle(element);
+    const rect = element.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.right > 0 && rect.top < window.innerHeight && rect.left < window.innerWidth && style.display !== 'none' && style.visibility !== 'hidden' && Number.parseFloat(style.opacity) > 0.03;
+  };
+  const chromeSelectors = '[data-hud-top], [data-hud-bottom], .chapter-rail, .film-hud-nav, .film-hud-menu, .film-hud-language, .film-hud-counter, .film-hud-meter, .film-progress-value, .film-clock, .film-status, .film-sound, .film-hud-action, .intro-register, .intro-timeline, [role="progressbar"]';
+  const visibleChrome = [...document.querySelectorAll(chromeSelectors)]
+    .filter((element) => !element.closest('[data-skip-intro]') && !element.hasAttribute('data-skip-intro') && visibleElement(element))
+    .map((element) => element.tagName.toLowerCase() + '.' + String(element.className).split(/\s+/).filter(Boolean).slice(0, 3).join('.'))
+    .slice(0, 12);
   const chrome = {
     immersion: Number.parseFloat(cinema?.style.getPropertyValue('--intro-immersion') || shell?.style.getPropertyValue('--intro-immersion') || '0') || 0,
     immersed: Boolean(cinema?.hasAttribute('data-intro-immersed') && shell?.hasAttribute('data-intro-immersed')),
@@ -1459,10 +1487,13 @@ const introContinuitySnapshotExpression = String.raw`(() => {
     sound: chromeState(document.querySelector('.film-sound')),
     skip: {
       ...chromeState(skip),
+      count: document.querySelectorAll('[data-skip-intro]').length,
       disabled: Boolean(skip?.disabled),
       tabIndex: skip?.tabIndex ?? null,
       hitSkip: Boolean(skip && skipHit && (skipHit === skip || skip.contains(skipHit))),
     },
+    visibleChromeCount: visibleChrome.length,
+    visibleChrome,
   };
   return {
     now: performance.now(),
@@ -1556,36 +1587,31 @@ function analyzeIntroContinuitySamples(samples) {
 
   const hiddenChrome = (state) => !state?.exists || state.display === 'none' || state.visibility === 'hidden' || state.opacity < 0.03 || state.rect.bottom < -2;
   const transparent = (value) => /rgba\([^)]+,\s*0(?:\.0+)?\s*\)|transparent/.test(value ?? '');
-  const midDescentSamples = introSamples.filter((sample) => sample.progress >= 0.3 && sample.progress <= 0.7);
-  if (midDescentSamples.length < 2) issues.push(`chromeless descent probe captured only ${midDescentSamples.length} samples in the 30-70% immersion band`);
-  for (const sample of midDescentSamples) {
+  const chromelessFrames = [];
+  for (const sample of introSamples) {
     const chrome = sample.chrome;
-    if (!chrome || chrome.immersion < 0.95 || !chrome.immersed) {
-      issues.push(`${sample.scene}@${Math.round(sample.elapsedMs)}ms is not fully immersed at progress ${sample.progress}: ${JSON.stringify(chrome?.immersion)}`);
+    if (!chrome) {
+      issues.push(`${sample.scene}@${Math.round(sample.elapsedMs)}ms continuity sample lacks chrome state`);
       continue;
     }
-    for (const [name, state] of Object.entries({ topHud: chrome.topHud, rail: chrome.rail, register: chrome.register, timeline: chrome.timeline, meter: chrome.meter, progressValue: chrome.progressValue, clock: chrome.clock, status: chrome.status, sound: chrome.sound })) {
-      if (!hiddenChrome(state)) issues.push(`${sample.scene}@${Math.round(sample.elapsedMs)}ms chrome/progress element remains visible mid-descent: ${name}=${JSON.stringify(state)}`);
+    const frameProblems = [];
+    if (chrome.visibleChromeCount !== 0) frameProblems.push(`visibleChrome=${chrome.visibleChromeCount}:${chrome.visibleChrome.join(',')}`);
+    for (const [name, state] of Object.entries({ topHud: chrome.topHud, bottomHud: chrome.bottomHud, rail: chrome.rail, register: chrome.register, timeline: chrome.timeline, meter: chrome.meter, progressValue: chrome.progressValue, clock: chrome.clock, status: chrome.status, sound: chrome.sound })) {
+      const visuallyHidden = hiddenChrome(state) || (name === 'bottomHud' && transparent(state.background) && transparent(state.borderTopColor));
+      if (!visuallyHidden) frameProblems.push(`${name}=${JSON.stringify(state)}`);
     }
-    if (!transparent(chrome.bottomHud.background) || !transparent(chrome.bottomHud.borderTopColor)) {
-      issues.push(`${sample.scene}@${Math.round(sample.elapsedMs)}ms bottom HUD remains visually present mid-descent: ${JSON.stringify(chrome.bottomHud)}`);
+    if (!chrome.skip.exists || chrome.skip.count !== 1 || chrome.skip.disabled || chrome.skip.visibility === 'hidden' || chrome.skip.display === 'none' || chrome.skip.opacity < 0.7 || chrome.skip.rect.width < 44 || chrome.skip.rect.height < 44 || chrome.skip.rect.width > 260 || chrome.skip.rect.height > 84 || chrome.skip.pointerEvents === 'none' || chrome.skip.tabIndex < 0 || !chrome.skip.hitSkip) {
+      frameProblems.push(`skip=${JSON.stringify(chrome.skip)}`);
     }
-    if (!chrome.skip.exists || chrome.skip.disabled || chrome.skip.visibility === 'hidden' || chrome.skip.display === 'none' || chrome.skip.opacity < 0.7 || chrome.skip.rect.width < 44 || chrome.skip.rect.height < 44 || chrome.skip.pointerEvents === 'none' || chrome.skip.tabIndex < 0 || !chrome.skip.hitSkip) {
-      issues.push(`${sample.scene}@${Math.round(sample.elapsedMs)}ms minimal skip control is not visible/44px/focusable/hit-testable mid-descent: ${JSON.stringify(chrome.skip)}`);
-    }
+    if (frameProblems.length > 0) issues.push(`${sample.scene}@${Math.round(sample.elapsedMs)}ms intro frame is not fully chromeless: ${frameProblems.join(' | ')}`);
+    else chromelessFrames.push(sample);
   }
-  const lateHandoffSamples = introSamples.filter((sample) => sample.scene === 'handoff' && sample.progress >= 0.94);
-  if (lateHandoffSamples.length === 0) {
-    issues.push('dense probe did not capture the late DANIEL handoff chrome-return band');
-  } else {
-    const chrome = lateHandoffSamples.at(-1).chrome;
-    const compact = lateHandoffSamples.at(-1).viewportWidth <= 700;
-    const returnedChrome = compact
-      ? { topHud: chrome.topHud, meter: chrome.meter, clock: chrome.clock }
-      : { topHud: chrome.topHud, meter: chrome.meter, progressValue: chrome.progressValue, clock: chrome.clock, status: chrome.status };
-    for (const [name, state] of Object.entries(returnedChrome)) {
-      if (hiddenChrome(state)) issues.push(`normal ${name} chrome has not returned by the DANIEL handoff: ${JSON.stringify(state)}`);
-    }
+  if (chromelessFrames.length !== introSamples.length) {
+    issues.push(`chromeless coverage incomplete: ${chromelessFrames.length}/${introSamples.length} dense intro frames are fully chromeless`);
+  }
+  const openingSample = introSamples[0];
+  if (!openingSample || openingSample.scene !== 'water-drop' || openingSample.elapsedMs > 420) {
+    issues.push(`dense probe missed the first water-drop opening frame band: first=${openingSample ? `${openingSample.scene}@${Math.round(openingSample.elapsedMs)}ms` : 'none'}`);
   }
 
   const cameraSamples = introSamples.filter((sample) => Number.isFinite(sample.cameraX));
@@ -1611,56 +1637,73 @@ function analyzeIntroContinuitySamples(samples) {
     if (lostCanvas.length > 0) issues.push(`orbital instrument canvas is replaced or lost after appearing: ${JSON.stringify(lostCanvas.slice(0, 2).map((sample) => ({ scene: sample.scene, elapsedMs: sample.elapsedMs, field: sample.field })))}`);
   }
 
-  return { issues, sampleCount: introSamples.length, sceneIds, cameraDeltas: deltas, movingSteps, continuousSmallSteps, firstCanvasScene: firstCanvasIndex >= 0 ? introSamples[firstCanvasIndex].scene : null, midDescentSamples: midDescentSamples.length, chromeReturnProgress: lateHandoffSamples.at(-1)?.progress ?? null };
+  return { issues, sampleCount: introSamples.length, sceneIds, cameraDeltas: deltas, movingSteps, continuousSmallSteps, firstCanvasScene: firstCanvasIndex >= 0 ? introSamples[firstCanvasIndex].scene : null, chromelessFrames: chromelessFrames.length, openingScene: introSamples[0]?.scene ?? null, openingElapsedMs: introSamples[0]?.elapsedMs ?? null };
 }
 
-async function testIntroContinuitySequence(cdp, results, screenshots, label, mobile) {
-  await attempt(results, `${label}:intro-continuity-dense-z-depth`, async () => {
-    const restartToken = `continuity-intro-${Date.now()}`;
-    const continuityUrl = new URL(appUrl);
-    continuityUrl.searchParams.set('restart', restartToken);
-    await cdp.send('Page.navigate', { url: continuityUrl.toString() });
-    await waitFor(
-      cdp,
-      `location.search.includes(${JSON.stringify(restartToken)}) && Boolean(document.querySelector('[data-intro-scene]'))`,
-      'fresh continuity intro',
-      5000,
-    );
-    const startNow = await evaluate(cdp, 'performance.now()');
-    const samples = [];
-    for (let index = 0; index < 42; index += 1) {
-      const continuity = await evaluate(cdp, introContinuitySnapshotExpression);
-      continuity.elapsedMs = continuity.now - startNow;
-      continuity.sequenceIndex = index;
-      if (!continuity.scene && samples.length > 12) break;
-      if (continuity.scene) {
-        const shot = await capture(screenshots, cdp, `${label}-intro-continuity-${String(index + 1).padStart(2, '0')}-${continuity.scene}`);
-        continuity.screenshot = shot.relativePath;
-        samples.push(continuity);
+async function testIntroContinuitySequence(cdp, results, screenshots, label, mobile, language = 'vi') {
+  await attempt(results, `${label}:intro-continuity-dense-chromeless-${language}`, async () => {
+    const clockScript = await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: controlledIntroClockInjection() });
+    try {
+      const restartToken = `continuity-intro-${language}-${Date.now()}`;
+      const continuityUrl = new URL(appUrl);
+      continuityUrl.searchParams.set('restart', restartToken);
+      await cdp.send('Page.navigate', { url: continuityUrl.toString() });
+      await waitFor(
+        cdp,
+        `location.search.includes(${JSON.stringify(restartToken)}) && Boolean(document.querySelector('[data-intro-scene]')) && typeof window.__setControlledIntroNow === 'function'`,
+        'fresh controlled continuity intro',
+        5000,
+      );
+      const actualLanguage = await evaluate(cdp, 'document.documentElement.lang');
+      if (actualLanguage !== language) throw new Error(`dense chromeless probe expected ${language}, got document lang ${actualLanguage}`);
+      const samples = [];
+      const targetTimes = [];
+      for (let time = 0; time <= introContract.durationMs - 430; time += 350) targetTimes.push(time);
+      targetTimes.push(introContract.durationMs - 120);
+      for (let index = 0; index < targetTimes.length; index += 1) {
+        await evaluate(cdp, `window.__setControlledIntroNow(${targetTimes[index]}); new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))`);
+        const continuity = await evaluate(cdp, introContinuitySnapshotExpression);
+        continuity.elapsedMs = continuity.now;
+        continuity.sequenceIndex = index;
+        if (!continuity.scene && samples.length > 12) break;
+        if (continuity.scene) {
+          const shot = await capture(screenshots, cdp, `${label}-${language}-intro-continuity-${String(index + 1).padStart(2, '0')}-${continuity.scene}`);
+          continuity.screenshot = shot.relativePath;
+          samples.push(continuity);
+        }
       }
-      if (continuity.scene === 'handoff' && continuity.elapsedMs > introContract.durationMs - 180) break;
-      await sleep(235);
+      const analysis = analyzeIntroContinuitySamples(samples);
+      const waterShots = samples.filter((sample) => sample.scene === 'water-drop' && sample.screenshot).slice(0, 7);
+      const waterComparisons = [];
+      for (let index = 1; index < waterShots.length; index += 1) {
+        waterComparisons.push(comparePngFiles(path.join(rootDir, waterShots[index - 1].screenshot), path.join(rootDir, waterShots[index].screenshot), { step: 10, changedThreshold: 8 }));
+      }
+      const waterMotionFrames = waterComparisons.filter((comparison) => comparison.comparable !== false && (comparison.diffRatio >= 0.006 || comparison.meanDelta >= 1.2)).length;
+      if (waterMotionFrames < 2) analysis.issues.push(`water surface/impact does not move like water across dense frames: ${JSON.stringify(waterComparisons)}`);
+      assert(analysis.issues.length === 0, `intro continuity contract failed (${language}): ${analysis.issues.join(' | ')}`);
+      const residualSkip = await evaluate(cdp, `document.querySelectorAll('[data-skip-intro]').length`);
+      if (residualSkip > 0) {
+        await clickSelector(cdp, '[data-skip-intro]', 0, { scrollIntoView: false }).catch(() => null);
+        await sleep(420);
+      }
+      return {
+        language,
+        denseFrames: samples.length,
+        scenes: analysis.sceneIds,
+        movingSteps: analysis.movingSteps,
+        continuousSmallSteps: analysis.continuousSmallSteps,
+        cameraDeltas: analysis.cameraDeltas,
+        firstCanvasScene: analysis.firstCanvasScene,
+        waterMotionFrames,
+        chromelessFrames: analysis.chromelessFrames,
+        openingScene: analysis.openingScene,
+        openingElapsedMs: analysis.openingElapsedMs,
+        targetFrameCount: targetTimes.length,
+        controlledIntroClock: true,
+      };
+    } finally {
+      if (clockScript.identifier) await cdp.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: clockScript.identifier }).catch(() => null);
     }
-    const analysis = analyzeIntroContinuitySamples(samples);
-    const waterShots = samples.filter((sample) => sample.scene === 'water-drop' && sample.screenshot).slice(0, 5);
-    const waterComparisons = [];
-    for (let index = 1; index < waterShots.length; index += 1) {
-      waterComparisons.push(comparePngFiles(path.join(rootDir, waterShots[index - 1].screenshot), path.join(rootDir, waterShots[index].screenshot), { step: 10, changedThreshold: 8 }));
-    }
-    const waterMotionFrames = waterComparisons.filter((comparison) => comparison.comparable !== false && (comparison.diffRatio >= 0.006 || comparison.meanDelta >= 1.2)).length;
-    if (waterMotionFrames < 2) analysis.issues.push(`water surface/impact does not move like water across dense frames: ${JSON.stringify(waterComparisons)}`);
-    assert(analysis.issues.length === 0, `intro continuity contract failed: ${analysis.issues.join(' | ')}`);
-    return {
-      denseFrames: samples.length,
-      scenes: analysis.sceneIds,
-      movingSteps: analysis.movingSteps,
-      continuousSmallSteps: analysis.continuousSmallSteps,
-      cameraDeltas: analysis.cameraDeltas,
-      firstCanvasScene: analysis.firstCanvasScene,
-      waterMotionFrames,
-      midDescentSamples: analysis.midDescentSamples,
-      chromeReturnProgress: analysis.chromeReturnProgress,
-    };
   });
 }
 
@@ -1768,7 +1811,7 @@ function analyzeExplosiveIntroSamples(samples) {
 
 async function testDirectedIntroSequence(cdp, results, info, screenshots, label, mobile) {
   let explosiveIntroSamples = null;
-  await attempt(results, `${label}:aurora-intro-eight-scene-auto-completion`, async () => {
+  await attempt(results, `${label}:aurora-intro-nine-scene-auto-completion`, async () => {
     const restartToken = `directed-intro-${Date.now()}`;
     const directedIntroUrl = new URL(appUrl);
     directedIntroUrl.searchParams.set('restart', restartToken);
@@ -1854,7 +1897,7 @@ async function testDirectedIntroSequence(cdp, results, info, screenshots, label,
     const earliest = introContract.durationMs - 1700;
     const latest = introContract.durationMs + 2200;
     if (completionMs < earliest || completionMs > latest) {
-      throw new Error(`intro auto-completion measured ${Math.round(completionMs)}ms, outside the approximately-11.8s band ${earliest}-${latest}ms`);
+      throw new Error(`intro auto-completion measured ${Math.round(completionMs)}ms, outside the approximately-14.8s band ${earliest}-${latest}ms`);
     }
     if (/bỏ qua intro|skip intro/i.test(completion.state.hudText)) {
       throw new Error(`bottom HUD action still says skip intro after boot handoff: ${completion.state.hudText}`);
@@ -1888,7 +1931,7 @@ async function testDirectedIntroSequence(cdp, results, info, screenshots, label,
     if (synchronization.metadataChecked >= 3) {
       const requiredHits = Math.ceil(synchronization.metadataChecked * 0.65);
       if (synchronization.metadataCoherent < requiredHits) {
-        throw new Error(`intro scene metadata is not synchronized with the 8-scene clock: exact=${synchronization.metadataExact}, coherent=${synchronization.metadataCoherent}, checked=${synchronization.metadataChecked}, digest=${JSON.stringify(synchronization.digest)}`);
+        throw new Error(`intro scene metadata is not synchronized with the 9-scene clock: exact=${synchronization.metadataExact}, coherent=${synchronization.metadataCoherent}, checked=${synchronization.metadataChecked}, digest=${JSON.stringify(synchronization.digest)}`);
       }
     } else if (synchronization.distinctContentSignatures < 3 && synchronization.semanticHits < 3) {
       throw new Error(`no observable scene/HUD progression across the directed intro: distinctContentSignatures=${synchronization.distinctContentSignatures}, semanticHits=${synchronization.semanticHits}, digest=${JSON.stringify(synchronization.digest)}`);
@@ -1904,7 +1947,7 @@ async function testDirectedIntroSequence(cdp, results, info, screenshots, label,
     const materialTransitions = frameComparisons.filter((comparison) => comparison.diffRatio >= 0.025 || comparison.meanDelta >= 3.5).length;
     const strongTransitions = frameComparisons.filter((comparison) => comparison.diffRatio >= 0.075 || comparison.meanDelta >= 8).length;
     if (materialTransitions < 4 || strongTransitions < 1) {
-      throw new Error(`intro frames do not show a directed eight-scene sequence: materialTransitions=${materialTransitions}/7, strongTransitions=${strongTransitions}/7, comparisons=${JSON.stringify(frameComparisons)}`);
+      throw new Error(`intro frames do not show a directed nine-scene sequence: materialTransitions=${materialTransitions}/7, strongTransitions=${strongTransitions}/7, comparisons=${JSON.stringify(frameComparisons)}`);
     }
 
     const oceanCanvasCountAfterCompletion = await evaluate(cdp, `document.querySelectorAll('.ocean-depth-canvas').length`);
@@ -2090,7 +2133,7 @@ async function testContractAndOpening(cdp, results, info, screenshots, label, wi
   });
 
   await attempt(results, `${label}:fixed-cinematic-hud`, async () => {
-    const snap = info.initial;
+    const snap = await snapshot(cdp);
     assertHudGeometry(snap, width, height, mobile);
     const hudText = `${snap.hudTop.text} ${snap.hudBottom.text}`;
     assert(/\d{1,2}\s*:\s*\d{2}/.test(hudText), `HUD lacks a timer-like readout: ${hudText}`);
@@ -2100,8 +2143,10 @@ async function testContractAndOpening(cdp, results, info, screenshots, label, wi
   });
 
   await attempt(results, `${label}:cinematic-color-contrast`, async () => {
-    if (!info.colorAnalysis.ok) throw new Error(info.colorAnalysis.problems.join('; '));
-    return { colors: info.colors, ratios: info.colorAnalysis.ratios };
+    const colors = await evaluate(cdp, colorSnapshotExpression);
+    const colorAnalysis = analyzeColors(colors);
+    if (!colorAnalysis.ok) throw new Error(colorAnalysis.problems.join('; '));
+    return { colors, ratios: colorAnalysis.ratios };
   });
 
   await attempt(results, `${label}:normal-path-has-3d-or-rich-visual-layer`, async () => {
@@ -2125,9 +2170,34 @@ async function testBootSkip(cdp, results, info, screenshots, label) {
     if (before.skip.visibleCount < 1) {
       throw new Error(`skip intro control is not visible in the boot path: count=${before.skip.count}, text=${before.skip.text}`);
     }
+    await pressKey(cdp, 'Tab');
+    await sleep(140);
+    const skipFocus = await evaluate(cdp, `(() => {
+      const skip = document.querySelector('[data-skip-intro]');
+      const active = document.activeElement;
+      const style = skip ? getComputedStyle(skip) : null;
+      const rect = skip?.getBoundingClientRect();
+      return {
+        focused: Boolean(skip && active === skip),
+        focusVisible: Boolean(skip?.matches(':focus-visible')),
+        outlineWidth: Number.parseFloat(style?.outlineWidth ?? '0') || 0,
+        outlineStyle: style?.outlineStyle ?? 'none',
+        outlineColor: style?.outlineColor ?? null,
+        boxShadow: style?.boxShadow ?? 'none',
+        width: rect?.width ?? 0,
+        height: rect?.height ?? 0,
+      };
+    })()`);
+    if (!skipFocus.focused || !skipFocus.focusVisible || skipFocus.outlineWidth < 2 || skipFocus.outlineStyle === 'none' || skipFocus.width < 44 || skipFocus.height < 44) {
+      throw new Error(`skip focus is not visibly keyboard-operable before click: ${JSON.stringify(skipFocus)}`);
+    }
+    await capture(screenshots, cdp, `${label}-skip-focus-visible`);
     await clickSelector(cdp, '[data-skip-intro]', 0, { scrollIntoView: false });
     await sleep(650);
     const afterClick = await snapshot(cdp);
+    if (afterClick.hudTop.visibleCount < 1 || afterClick.hudBottom.visibleCount < 1 || afterClick.skip.visibleCount !== 0) {
+      throw new Error(`skip click did not restore normal chrome and retire the intro control: topVisible=${afterClick.hudTop.visibleCount}, bottomVisible=${afterClick.hudBottom.visibleCount}, skipVisible=${afterClick.skip.visibleCount}`);
+    }
     const focusAfterSkip = await focusSnapshot(cdp);
     if (focusAfterSkip && focusAfterSkip.tag !== 'body' && !focusAfterSkip.inViewport) {
       throw new Error(`skip activation immediately moved focus outside the viewport: ${JSON.stringify(focusAfterSkip)}`);
@@ -2180,7 +2250,7 @@ async function testChapterJourney(cdp, results, info, screenshots, label, width,
   }
 
   await attempt(results, `${label}:hud-remains-pinned-across-journey`, async () => {
-    const first = info.initial;
+    const first = witnesses.blueprint ?? await scrollToChapter(cdp, 'blueprint');
     const last = witnesses.contact ?? await scrollToChapter(cdp, 'contact');
     assertHudGeometry(last, width, height, mobile);
     const pairs = [
@@ -2291,6 +2361,180 @@ async function testProjectIndexAndFeature(cdp, results, screenshots, label, mobi
     assertResponsiveSafety(snap);
     await capture(screenshots, cdp, `${label}-project-feature-detail`);
     return { featureCount: snap.projectFeatures.length, areaRatio: largest.rect.area / viewportArea, visualCandidates: largest.visualCandidates, featureFont: snap.typography.featureMaxFont };
+  });
+}
+
+
+function projectImageryAuditExpression(projectId) {
+  return `(() => {
+    const norm = (value) => (value ?? '').replace(/\s+/g, ' ').trim();
+    const number = (value) => Math.round(value * 100) / 100;
+    const rectOf = (element) => {
+      if (!element) return null;
+      const rect = element.getBoundingClientRect();
+      return { width: number(rect.width), height: number(rect.height), top: number(rect.top), left: number(rect.left) };
+    };
+    const styleOf = (element) => {
+      if (!element) return null;
+      const style = getComputedStyle(element);
+      return {
+        display: style.display,
+        visibility: style.visibility,
+        opacity: Number.parseFloat(style.opacity) || 0,
+        borderRadius: Number.parseFloat(style.borderTopLeftRadius) || 0,
+        borderColor: style.borderTopColor,
+        backgroundColor: style.backgroundColor,
+        boxShadow: style.boxShadow,
+        overflow: style.overflow,
+      };
+    };
+    const sampleImage = (img) => {
+      if (!img || !img.complete || !img.naturalWidth) return { available: false };
+      try {
+        const width = 96;
+        const height = 60;
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const context = canvas.getContext('2d', { willReadFrequently: true });
+        context.drawImage(img, 0, 0, width, height);
+        const data = context.getImageData(0, 0, width, height).data;
+        let lumTotal = 0;
+        let lumSquared = 0;
+        let chromaTotal = 0;
+        const colors = new Set();
+        const lumas = new Array(width * height);
+        for (let index = 0; index < width * height; index += 1) {
+          const offset = index * 4;
+          const r = data[offset];
+          const g = data[offset + 1];
+          const b = data[offset + 2];
+          const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          lumas[index] = lum;
+          lumTotal += lum;
+          lumSquared += lum * lum;
+          chromaTotal += Math.max(r, g, b) - Math.min(r, g, b);
+          colors.add(((r >> 4) << 8) | ((g >> 4) << 4) | (b >> 4));
+        }
+        let edgeCount = 0;
+        for (let y = 0; y < height; y += 1) {
+          for (let x = 0; x < width - 1; x += 1) {
+            if (Math.abs(lumas[y * width + x] - lumas[y * width + x + 1]) > 28) edgeCount += 1;
+          }
+        }
+        const mean = lumTotal / lumas.length;
+        return {
+          available: true,
+          meanLuma: number(mean),
+          lumaStddev: number(Math.sqrt(Math.max(0, lumSquared / lumas.length - mean * mean))),
+          meanChroma: number(chromaTotal / lumas.length),
+          quantizedColorCount: colors.size,
+          edgeRatio: number(edgeCount / (width * (height - 1))),
+        };
+      } catch (error) {
+        return { available: false, error: error instanceof Error ? error.message : String(error) };
+      }
+    };
+    const projectId = ${JSON.stringify(projectId)};
+    const panel = document.getElementById('project-feature-' + projectId);
+    const figure = panel?.querySelector('.project-visual') ?? null;
+    const artifactWindow = figure?.querySelector('.artifact-window') ?? null;
+    const realshot = figure?.querySelector('.artifact-realshot') ?? null;
+    const img = realshot?.querySelector('img') ?? null;
+    const imgRect = img?.getBoundingClientRect();
+    const artifactText = norm(artifactWindow?.innerText ?? artifactWindow?.textContent);
+    return {
+      projectId,
+      panelExists: Boolean(panel),
+      featurePanelCount: document.querySelectorAll('[data-project-feature-panel]').length,
+      figureClass: typeof figure?.className === 'string' ? figure.className : '',
+      artifactWindowExists: Boolean(artifactWindow),
+      artifactWindow: styleOf(artifactWindow),
+      artifactChromeCount: figure ? figure.querySelectorAll('.artifact-chrome').length : 0,
+      artifactRailCount: figure ? figure.querySelectorAll('.artifact-rail').length : 0,
+      artifactContentCount: figure ? figure.querySelectorAll('.artifact-content').length : 0,
+      realshotExists: Boolean(realshot),
+      realshot: styleOf(realshot),
+      scanCount: realshot ? realshot.querySelectorAll('.artifact-realshot__scan').length : 0,
+      glintCount: realshot ? realshot.querySelectorAll('.artifact-realshot__glint').length : 0,
+      badgeCount: realshot ? realshot.querySelectorAll('.artifact-realshot__badge').length : 0,
+      badgeText: norm(realshot?.querySelector('.artifact-realshot__badge')?.textContent),
+      image: img ? {
+        exists: true,
+        complete: img.complete,
+        naturalWidth: img.naturalWidth,
+        naturalHeight: img.naturalHeight,
+        currentSrc: img.currentSrc || img.src,
+        alt: img.alt,
+        rect: { width: number(imgRect.width), height: number(imgRect.height) },
+        objectFit: getComputedStyle(img).objectFit,
+        visible: Boolean(imgRect && imgRect.width > 80 && imgRect.height > 60 && imgRect.bottom > 0 && imgRect.top < window.innerHeight),
+      } : { exists: false },
+      imageStats: sampleImage(img),
+      proceduralPreviewClass: typeof figure?.querySelector('.artifact-preview')?.className === 'string' ? figure.querySelector('.artifact-preview').className : '',
+      taskbar: {
+        stripCount: figure ? figure.querySelectorAll('.taskbar-strip').length : 0,
+        pillCount: figure ? figure.querySelectorAll('.taskbar-pill').length : 0,
+        islandCount: figure ? figure.querySelectorAll('.taskbar-island').length : 0,
+        menuCount: figure ? figure.querySelectorAll('.taskbar-menu').length : 0,
+        telemetryText: artifactText,
+      },
+      artifactText: artifactText.slice(0, 500),
+    };
+  })()`;
+}
+
+async function testRealProductImagery(cdp, results, screenshots, label, mobile) {
+  await attempt(results, `${label}:real-product-imagery-contract`, async () => {
+    const audits = [];
+    const problems = [];
+    for (const project of expectedProjects) {
+      await evaluate(cdp, `(() => { document.getElementById('project-feature-${project.id}')?.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' }); return true; })()`);
+      await sleep(520);
+      if (project.visual.type === 'capture') {
+        await waitFor(cdp, `(() => { const img = document.querySelector('#project-feature-${project.id} .artifact-realshot img'); return Boolean(img && img.complete && img.naturalWidth > 0); })()`, `${project.id} capture image`, 3500).catch(() => null);
+      }
+      const audit = await evaluate(cdp, projectImageryAuditExpression(project.id));
+      audits.push(audit);
+      const prefix = `${project.id}`;
+      if (!audit.panelExists) problems.push(`${prefix}: feature panel missing`);
+      if (audit.featurePanelCount !== expectedProjects.length) problems.push(`${prefix}: feature panel count ${audit.featurePanelCount}, expected 6`);
+      if (!audit.figureClass.includes('aurora-artifact')) problems.push(`${prefix}: visual is not framed in the aurora artifact figure (${audit.figureClass})`);
+      if (!audit.artifactWindowExists || audit.artifactChromeCount < 1 || audit.artifactRailCount < 1 || audit.artifactContentCount < 1) problems.push(`${prefix}: artifact ocean window/chrome/rail/content frame incomplete`);
+      if (!audit.artifactWindow || audit.artifactWindow.borderRadius < 8 || audit.artifactWindow.boxShadow === 'none') problems.push(`${prefix}: artifact frame is not a rounded ocean-treated panel: ${JSON.stringify(audit.artifactWindow)}`);
+
+      if (project.visual.type === 'capture') {
+        const image = audit.image;
+        const stats = audit.imageStats;
+        const border = parseCssColor(audit.realshot?.borderColor);
+        if (!audit.realshotExists || audit.scanCount < 1 || audit.glintCount < 1 || audit.badgeCount < 1) problems.push(`${prefix}: realshot scan/glint/badge ocean overlay incomplete`);
+        if (!border || !isIceCyanLike(border)) problems.push(`${prefix}: realshot border is not measured ice-cyan ocean treatment: ${audit.realshot?.borderColor}`);
+        if (!image.exists || !image.complete || image.naturalWidth !== project.visual.width || image.naturalHeight !== project.visual.height || !image.currentSrc.includes('/assets/project-captures/' + project.visual.file) || !image.visible) {
+          problems.push(`${prefix}: capture image missing/unloaded/wrong dimensions or wrong src: ${JSON.stringify(image)}`);
+        }
+        if (!image.alt || image.alt.length < 24 || !image.alt.includes(project.name)) problems.push(`${prefix}: capture alt does not truthfully describe the real UI: ${JSON.stringify(image.alt)}`);
+        if (!stats.available || stats.lumaStddev < 8 || stats.quantizedColorCount < 35 || stats.edgeRatio < 0.008) problems.push(`${prefix}: capture pixels do not read like a detailed real UI: ${JSON.stringify(stats)}`);
+      } else {
+        if (audit.realshotExists || audit.image.exists) problems.push(`${prefix}: dynamic taskbar should remain a privacy-safe faithful artifact, not a capture`);
+        if (audit.taskbar.stripCount < 1 || audit.taskbar.pillCount < 2 || audit.taskbar.islandCount < 1 || audit.taskbar.menuCount < 1) problems.push(`${prefix}: faithful taskbar artifact structure incomplete: ${JSON.stringify(audit.taskbar)}`);
+        const telemetryLabelCount = ['CPU', 'GPU', 'RAM', 'SSD'].filter((label) => audit.taskbar.telemetryText.includes(label)).length;
+        if (telemetryLabelCount < 2) problems.push(`${prefix}: faithful taskbar artifact lacks live telemetry copy (labels=${telemetryLabelCount}/4)`);
+      }
+      if (project.id === 'control-desk') await capture(screenshots, cdp, `${label}-realshot-control-desk`);
+      if (project.id === 'dynamic-taskbar') await capture(screenshots, cdp, `${label}-faithful-artifact-dynamic-taskbar`);
+    }
+    if (problems.length > 0) throw new Error(problems.join(' | '));
+    const captureAudits = audits.filter((audit) => expectedProjects.find((project) => project.id === audit.projectId)?.visual.type === 'capture');
+    return {
+      panelCount: audits[0]?.featurePanelCount ?? 0,
+      capturePanelCount: captureAudits.length,
+      loadedCaptureCount: captureAudits.filter((audit) => audit.image.complete && audit.image.naturalWidth > 0).length,
+      faithfulArtifactCount: audits.filter((audit) => audit.projectId === 'dynamic-taskbar' && audit.taskbar.stripCount > 0).length,
+      oceanTreatmentCount: audits.filter((audit) => audit.artifactWindowExists && audit.artifactWindow?.borderRadius >= 8).length,
+      realUiLikeCaptureCount: captureAudits.filter((audit) => audit.imageStats.available && audit.imageStats.quantizedColorCount >= 35 && audit.imageStats.edgeRatio >= 0.008).length,
+      mobile,
+      audits,
+    };
   });
 }
 
@@ -3305,7 +3549,9 @@ async function testRichnessContract(cdp, results, info, screenshots, label, mobi
     assert(state.projects.featureArtifactCount >= 1, `project feature lacks a rich artifact visual: ${JSON.stringify(state.projects)}`);
     assert(state.projects.featureMachineCount === 3, `project feature machine strip expected three steps, got ${state.projects.featureMachineCount}`);
     assert(state.projects.featureReadout.length > 20 && state.projects.featureCaption.length > 10, `project feature readout/simulation caption incomplete: ${JSON.stringify(state.projects)}`);
-    assert(state.projects.artifactScanAnimation === 'artifact-scanline' && state.projects.artifactPlotAnimation === 'artifact-dash', `feature artifact motion contract missing: ${JSON.stringify(state.projects)}`);
+    const proceduralArtifactMotion = state.projects.artifactScanAnimation === 'artifact-scanline' && state.projects.artifactPlotAnimation === 'artifact-dash';
+    const realshotArtifactMotion = state.projects.realshotScanAnimation === 'artifact-scanline' && state.projects.realshotGlintCount >= 1 && state.projects.realshotImageCount >= 1;
+    assert(proceduralArtifactMotion || realshotArtifactMotion, `feature artifact motion contract missing: ${JSON.stringify(state.projects)}`);
     assert(state.heroDepth.chapterAnimation === 'caustic-drift' && state.heroDepth.orbitFilter !== 'none', `hero particle/depth motion contract missing: ${JSON.stringify(state.heroDepth)}`);
     const snap = await snapshot(cdp);
     assertResponsiveSafety(snap);
@@ -3915,6 +4161,159 @@ async function collectPerformanceMetrics(cdp) {
   }
 }
 
+
+function controlledIntroClockInjection() {
+  return `(() => {
+    let controlledNow = 0;
+    let nextTimerId = 100000000;
+    const controlledTimers = new Map();
+    const runDueTimers = () => {
+      for (const [id, timer] of [...controlledTimers.entries()]) {
+        if (timer.at > controlledNow) continue;
+        controlledTimers.delete(id);
+        try { timer.callback(...timer.args); } catch (error) { console.error('controlled timer failed', error); }
+      }
+    };
+    try {
+      const nativeNow = performance.now.bind(performance);
+      const nativeSetTimeout = window.setTimeout.bind(window);
+      const nativeClearTimeout = window.clearTimeout.bind(window);
+      Object.defineProperty(performance, 'now', { configurable: true, value: () => controlledNow });
+      const nativeRaf = window.requestAnimationFrame.bind(window);
+      window.requestAnimationFrame = (callback) => nativeRaf(() => {
+        runDueTimers();
+        callback(controlledNow);
+      });
+      window.setTimeout = (callback, delay = 0, ...args) => {
+        const numericDelay = Number(delay) || 0;
+        if (numericDelay >= 1000) {
+          const id = nextTimerId;
+          nextTimerId += 1;
+          controlledTimers.set(id, { at: controlledNow + numericDelay, callback, args });
+          return id;
+        }
+        return nativeSetTimeout(callback, delay, ...args);
+      };
+      window.clearTimeout = (id) => {
+        if (controlledTimers.delete(id)) return;
+        nativeClearTimeout(id);
+      };
+      window.__setControlledIntroNow = (value) => {
+        controlledNow = Number(value) || 0;
+        runDueTimers();
+      };
+      window.__nativePerformanceNow = nativeNow;
+    } catch (error) {
+      console.error('controlled intro clock injection failed', error);
+    }
+  })()`;
+}
+
+async function captureWaterFidelitySeries(cdp, url, seriesLabel, screenshots) {
+  const token = `water-${seriesLabel}-${Date.now()}`;
+  const targetUrl = new URL(url);
+  targetUrl.searchParams.set('waterprobe', token);
+  await cdp.send('Page.navigate', { url: targetUrl.toString() });
+  await waitFor(cdp, `location.search.includes(${JSON.stringify(token)}) && Boolean(document.querySelector('[data-intro-scene]'))`, `${seriesLabel} water opening`, 6000);
+  const startNow = 0;
+  const targets = [300, 900, 1400, 1800, 2300, 2900];
+  const entries = [];
+  for (const targetMs of targets) {
+    await evaluate(cdp, `window.__setControlledIntroNow?.(${targetMs}); new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))`);
+    const state = await evaluate(cdp, `(() => {
+      const cinema = document.querySelector('.intro-cinema');
+      return {
+        scene: cinema?.getAttribute('data-intro-scene') ?? null,
+        progress: Number.parseFloat(cinema?.style.getPropertyValue('--intro-progress') || '0') || 0,
+        now: performance.now(),
+        controlledClock: typeof window.__setControlledIntroNow === 'function',
+      };
+    })()`);
+    const shot = await capture(screenshots, cdp, `water-fidelity-${seriesLabel}-${String(targetMs).padStart(4, '0')}ms`);
+    const absolutePath = path.join(rootDir, shot.relativePath);
+    const metrics = analyzePngFile(absolutePath, {
+      crop: { left: 0.08, right: 0.08, top: 0.1, bottom: 0.17 },
+      step: 2,
+    });
+    if (!state.controlledClock) throw new Error(`${seriesLabel} controlled intro clock injection did not apply`);
+    entries.push({ ...state, targetMs, elapsedMs: state.now - startNow, screenshot: shot.relativePath, metrics });
+  }
+  const frameComparisons = [];
+  for (let index = 1; index < entries.length; index += 1) {
+    frameComparisons.push({
+      from: entries[index - 1].targetMs,
+      to: entries[index].targetMs,
+      ...comparePngFiles(path.join(rootDir, entries[index - 1].screenshot), path.join(rootDir, entries[index].screenshot), { cropTop: 90, cropBottom: 150, step: 4, changedThreshold: 8 }),
+    });
+  }
+  return { entries, frameComparisons };
+}
+
+function meanMetric(entries, key, impactOnly = false) {
+  const selected = impactOnly ? entries.filter((entry) => entry.targetMs >= 1400) : entries;
+  return selected.reduce((total, entry) => total + entry.metrics[key], 0) / Math.max(1, selected.length);
+}
+
+function compareWaterMetric(candidateEntries, baselineEntries, key) {
+  const candidate = meanMetric(candidateEntries, key, true);
+  const baseline = meanMetric(baselineEntries, key, true);
+  const denominator = Math.max(Math.abs(baseline), key === 'lumaStddev' ? 0.2 : key === 'meanEdgeEnergy' ? 0.05 : key === 'quantizedColorCount' ? 2 : 0.0005);
+  return { key, candidate, baseline, delta: candidate - baseline, relativeDelta: (candidate - baseline) / denominator };
+}
+
+async function runWaterFidelityComparison() {
+  const label = 'water-fidelity-desktop-1440';
+  const browser = await launchChromium({ name: label, tmpDir, width: 1440, height: 900, extraArgs: ['--use-angle=gl'] });
+  const results = [];
+  const screenshots = [];
+  const info = { label, width: 1440, height: 900, mobile: false, browserVersion: browser.browserVersion, baselineAppUrl };
+  const observations = createObservations(browser.cdp);
+  try {
+    await preparePage(browser.cdp, observations);
+    await setViewport(browser.cdp, 1440, 900, false);
+    await browser.cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: controlledIntroClockInjection() });
+    await browser.cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: auroraProbeInjection() });
+    await attempt(results, `${label}:richer-impact-specular-than-baseline`, async () => {
+      const candidate = await captureWaterFidelitySeries(browser.cdp, appUrl, 'candidate-877145b', screenshots);
+      const baseline = await captureWaterFidelitySeries(browser.cdp, baselineAppUrl, 'baseline-535f307', screenshots);
+      if (candidate.entries.some((entry) => entry.scene !== 'water-drop')) throw new Error(`candidate series left water-drop scene: ${JSON.stringify(candidate.entries.map((entry) => [entry.targetMs, entry.scene, entry.elapsedMs]))}`);
+      if (baseline.entries.some((entry) => entry.scene !== 'water-drop')) throw new Error(`baseline series left water-drop scene: ${JSON.stringify(baseline.entries.map((entry) => [entry.targetMs, entry.scene, entry.elapsedMs]))}`);
+      const metricComparisons = ['specularPixelRatio', 'cyanSpecularPixelRatio', 'edgeDensity', 'meanEdgeEnergy', 'lumaStddev', 'quantizedColorCount'].map((key) => compareWaterMetric(candidate.entries, baseline.entries, key));
+      const improved = metricComparisons.filter((comparison) => comparison.relativeDelta >= 0.03);
+      const regressed = metricComparisons.filter((comparison) => comparison.relativeDelta <= -0.03);
+      const detailMetricCount = metricComparisons.filter((comparison) => ['specularPixelRatio', 'cyanSpecularPixelRatio', 'edgeDensity', 'meanEdgeEnergy'].includes(comparison.key) && comparison.relativeDelta >= 0.03).length;
+      const meanComparison = (series, key) => series.frameComparisons.reduce((total, comparison) => total + comparison[key], 0) / series.frameComparisons.length;
+      const candidateMotion = { diffRatio: meanComparison(candidate, 'diffRatio'), meanDelta: meanComparison(candidate, 'meanDelta') };
+      const baselineMotion = { diffRatio: meanComparison(baseline, 'diffRatio'), meanDelta: meanComparison(baseline, 'meanDelta') };
+      const motionImproved = candidateMotion.diffRatio >= baselineMotion.diffRatio * 1.02 || candidateMotion.meanDelta >= baselineMotion.meanDelta * 1.02;
+      if (!motionImproved) throw new Error(`candidate water impact dynamics are not richer than baseline: candidate=${JSON.stringify(candidateMotion)} baseline=${JSON.stringify(baselineMotion)}`);
+      if (detailMetricCount < 2 || improved.length < 3 || regressed.length > 1) {
+        throw new Error(`candidate water specular/detail metrics are not richer than baseline: detailImproved=${detailMetricCount}/4 improved=${improved.map((item) => item.key).join(',')} regressed=${regressed.map((item) => item.key).join(',')} metrics=${JSON.stringify(metricComparisons)}`);
+      }
+      return {
+        sampledFramesPerBuild: candidate.entries.length,
+        impactFramesPerBuild: candidate.entries.filter((entry) => entry.targetMs >= 1400).length,
+        candidateMotion,
+        baselineMotion,
+        detailMetricCount,
+        improvedMetrics: improved.map((item) => item.key),
+        regressedMetrics: regressed.map((item) => item.key),
+        metricComparisons,
+        candidateShots: candidate.entries.map((entry) => entry.screenshot),
+        baselineShots: baseline.entries.map((entry) => entry.screenshot),
+      };
+    });
+  } catch (error) {
+    record(results, `${label}:scenario-fatal`, 'fail', error instanceof Error ? error.message : String(error));
+  } finally {
+    info.performanceMetrics = await collectPerformanceMetrics(browser.cdp);
+    info.observations = observations;
+    info.browserStderrTail = browser.stderr().slice(-1400);
+    await browser.close();
+  }
+  return { info, results, screenshots };
+}
+
 async function runInteractiveViewport({ label, width, height, mobile }) {
   const pointerSettings = mobile
     ? 'primaryHoverType=1,availableHoverTypes=1,primaryPointerType=2,availablePointerTypes=2'
@@ -3947,11 +4346,12 @@ async function runInteractiveViewport({ label, width, height, mobile }) {
 
     await testDefaultVietnameseContract(browser.cdp, results, label);
     await testDirectedIntroSequence(browser.cdp, results, info, screenshots, label, mobile);
-    await testIntroContinuitySequence(browser.cdp, results, screenshots, label, mobile);
-    await testContractAndOpening(browser.cdp, results, info, screenshots, label, width, height, mobile);
+    await testIntroContinuitySequence(browser.cdp, results, screenshots, label, mobile, 'vi');
     await testBootSkip(browser.cdp, results, info, screenshots, label);
+    await testContractAndOpening(browser.cdp, results, info, screenshots, label, width, height, mobile);
     await testChapterJourney(browser.cdp, results, info, screenshots, label, width, height, mobile);
     await testProjectIndexAndFeature(browser.cdp, results, screenshots, label, mobile);
+    await testRealProductImagery(browser.cdp, results, screenshots, label, mobile);
     await testProjectInteractions(browser.cdp, results, screenshots, label);
     await testAutomationFlow(browser.cdp, results, screenshots, label);
     await testSystemsAndContact(browser.cdp, results, screenshots, label, mobile);
@@ -3961,6 +4361,7 @@ async function runInteractiveViewport({ label, width, height, mobile }) {
     await testScrollFirstSequences(browser.cdp, results, screenshots, label, mobile, 'vi');
     await testBuilderStatementInteractive(browser.cdp, results, label, 'vi');
     await testEnglishLanguageContract(browser.cdp, results, screenshots, label, mobile);
+    await testIntroContinuitySequence(browser.cdp, results, screenshots, label, mobile, 'en');
     await testScrollFirstSequences(browser.cdp, results, screenshots, label, mobile, 'en');
     await testBuilderStatementInteractive(browser.cdp, results, label, 'en');
     await testEnglishIntroBuilderStatement(browser.cdp, results, label);
@@ -3980,6 +4381,38 @@ async function runInteractiveViewport({ label, width, height, mobile }) {
     await browser.close();
   }
 
+  return { info, results, screenshots };
+}
+
+
+async function runTargetedInteractiveViewport({ label, width, height, mobile }) {
+  const pointerSettings = mobile
+    ? 'primaryHoverType=1,availableHoverTypes=1,primaryPointerType=2,availablePointerTypes=2'
+    : 'primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4';
+  const browser = await launchChromium({ name: `${label}-targeted`, tmpDir, width, height, extraArgs: ['--use-angle=gl', `--blink-settings=${pointerSettings}`] });
+  const results = [];
+  const screenshots = [];
+  const info = { label, width, height, mobile, targeted: true, browserVersion: browser.browserVersion };
+  const observations = createObservations(browser.cdp);
+  try {
+    await preparePage(browser.cdp, observations);
+    await setViewport(browser.cdp, width, height, mobile);
+    const url = new URL(appUrl);
+    url.hash = 'hero';
+    await navigate(browser.cdp, url.toString());
+    await waitForCinematicShell(browser.cdp, mobile ? 11000 : 13000);
+    await sleep(500);
+    await testRealProductImagery(browser.cdp, results, screenshots, label, mobile);
+    await testRichnessContract(browser.cdp, results, info, screenshots, label, mobile);
+    info.final = await snapshot(browser.cdp);
+  } catch (error) {
+    record(results, `${label}:targeted-scenario-fatal`, 'fail', error instanceof Error ? error.message : String(error));
+  } finally {
+    info.performanceMetrics = await collectPerformanceMetrics(browser.cdp);
+    info.observations = observations;
+    info.browserStderrTail = browser.stderr().slice(-1400);
+    await browser.close();
+  }
   return { info, results, screenshots };
 }
 
@@ -4174,6 +4607,80 @@ async function testProductionAssets(results) {
     if (servedPdf) throw new Error(`retired CV asset is still served as a PDF with HTTP ${response.status} from ${cvUrl}`);
     return { url: cvUrl, status: response.status, contentType, bodyStart: bodyStart.slice(0, 24) };
   });
+
+  await attempt(results, 'production:project-capture-assets-served', async () => {
+    const assets = [];
+    for (const project of expectedProjects.filter((item) => item.visual.type === 'capture')) {
+      const assetPath = `assets/project-captures/${project.visual.file}`;
+      const assetUrl = new URL(assetPath, appUrl).href;
+      const response = await fetch(assetUrl, { cache: 'no-store' });
+      const bytes = Buffer.from(await response.arrayBuffer());
+      const localBytes = fs.statSync(path.join(sourceRoot, 'public', assetPath)).size;
+      const contentType = response.headers.get('content-type') ?? '';
+      if (!response.ok) throw new Error(`${project.id} capture returned HTTP ${response.status} from ${assetUrl}`);
+      if (!contentType.includes('image/webp')) throw new Error(`${project.id} capture content type is ${contentType || 'missing'}, expected image/webp`);
+      if (bytes.length !== localBytes) throw new Error(`${project.id} capture byte mismatch: served ${bytes.length}, exact tree ${localBytes}`);
+      assets.push({ project: project.id, url: assetUrl, status: response.status, contentType, bytes: bytes.length });
+    }
+    return { count: assets.length, assets };
+  });
+
+  await attempt(results, 'production:project-capture-privacy-scan', async () => {
+    const ocrDir = path.join(tmpDir, 'capture-privacy-ocr');
+    fs.mkdirSync(ocrDir, { recursive: true });
+    const scans = [];
+    const failures = [];
+    const secretPatterns = [
+      { name: 'openai-style-key', pattern: /\bsk-[A-Za-z0-9_-]{12,}\b/ },
+      { name: 'github-token', pattern: /\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9_]{12,}\b|\bgithub_pat_[A-Za-z0-9_]{12,}\b/ },
+      { name: 'google-api-key', pattern: /\bAIza[0-9A-Za-z_-]{20,}\b/ },
+      { name: 'slack-token', pattern: /\bxox[baprs]-[0-9A-Za-z-]{10,}\b/ },
+      { name: 'jwt', pattern: /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/ },
+      { name: 'aws-access-key', pattern: /\bAKIA[0-9A-Z]{16}\b/ },
+      { name: 'private-key-block', pattern: /-----BEGIN [A-Z ]*PRIVATE KEY-----/ },
+      { name: 'assigned-secret', pattern: /\b(?:api[_ -]?key|secret|access[_ -]?token|auth[_ -]?token)\b\s*[:=]\s*['"]?[A-Za-z0-9_+\/-]{10,}/i },
+    ];
+    const manualReview = {
+      'control-desk.webp': 'operator roster uses only *@example.test synthetic addresses; cost/token fields are synthetic fixture values, not credentials',
+      'duosync.webp': 'messages are explicitly labelled a dark conversation fixture and use test personas/content',
+      'reel-desk.webp': 'channel/persona labels are disconnected draft/sample channels (YouTube not connected); no messages, emails, credentials or customer files visible',
+      'ielts-tutor.webp': 'generic IELTS practice content with a signed-out control; no personal account or customer data visible',
+      'lexinote.webp': 'demo study notes and settings copy only; no Gemini key or personal note content visible',
+    };
+    for (const project of expectedProjects.filter((item) => item.visual.type === 'capture')) {
+      const fileName = project.visual.file;
+      const inputPath = path.join(sourceRoot, 'public/assets/project-captures', fileName);
+      const outputBase = path.join(ocrDir, fileName.replace(/\.webp$/, ''));
+      const run = spawnSync('tesseract', [inputPath, outputBase, '-l', 'eng'], { encoding: 'utf8' });
+      const textPath = `${outputBase}.txt`;
+      if (run.status !== 0 || !fs.existsSync(textPath)) {
+        failures.push(`${fileName}: OCR failed: ${run.stderr || run.error?.message || `exit ${run.status}`}`);
+        continue;
+      }
+      const text = fs.readFileSync(textPath, 'utf8');
+      const emails = [...text.matchAll(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi)].map((match) => match[0]);
+      const nonSyntheticEmails = emails.filter((email) => !email.toLowerCase().endsWith('.test') && !/(^|@)(test|demo|fixture|sample|synthetic|mock)[._+-]?/i.test(email));
+      const phoneNumbers = [...text.matchAll(/(?:\+84|0)\d[\d\s.-]{8,12}\d/g)].map((match) => match[0]);
+      const secrets = secretPatterns.filter(({ pattern }) => pattern.test(text)).map(({ name }) => name);
+      const highEntropy = [...text.matchAll(/\b[A-Za-z0-9_-]{40,}\b/g)].map((match) => match[0]).filter((token) => /[a-z]/.test(token) && /[A-Z]/.test(token) && /\d/.test(token));
+      if (nonSyntheticEmails.length || phoneNumbers.length || secrets.length || highEntropy.length) {
+        failures.push(`${fileName}: nonSyntheticEmails=${JSON.stringify(nonSyntheticEmails)}, phones=${JSON.stringify(phoneNumbers)}, secrets=${JSON.stringify(secrets)}, highEntropy=${highEntropy.length}`);
+      }
+      scans.push({
+        file: fileName,
+        ocrTextPath: path.relative(rootDir, textPath),
+        emails,
+        syntheticEmailCount: emails.length - nonSyntheticEmails.length,
+        nonSyntheticEmailCount: nonSyntheticEmails.length,
+        secretPatternCount: secrets.length,
+        phoneNumberCount: phoneNumbers.length,
+        highEntropyTokenCount: highEntropy.length,
+        manualReview: manualReview[fileName],
+      });
+    }
+    if (failures.length > 0) throw new Error(failures.join(' | '));
+    return { captureCount: scans.length, scans };
+  });
 }
 
 async function main() {
@@ -4181,13 +4688,28 @@ async function main() {
   const scenarios = [];
   const preflightResults = [];
   await testProductionAssets(preflightResults);
+  if (['all', 'water'].includes(scenarioFilter)) {
+    if (baselineAppUrl) {
+      scenarios.push(await runWaterFidelityComparison());
+    } else {
+      record(preflightResults, 'water-fidelity-desktop-1440:baseline-url-configured', 'fail', 'PORTFOLIO_BASELINE_URL is required for the water-fidelity comparison against the pre-merge baseline');
+    }
+  }
 
-  scenarios.push(await runInteractiveViewport({ label: 'desktop-1440', width: 1440, height: 900, mobile: false }));
-  scenarios.push(await runInteractiveViewport({ label: 'mobile-390', width: 390, height: 844, mobile: true }));
-  scenarios.push(await runFallbackViewport({ label: 'reduced-desktop-1440', width: 1440, height: 900, mobile: false, mode: 'reduced-motion' }));
-  scenarios.push(await runFallbackViewport({ label: 'reduced-mobile-390', width: 390, height: 844, mobile: true, mode: 'reduced-motion' }));
-  scenarios.push(await runFallbackViewport({ label: 'nowebgl-desktop-1440', width: 1440, height: 900, mobile: false, mode: 'no-webgl' }));
-  scenarios.push(await runFallbackViewport({ label: 'nowebgl-mobile-390', width: 390, height: 844, mobile: true, mode: 'no-webgl' }));
+  if (['all', 'interactive'].includes(scenarioFilter)) {
+    scenarios.push(await runInteractiveViewport({ label: 'desktop-1440', width: 1440, height: 900, mobile: false }));
+    scenarios.push(await runInteractiveViewport({ label: 'mobile-390', width: 390, height: 844, mobile: true }));
+  }
+  if (scenarioFilter === 'targeted') {
+    scenarios.push(await runTargetedInteractiveViewport({ label: 'desktop-1440', width: 1440, height: 900, mobile: false }));
+    scenarios.push(await runTargetedInteractiveViewport({ label: 'mobile-390', width: 390, height: 844, mobile: true }));
+  }
+  if (['all', 'fallback'].includes(scenarioFilter)) {
+    scenarios.push(await runFallbackViewport({ label: 'reduced-desktop-1440', width: 1440, height: 900, mobile: false, mode: 'reduced-motion' }));
+    scenarios.push(await runFallbackViewport({ label: 'reduced-mobile-390', width: 390, height: 844, mobile: true, mode: 'reduced-motion' }));
+    scenarios.push(await runFallbackViewport({ label: 'nowebgl-desktop-1440', width: 1440, height: 900, mobile: false, mode: 'no-webgl' }));
+    scenarios.push(await runFallbackViewport({ label: 'nowebgl-mobile-390', width: 390, height: 844, mobile: true, mode: 'no-webgl' }));
+  }
 
   const allResults = [...preflightResults, ...scenarios.flatMap((scenario) => scenario.results)];
   const screenshots = scenarios.flatMap((scenario) => scenario.screenshots);
@@ -4202,6 +4724,10 @@ async function main() {
     startedAt,
     finishedAt: nowIso(),
     appUrl,
+    baselineAppUrl,
+    sourceRoot: path.relative(rootDir, sourceRoot),
+    expectedSourceSha,
+    scenarioFilter,
     matrixPath: path.relative(rootDir, matrixPath),
     passCount: passes.length,
     failCount: failures.length,
