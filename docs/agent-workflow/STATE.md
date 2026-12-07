@@ -197,6 +197,11 @@ User asks (verbatim): "Nâng cấp thêm đi kiểu với lại tôi thấy là 
 | --- | --- | --- |
 | Fit-to-viewport audit + rebalance + upgrades | Devin UI owner `aurora-luminous-portfolio` | dispatching on run_ef8c9f1b8a92 |
 
+
+## Verification ledger — viewport-fit wave closed 07/12/2026
+
+- `1a4792d` fit-rebalance deployed; independent acceptance caught regressions (42px targets, padding collapse, panel overflow); repair `364d296` merged as `668d271` and deployed; targeted acceptance on exact `668d271`: **58/0 PASS** — 44px post-transform floors all widths, padding 52-58px, panels inside HUD-free viewport, wheel 6/6+6/6 VI+EN, zero errors. Evidence `.tmp/acceptance-668d271-final-combined-report.json` (tester workspace). Harness `7b87397`.
+
 ## Verification ledger — scrollfx + depth-stop wave deployed 07/12/2026
 
 - Acceptance `5b50d61`: 135/140 — depth-stops 6/6 readable, wheel 6/6+6/6 pass; water regression + archive coverage failed, fixed in `cdded7f`; targeted re-verify `bf1932e` 10/10 PASS (water specular +100.8%, cyan +22.9%, edge +6.3%, archive 15/15). Final verdict PASS, zero console/page/HTTP/network errors. Evidence `/home/daniel/orca/workspaces/portfolio/aurora-tester-portfolio/.tmp/acceptance-bf1932e-final-verdict.json`.
