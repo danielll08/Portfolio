@@ -14,6 +14,49 @@ export const auroraColors = Object.fromEntries(
 
 const workflow = projects[0].machine;
 
+interface IntroMoteSpec {
+  x: number;
+  y: number;
+  size: number;
+  alpha: number;
+  delay: number;
+  duration: number;
+  drift: number;
+}
+
+function deterministicUnit(index: number, salt: number) {
+  const value = Math.sin(index * 12.9898 + salt * 78.233) * 43758.5453;
+  return value - Math.floor(value);
+}
+
+function makeIntroMotes(count: number, salt: number): IntroMoteSpec[] {
+  return Array.from({ length: count }, (_, index) => ({
+    x: 3 + deterministicUnit(index + 1, salt) * 94,
+    y: 4 + deterministicUnit(index + 1, salt + 2.7) * 92,
+    size: 0.75 + deterministicUnit(index + 1, salt + 5.1) * 2.8,
+    alpha: 0.34 + deterministicUnit(index + 1, salt + 7.9) * 0.58,
+    delay: -deterministicUnit(index + 1, salt + 11.3) * 12,
+    duration: 7 + deterministicUnit(index + 1, salt + 13.7) * 8,
+    drift: -2.8 + deterministicUnit(index + 1, salt + 17.1) * 5.6,
+  }));
+}
+
+const marineSnowMotes = makeIntroMotes(34, 3.1);
+const bioluminescentMotes = makeIntroMotes(22, 9.4);
+const abyssMotes = makeIntroMotes(16, 15.8);
+
+function introMoteStyle(mote: IntroMoteSpec): CSSProperties {
+  return {
+    '--mote-x': `${mote.x}%`,
+    '--mote-y': `${mote.y}%`,
+    '--mote-size': `${mote.size}px`,
+    '--mote-alpha': String(mote.alpha),
+    '--mote-delay': `${mote.delay}s`,
+    '--mote-duration': `${mote.duration}s`,
+    '--mote-drift': `${mote.drift}vw`,
+  } as CSSProperties;
+}
+
 export function AutomationSteps() {
   const { copy, localize } = useLanguage();
   return (
@@ -100,6 +143,38 @@ float particleLayer(vec2 p, float scale, float speed, float drift, float seed, f
   return (1.0 - smoothstep(0.0, radius, length(local - jitter))) * step(density, rnd);
 }
 
+float marineSnowLayer(vec2 p, float scale, float speed, float drift, float seed, float density, float size) {
+  vec2 q = vec2(
+    p.x + sin((p.y - uProgress * drift) * 2.7 + seed) * 0.026,
+    p.y - uProgress * drift - uTime * speed
+  ) * scale;
+  vec2 id = floor(q);
+  vec2 local = fract(q) - 0.5;
+  float rnd = hash(id + seed);
+  vec2 jitter = (vec2(hash(id + seed + 3.1), hash(id + seed + 8.7)) - 0.5) * 0.7;
+  float distanceToMote = length(local - jitter);
+  float radius = (0.012 + rnd * 0.034) * size;
+  float core = 1.0 - smoothstep(radius * 0.22, radius, distanceToMote);
+  return core * step(density, rnd) * (0.42 + rnd * 0.58);
+}
+
+float bioluminescentLayer(vec2 p, float scale, float speed, float drift, float seed, float density) {
+  vec2 q = vec2(
+    p.x + sin((p.y - uProgress * drift) * 3.4 + seed * 0.7) * 0.045,
+    p.y - uProgress * drift - uTime * speed
+  ) * scale;
+  vec2 id = floor(q);
+  vec2 local = fract(q) - 0.5;
+  float rnd = hash(id + seed);
+  vec2 jitter = (vec2(hash(id + seed + 4.3), hash(id + seed + 9.9)) - 0.5) * 0.76;
+  float distanceToMote = length(local - jitter);
+  float radius = 0.015 + rnd * 0.03;
+  float core = 1.0 - smoothstep(0.0, radius, distanceToMote);
+  float halo = 1.0 - smoothstep(radius, radius * 3.7, distanceToMote);
+  float pulse = pow(0.5 + 0.5 * sin(uTime * (1.35 + rnd * 3.8) + rnd * 57.0), 8.0);
+  return (core + halo * 0.26) * step(density, rnd) * pulse;
+}
+
 float surfaceGlints(vec2 p, float t) {
   float total = 0.0;
   for (int layer = 0; layer < 2; layer++) {
@@ -183,33 +258,56 @@ void main() {
   surface.r += normal.x * 0.018;
   surface.b += normal.y * 0.025;
 
-  vec3 shallow = vec3(0.004, 0.082, 0.17);
-  vec3 midwater = vec3(0.002, 0.038, 0.098);
-  vec3 deepwater = vec3(0.0004, 0.005, 0.02);
-  vec3 water = mix(shallow, midwater, clamp(descent * 1.38, 0.0, 1.0));
-  water = mix(water, deepwater, smoothstep(0.42, 1.0, descent));
+  float sunZone = 1.0 - smoothstep(0.25, 0.38, descent);
+  float midnightZone = smoothstep(0.6, 0.73, descent);
+  float twilightZone = smoothstep(0.25, 0.38, descent) * (1.0 - midnightZone);
+  vec3 sunlitShallows = vec3(0.006, 0.145, 0.285);
+  vec3 twilightWater = vec3(0.002, 0.052, 0.128);
+  vec3 midnightWater = vec3(0.0002, 0.004, 0.016);
+  vec3 water = sunlitShallows * sunZone + twilightWater * twilightZone + midnightWater * midnightZone;
+  water += vec3(0.025, 0.14, 0.27) * pow(max(uv.y, 0.0), 1.5) * sunZone * 0.34;
+  water += vec3(0.008, 0.052, 0.13) * pow(max(uv.y, 0.0), 1.25) * twilightZone * 0.1;
 
   float rayNoise = noise(vec2(uv.x * 3.6 + descent * 1.7, uv.y * 0.72 - t * 0.018));
   float rayNoise2 = noise(vec2(uv.x * 7.0 - t * 0.013, uv.y * 1.2 + descent));
   float shaftA = exp(-pow((uv.x - 0.22 + uv.y * 0.18 + (rayNoise - 0.5) * 0.035) * 25.0, 2.0));
   float shaftB = exp(-pow((uv.x - 0.52 + uv.y * 0.1 + (rayNoise2 - 0.5) * 0.045) * 33.0, 2.0));
   float shaftC = exp(-pow((uv.x - 0.78 + uv.y * 0.24 + (rayNoise - 0.5) * 0.035) * 28.0, 2.0));
-  float rayFade = pow(max(uv.y, 0.0), 1.18) * (1.0 - smoothstep(0.5, 0.96, descent));
+  float rayPresence = sunZone + twilightZone * 0.26;
+  float rayFade = pow(max(uv.y, 0.0), 1.18) * rayPresence;
   float rayFlicker = 0.7 + 0.3 * noise(vec2(t * 0.08, uv.x * 2.0));
   rayFlicker *= 0.86 + 0.14 * sin(t * 0.31 + uv.x * 9.0);
-  vec3 rays = vec3(0.17, 0.55, 0.92) * (shaftA * 0.56 + shaftB * 0.38 + shaftC * 0.3) * rayFade * rayFlicker;
+  vec3 rays = vec3(0.2, 0.62, 1.0) * (shaftA * 0.82 + shaftB * 0.58 + shaftC * 0.46) * rayFade * rayFlicker * (1.25 + sunZone * 0.45);
 
   float causticWarp = fbm(p * 6.4 + vec2(t * 0.045, -t * 0.03)) * 1.1;
   float causticLineA = pow(1.0 - abs(sin((p.x * 16.5 + causticWarp) + t * 0.48)), 16.0);
   float causticLineB = pow(1.0 - abs(sin((p.x * 0.52 + p.y * 0.85) * 20.0 - causticWarp - t * 0.36)), 17.0);
-  float caustics = min(causticLineA + causticLineB + causticLineA * causticLineB * 0.7, 1.35) * (1.0 - smoothstep(0.2, 0.82, descent));
-  water += vec3(0.1, 0.43, 0.78) * caustics * 0.085;
+  float causticPresence = sunZone + twilightZone * 0.18;
+  float caustics = min(causticLineA + causticLineB + causticLineA * causticLineB * 0.7, 1.35) * causticPresence;
+  water += vec3(0.12, 0.5, 0.9) * caustics * 0.14;
 
-  float particles = particleLayer(p, 22.0, 0.018, 1.25, 3.0, 0.78) * 0.55;
-  particles += particleLayer(p, 34.0, 0.026, 1.85, 13.0, 0.72) * 0.42;
-  particles += particleLayer(p, 51.0, 0.038, 2.5, 29.0, 0.66) * 0.3;
-  water += vec3(0.5, 0.78, 1.0) * particles * (0.26 + rayFade * 1.1);
+  float particles = particleLayer(p, 22.0, 0.018, 1.25, 3.0, 0.78) * 0.36;
+  particles += particleLayer(p, 34.0, 0.026, 1.85, 13.0, 0.72) * 0.28;
+  particles += particleLayer(p, 51.0, 0.038, 2.5, 29.0, 0.66) * 0.2;
+  float snowPresence = sunZone * 0.18 + twilightZone + midnightZone * 0.34;
+  float marineSnow = marineSnowLayer(p, 13.0, 0.022, 1.9, 101.0, 0.42, 1.2) * 0.62;
+  marineSnow += marineSnowLayer(p, 21.0, 0.034, 2.8, 113.0, 0.36, 0.95) * 0.5;
+  marineSnow += marineSnowLayer(p, 33.0, 0.052, 3.8, 131.0, 0.31, 0.72) * 0.38;
+  marineSnow *= snowPresence;
+  float bioluminescence = bioluminescentLayer(p, 15.0, 0.012, 2.15, 173.0, 0.78) * 0.9;
+  bioluminescence += bioluminescentLayer(p, 26.0, 0.019, 3.1, 197.0, 0.84) * 0.7;
+  bioluminescence *= twilightZone * (1.0 - midnightZone * 0.38) + midnightZone * 0.16;
+  water += vec3(0.5, 0.78, 1.0) * particles * (0.22 + rayFade * 0.9);
+  water += vec3(0.58, 0.78, 0.96) * marineSnow * (0.18 + twilightZone * 0.33 + midnightZone * 0.12);
+  water += vec3(0.12, 0.68, 1.0) * bioluminescence * 0.72;
+  water += vec3(0.58, 0.88, 1.0) * bioluminescence * 0.28;
   water += rays;
+
+  float abyssCore = exp(-dot(p * vec2(1.05, 1.32), p * vec2(1.05, 1.32)) * 2.4);
+  float abyssRing = exp(-abs(length(p * vec2(1.0, 1.28)) - 0.34) * 9.0);
+  float instrumentBreath = 0.82 + 0.18 * sin(t * 1.17);
+  water += vec3(0.05, 0.32, 0.78) * abyssCore * midnightZone * 0.34 * instrumentBreath;
+  water += vec3(0.16, 0.58, 1.0) * abyssRing * midnightZone * 0.085;
 
   float plunge = exp(-pow((t - 1.78) * 2.3, 2.0));
   float plumeNoise = fbm(vec2(p.x * 12.0, p.y * 8.0 + t * 1.4));
@@ -223,8 +321,10 @@ void main() {
   color += vec3(0.06, 0.24, 0.5) * exp(-r * 3.6) * exp(-impactTime * 0.32) * 0.34;
 
   float pressureVignette = 1.0 - smoothstep(0.28, 1.32, length(p * vec2(0.76, 1.0)));
-  color *= 0.64 + pressureVignette * 0.48;
-  color = mix(color, color * vec3(0.42, 0.72, 1.0), descent * 0.28);
+  float shadowFloor = mix(0.64, 0.36, midnightZone);
+  float centerLift = mix(0.48, 0.66, midnightZone);
+  color *= shadowFloor + pressureVignette * centerLift;
+  color = mix(color, color * vec3(0.42, 0.72, 1.0), descent * 0.2 + midnightZone * 0.22);
   color += (hash(gl_FragCoord.xy + t) - 0.5) * 0.01;
   outColor = vec4(color, 1.0);
 }
@@ -412,6 +512,8 @@ function ProjectDepthStop({ project, stopIndex, focusIndex }: {
   const depthMeters = 120 + stopIndex * 140;
   return (
     <div className="intro-project-stop">
+      <span className="intro-project-zonewash intro-project-zonewash--twilight" aria-hidden="true" />
+      <span className="intro-project-zonewash intro-project-zonewash--midnight" aria-hidden="true" />
       <div className="intro-project-depth film-mono" aria-hidden="true">
         <span>{String(project.order).padStart(2, '0')} / 06</span>
         <span>{copy.intro.depthStop} · {depthMeters}M</span>
@@ -464,15 +566,24 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
       const immersionIn = smooth01((progress - 0.065) / 0.085);
       const immersionOut = smooth01((progress - 0.86) / 0.11);
       const immersion = clamp01(immersionIn * (1 - immersionOut));
+      const sunZone = 1 - smooth01((progress - 0.25) / 0.13);
+      const midnightZone = smooth01((progress - 0.6) / 0.13);
+      const twilightZone = smooth01((progress - 0.25) / 0.13) * (1 - midnightZone);
       element.style.setProperty('--intro-progress', String(progress));
       element.style.setProperty('--intro-depth-percent', `${(progress * 100).toFixed(2)}%`);
       element.style.setProperty('--intro-immersion', immersion.toFixed(3));
+      element.style.setProperty('--zone-sunlight', sunZone.toFixed(3));
+      element.style.setProperty('--zone-twilight', twilightZone.toFixed(3));
+      element.style.setProperty('--zone-midnight', midnightZone.toFixed(3));
       element.toggleAttribute('data-intro-immersed', immersion > 0.72);
       shell?.style.setProperty('--intro-immersion', immersion.toFixed(3));
       shell?.toggleAttribute('data-intro-immersed', immersion > 0.72);
-      const instrumentIn = continuityEase(clamp01((progress - 0.72) / 0.21));
-      element.style.setProperty('--instrument-opacity', String(instrumentIn.toFixed(3)));
+      const instrumentIn = continuityEase(clamp01((progress - 0.64) / 0.27));
+      const abyssGlow = smooth01((progress - 0.58) / 0.16);
+      const instrumentOpacity = clamp01(Math.max(instrumentIn, abyssGlow * 0.28));
+      element.style.setProperty('--instrument-opacity', instrumentOpacity.toFixed(3));
       element.style.setProperty('--instrument-scale', String((0.68 + instrumentIn * 0.32).toFixed(3)));
+      element.style.setProperty('--abyss-glow', abyssGlow.toFixed(3));
       for (const [panelIndex, panel] of panels.entries()) {
         const z = panelIndex - camera;
         const ahead = z >= 0;
@@ -520,11 +631,21 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
     <div ref={host} className="intro-cinema intro-cinema--ocean" data-intro-scene={scene.id} data-intro-cut={scene.cut}
       style={auroraColors} aria-hidden="true">
       <OceanDepthCanvas onUnavailable={onUnavailable} />
+      <div className="intro-zone-backdrop" aria-hidden="true">
+        <div className="intro-zone-light intro-zone-light--sun"><i /><i /><i /></div>
+        <div className="intro-zone-light intro-zone-light--twilight"><i /><i /></div>
+        <div className="intro-zone-light intro-zone-light--midnight"><i /></div>
+      </div>
+      <div className="intro-zone-particulates" aria-hidden="true">
+        <div className="intro-marine-snow">{marineSnowMotes.map((mote, index) => <i key={index} style={introMoteStyle(mote)} />)}</div>
+        <div className="intro-bioluminescence">{bioluminescentMotes.map((mote, index) => <i key={index} style={introMoteStyle(mote)} />)}</div>
+        <div className="intro-abyss-motes">{abyssMotes.map((mote, index) => <i key={index} style={introMoteStyle(mote)} />)}</div>
+      </div>
       <div className="intro-lamp-field" aria-hidden="true"><i /><i /><i /></div>
       <div className="intro-plankton" aria-hidden="true">{Array.from({ length: 14 }, (_, index) => <i key={index} />)}</div>
       <div className="intro-depth-gauge film-mono" aria-hidden="true">
         <span>0M</span>
-        <div><i className="intro-depth-gauge__fill" /><b className="intro-depth-gauge__dot" /></div>
+        <div><i className="intro-depth-gauge__fill" /><b className="intro-depth-gauge__dot" /><em className="intro-depth-gauge__zone intro-depth-gauge__zone--twilight" /><em className="intro-depth-gauge__zone intro-depth-gauge__zone--midnight" /></div>
         <span>860M</span>
       </div>
       <div className="intro-instrument">

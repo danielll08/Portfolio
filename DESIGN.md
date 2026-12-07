@@ -176,3 +176,13 @@ The cinematic system must remain spacious, but laptop viewport fit is part of th
 Fit-to-viewport compression must never be achieved by shrinking interaction geometry. Feature sequence controls, automation tabs, archive actions and primary buttons remain at least 44×44 px after transforms; archive actions keep their 48px base. Desktop feature panels keep generous padding (about 52px vertical and 47px+ horizontal) and automation panels keep about 48px+ padding. Laptop fit instead comes from wider/two-column supporting copy at short heights, smaller artifact capture zones, tighter nonessential metadata, reduced sticky-control overlap allowances and shorter archive chrome.
 
 Scroll-motion depth variables may still drive blur, opacity, parallax and staggered internal items, but sequence panel containers must not use scroll-progress transforms that move their layout target after `scrollIntoView` alignment. This is the hard mechanism that keeps post-transform hit targets stable and panel edges inside the HUD-free viewport at laptop sizes.
+
+## Three-zone descent intro — 07/12/2026
+
+The opening descent is one continuous vertical camera move through three overlapping water zones, never three separate scenes or lateral wipes:
+
+1. **Sunlit shallows (`0→38%` descent)** — bright radiant azure, strong surface god-rays and active caustic webs. Opening copy sits inside the light but must remain legible; the water is luminous rather than white.
+2. **Twilight (`25→73%` descent)** — the same water cools and dims while marine snow thickens and sparse bioluminescent motes pulse past the camera. Middle project depth-stops inherit those cyan glimmers without letting particles sit on top of reading copy.
+3. **Midnight deep (`60→100%` descent)** — near-black blue pressure darkness with a sparse falling particulate field. The orbital instrument appears earlier as a faint abyssal glow and becomes the dominant light source for convergence, `DANIEL.` and handoff.
+
+Zone boundaries are continuous environmental weights shared by the WebGL shader and CSS (`--zone-sunlight`, `--zone-twilight`, `--zone-midnight`, `--abyss-glow`). Do not implement them as hard scene cuts. The shader owns water colour, ray/caustic energy, snow and bioluminescent density; the DOM atmosphere owns readable foreground depth cues; depth-stop chrome inherits the same weights. Camera motion remains z-depth-only, and the reduced-motion/no-WebGL route remains the complete static exhibition rather than a moving imitation.

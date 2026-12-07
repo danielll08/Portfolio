@@ -131,6 +131,39 @@ export const introProjectStops: IntroProjectStopContract[] = [
 
 export const introSceneCount = introScenes.length;
 
+export interface IntroDepthZoneContract {
+  id: 'sunlit-shallows' | 'twilight' | 'midnight-deep';
+  start: number;
+  end: number;
+  purpose: string;
+}
+
+/**
+ * Environmental zones are continuous blends, not cuts: each range overlaps the
+ * next so light, density, particulate character and palette mutate with depth.
+ * The scene clock stays unchanged; these zones grade the world around it.
+ */
+export const introDepthZones: IntroDepthZoneContract[] = [
+  {
+    id: 'sunlit-shallows',
+    start: 0,
+    end: 0.38,
+    purpose: 'Brightest azure water, surface god-rays and active caustics carry the impact, opening copy and first descent beats.',
+  },
+  {
+    id: 'twilight',
+    start: 0.25,
+    end: 0.73,
+    purpose: 'Light cools and dims while dense marine snow and bioluminescent motes drift past the middle project depth-stops.',
+  },
+  {
+    id: 'midnight-deep',
+    start: 0.6,
+    end: 1,
+    purpose: 'Near-black blue pressure darkness; the orbital instrument becomes the dominant discovery light for convergence, DANIEL and handoff.',
+  },
+];
+
 export const auroraIntroPalette = {
   background: '#020f1c',
   deepest: '#00060d',
