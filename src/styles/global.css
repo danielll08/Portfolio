@@ -5186,3 +5186,410 @@ body {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+
+/* Scroll-driven surfacing system — native scroll, measured in rAF and rendered as CSS variables. */
+[data-motion-panel] {
+  --motion-enter: 1;
+  --motion-exit: 0;
+  --motion-focus: 1;
+  --motion-chain: 1;
+  --motion-depth-scale: 1;
+  --motion-panel-opacity: 1;
+  --motion-panel-blur: 0px;
+  --motion-parallax: 0px;
+  opacity: var(--motion-panel-opacity);
+  filter: blur(var(--motion-panel-blur));
+  transform: translate3d(0, calc((1 - var(--motion-enter)) * 34px - var(--motion-exit) * 22px), 0) scale(var(--motion-depth-scale));
+  transform-origin: 50% 58%;
+  will-change: transform, opacity, filter;
+}
+
+[data-motion-item] {
+  --item-start: 0;
+  --item-progress: clamp(0, calc((var(--motion-enter) - var(--item-start)) * 2.15), 1);
+  opacity: calc(0.06 + var(--item-progress) * 0.94);
+  filter: blur(calc((1 - var(--item-progress)) * 5px));
+  transform: translate3d(0, calc((1 - var(--item-progress)) * 34px), 0) scale(calc(0.982 + var(--item-progress) * 0.018));
+  transform-origin: 50% 70%;
+  will-change: transform, opacity, filter;
+}
+
+[data-motion-item='artifact'] {
+  --item-start: 0;
+  transform: translate3d(0, calc((1 - var(--item-progress)) * 46px + var(--motion-parallax)), 0) scale(calc(0.965 + var(--item-progress) * 0.035));
+}
+
+[data-motion-item='copy'] { --item-start: 0.15; }
+[data-motion-item='chain'] { --item-start: 0.31; }
+[data-motion-item='tags'] { --item-start: 0.45; }
+[data-motion-item='action'] { --item-start: 0.55; }
+
+[data-chain-node] {
+  --chain-light: clamp(0, calc((var(--motion-chain) - (var(--chain-index, 0) * 0.18)) * 2.9), 1);
+  opacity: calc(0.43 + var(--chain-light) * 0.57);
+  filter: brightness(calc(0.76 + var(--chain-light) * 0.34)) saturate(calc(0.86 + var(--chain-light) * 0.28));
+  transform: translate3d(0, calc((1 - var(--chain-light)) * 10px), 0);
+}
+
+[data-chain-node] > span:first-child {
+  opacity: calc(0.46 + var(--chain-light) * 0.54);
+  text-shadow: 0 0 12px rgb(111 200 255 / 0.58);
+}
+
+.feature-artifact-motion {
+  display: grid;
+  width: min(100%, 690px);
+  justify-self: end;
+}
+
+.feature-artifact-motion .aurora-artifact {
+  width: 100% !important;
+}
+
+.feature-sequence > li:nth-child(even) .feature-artifact-motion {
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: start;
+}
+
+.feature-sequence > li:nth-child(even) .feature-stage .aurora-artifact {
+  grid-column: auto;
+  grid-row: auto;
+  justify-self: stretch;
+}
+
+.feature-tech-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  max-width: 310px;
+}
+
+.feature-tech-tags > span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 2px 7px;
+  border: 1px solid rgb(111 200 255 / 0.2);
+  border-radius: var(--radius-pill, 999px);
+  color: var(--text-secondary);
+  background: rgb(1 7 17 / 0.42);
+  font: 600 0.62rem/1.2 var(--font-display);
+  white-space: nowrap;
+}
+
+/* Individual project depth-stops inside the continuous ocean descent. */
+.intro-depth-panel--project {
+  width: min(1180px, calc(100vw - 40px));
+}
+
+.intro-project-stop {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(280px, 0.72fr) minmax(430px, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: clamp(14px, 2.5vh, 24px) clamp(24px, 4vw, 58px);
+  align-items: center;
+  width: 100%;
+  min-height: min(72svh, 690px);
+  padding: clamp(18px, 3.5vh, 34px) clamp(18px, 3vw, 42px);
+  overflow: hidden;
+  border: 1px solid rgb(111 200 255 / 0.22);
+  border-radius: 28px;
+  background:
+    radial-gradient(ellipse at 72% 26%, rgb(111 200 255 / 0.13), transparent 42%),
+    linear-gradient(145deg, rgb(8 31 52 / 0.88), rgb(0 7 15 / 0.74) 68%);
+  box-shadow: 0 34px 110px rgb(0 0 0 / 0.34), inset 0 1px 0 rgb(242 248 255 / 0.07);
+  backdrop-filter: blur(14px);
+}
+
+.intro-project-stop::before {
+  position: absolute;
+  inset: -18% -10% 8% 36%;
+  content: '';
+  pointer-events: none;
+  background:
+    repeating-radial-gradient(circle at 68% 34%, transparent 0 48px, rgb(111 200 255 / 0.095) 49px 50px, transparent 51px 92px),
+    conic-gradient(from 220deg at 68% 34%, transparent 0 70%, rgb(138 184 255 / 0.13) 79%, transparent 89%);
+  opacity: 0.64;
+  transform: rotate(-10deg) scaleY(0.74);
+  mask-image: radial-gradient(ellipse at 68% 34%, #000 18%, transparent 72%);
+}
+
+.intro-project-depth {
+  position: relative;
+  z-index: 2;
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  color: var(--aurora-signal);
+  font-size: clamp(0.52rem, 1vw, 0.64rem);
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+}
+
+.intro-project-copy {
+  position: relative;
+  z-index: 2;
+  align-self: center;
+  min-width: 0;
+}
+
+.intro-project-copy > span {
+  display: block;
+  margin-bottom: clamp(10px, 2vh, 18px);
+  color: var(--aurora-signal);
+  font-size: clamp(0.54rem, 1vw, 0.68rem);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.intro-project-copy h3 {
+  margin: 0;
+  max-width: 7.4ch;
+  color: var(--aurora-ice);
+  font-size: clamp(3.5rem, 7.6vw, 8.4rem);
+  letter-spacing: -0.052em;
+  line-height: 0.88;
+  text-shadow: 0 0 28px rgb(111 200 255 / 0.22), 0 18px 58px rgb(0 0 0 / 0.72);
+  text-wrap: balance;
+}
+
+.intro-project-copy p {
+  max-width: 36ch;
+  margin: clamp(14px, 2.6vh, 24px) 0 0;
+  color: var(--aurora-secondary);
+  font-size: clamp(0.98rem, 1.55vw, 1.28rem);
+  font-weight: 550;
+  line-height: 1.42;
+  text-wrap: balance;
+}
+
+.intro-project-artifact {
+  position: relative;
+  z-index: 2;
+  align-self: center;
+  min-width: 0;
+  transform: perspective(1100px) rotateX(1.4deg) rotateY(-4deg);
+}
+
+.intro-project-capture,
+.intro-project-procedural {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgb(111 200 255 / 0.3);
+  border-radius: 22px;
+  background: linear-gradient(180deg, rgb(13 42 68 / 0.76), rgb(1 8 16 / 0.86));
+  box-shadow: 0 28px 76px rgb(0 0 0 / 0.46), 0 0 34px rgb(111 200 255 / 0.12), inset 0 1px 0 rgb(242 248 255 / 0.08);
+}
+
+.intro-project-capture__chrome {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 7px 12px;
+  border-bottom: 1px solid rgb(111 200 255 / 0.16);
+  color: var(--aurora-muted);
+  background: linear-gradient(180deg, rgb(26 58 89 / 0.86), rgb(9 28 47 / 0.78));
+  font: 600 0.56rem/1 var(--font-mono);
+  letter-spacing: 0.06em;
+}
+
+.intro-project-capture__chrome i {
+  width: 7px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: rgb(111 200 255 / 0.34);
+}
+
+.intro-project-capture__chrome span {
+  margin-left: 7px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.intro-project-capture img {
+  display: block;
+  width: 100%;
+  height: clamp(270px, 44svh, 474px);
+  object-fit: cover;
+  object-position: 50% 0%;
+  filter: saturate(0.95) contrast(1.06) brightness(0.91);
+}
+
+.intro-project-capture::after {
+  position: absolute;
+  inset: 34px 0 0;
+  content: '';
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, transparent 48%, rgb(1 7 17 / 0.38)),
+    radial-gradient(circle at 80% 6%, rgb(111 200 255 / 0.18), transparent 32%);
+  box-shadow: inset 0 0 54px rgb(1 7 17 / 0.44);
+}
+
+.intro-project-capture__scan {
+  position: absolute;
+  inset: 34px -12% 0;
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 38%, rgb(231 245 255 / 0.1) 48%, rgb(111 200 255 / 0.2) 52%, transparent 64%);
+  transform: translateX(-120%);
+  animation: artifact-scanline 5.8s ease-in-out infinite;
+}
+
+.intro-project-procedural {
+  padding: 10px;
+}
+
+.intro-project-procedural .project-visual {
+  width: 100%;
+  margin: 0;
+}
+
+.intro-project-procedural .artifact-realshot,
+.intro-project-procedural .artifact-preview {
+  min-height: clamp(220px, 35svh, 390px);
+}
+
+.intro-project-glimpse-label {
+  position: absolute;
+  right: 14px;
+  bottom: 12px;
+  z-index: 4;
+  padding: 5px 8px;
+  border: 1px solid rgb(111 200 255 / 0.28);
+  border-radius: 999px;
+  color: var(--aurora-ice);
+  background: rgb(1 7 17 / 0.72);
+  font-size: 0.5rem;
+  backdrop-filter: blur(8px);
+}
+
+.intro-project-stop .intro-reel-index {
+  position: relative;
+  z-index: 2;
+  grid-column: 1 / -1;
+  align-self: end;
+  width: 100%;
+  margin: 0;
+}
+
+.intro-project-stop .intro-reel-index li {
+  opacity: 0.42;
+}
+
+.intro-project-stop .intro-reel-index li[data-active] {
+  opacity: 1;
+}
+
+.intro-project-stop .intro-reel-index li[data-current] {
+  color: var(--aurora-ice);
+  border-color: rgb(111 200 255 / 0.72);
+  background: rgb(111 200 255 / 0.16);
+  box-shadow: 0 0 20px rgb(111 200 255 / 0.22);
+}
+
+@media (max-width: 720px) {
+  .intro-depth-panel--project {
+    width: calc(100vw - 24px);
+  }
+
+  .intro-project-stop {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    gap: 10px;
+    min-height: min(76svh, 650px);
+    padding: 15px 13px 13px;
+    border-radius: 22px;
+  }
+
+  .intro-project-depth {
+    font-size: 0.47rem;
+  }
+
+  .intro-project-copy {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .intro-project-copy > span {
+    margin: 0;
+    font-size: 0.46rem;
+  }
+
+  .intro-project-copy h3 {
+    max-width: 8ch;
+    font-size: clamp(2.75rem, 15vw, 4.8rem);
+  }
+
+  .intro-project-copy p {
+    max-width: 31ch;
+    margin: 0;
+    font-size: 0.83rem;
+    line-height: 1.32;
+  }
+
+  .intro-project-artifact {
+    align-self: stretch;
+    transform: none;
+  }
+
+  .intro-project-capture img {
+    height: clamp(178px, 31svh, 290px);
+  }
+
+  .intro-project-capture__chrome {
+    min-height: 28px;
+    padding-block: 5px;
+  }
+
+  .intro-project-capture::after,
+  .intro-project-capture__scan {
+    inset-block-start: 28px;
+  }
+
+  .intro-project-glimpse-label {
+    right: 8px;
+    bottom: 8px;
+    max-width: calc(100% - 16px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.41rem;
+  }
+
+  .intro-project-stop .intro-reel-index {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    font-size: 0.46rem;
+  }
+
+  .intro-project-stop .intro-reel-index li {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .feature-artifact-motion {
+    grid-column: 1 !important;
+    grid-row: auto !important;
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-motion-panel],
+  [data-motion-item],
+  [data-chain-node] {
+    opacity: 1 !important;
+    filter: none !important;
+    transform: none !important;
+  }
+}

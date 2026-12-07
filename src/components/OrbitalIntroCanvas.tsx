@@ -1,8 +1,9 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { useLanguage } from '../content/language';
-import { auroraIntroPalette, introDurationMs, introScenes } from '../content/intro-sequence';
+import { auroraIntroPalette, introDurationMs, introProjectStops, introScenes } from '../content/intro-sequence';
 import { projects } from '../content/projects';
+import type { ProjectContent } from '../content/types';
 import { ProjectArt } from './ProjectArt';
 
 const CinematicSignal = lazy(() => import('../scene/CinematicSignal'));
@@ -24,36 +25,18 @@ export function AutomationSteps() {
   );
 }
 
-function Reel({ second }: { second: boolean }) {
-  const { copy } = useLanguage();
-  const entries = second ? projects.slice(2, 4) : projects.slice(0, 2);
-  return (
-    <div className={`intro-reel${second ? ' intro-reel--second' : ''}`}>
-      <h3>{second ? copy.intro.reelSecondTitle : copy.intro.reelFirstTitle}</h3>
-      <div className="intro-reel-grid">
-        {entries.map((project) => (
-          <article key={project.id}>
-            <ProjectArt project={project} />
-            <div className="intro-reel-caption">
-              <span className="film-mono">{String(project.order).padStart(2, '0')}</span>
-              <strong>{project.name}</strong>
-              <span>{project.technologies.slice(0, 2).join(' / ')}</span>
-            </div>
-          </article>
-        ))}
-      </div>
-      <ol className="intro-reel-index">
-        {projects.map((project) => <li key={project.id} data-active={entries.some((entry) => entry.id === project.id) ? '' : undefined}>{project.name}</li>)}
-      </ol>
-    </div>
-  );
-}
-
 const oceanVertexShader = `#version 300 es
 in vec2 position;
 void main() { gl_Position = vec4(position, 0.0, 1.0); }
 `;
 
+/*
+ * The first ocean shader was visually rich but too expensive for SwiftShader:
+ * compilation alone could take longer than the intro. This version keeps the
+ * same cues—specular water, impact rings, descending rays, caustics and marine
+ * snow—with short arithmetic chains so the cinematic route remains available
+ * on ordinary hardware and in headless verification.
+ */
 const oceanFragmentShader = `#version 300 es
 precision highp float;
 uniform vec2 uResolution;
@@ -66,184 +49,103 @@ float hash(vec2 p) {
   p += dot(p, p + 45.32);
   return fract(p.x * p.y);
 }
+
 float noise(vec2 p) {
   vec2 i = floor(p);
   vec2 f = fract(p);
   vec2 u = f * f * (3.0 - 2.0 * f);
   return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
 }
-float fbm(vec2 p) {
-  float value = 0.0;
-  float amplitude = 0.52;
-  for (int i = 0; i < 5; i++) {
-    value += noise(p) * amplitude;
-    p = mat2(1.62, 1.18, -1.18, 1.62) * p;
-    amplitude *= 0.5;
-  }
-  return value;
-}
 
 float impactRadius(vec2 p) {
-  return length((p - vec2(0.0, -0.04)) * vec2(1.0, 1.68));
+  return length((p - vec2(0.0, -0.04)) * vec2(1.0, 1.62));
 }
 
 float waveHeight(vec2 p, float t) {
-  float impactTime = max(t - 1.22, 0.0);
+  float impactTime = max(t - 1.08, 0.0);
   float r = impactRadius(p);
-  float front = impactTime * 0.44;
-  float settle = exp(-impactTime * 0.43) / (1.0 + r * 1.25);
-  float dispersive = sin((r - front) * 64.0 - impactTime * 3.8) * exp(-abs(r - front) * 7.5);
-  dispersive += 0.48 * sin((r - front * 0.72) * 86.0 - impactTime * 5.0) * exp(-abs(r - front * 0.72) * 10.0);
-  dispersive += 0.24 * sin((r - front * 0.48) * 112.0) * exp(-abs(r - front * 0.48) * 14.0);
-  float ring = dispersive * settle * smoothstep(0.0, 0.08, impactTime);
-
-  float distanceFade = 1.0 - smoothstep(-0.58, 0.64, p.y);
-  vec2 q = vec2(p.x * (1.55 + distanceFade * 0.75), p.y * 1.95 + distanceFade * 1.25);
-  float swell = sin(dot(q, vec2(0.25, 0.97)) * 1.75 + t * 0.42) * 0.1;
-  swell += sin(dot(q, vec2(0.9, 0.44)) * 2.9 - t * 0.28 + 1.7) * 0.045;
-  swell += sin(dot(q, vec2(-0.72, 0.69)) * 4.8 + t * 0.55 + 4.2) * 0.018;
-  float detail = (fbm(q * 4.2 + vec2(t * 0.035, t * 0.018)) - 0.5) * 0.035;
-  detail += (fbm(q * 10.5 + vec2(-t * 0.08, t * 0.05)) - 0.5) * 0.016;
-  detail += (fbm(q * 24.0 + vec2(t * 0.12, -t * 0.09)) - 0.5) * 0.007;
-  return swell + detail + ring * 0.82;
+  float front = impactTime * 0.48;
+  float ring = sin((r - front) * 54.0 - impactTime * 3.2) * exp(-abs(r - front) * 8.0) * exp(-impactTime * 0.55) * smoothstep(0.0, 0.08, impactTime);
+  float swell = sin(dot(p, vec2(0.62, 1.55)) * 2.2 + t * 0.5) * 0.08;
+  swell += sin(dot(p, vec2(-1.15, 0.72)) * 3.7 - t * 0.34 + 1.8) * 0.038;
+  swell += (noise(p * 5.2 + vec2(t * 0.035, -t * 0.025)) - 0.5) * 0.034;
+  return swell + ring * 0.54;
 }
+
 float particleLayer(vec2 p, float scale, float speed, float drift, float seed, float density) {
   vec2 q = vec2(p.x, p.y - uProgress * drift - uTime * speed) * scale;
   vec2 id = floor(q);
   vec2 local = fract(q) - 0.5;
   float rnd = hash(id + seed);
-  vec2 jitter = (vec2(hash(id + seed + 2.1), hash(id + seed + 7.7)) - 0.5) * 0.64;
-  float radius = 0.018 + rnd * 0.045;
+  vec2 jitter = (vec2(hash(id + seed + 2.1), hash(id + seed + 7.7)) - 0.5) * 0.62;
+  float radius = 0.018 + rnd * 0.038;
   return (1.0 - smoothstep(0.0, radius, length(local - jitter))) * step(density, rnd);
-}
-
-float surfaceGlints(vec2 p, float t) {
-  float total = 0.0;
-  for (int layer = 0; layer < 2; layer++) {
-    float fl = float(layer);
-    float scale = 68.0 + fl * 42.0;
-    vec2 q = (p + vec2(t * (0.006 + fl * 0.004), -t * 0.003)) * scale;
-    vec2 id = floor(q);
-    vec2 local = fract(q) - 0.5;
-    float rnd = hash(id + 91.7 + fl * 17.0);
-    vec2 jitter = (vec2(hash(id + 4.3 + fl), hash(id + 9.1 + fl)) - 0.5) * 0.72;
-    float star = 1.0 - smoothstep(0.0, 0.024 + rnd * 0.032, length(local - jitter));
-    float twinkle = pow(0.5 + 0.5 * sin(t * (2.2 + rnd * 4.8) + rnd * 39.0), 7.0);
-    total += star * step(0.9 - fl * 0.04, rnd) * twinkle * (0.72 - fl * 0.18);
-  }
-  return total;
 }
 
 void main() {
   vec2 uv = gl_FragCoord.xy / uResolution.xy;
   vec2 p = (gl_FragCoord.xy - uResolution.xy * 0.5) / uResolution.y;
   float t = uTime;
-  float dive = smoothstep(1.52, 2.72, t);
-  float descent = smoothstep(0.025, 0.96, uProgress);
+  float dive = smoothstep(1.34, 2.45, t);
+  float descent = smoothstep(0.02, 0.96, uProgress);
 
-  float e = 0.014;
+  float e = 0.018;
   float h = waveHeight(p, t);
   float hx = waveHeight(p + vec2(e, 0.0), t) - h;
   float hy = waveHeight(p + vec2(0.0, e), t) - h;
-  vec3 normal = normalize(vec3(-hx / e * 0.095, -hy / e * 0.095, 1.0));
-  vec3 lightDir = normalize(vec3(-0.32, 0.48, 0.82));
-  vec3 viewDir = vec3(0.0, 0.0, 1.0);
-  vec3 halfVector = normalize(lightDir + viewDir);
-  float specular = pow(max(dot(normal, halfVector), 0.0), 220.0);
-  float glitter = pow(max(dot(normal, halfVector), 0.0), 42.0);
-  float fresnel = pow(1.0 - max(dot(normal, viewDir), 0.0), 2.0);
+  vec3 normal = normalize(vec3(-hx / e * 0.09, -hy / e * 0.09, 1.0));
+  vec3 halfVector = normalize(vec3(-0.28, 0.48, 0.83));
+  float specular = pow(max(dot(normal, halfVector), 0.0), 190.0);
+  float glitter = pow(max(dot(normal, halfVector), 0.0), 36.0);
+  float fresnel = pow(1.0 - max(dot(normal, vec3(0.0, 0.0, 1.0)), 0.0), 2.0);
 
-  float impactTime = max(t - 1.22, 0.0);
+  float impactTime = max(t - 1.08, 0.0);
   float r = impactRadius(p);
-  float front = impactTime * 0.44;
-  float ringMask = exp(-pow((r - front) * 16.0, 2.0));
-  float trailingMask = exp(-pow((r - front * 0.68) * 21.0, 2.0));
-  float foamNoise = fbm(p * 22.0 + vec2(t * 0.18, -t * 0.13));
-  float impactCore = exp(-r * 19.0) * exp(-impactTime * 2.1);
-  float crown = exp(-pow((r - 0.055 - impactTime * 0.06) * 34.0, 2.0)) * exp(-impactTime * 3.0);
-  float foam = (ringMask * (0.34 + foamNoise * 0.62) + trailingMask * 0.24 + impactCore * 0.9 + crown * 0.52) * exp(-impactTime * 0.28) * smoothstep(0.0, 0.08, impactTime);
+  float front = impactTime * 0.48;
+  float foamNoise = noise(p * 19.0 + vec2(t * 0.12, -t * 0.08));
+  float foam = (exp(-pow((r - front) * 15.0, 2.0)) * (0.36 + foamNoise * 0.58) + exp(-r * 17.0) * exp(-impactTime * 2.0)) * exp(-impactTime * 0.28) * smoothstep(0.0, 0.08, impactTime);
+  float reflectionColumn = exp(-pow((p.x + 0.18 + normal.x * 1.35) * 3.7, 2.0)) * smoothstep(-0.64, 0.28, p.y);
 
-  float horizonGlow = smoothstep(0.08, 0.68, uv.y) * 0.34;
-  float reflectionColumn = exp(-pow((p.x + 0.2 + normal.x * 1.65) * 3.8, 2.0)) * smoothstep(-0.68, 0.28, p.y);
-  float surfaceDistanceFade = 1.0 - smoothstep(-0.58, 0.64, p.y);
-  vec2 surfaceQ = vec2(p.x * (1.55 + surfaceDistanceFade * 0.75), p.y * 1.95 + surfaceDistanceFade * 1.25);
-  float surfaceWarp = (noise(surfaceQ * 1.7 + vec2(t * 0.028, -t * 0.019)) - 0.5) * 3.8;
-  float crossSurfaceWarp = (noise(surfaceQ * 2.3 + vec2(-t * 0.021, t * 0.026) + 5.2) - 0.5) * 2.7;
-  float crestA = pow(max(0.0, sin(dot(surfaceQ, vec2(0.25, 0.97)) * 2.1 + t * 0.52 + surfaceWarp)), 7.0);
-  float crestB = pow(max(0.0, sin(dot(surfaceQ, vec2(0.9, 0.44)) * 3.6 + t * 0.31 + 1.7 - crossSurfaceWarp)), 9.0);
-  float crestC = pow(max(0.0, sin(dot(surfaceQ, vec2(-0.72, 0.69)) * 6.1 + t * 0.68 + 4.2 + surfaceWarp * 0.7)), 12.0);
-  float rippleA = pow(max(0.0, sin(dot(surfaceQ, vec2(0.25, 0.97)) * 32.0 + t * 1.18 + surfaceWarp * 2.4)), 15.0);
-  float rippleB = pow(max(0.0, sin(dot(surfaceQ, vec2(0.9, 0.44)) * 54.0 - t * 1.55 + 2.1 - crossSurfaceWarp * 2.0)), 19.0);
-  float rippleC = pow(max(0.0, sin(dot(surfaceQ, vec2(-0.72, 0.69)) * 86.0 + t * 2.05 + 4.6 + surfaceWarp * 1.4)), 24.0);
-  float crestPattern = crestA * 0.055 + crestB * 0.032 + crestC * 0.018;
+  vec3 surface = mix(vec3(0.001, 0.012, 0.032), vec3(0.004, 0.058, 0.125), clamp(0.26 + h * 2.2 + uv.y * 0.2, 0.0, 1.0));
+  surface += vec3(0.1, 0.36, 0.68) * fresnel * 0.24;
+  surface += vec3(0.17, 0.55, 0.92) * reflectionColumn * (0.012 + glitter * 0.16);
+  surface += vec3(0.74, 0.93, 1.0) * specular * 1.15;
+  surface += vec3(0.78, 0.94, 1.0) * foam * 0.58;
 
-  vec3 deepNavy = vec3(0.0012, 0.012, 0.032);
-  vec3 surfaceBlue = vec3(0.004, 0.056, 0.118);
-  vec3 surface = mix(deepNavy, surfaceBlue, clamp(0.18 + h * 0.9 + horizonGlow * 0.18, 0.0, 1.0));
-  float refractionGlint = pow(max(0.0, sin((p.x + h * 2.8) * 7.0) * sin((p.y - h * 2.1) * 8.0)), 3.0) * 0.055;
-  surface += vec3(0.06, 0.24, 0.48) * crestPattern * 0.24;
-  surface += vec3(0.08, 0.32, 0.66) * fresnel * 0.25;
-  surface += vec3(0.18, 0.55, 0.94) * reflectionColumn * (0.004 + glitter * 0.18);
-  surface += vec3(0.72, 0.92, 1.0) * specular * 1.25;
-  surface += vec3(0.2, 0.58, 0.95) * glitter * 0.3;
-  surface += vec3(0.12, 0.44, 0.76) * refractionGlint;
-  float microGlints = surfaceGlints(p, t);
-  float microFacet = pow(max(dot(normalize(vec3(-hx / e * 0.21, -hy / e * 0.21, 1.0)), halfVector), 0.0), 620.0);
-  surface += vec3(0.66, 0.9, 1.0) * microGlints * (0.16 + reflectionColumn * 1.35);
-  surface += vec3(0.86, 0.97, 1.0) * microFacet * 0.92;
-  surface.r += specular * 0.075;
-  surface.g += specular * 0.028;
-  surface.b += specular * 0.18;
-  surface += vec3(0.78, 0.93, 1.0) * foam * 0.58;
-  surface.r += normal.x * 0.018;
-  surface.b += normal.y * 0.025;
+  vec3 water = mix(vec3(0.004, 0.078, 0.16), vec3(0.0015, 0.026, 0.075), smoothstep(0.05, 0.72, descent));
+  water = mix(water, vec3(0.0003, 0.004, 0.018), smoothstep(0.48, 1.0, descent));
 
-  vec3 shallow = vec3(0.004, 0.082, 0.17);
-  vec3 midwater = vec3(0.002, 0.038, 0.098);
-  vec3 deepwater = vec3(0.0004, 0.005, 0.02);
-  vec3 water = mix(shallow, midwater, clamp(descent * 1.38, 0.0, 1.0));
-  water = mix(water, deepwater, smoothstep(0.42, 1.0, descent));
+  float shaftA = exp(-pow((uv.x - 0.23 + uv.y * 0.17 + (noise(vec2(uv.x * 3.2, t * 0.04)) - 0.5) * 0.03) * 24.0, 2.0));
+  float shaftB = exp(-pow((uv.x - 0.55 + uv.y * 0.1 + (noise(vec2(uv.x * 5.5 + 7.0, t * 0.03)) - 0.5) * 0.04) * 32.0, 2.0));
+  float shaftC = exp(-pow((uv.x - 0.8 + uv.y * 0.22) * 27.0, 2.0));
+  float rayFade = pow(max(uv.y, 0.0), 1.1) * (1.0 - smoothstep(0.45, 0.94, descent));
+  vec3 rays = vec3(0.15, 0.52, 0.9) * (shaftA * 0.52 + shaftB * 0.34 + shaftC * 0.26) * rayFade * (0.78 + 0.22 * sin(t * 0.29 + uv.x * 8.0));
 
-  float rayNoise = noise(vec2(uv.x * 3.6 + descent * 1.7, uv.y * 0.72 - t * 0.018));
-  float rayNoise2 = noise(vec2(uv.x * 7.0 - t * 0.013, uv.y * 1.2 + descent));
-  float shaftA = exp(-pow((uv.x - 0.22 + uv.y * 0.18 + (rayNoise - 0.5) * 0.035) * 25.0, 2.0));
-  float shaftB = exp(-pow((uv.x - 0.52 + uv.y * 0.1 + (rayNoise2 - 0.5) * 0.045) * 33.0, 2.0));
-  float shaftC = exp(-pow((uv.x - 0.78 + uv.y * 0.24 + (rayNoise - 0.5) * 0.035) * 28.0, 2.0));
-  float rayFade = pow(max(uv.y, 0.0), 1.18) * (1.0 - smoothstep(0.5, 0.96, descent));
-  float rayFlicker = 0.7 + 0.3 * noise(vec2(t * 0.08, uv.x * 2.0));
-  rayFlicker *= 0.86 + 0.14 * sin(t * 0.31 + uv.x * 9.0);
-  vec3 rays = vec3(0.17, 0.55, 0.92) * (shaftA * 0.56 + shaftB * 0.38 + shaftC * 0.3) * rayFade * rayFlicker;
+  float warp = noise(p * 5.8 + vec2(t * 0.045, -t * 0.025));
+  float causticA = pow(1.0 - abs(sin((p.x * 10.5 + p.y * 3.2 + warp * 2.1) + t * 0.42)), 13.0);
+  float causticB = pow(1.0 - abs(sin((p.x * -4.8 + p.y * 12.2 - warp * 1.6) - t * 0.34)), 15.0);
+  float caustics = min(causticA + causticB, 1.2) * (1.0 - smoothstep(0.18, 0.78, descent));
+  water += vec3(0.08, 0.38, 0.72) * caustics * 0.09;
 
-  float causticWarp = fbm(p * 6.4 + vec2(t * 0.045, -t * 0.03)) * 1.1;
-  float causticLineA = pow(1.0 - abs(sin((p.x * 16.5 + causticWarp) + t * 0.48)), 16.0);
-  float causticLineB = pow(1.0 - abs(sin((p.x * 0.52 + p.y * 0.85) * 20.0 - causticWarp - t * 0.36)), 17.0);
-  float caustics = min(causticLineA + causticLineB + causticLineA * causticLineB * 0.7, 1.35) * (1.0 - smoothstep(0.2, 0.82, descent));
-  water += vec3(0.1, 0.43, 0.78) * caustics * 0.085;
-
-  float particles = particleLayer(p, 22.0, 0.018, 1.25, 3.0, 0.78) * 0.55;
-  particles += particleLayer(p, 34.0, 0.026, 1.85, 13.0, 0.72) * 0.42;
-  particles += particleLayer(p, 51.0, 0.038, 2.5, 29.0, 0.66) * 0.3;
-  water += vec3(0.5, 0.78, 1.0) * particles * (0.26 + rayFade * 1.1);
+  float particles = particleLayer(p, 21.0, 0.018, 1.2, 3.0, 0.74) * 0.55;
+  particles += particleLayer(p, 34.0, 0.027, 1.8, 13.0, 0.7) * 0.38;
+  water += vec3(0.48, 0.76, 1.0) * particles * (0.24 + rayFade * 1.05);
   water += rays;
 
-  float plunge = exp(-pow((t - 1.78) * 2.3, 2.0));
-  float plumeNoise = fbm(vec2(p.x * 12.0, p.y * 8.0 + t * 1.4));
-  float plume = plunge * smoothstep(0.34, 0.82, plumeNoise) * exp(-abs(p.x) * 2.2) * exp(-abs(p.y + 0.04) * 1.35);
-  float bubbleColumn = particleLayer(vec2(p.x * 0.8, p.y + 0.12), 16.0, 0.12, 0.8, 47.0, 0.58) * plunge;
-  float reboundSpray = particleLayer(vec2(p.x * 1.35, p.y - plunge * 0.18), 29.0, 0.34, 0.5, 83.0, 0.72) * plunge;
-  float interference = pow(max(0.0, sin((r - front * 0.82) * 118.0) * sin((r - front * 0.54) * 74.0)), 2.0) * exp(-impactTime * 0.7) * exp(-r * 1.8);
+  float plunge = exp(-pow((t - 1.58) * 2.5, 2.0));
+  float plume = plunge * smoothstep(0.36, 0.82, noise(vec2(p.x * 10.0, p.y * 7.0 + t))) * exp(-abs(p.x) * 2.4) * exp(-abs(p.y + 0.04) * 1.4);
+  float bubbles = particleLayer(vec2(p.x * 0.85, p.y + 0.1), 17.0, 0.12, 0.65, 47.0, 0.58) * plunge;
   vec3 color = mix(surface, water, dive);
-  color += vec3(0.62, 0.88, 1.0) * (plume * 0.48 + bubbleColumn * 0.55 + reboundSpray * 0.42);
-  color += vec3(0.32, 0.74, 1.0) * interference * 0.13;
-  color += vec3(0.06, 0.24, 0.5) * exp(-r * 3.6) * exp(-impactTime * 0.32) * 0.34;
+  color += vec3(0.62, 0.88, 1.0) * (plume * 0.42 + bubbles * 0.5);
+  color += vec3(0.32, 0.74, 1.0) * exp(-pow((r - front) * 18.0, 2.0)) * exp(-impactTime * 0.45) * 0.1;
 
   float pressureVignette = 1.0 - smoothstep(0.28, 1.32, length(p * vec2(0.76, 1.0)));
   color *= 0.64 + pressureVignette * 0.48;
   color = mix(color, color * vec3(0.42, 0.72, 1.0), descent * 0.28);
-  color += (hash(gl_FragCoord.xy + t) - 0.5) * 0.01;
+  color += (hash(gl_FragCoord.xy + t) - 0.5) * 0.008;
   outColor = vec4(color, 1.0);
 }
-`
+`;
 
 function compileShader(gl: WebGL2RenderingContext, type: number, source: string) {
   const shader = gl.createShader(type);
@@ -281,6 +183,10 @@ function OceanDepthCanvas({ onUnavailable }: { onUnavailable(): void }) {
     try {
       gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
       if (!gl) throw new Error('WebGL2 unavailable');
+      // React StrictMode remounts effects in development. Because the canvas
+      // element is reused, a context deliberately lost during the first cleanup
+      // must be restored before compiling against the same rendering context.
+      if (gl.isContextLost()) gl.getExtension('WEBGL_lose_context')?.restoreContext();
       const vertex = compileShader(gl, gl.VERTEX_SHADER, oceanVertexShader);
       const fragment = compileShader(gl, gl.FRAGMENT_SHADER, oceanFragmentShader);
       program = gl.createProgram();
@@ -310,10 +216,15 @@ function OceanDepthCanvas({ onUnavailable }: { onUnavailable(): void }) {
     const timeUniform = context.getUniformLocation(programInUse, 'uTime');
     const progressUniform = context.getUniformLocation(programInUse, 'uProgress');
     const start = performance.now();
+    const handleContextLost = (event: Event) => {
+      event.preventDefault();
+      fail();
+    };
+    canvas.addEventListener('webglcontextlost', handleContextLost);
 
     function resize() {
       if (!context || !canvas) return;
-      const ratio = Math.min(window.devicePixelRatio || 1, 1.6);
+      const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
       const width = Math.max(2, Math.floor(canvas.clientWidth * ratio));
       const height = Math.max(2, Math.floor(canvas.clientHeight * ratio));
       if (canvas.width !== width || canvas.height !== height) {
@@ -343,10 +254,15 @@ function OceanDepthCanvas({ onUnavailable }: { onUnavailable(): void }) {
     return () => {
       cancelAnimationFrame(frame);
       resizeObserver?.disconnect();
+      canvas.removeEventListener('webglcontextlost', handleContextLost);
       if (context) {
         if (buffer) context.deleteBuffer(buffer);
         if (programInUse) context.deleteProgram(programInUse);
-        context.getExtension('WEBGL_lose_context')?.loseContext();
+        // In development StrictMode intentionally remounts this effect on the
+        // same canvas; forcing loss there would make the remount race context
+        // restoration. Programs and buffers are always deleted; the hard
+        // context loss is reserved for production unmounts.
+        if (!import.meta.env.DEV) context.getExtension('WEBGL_lose_context')?.loseContext();
       }
     };
   }, [onUnavailable]);
@@ -358,20 +274,6 @@ function continuityEase(value: number) {
   return value - Math.sin(value * Math.PI * 2) * 0.0875;
 }
 
-function introCameraAt(seconds: number) {
-  const midpoint = introScenes.map(({ start, end }) => (start + end) / 2);
-  const total = introDurationMs / 1000;
-  if (seconds <= midpoint[0]) return -0.18 + continuityEase(seconds / midpoint[0]) * 0.18;
-  for (let index = 0; index < midpoint.length - 1; index += 1) {
-    if (seconds <= midpoint[index + 1]) {
-      const local = (seconds - midpoint[index]) / (midpoint[index + 1] - midpoint[index]);
-      return index + continuityEase(local);
-    }
-  }
-  const last = midpoint.at(-1) ?? total;
-  return introScenes.length - 1 + continuityEase(Math.min((seconds - last) / Math.max(total - last, 0.001), 1)) * 0.18;
-}
-
 function clamp01(value: number) {
   return Math.max(0, Math.min(1, value));
 }
@@ -381,12 +283,82 @@ function smooth01(value: number) {
   return x * x * (3 - 2 * x);
 }
 
+const leadingDepthTimes = [0.92, 2.45, 3.45];
+const projectDepthTimes = introProjectStops.map((stop) => (stop.start + stop.end) / 2);
+const trailingDepthTimes = [11.05, 12.22, 13.32, 14.35];
+const depthTimes = [...leadingDepthTimes, ...projectDepthTimes, ...trailingDepthTimes];
+
+function introCameraAt(seconds: number) {
+  const total = introDurationMs / 1000;
+  if (seconds <= depthTimes[0]) return -0.18 + continuityEase(seconds / depthTimes[0]) * 0.18;
+  for (let index = 0; index < depthTimes.length - 1; index += 1) {
+    if (seconds <= depthTimes[index + 1]) {
+      const local = (seconds - depthTimes[index]) / (depthTimes[index + 1] - depthTimes[index]);
+      return index + continuityEase(local);
+    }
+  }
+  const last = depthTimes.at(-1) ?? total;
+  return depthTimes.length - 1 + continuityEase(Math.min((seconds - last) / Math.max(total - last, 0.001), 1)) * 0.18;
+}
+
+function projectFocusAt(seconds: number) {
+  const index = introProjectStops.findIndex((stop) => seconds >= stop.start && seconds < stop.end);
+  if (index >= 0) return index;
+  if (seconds >= introProjectStops[0].start && seconds < introProjectStops.at(-1)!.end) return introProjectStops.length - 1;
+  return -1;
+}
+
+function ProjectGlimpse({ project }: { project: ProjectContent }) {
+  if (!project.visualAsset) {
+    return <div className="intro-project-procedural"><ProjectArt project={project} /></div>;
+  }
+  return (
+    <div className="intro-project-capture">
+      <div className="intro-project-capture__chrome" aria-hidden="true"><i /><i /><i /><span>{project.shortName.toLowerCase()} / capture</span></div>
+      <img src={project.visualAsset.src} width={project.visualAsset.width} height={project.visualAsset.height} alt="" loading="eager" decoding="async" />
+      <span className="intro-project-capture__scan" aria-hidden="true" />
+    </div>
+  );
+}
+
+function ProjectDepthStop({ project, stopIndex, focusIndex }: {
+  project: ProjectContent;
+  stopIndex: number;
+  focusIndex: number;
+}) {
+  const { copy, localize } = useLanguage();
+  const depthMeters = 120 + stopIndex * 140;
+  return (
+    <div className="intro-project-stop">
+      <div className="intro-project-depth film-mono" aria-hidden="true">
+        <span>{String(project.order).padStart(2, '0')} / 06</span>
+        <span>{copy.intro.depthStop} · {depthMeters}M</span>
+      </div>
+      <div className="intro-project-copy">
+        <span className="film-mono">{project.technologies.slice(0, 3).join(' / ')}</span>
+        <h3>{project.name}</h3>
+        <p>{localize(project.role)}</p>
+      </div>
+      <div className="intro-project-artifact">
+        <ProjectGlimpse project={project} />
+        <span className="intro-project-glimpse-label film-mono">{project.visualAsset ? copy.intro.glimpseReal : copy.intro.glimpseSimulated}</span>
+      </div>
+      <ol className="intro-reel-index" aria-hidden="true">
+        {projects.map((item, index) => (
+          <li key={item.id} data-active={index === focusIndex || index === focusIndex - 1 ? '' : undefined} data-current={index === focusIndex ? '' : undefined}>{item.name}</li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
 export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
   onComplete(): void;
   onUnavailable(): void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
+  const [projectFocus, setProjectFocus] = useState(-1);
   const { copy } = useLanguage();
   const scene = introScenes[active];
 
@@ -397,44 +369,51 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
     const panels = Array.from(element.querySelectorAll<HTMLElement>('[data-depth-panel]'));
     const start = performance.now();
     let index = 0;
+    let focus = -1;
     let frame = 0;
 
     function tick(now: number) {
       if (!element) return;
-      const elapsed = Math.min(introDurationMs, now - start);
-      const progress = elapsed / introDurationMs;
-      const camera = introCameraAt(elapsed / 1000);
-      const immersionIn = smooth01((progress - 0.075) / 0.095);
-      const immersionOut = smooth01((progress - 0.82) / 0.14);
+      const elapsedMs = Math.min(introDurationMs, now - start);
+      const elapsedSeconds = elapsedMs / 1000;
+      const progress = elapsedMs / introDurationMs;
+      const camera = introCameraAt(elapsedSeconds);
+      const immersionIn = smooth01((progress - 0.065) / 0.085);
+      const immersionOut = smooth01((progress - 0.86) / 0.11);
       const immersion = clamp01(immersionIn * (1 - immersionOut));
       element.style.setProperty('--intro-progress', String(progress));
       element.style.setProperty('--intro-immersion', immersion.toFixed(3));
       element.toggleAttribute('data-intro-immersed', immersion > 0.72);
       shell?.style.setProperty('--intro-immersion', immersion.toFixed(3));
       shell?.toggleAttribute('data-intro-immersed', immersion > 0.72);
-      const instrumentIn = continuityEase(clamp01((progress - 0.7) / 0.22));
+      const instrumentIn = continuityEase(clamp01((progress - 0.72) / 0.21));
       element.style.setProperty('--instrument-opacity', String(instrumentIn.toFixed(3)));
       element.style.setProperty('--instrument-scale', String((0.68 + instrumentIn * 0.32).toFixed(3)));
       for (const [panelIndex, panel] of panels.entries()) {
         const z = panelIndex - camera;
         const ahead = z >= 0;
         const distance = Math.abs(z);
-        const y = z * 13;
+        const y = z * 8.6;
         const zPx = ahead ? -z * 430 : Math.min(-z * 380, 330);
-        const opacity = clamp01(1 - distance * 1.18);
-        const blur = Math.min(9, distance * (ahead ? 2.8 : 5.2));
-        const brightness = ahead ? Math.max(0.42, 1 - z * 0.2) : Math.max(0.56, 1 + z * 0.16);
+        const opacity = clamp01(1 - distance * 1.62);
+        const blur = Math.min(9, Math.pow(distance, 1.45) * (ahead ? 4.5 : 7));
+        const brightness = ahead ? Math.max(0.5, 1 - z * 0.18) : Math.max(0.68, 1 + z * 0.1);
         panel.style.opacity = opacity.toFixed(3);
         panel.style.transform = `translate(-50%, -50%) translate3d(0, ${y.toFixed(2)}vh, ${zPx.toFixed(1)}px)`;
         panel.style.filter = `blur(${blur.toFixed(2)}px) brightness(${brightness.toFixed(3)})`;
         panel.style.visibility = opacity < 0.012 ? 'hidden' : 'visible';
       }
-      const next = introScenes.findIndex(({ end }) => elapsed < end * 1000);
+      const next = introScenes.findIndex(({ end }) => elapsedMs < end * 1000);
       if (next !== -1 && next !== index) {
         setActive(next);
         index = next;
       }
-      if (elapsed < introDurationMs) frame = requestAnimationFrame(tick);
+      const nextFocus = projectFocusAt(elapsedSeconds);
+      if (nextFocus !== focus) {
+        focus = nextFocus;
+        if (nextFocus >= 0) setProjectFocus(nextFocus);
+      }
+      if (elapsedMs < introDurationMs) frame = requestAnimationFrame(tick);
     }
 
     frame = requestAnimationFrame(tick);
@@ -446,6 +425,12 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
       shell?.removeAttribute('data-intro-immersed');
     };
   }, [onComplete]);
+
+  const projectStops = introProjectStops.map((stop, index) => ({
+    stop,
+    index,
+    project: projects.find((project) => project.id === stop.projectId)!,
+  }));
 
   return (
     <div ref={host} className="intro-cinema intro-cinema--ocean" data-intro-scene={scene.id} data-intro-cut={scene.cut}
@@ -464,8 +449,11 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
         <section className="intro-depth-panel" data-depth-panel data-panel="orbital-blueprint">
           <div className="intro-blueprint"><h3>{copy.intro.blueprintTitleTop}<br />{copy.intro.blueprintTitleBottom}</h3></div>
         </section>
-        <section className="intro-depth-panel" data-depth-panel data-panel="project-reel-one"><Reel second={false} /></section>
-        <section className="intro-depth-panel" data-depth-panel data-panel="project-reel-two"><Reel second /></section>
+        {projectStops.map(({ project, index }) => (
+          <section key={project.id} className="intro-depth-panel intro-depth-panel--project" data-depth-panel data-panel={`project-${project.id}`} data-project-stop={project.id}>
+            <ProjectDepthStop project={project} stopIndex={index} focusIndex={projectFocus} />
+          </section>
+        ))}
         <section className="intro-depth-panel" data-depth-panel data-panel="automation-flow">
           <div className="intro-flow">
             <h3>{copy.intro.flowTitleTop}<br />{copy.intro.flowTitleBottom}</h3>

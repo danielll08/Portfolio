@@ -97,8 +97,8 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
   if (!selectedProject) {
     return (
       <section className="system-archive" id="system-archive" aria-labelledby={`${idPrefix}-title`}>
-        <div className="system-archive__frame">
-          <header className="system-archive__header">
+        <div className="system-archive__frame" data-motion-panel="archive">
+          <header className="system-archive__header" data-motion-item="copy">
             <h2 id={`${idPrefix}-title`} className="system-archive__title">
               <span>{copy.archive.emptyTitleLead}</span>
               <span>{copy.archive.emptyTitleAccent}</span>
@@ -123,7 +123,7 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
             </h2>
             <p className="system-archive__lede">{copy.archive.lede}</p>
           </div>
-          <dl className="system-archive__meta" aria-label={copy.archive.metaAria}>
+          <dl className="system-archive__meta" data-motion-item="tags" aria-label={copy.archive.metaAria}>
             <div>
               <dt>{copy.common.system}</dt>
               <dd>
@@ -147,7 +147,7 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
 
         <div className="system-archive__console">
           <div
-            className="system-archive__ledger"
+            className="system-archive__ledger" data-motion-item="artifact"
             role="tablist"
             aria-label={copy.archive.ledgerAria}
             aria-orientation="vertical"
@@ -214,7 +214,7 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
           </div>
 
           <aside
-            className="system-archive__detail"
+            className="system-archive__detail" data-motion-item="chain"
             id={panelId}
             role="tabpanel"
             aria-labelledby={`${idPrefix}-archive-tab-${selectedProject.id}`}

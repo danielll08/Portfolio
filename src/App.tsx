@@ -10,6 +10,7 @@ import { LanguageToggle } from './components/LanguageToggle';
 import { SceneErrorBoundary } from './components/SceneErrorBoundary';
 import { StaticExhibition } from './components/StaticExhibition';
 import { SystemArchive } from './components/SystemArchive';
+import { useScrollMotionSystem } from './components/useScrollSequence';
 import { cinematicChapters } from './content/cinematic';
 import { useLanguage } from './content/language';
 import { profile } from './content/profile';
@@ -257,6 +258,7 @@ function StaticRoute() {
 }
 
 function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
+  useScrollMotionSystem();
   const [showBoot, setShowBoot] = useState(() => window.location.hash === '' || window.location.hash === '#boot');
   const [currentChapter, setCurrentChapter] = useState(0);
   const [progress, setProgress] = useState(0);

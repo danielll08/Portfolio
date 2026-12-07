@@ -42,8 +42,8 @@ export function AboutClosing({ cinematic = false }: { cinematic?: boolean }) {
   }
 
   return (
-    <section className="about-closing" id="loi-ket" aria-labelledby="about-title">
-      <div className="about-statement">
+    <section className="about-closing" id="loi-ket" aria-labelledby="about-title" data-motion-panel="contact">
+      <div className="about-statement" data-motion-item="copy">
         <h2 id="about-title">{copy.contact.title}</h2>
         <p>{localize(profile.positioning)}</p>
         <p className="about-closing-note">{copy.contact.note}</p>
@@ -55,8 +55,8 @@ export function AboutClosing({ cinematic = false }: { cinematic?: boolean }) {
           {copy.contact.backToTop} <FilmIcon name="upRight" />
         </button>
       </div>
-      <div className="about-facts">
-        <div className="contact-links" aria-label={copy.contact.linksAria}>
+      <div className="about-facts" data-motion-item="artifact">
+        <div className="contact-links" data-motion-item="tags" aria-label={copy.contact.linksAria}>
           <a href={`mailto:${profile.email}`} data-cursor={copy.contact.openEmail}>
             <span>Email</span>
             <strong>{profile.email.split('@')[0]}@<wbr />{profile.email.split('@')[1]}</strong>

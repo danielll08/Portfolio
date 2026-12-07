@@ -113,10 +113,11 @@ export function AutomationObservatory({ projects }: { projects: ProjectContent[]
                   className="automation-system-panel"
                   id={automationSystemPanelId(project.id)}
                   data-automation-system-panel={project.id}
+                  data-motion-panel="automation"
                   data-active={project.id === selected.id ? '' : undefined}
                   aria-labelledby={`${automationSystemPanelId(project.id)}-title`}
                 >
-                  <header className="automation-system-panel__header">
+                  <header className="automation-system-panel__header" data-motion-item="copy">
                     <div>
                       <h3 id={`${automationSystemPanelId(project.id)}-title`} tabIndex={-1} data-sequence-focus>{project.name}</h3>
                       <p>{localize(project.summary)}</p>
@@ -128,12 +129,12 @@ export function AutomationObservatory({ projects }: { projects: ProjectContent[]
                     className="automation-readout"
                     aria-label={formatCopy(copy.automation.systemFlowAria, { name: project.name })}
                   >
-                    <p className="automation-selected film-mono">
+                    <p className="automation-selected film-mono" data-motion-item="tags">
                       <span>{copy.automation.selectedSystem}</span>
                       <strong>{project.name}</strong>
                       <span>{formatCopy(copy.projects.indexSystems, { count: formatOrder(projects.length) })} · {formatCopy(copy.projects.indexSteps, { count: formatOrder(totalSteps) })}</span>
                     </p>
-                    <div className="automation-flow-cards">
+                    <div className="automation-flow-cards" data-motion-item="artifact">
                       <article className="automation-node automation-node--input">
                         <span className="film-mono">01 / {copy.common.input}</span>
                         <strong>{localize(first.input)}</strong>
@@ -150,9 +151,9 @@ export function AutomationObservatory({ projects }: { projects: ProjectContent[]
                         <p>{localize(last.body)}</p>
                       </article>
                     </div>
-                    <ol className="automation-chain" aria-label={formatCopy(copy.automation.chainAria, { name: project.name })}>
+                    <ol className="automation-chain" data-motion-item="chain" aria-label={formatCopy(copy.automation.chainAria, { name: project.name })}>
                       {project.machine.map((step, index) => (
-                        <li key={step.id}>
+                        <li key={step.id} data-chain-node style={{ '--chain-index': index } as CSSProperties}>
                           <span className="film-mono">{formatOrder(index + 1)}</span>
                           <strong>{localize(step.title)}</strong>
                           <small>{localize(step.input)} → {localize(step.output)}</small>
