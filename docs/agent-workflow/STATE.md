@@ -179,6 +179,15 @@ Leader assumptions (user awake but direction clear, recorded per policy): each o
 | Scroll-effects + intro project clarity | Devin UI owner, worktree `aurora-luminous-portfolio` | dispatching on run `run_ef8c9f1b8a92` |
 
 
+
+## Cursor/hover interaction wave, 07/12/2026
+
+User asked "nâng cấp thêm nữa đi"; leader offered 4 directions, user picked exactly one: **"Tương tác con trỏ + hover"** — magnetic buttons, 3D artifact tilt following mouse, underwater-lamp cursor sheen, richer hover micro-interactions. pointer:fine only, reduced-motion static, no scroll-first regression.
+
+| Assignment | Owner | Status |
+| --- | --- | --- |
+| Cursor/hover interaction richness | Devin UI owner `aurora-luminous-portfolio` | dispatching |
+
 ## Verification ledger — scrollfx + depth-stop wave deployed 07/12/2026
 
 - Acceptance `5b50d61`: 135/140 — depth-stops 6/6 readable, wheel 6/6+6/6 pass; water regression + archive coverage failed, fixed in `cdded7f`; targeted re-verify `bf1932e` 10/10 PASS (water specular +100.8%, cyan +22.9%, edge +6.3%, archive 15/15). Final verdict PASS, zero console/page/HTTP/network errors. Evidence `/home/daniel/orca/workspaces/portfolio/aurora-tester-portfolio/.tmp/acceptance-bf1932e-final-verdict.json`.
