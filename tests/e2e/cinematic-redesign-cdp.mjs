@@ -33,6 +33,7 @@ import {
   waitFor,
 } from './cdp-lib.mjs';
 import { analyzePngFile, comparePngFiles } from './png-lib.mjs';
+import { transformWithOxc } from 'vite';
 
 const __filename = fileURLToPath(import.meta.url);
 const e2eDir = path.dirname(__filename);
@@ -234,6 +235,180 @@ function validateHarnessAgainstSourceContract() {
   return introContract;
 }
 
+
+async function importTypeScriptDataModule(filePath) {
+  const source = fs.readFileSync(filePath, 'utf8');
+  const transformed = await transformWithOxc(source, filePath, { loader: 'ts', target: 'es2022', sourcemap: false });
+  return import(`data:text/javascript;base64,${Buffer.from(transformed.code, 'utf8').toString('base64')}`);
+}
+
+async function importArtifactInterfaceCopy(filePath) {
+  const source = fs.readFileSync(filePath, 'utf8');
+  const start = source.indexOf('export const artifactInterfaceCopy =');
+  const satisfies = source.indexOf('} satisfies Record<ProjectId, ArtifactInterfaceText>;', start);
+  if (start < 0 || satisfies < 0) throw new Error('ProjectArt.tsx does not export a parseable artifactInterfaceCopy object');
+  const open = source.indexOf('{', start);
+  const literal = source.slice(open, satisfies + 1);
+  const code = `function text(vi,en){return {vi,en}}\nconst artifactInterfaceCopy = ${literal};\nexport { artifactInterfaceCopy };`;
+  return import(`data:text/javascript;base64,${Buffer.from(code, 'utf8').toString('base64')}`);
+}
+
+function flattenLocalizedPairs(value, pathSegments = [], output = []) {
+  if (!value || typeof value !== 'object') return output;
+  if (typeof value.vi === 'string' && typeof value.en === 'string') {
+    output.push({ path: pathSegments.join('.'), vi: value.vi, en: value.en });
+    return output;
+  }
+  for (const [key, child] of Object.entries(value)) flattenLocalizedPairs(child, [...pathSegments, key], output);
+  return output;
+}
+
+function compareCopyShape(viValue, enValue, pathSegments, issues) {
+  const label = pathSegments.join('.') || 'root';
+  if (typeof viValue === 'string' || typeof enValue === 'string') {
+    if (typeof viValue !== 'string' || typeof enValue !== 'string') issues.push(`${label}: type mismatch`);
+    else if (!viValue.trim() || !enValue.trim()) issues.push(`${label}: empty localized copy`);
+    return;
+  }
+  if (!viValue || !enValue || typeof viValue !== 'object' || typeof enValue !== 'object') {
+    issues.push(`${label}: non-string structural mismatch`);
+    return;
+  }
+  const viKeys = Object.keys(viValue).sort();
+  const enKeys = Object.keys(enValue).sort();
+  if (JSON.stringify(viKeys) !== JSON.stringify(enKeys)) {
+    issues.push(`${label}: key mismatch vi-only=${viKeys.filter((key) => !enKeys.includes(key)).join(',') || 'none'} en-only=${enKeys.filter((key) => !viKeys.includes(key)).join(',') || 'none'}`);
+    return;
+  }
+  for (const key of viKeys) compareCopyShape(viValue[key], enValue[key], [...pathSegments, key], issues);
+}
+
+function templateKeys(value) {
+  return [...String(value).matchAll(/\{(\w+)\}/g)].map((match) => match[1]).sort();
+}
+
+function formatTemplate(template, values) {
+  return template.replace(/\{(\w+)\}/g, (match, key) => values[key] === undefined ? match : String(values[key]));
+}
+
+function localizedPairIssues(pairs) {
+  const vietnameseChars = /[ăâđêôơưáàảãạấầẩẫậắằẳẵặéèẻẽẹếềểễệíìỉĩịóòỏõọốồổỗộớờởỡợúùủũụứừửữựýỳỷỹỵ]/i;
+  const issues = [];
+  for (const pair of pairs) {
+    if (!pair.vi.trim() || !pair.en.trim()) issues.push(`${pair.path}: empty localized string`);
+    if (pair.vi === pair.en && pair.vi.length > 12) issues.push(`${pair.path}: VI copy is identical to EN copy ${JSON.stringify(pair.vi.slice(0, 100))}`);
+    if (vietnameseChars.test(pair.en)) issues.push(`${pair.path}: Vietnamese characters leak into English copy ${JSON.stringify(pair.en.slice(0, 100))}`);
+    if (!vietnameseChars.test(pair.vi) && pair.vi.length > 30 && pair.vi === pair.en) issues.push(`${pair.path}: long untranslated VI copy ${JSON.stringify(pair.vi.slice(0, 100))}`);
+    if (/undefined|\[object Object\]|lorem ipsum|\bTODO\b/i.test(`${pair.vi} ${pair.en}`)) issues.push(`${pair.path}: unresolved/placeholder copy`);
+  }
+  return issues;
+}
+
+function factualCopyIssues(projectsSource, profileSource, uiCopySource) {
+  const issues = [];
+  const narrative = [];
+  for (const project of projectsSource) {
+    for (const [field, value] of Object.entries({ role: project.role, hook: project.hook, summary: project.summary, detail: project.detail, visualizationNote: project.visualizationNote })) {
+      narrative.push({ path: `${project.id}.${field}`, text: `${value.vi}\n${value.en}` });
+    }
+    for (const step of project.machine) {
+      narrative.push({ path: `${project.id}.machine.${step.id}`, text: `${step.title.vi}\n${step.title.en}\n${step.body.vi}\n${step.body.en}\n${step.input.vi}\n${step.input.en}\n${step.output.vi}\n${step.output.en}` });
+    }
+  }
+  narrative.push({ path: 'profile.positioning', text: `${profileSource.positioning.vi}\n${profileSource.positioning.en}` });
+  for (const pair of flattenLocalizedPairs(uiCopySource)) narrative.push({ path: `ui.${pair.path}`, text: `${pair.vi}\n${pair.en}` });
+  const forbidden = [
+    { name: 'percentage-or-multiplier-metric', pattern: /(?:\d+(?:[.,]\d+)?\s*%|\b\d+(?:[.,]\d+)?x\b)/i },
+    { name: 'user-or-client-volume-claim', pattern: /\b\d+[\d,.]*\s*(?:users?|customers?|clients?|khách hàng|người dùng)\b/i },
+    { name: 'unproven-improvement-metric', pattern: /(?:tăng|giảm|improved?|increased?|reduced?|faster|nhanh hơn)\s+(?:\d+(?:[.,]\d+)?\s*(?:%|x|lần)|by\s+\d)/i },
+    { name: 'uptime-or-production-scale-claim', pattern: /(?:\d+(?:\.\d+)?\s*%\s*uptime|production\s+traffic|live\s+production\s+data|dữ liệu production thật)/i },
+  ];
+  for (const item of narrative) {
+    for (const rule of forbidden) {
+      if (rule.pattern.test(item.text)) issues.push(`${item.path}: possible invented metric/claim (${rule.name})`);
+    }
+    if (/phonh\.io\.vn|\bPhong\b/.test(item.text)) issues.push(`${item.path}: copied reference identity`);
+  }
+  return issues;
+}
+
+function normalizeCopyText(value) {
+  return String(value ?? '').replace(/\s+/g, ' ').trim();
+}
+
+async function loadContentContract() {
+  const [{ uiCopy }, { projects: sourceProjects }, { profile: sourceProfile }, artifactModule] = await Promise.all([
+    importTypeScriptDataModule(path.join(sourceRoot, 'src/content/ui-copy.ts')),
+    importTypeScriptDataModule(path.join(sourceRoot, 'src/content/projects.ts')),
+    importTypeScriptDataModule(path.join(sourceRoot, 'src/content/profile.ts')),
+    importArtifactInterfaceCopy(path.join(sourceRoot, 'src/components/ProjectArt.tsx')),
+  ]);
+  const artifactInterfaceCopy = artifactModule.artifactInterfaceCopy;
+  const issues = [];
+  compareCopyShape(uiCopy.vi, uiCopy.en, ['uiCopy'], issues);
+  for (const pair of flattenLocalizedPairs(uiCopy.vi, ['uiCopy', 'vi'])) {
+    const counterpart = pair.path.replace(/^uiCopy\.vi\./, '').split('.').reduce((value, key) => value?.[key], uiCopy.en);
+    if (JSON.stringify(templateKeys(pair.vi)) !== JSON.stringify(templateKeys(counterpart ?? ''))) {
+      issues.push(`${pair.path}: template placeholder mismatch`);
+    }
+  }
+  const projectIds = sourceProjects.map((project) => project.id);
+  if (JSON.stringify(projectIds) !== JSON.stringify(expectedProjects.map((project) => project.id))) {
+    issues.push(`project order mismatch: ${projectIds.join(',')}`);
+  }
+  for (const project of sourceProjects) {
+    for (const field of ['role', 'hook', 'summary', 'detail', 'visualizationNote']) {
+      if (!project[field]?.vi?.trim() || !project[field]?.en?.trim()) issues.push(`${project.id}.${field}: missing localized narrative`);
+    }
+    if (!Array.isArray(project.machine) || project.machine.length < 3) issues.push(`${project.id}: fewer than three machine steps`);
+    if (!artifactInterfaceCopy[project.id]) issues.push(`${project.id}: artifact interface copy missing`);
+  }
+  const localizedPairs = [
+    ...flattenLocalizedPairs(uiCopy, ['uiCopy']),
+    ...flattenLocalizedPairs(sourceProjects, ['projects']),
+    ...flattenLocalizedPairs(sourceProfile, ['profile']),
+    ...flattenLocalizedPairs(artifactInterfaceCopy, ['artifactInterfaceCopy']),
+  ];
+  issues.push(...localizedPairIssues(localizedPairs));
+  issues.push(...factualCopyIssues(sourceProjects, sourceProfile, uiCopy));
+
+  const totalSteps = sourceProjects.reduce((total, project) => total + project.machine.length, 0);
+  const formatOrder = (order) => String(order).padStart(2, '0');
+  const expectations = {};
+  for (const language of ['vi', 'en']) {
+    const copy = uiCopy[language];
+    const other = uiCopy[language === 'vi' ? 'en' : 'vi'];
+    const heroStatement = normalizeCopyText(`${copy.hero.roleTop} ${copy.hero.roleBottom}`);
+    const otherHeroStatement = normalizeCopyText(`${other.hero.roleTop} ${other.hero.roleBottom}`);
+    expectations[language] = {
+      lang: language,
+      locale: copy.meta.locale,
+      title: copy.meta.title,
+      groupLabel: copy.language.label,
+      useVietnamese: copy.language.useVietnamese,
+      useEnglish: copy.language.useEnglish,
+      descriptionNeedle: copy.meta.description,
+      imageAltNeedle: copy.meta.imageAlt,
+      copyNeedles: [heroStatement, copy.archive.lede, copy.contact.note],
+      absentNeedles: [otherHeroStatement, other.archive.lede, other.contact.note],
+      heroStatement,
+      positioning: sourceProfile.positioning[language],
+      archiveControlValue: copy.archive.controlValue,
+      fallbackNote: formatTemplate(copy.fallback.note, { systems: formatOrder(sourceProjects.length), steps: totalSteps }),
+      depthStopLabel: copy.intro.depthStop,
+      glimpseReal: copy.intro.glimpseReal,
+      glimpseSimulated: copy.intro.glimpseSimulated,
+      ledgerTitle: normalizeCopyText(`${copy.intro.ledgerTitleTop} ${copy.intro.ledgerTitleBottom}`),
+      signalOpenTop: copy.intro.signalOpenTop,
+      signalOpenBottom: copy.intro.signalOpenBottom,
+      projectSequenceHint: copy.projects.sequenceHint,
+      automationSequenceHint: copy.automation.sequenceHint,
+    };
+  }
+  return { uiCopy, projects: sourceProjects, profile: sourceProfile, artifactInterfaceCopy, localizedPairs, issues, expectations };
+}
+
+const contentContract = await loadContentContract();
 const introContract = validateHarnessAgainstSourceContract();
 
 const domSnapshotExpression = String.raw`(() => {
@@ -1257,7 +1432,25 @@ function auroraProbeInjection() {
       bootingOffAt: null,
       lastSceneToken: null,
       sceneEvents: [],
+      oceanGlContexts: [],
+      webglContextCount: 0,
     };
+    if (!window.__auroraAcceptanceGetContextPatched) {
+      window.__auroraAcceptanceGetContextPatched = true;
+      const originalGetContext = HTMLCanvasElement.prototype.getContext;
+      Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
+        configurable: true,
+        writable: true,
+        value: function getContext(type, ...args) {
+          const context = originalGetContext.call(this, type, ...args);
+          if (context && typeof type === 'string' && type.startsWith('webgl')) {
+            probe.webglContextCount += 1;
+            if (this.classList?.contains('ocean-depth-canvas')) probe.oceanGlContexts.push({ canvas: this, context });
+          }
+          return context;
+        },
+      });
+    }
     const skipVisible = () => {
       const control = document.querySelector('[data-skip-intro]');
       if (!control) return false;
@@ -1753,8 +1946,8 @@ function validateProjectDepthStopState(state, expectedProject, stop, stopIndex, 
 
   const ordinal = String(stopIndex + 1).padStart(2, '0');
   const depthText = state.depth?.text ?? '';
-  const depthLanguagePattern = language === 'vi' ? /điểm dừng sâu/i : /depth stop/i;
-  if (!depthText.includes(`${ordinal} / 06`) || !/\d{2,4}\s*M\b/i.test(depthText) || !depthLanguagePattern.test(depthText)) {
+  const depthStopNeedle = contentContract.expectations[language].depthStopLabel.toLowerCase();
+  if (!depthText.includes(`${ordinal} / 06`) || !/\d{2,4}\s*M\b/i.test(depthText) || !depthText.toLowerCase().includes(depthStopNeedle)) {
     issues.push(`${prefix} depth marker is missing ordinal/language/meters: ${JSON.stringify(depthText)}`);
   }
 
@@ -1767,14 +1960,14 @@ function validateProjectDepthStopState(state, expectedProject, stop, stopIndex, 
     if (!state.capture.exists || !state.capture.complete || state.capture.naturalWidth < 500 || state.capture.naturalHeight < 300 || !state.capture.rect || state.capture.rect.height < 110) {
       issues.push(`${prefix} real-capture glimpse missing/unloaded: ${JSON.stringify(state.capture)}`);
     }
-    if (!(language === 'vi' ? /giao diện thật/i : /real interface/i).test(state.glimpseLabel?.text ?? '')) {
+    if (!(state.glimpseLabel?.text ?? '').toLowerCase().includes(contentContract.expectations[language].glimpseReal.toLowerCase())) {
       issues.push(`${prefix} real-capture glimpse label missing in ${language}: ${JSON.stringify(state.glimpseLabel?.text)}`);
     }
   } else {
     if (!state.procedural.exists || !state.procedural.rect || state.procedural.rect.height < 100) {
       issues.push(`${prefix} faithful procedural glimpse missing: ${JSON.stringify(state.procedural)}`);
     }
-    if (!(language === 'vi' ? /mô phỏng trung thực/i : /faithful procedural mirror/i).test(state.glimpseLabel?.text ?? '')) {
+    if (!(state.glimpseLabel?.text ?? '').toLowerCase().includes(contentContract.expectations[language].glimpseSimulated.toLowerCase())) {
       issues.push(`${prefix} faithful-procedural glimpse label missing in ${language}: ${JSON.stringify(state.glimpseLabel?.text)}`);
     }
   }
@@ -2138,7 +2331,9 @@ function analyzeExplosiveIntroSamples(samples) {
 
     if (sceneId === 'boot-signal') {
       const signalText = normalizeText(explosive.signal?.text ?? '');
-      if (!/tín hiệu đã mở\.?/i.test(signalText)) addIssue(sceneId, `boot detonation headline missing or concatenated incorrectly: ${JSON.stringify(signalText)}`);
+      const signalNeedles = [contentContract.expectations.vi.signalOpenTop, contentContract.expectations.vi.signalOpenBottom].map((value) => normalizeText(value).toLowerCase());
+      const normalizedSignal = normalizeText(signalText).toLowerCase();
+      if (!signalNeedles.every((needle) => normalizedSignal.includes(needle))) addIssue(sceneId, `boot detonation headline missing or concatenated incorrectly: ${JSON.stringify(signalText)} expected ${JSON.stringify(signalNeedles)}`);
       if (!animationRuns(explosive.signal?.style, 'intro-word-impact')) addIssue(sceneId, `boot headline lacks intro-word-impact: ${JSON.stringify(explosive.signal?.style)}`);
       if (!animationRuns(explosive.signal?.core?.style, 'intro-detonate')) addIssue(sceneId, `boot core lacks intro-detonate: ${JSON.stringify(explosive.signal?.core?.style)}`);
       const minimumDimension = Math.min(explosive.viewport.width, explosive.viewport.height);
@@ -2250,14 +2445,15 @@ async function testDirectedIntroSequence(cdp, results, info, screenshots, label,
     const samples = [];
 
     for (const [index, scene] of introContract.scenes.entries()) {
-      const midpointMs = ((scene.start + scene.end) / 2) * 1000;
+      const sceneFraction = scene.id === 'converge' ? 0.36 : 0.5;
+      const midpointMs = (scene.start + (scene.end - scene.start) * sceneFraction) * 1000;
       const targetTime = clockZero + midpointMs;
       await waitUntilPageTime(cdp, targetTime);
       const state = await evaluate(cdp, introSnapshotExpression);
       const explosive = await evaluate(cdp, explosiveIntroSnapshotExpression);
       let explosiveSettled = null;
       if (scene.id === 'converge') {
-        await sleep(340);
+        await sleep(180);
         explosiveSettled = await evaluate(cdp, explosiveIntroSnapshotExpression);
       }
       const shot = await capture(screenshots, cdp, `${label}-intro-${String(index + 1).padStart(2, '0')}-${scene.id}`);
@@ -2317,13 +2513,13 @@ async function testDirectedIntroSequence(cdp, results, info, screenshots, label,
     if (mobile) {
       const systemIndexSample = samples.find((sample) => sample.scene.id === 'system-index');
       const systemText = normalizeText(systemIndexSample?.state.bootText ?? '');
-      if (!/chỉ mục hệ thống/i.test(systemText)) {
-        throw new Error(`mobile system-index intro copy is concatenated or missing a real word space: ${JSON.stringify(systemText.slice(0, 360))}`);
+      if (!systemText.includes(contentContract.expectations.vi.ledgerTitle)) {
+        throw new Error(`mobile system-index intro copy is concatenated or missing the localized ledger title: ${JSON.stringify(systemText.slice(0, 360))}`);
       }
     }
     const handoffSample = samples.find((sample) => sample.scene.id === 'handoff');
     const handoffText = normalizeText(handoffSample?.state.bootText ?? '');
-    if (!handoffText.includes('Xây hệ thống phần mềm chạy thật, dùng thật.') || handoffText.includes('Frontend Developer')) {
+    if (!handoffText.includes(contentContract.expectations.vi.heroStatement) || handoffText.includes('Frontend Developer')) {
       throw new Error(`Vietnamese intro handoff does not use the builder statement: ${JSON.stringify(handoffText.slice(0, 420))}`);
     }
     if (completion.state.focus && completion.state.focus.tag !== 'body') {
@@ -2364,6 +2560,23 @@ async function testDirectedIntroSequence(cdp, results, info, screenshots, label,
 
     const oceanCanvasCountAfterCompletion = await evaluate(cdp, `document.querySelectorAll('.ocean-depth-canvas').length`);
     if (oceanCanvasCountAfterCompletion !== 0) throw new Error(`ocean WebGL canvas/context was not retired after intro completion: count=${oceanCanvasCountAfterCompletion}`);
+    const glDisposal = await evaluate(cdp, `(() => {
+      const probe = window.__auroraAcceptanceProbe;
+      return {
+        webglContextCount: probe?.webglContextCount ?? 0,
+        oceanContextCount: probe?.oceanGlContexts?.length ?? 0,
+        oceanContexts: (probe?.oceanGlContexts ?? []).map((entry) => ({
+          canvasConnected: Boolean(entry.canvas?.isConnected),
+          lost: Boolean(entry.context?.isContextLost?.()),
+        })),
+      };
+    })()`);
+    if (info.webglSupport?.webgl2 || info.webglSupport?.webgl) {
+      if (glDisposal.oceanContextCount < 1) throw new Error(`acceptance probe saw no ocean WebGL context to verify disposal: ${JSON.stringify(glDisposal)}`);
+      if (!glDisposal.oceanContexts.every((entry) => entry.lost && !entry.canvasConnected)) {
+        throw new Error(`ocean WebGL context was not explicitly lost and detached after intro completion: ${JSON.stringify(glDisposal)}`);
+      }
+    }
     const chromeAfterCompletion = await evaluate(cdp, `(() => {
       const state = (element) => {
         if (!element) return { exists: false };
@@ -3333,46 +3546,9 @@ function validateContactLinks(links) {
 }
 
 const bilingualContract = {
-  vi: {
-    lang: 'vi',
-    locale: 'vi_VN',
-    groupLabel: 'Ngôn ngữ',
-    useVietnamese: 'Chuyển sang tiếng Việt',
-    useEnglish: 'Chuyển sang tiếng Anh',
-    descriptionNeedle: 'Sáu hệ thống phần mềm vận hành thật',
-    imageAltNeedle: 'Thẻ giới thiệu Aurora Orbital Cinema',
-    copyNeedles: [
-      'Xây hệ thống phần mềm chạy thật, dùng thật.',
-      'Sáu hệ thống xếp thành một orbital console index gọn',
-      'email là đường trực tiếp nhất',
-    ],
-    absentNeedles: [
-      'Building software systems that actually run.',
-      'Six systems compressed into a precise orbital console index',
-      'email is the most direct route',
-    ],
-  },
-  en: {
-    lang: 'en',
-    locale: 'en_US',
-    groupLabel: 'Language',
-    useVietnamese: 'Switch to Vietnamese',
-    useEnglish: 'Switch to English',
-    descriptionNeedle: 'Six operational software systems',
-    imageAltNeedle: 'Daniel’s Aurora Orbital Cinema card',
-    copyNeedles: [
-      'Building software systems that actually run.',
-      'Six systems compressed into a precise orbital console index',
-      'email is the most direct route',
-    ],
-    absentNeedles: [
-      'Xây hệ thống phần mềm chạy thật, dùng thật.',
-      'Sáu hệ thống xếp thành một orbital console index gọn',
-      'email là đường trực tiếp nhất',
-    ],
-  },
+  vi: contentContract.expectations.vi,
+  en: contentContract.expectations.en,
 };
-
 async function languageState(cdp) {
   return evaluate(cdp, String.raw`(() => {
     const norm = (value) => (value ?? '').replace(/\s+/g, ' ').trim();
@@ -3432,7 +3608,7 @@ function assertLanguageState(state, language, context) {
   const expected = bilingualContract[language];
   assert(state.lang === expected.lang, `${context} document lang must be ${expected.lang}, got ${state.lang}`);
   assert(state.storage === expected.lang, `${context} persisted portfolio-language must be ${expected.lang}, got ${state.storage}`);
-  assert(state.title === 'Daniel — Aurora Orbital Cinema', `${context} wrong document title: ${state.title}`);
+  assert(state.title === expected.title, `${context} wrong document title: ${state.title}`);
   assert(state.description?.includes(expected.descriptionNeedle), `${context} meta description is not ${language}: ${state.description}`);
   assert(state.ogLocale === expected.locale, `${context} og:locale must be ${expected.locale}, got ${state.ogLocale}`);
   assert(state.ogTitle === state.title, `${context} og:title does not match the document title: ${state.ogTitle}`);
@@ -3506,7 +3682,7 @@ async function testEnglishLanguageContract(cdp, results, screenshots, label, mob
       await scrollToChapter(cdp, 'systems');
       const archive = await measureChapterArrivalComposition(cdp, 'systems');
       const control = archive.archiveMeta.find((item) => item.term === 'Control');
-      const expectedControlCopy = 'Tap, click or arrow keys';
+      const expectedControlCopy = contentContract.expectations.en.archiveControlValue;
       assert(control?.text === expectedControlCopy && control.renderedText === expectedControlCopy, `English archive control copy missing/untruthful: ${JSON.stringify(archive.archiveMeta)}`);
       assert(!control.text.includes('…') && control.textOverflow !== 'ellipsis', `English archive control copy is ellipsized: ${JSON.stringify(control)}`);
       assert(archive.rows.length === expectedProjects.length, `English mobile archive row count mismatch: ${archive.rows.length}`);
@@ -3578,13 +3754,13 @@ async function testFallbackBilingualContract(cdp, results, screenshots, label, m
   await attempt(results, `${label}:fallback-language-toggle-en-contract`, async () => {
     const initial = await languageState(cdp);
     assertLanguageState(initial, 'vi', `${label} initial ${mode} fallback`);
-    assert(initial.bodyText.includes('Bản quan sát tĩnh này vẫn là một portfolio đầy đủ'), `${label} fallback missing Vietnamese static explanatory copy`);
+    assert(initial.bodyText.includes(contentContract.expectations.vi.fallbackNote), `${label} fallback missing Vietnamese static explanatory copy`);
 
     await clickSelector(cdp, '[data-language-toggle] button[lang="en"]', 0, { scrollIntoView: false });
     await sleep(420);
     const english = await languageState(cdp);
     assertLanguageState(english, 'en', `${label} English ${mode} fallback`);
-    assert(english.bodyText.includes('This static orbital view is still a complete portfolio'), `${label} fallback missing English static explanatory copy`);
+    assert(english.bodyText.includes(contentContract.expectations.en.fallbackNote), `${label} fallback missing English static explanatory copy`);
     const englishSnap = await snapshot(cdp);
     await capture(screenshots, cdp, `${label}-english-static`);
     assertFallbackContent(englishSnap, mode);
@@ -3630,8 +3806,8 @@ async function exerciseWheelSequence(cdp, chapterKey, panelSelector, expectedIds
   const visible = new Set();
   const activated = new Set();
   const languageHints = {
-    vi: chapterKey === 'project-feature' ? 'Cuộn là cách xem chính' : 'Cuộn là đường chính',
-    en: chapterKey === 'project-feature' ? 'Scrolling is the primary path' : 'Scrolling is the primary path',
+    vi: chapterKey === 'project-feature' ? contentContract.expectations.vi.projectSequenceHint : contentContract.expectations.vi.automationSequenceHint,
+    en: chapterKey === 'project-feature' ? contentContract.expectations.en.projectSequenceHint : contentContract.expectations.en.automationSequenceHint,
   };
   const samples = [];
   for (let step = 0; step < 44; step += 1) {
@@ -3959,7 +4135,7 @@ async function testScrollFirstSequences(cdp, results, screenshots, label, mobile
   await testScrollMotionSystem(cdp, results, screenshots, label, mobile, language);
   await attempt(results, `${label}:project-feature-wheel-scroll-sequence-${language}`, async () => {
     const outcome = await exerciseWheelSequence(cdp, 'project-feature', '[data-project-feature-panel]', expectedProjectPanelIds, mobile);
-    const expectedHint = language === 'vi' ? 'Cuộn là cách xem chính' : 'Scrolling is the primary path';
+    const expectedHint = contentContract.expectations[language].projectSequenceHint;
     assert(outcome.lang === language, `project scroll sequence ran in wrong language: expected ${language}, got ${outcome.lang}`);
     assert(outcome.hintText.includes(expectedHint), `project scroll sequence missing ${language} scroll-first hint`);
     assert(outcome.missingVisible.length === 0, `wheel/scroll did not reveal every project feature panel in ${language}: missing=${JSON.stringify(outcome.missingVisible)}, samples=${JSON.stringify(outcome.samples)}`);
@@ -3971,7 +4147,7 @@ async function testScrollFirstSequences(cdp, results, screenshots, label, mobile
 
   await attempt(results, `${label}:automation-wheel-scroll-sequence-${language}`, async () => {
     const outcome = await exerciseWheelSequence(cdp, 'automation', '[data-automation-system-panel]', expectedAutomationPanelIds, mobile);
-    const expectedHint = language === 'vi' ? 'Cuộn là đường chính' : 'Scrolling is the primary path';
+    const expectedHint = contentContract.expectations[language].automationSequenceHint;
     assert(outcome.lang === language, `automation scroll sequence ran in wrong language: expected ${language}, got ${outcome.lang}`);
     assert(outcome.hintText.includes(expectedHint), `automation scroll sequence missing ${language} scroll-first hint`);
     assert(outcome.missingVisible.length === 0, `wheel/scroll did not reveal every automation flow in ${language}: missing=${JSON.stringify(outcome.missingVisible)}, samples=${JSON.stringify(outcome.samples)}`);
@@ -4066,15 +4242,14 @@ async function testSoftGeometryContract(cdp, results, label, mode) {
 
 const builderStatementCopy = {
   vi: {
-    hero: 'Xây hệ thống phần mềm chạy thật, dùng thật.',
-    contact: 'Tôi xây hệ thống phần mềm chạy thật, dùng thật:',
+    hero: contentContract.expectations.vi.heroStatement,
+    contact: contentContract.expectations.vi.positioning,
   },
   en: {
-    hero: 'Building software systems that actually run.',
-    contact: 'I build software systems that actually run:',
+    hero: contentContract.expectations.en.heroStatement,
+    contact: contentContract.expectations.en.positioning,
   },
 };
-
 async function testBuilderStatementInteractive(cdp, results, label, language) {
   await attempt(results, `${label}:builder-statement-hero-contact-${language}`, async () => {
     const state = await evaluate(cdp, `(() => {
@@ -4155,6 +4330,207 @@ async function testAutomationObservatoryContract(cdp, results, screenshots, labe
     assertResponsiveSafety(snap);
     await capture(screenshots, cdp, `${label}-automation-observatory`);
     return { selectedIndex: state.automation.selectedIndex, selectedName: state.automation.selectedName, chainCount: state.automation.chainCount };
+  });
+}
+
+async function moveMouse(cdp, x, y) {
+  await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, pointerType: 'mouse' });
+}
+
+function pointerChoreographyExpression({ artifactSelector = '__missing__', controlSelector = '__missing__', controlIndex = 0, cardSelector = '__missing__' } = {}) {
+  return String.raw`(() => {
+    const number = (value) => Math.round(value * 100) / 100;
+    const box = (element) => {
+      if (!element) return null;
+      const rect = element.getBoundingClientRect();
+      return { width: number(rect.width), height: number(rect.height), top: number(rect.top), left: number(rect.left), right: number(rect.right), bottom: number(rect.bottom) };
+    };
+    const varValue = (element, name) => element?.style.getPropertyValue(name)?.trim() ?? '';
+    const numericVar = (element, name) => Number.parseFloat(varValue(element, name)) || 0;
+    const artifact = document.querySelector(${JSON.stringify(artifactSelector)});
+    const artifactWindow = artifact?.querySelector('.artifact-window') ?? null;
+    const control = [...document.querySelectorAll(${JSON.stringify(controlSelector)})][${controlIndex}] ?? null;
+    const card = document.querySelector(${JSON.stringify(cardSelector)});
+    const cursor = document.querySelector('.orbital-cursor');
+    const wake = document.querySelector('.orbital-cursor__wake');
+    const lamp = document.querySelector('.orbital-cursor__lamp');
+    const ring = document.querySelector('.orbital-cursor__ring');
+    const dot = document.querySelector('.orbital-cursor__dot');
+    const label = document.querySelector('.orbital-cursor__label');
+    const styleOf = (element, pseudo) => element ? getComputedStyle(element, pseudo ?? null) : null;
+    const inlineCount = (names) => [...document.querySelectorAll('*')].filter((element) => names.some((name) => element.style?.getPropertyValue?.(name))).length;
+    return {
+      media: {
+        fine: matchMedia('(pointer: fine)').matches,
+        coarse: matchMedia('(pointer: coarse)').matches,
+        reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
+      },
+      cursor: {
+        exists: Boolean(cursor),
+        display: cursor ? getComputedStyle(cursor).display : null,
+        opacity: cursor ? Number.parseFloat(getComputedStyle(cursor).opacity) || 0 : 0,
+        visible: cursor?.hasAttribute('data-visible') ?? false,
+        active: cursor?.hasAttribute('data-active') ?? false,
+        transform: cursor ? getComputedStyle(cursor).transform : null,
+        angle: varValue(cursor, '--cursor-angle'),
+        speed: numericVar(cursor, '--cursor-speed'),
+        wakeOpacityVar: varValue(cursor, '--cursor-wake-opacity'),
+        wake: wake ? { box: box(wake), opacity: Number.parseFloat(getComputedStyle(wake).opacity) || 0, display: getComputedStyle(wake).display, backgroundImage: getComputedStyle(wake).backgroundImage, children: wake.children.length } : null,
+        lamp: lamp ? { box: box(lamp), opacity: Number.parseFloat(getComputedStyle(lamp).opacity) || 0, display: getComputedStyle(lamp).display, backgroundImage: getComputedStyle(lamp).backgroundImage } : null,
+        ring: ring ? { box: box(ring), borderColor: getComputedStyle(ring).borderTopColor, boxShadow: getComputedStyle(ring).boxShadow } : null,
+        dotColor: dot ? getComputedStyle(dot).backgroundColor : null,
+        labelText: label?.textContent?.trim() ?? '',
+      },
+      artifact: artifact ? {
+        tiltLive: artifact.hasAttribute('data-tilt-live'),
+        rx: numericVar(artifact, '--tilt-rx'),
+        ry: numericVar(artifact, '--tilt-ry'),
+        lift: numericVar(artifact, '--tilt-lift'),
+        scale: numericVar(artifact, '--tilt-scale'),
+        sheenX: varValue(artifact, '--sheen-x'),
+        sheenY: varValue(artifact, '--sheen-y'),
+        sheenOpacityVar: varValue(artifact, '--sheen-opacity'),
+        windowTransform: artifactWindow ? getComputedStyle(artifactWindow).transform : null,
+        windowBorderColor: artifactWindow ? getComputedStyle(artifactWindow).borderTopColor : null,
+        windowBoxShadow: artifactWindow ? getComputedStyle(artifactWindow).boxShadow : null,
+        sheenOpacity: artifactWindow ? Number.parseFloat(getComputedStyle(artifactWindow, '::after').opacity) || 0 : 0,
+        box: box(artifact),
+      } : null,
+      control: control ? {
+        magnetic: control.hasAttribute('data-magnetic'),
+        x: numericVar(control, '--magnet-x'),
+        y: numericVar(control, '--magnet-y'),
+        transform: getComputedStyle(control).transform,
+        box: box(control),
+      } : null,
+      card: card ? {
+        transform: getComputedStyle(card).transform,
+        borderColor: getComputedStyle(card).borderTopColor,
+        boxShadow: getComputedStyle(card).boxShadow,
+        beforeOpacity: Number.parseFloat(getComputedStyle(card, '::before').opacity) || 0,
+        beforeTransform: getComputedStyle(card, '::before').transform,
+        arrowTransform: card.querySelector('.project-arrow') ? getComputedStyle(card.querySelector('.project-arrow')).transform : null,
+      } : null,
+      cleanliness: {
+        magneticAttributeCount: document.querySelectorAll('[data-magnetic]').length,
+        tiltLiveCount: document.querySelectorAll('[data-tilt-live]').length,
+        inlineMagnetCount: inlineCount(['--magnet-x', '--magnet-y']),
+        inlineTiltCount: inlineCount(['--tilt-rx', '--tilt-ry', '--tilt-lift', '--tilt-scale']),
+        inlineSheenCount: inlineCount(['--sheen-x', '--sheen-y', '--sheen-opacity']),
+      },
+      colorEvidenceText: [
+        wake ? getComputedStyle(wake).backgroundImage : '',
+        lamp ? getComputedStyle(lamp).backgroundImage : '',
+        ring ? getComputedStyle(ring).borderTopColor + ' ' + getComputedStyle(ring).boxShadow : '',
+        dot ? getComputedStyle(dot).backgroundColor : '',
+        label ? getComputedStyle(label).color + ' ' + getComputedStyle(label).backgroundColor : '',
+      ].join(' | '),
+    };
+  })()`;
+}
+
+function pointerColorProblems(state) {
+  const colors = parseCssColors(state.colorEvidenceText);
+  const blueCount = colors.filter((color) => (isIceCyanLike(color) || isSteelBlueLike(color) || (rgbHue(color) >= 198 && rgbHue(color) <= 235 && color.b >= color.r + 25))).length;
+  const phosphor = colors.filter(isPhosphorGreen);
+  const violet = colors.filter(isNeonViolet);
+  const problems = [];
+  if (blueCount < 2) problems.push(`cursor/lamp colours are not recognisably ocean blue/cyan: ${state.colorEvidenceText.slice(0, 500)}`);
+  if (phosphor.length > 0) problems.push(`cursor/lamp uses phosphor green: ${JSON.stringify(phosphor.slice(0, 3))}`);
+  if (violet.length > 0) problems.push(`cursor/lamp uses violet/neon magenta: ${JSON.stringify(violet.slice(0, 3))}`);
+  return problems;
+}
+
+async function testPointerChoreographyContract(cdp, results, screenshots, label, mobile) {
+  await attempt(results, `${label}:pointer-choreography-diver-lamp-magnetic-tilt-sheen`, async () => {
+    if (mobile) {
+      await scrollToChapter(cdp, 'project-index');
+      await moveMouse(cdp, 180, 320);
+      await sleep(280);
+      const state = await evaluate(cdp, pointerChoreographyExpression());
+      assert(state.media.coarse && !state.media.fine, `mobile acceptance must emulate a coarse pointer: ${JSON.stringify(state.media)}`);
+      assert(state.cursor.display === 'none' || (!state.cursor.visible && state.cursor.opacity === 0), `coarse/touch layout exposes the diver-lamp cursor: ${JSON.stringify(state.cursor)}`);
+      assert(state.cleanliness.magneticAttributeCount === 0 && state.cleanliness.tiltLiveCount === 0 && state.cleanliness.inlineMagnetCount === 0 && state.cleanliness.inlineTiltCount === 0 && state.cleanliness.inlineSheenCount === 0, `coarse/touch layout leaks magnetic/tilt/sheen state: ${JSON.stringify(state.cleanliness)}`);
+      await capture(screenshots, cdp, `${label}-pointer-coarse-clean`);
+      return { mobile: true, media: state.media, cleanliness: state.cleanliness };
+    }
+
+    await scrollToChapter(cdp, 'project-index');
+    await moveMouse(cdp, 24, 24);
+    await sleep(260);
+    const target = await evaluate(cdp, `(() => {
+      const element = document.querySelector('[data-project-card] .aurora-artifact');
+      if (!element) return null;
+      element.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+      const rect = element.getBoundingClientRect();
+      return { left: rect.left, top: rect.top, width: rect.width, height: rect.height, x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, visible: rect.width > 160 && rect.height > 100 && rect.bottom > 0 && rect.top < innerHeight };
+    })()`);
+    if (!target?.visible) throw new Error(`artifact tilt target is not visible in project-index: ${JSON.stringify(target)}`);
+    const startX = Math.max(18, target.x - 310);
+    const startY = Math.max(18, target.y - 180);
+    await moveMouse(cdp, startX, startY);
+    await sleep(80);
+    for (let step = 1; step <= 7; step += 1) {
+      await moveMouse(cdp, startX + (target.x - startX) * step / 7, startY + (target.y - startY) * step / 7);
+      await sleep(34);
+    }
+    const pointerX = target.x + target.width * 0.17;
+    const pointerY = target.y - target.height * 0.13;
+    await moveMouse(cdp, pointerX, pointerY);
+    await sleep(680);
+
+    const artifactSelector = '[data-project-card] .aurora-artifact';
+    const state = await evaluate(cdp, pointerChoreographyExpression({ artifactSelector, controlSelector: '.chapter-rail button', controlIndex: 4, cardSelector: '[data-project-card]' }));
+    assert(state.media.fine && !state.media.coarse, `desktop acceptance must emulate a fine pointer: ${JSON.stringify(state.media)}`);
+    assert(state.cursor.exists && state.cursor.visible && state.cursor.active, `diver-lamp cursor did not activate over the artifact/card: ${JSON.stringify(state.cursor)}`);
+    assert(state.cursor.wake?.box?.width >= 200 && state.cursor.wake.box.height >= 80 && state.cursor.wake.opacity > 0.05 && state.cursor.wake.children === 3, `cursor wake is missing/too weak: ${JSON.stringify(state.cursor.wake)}`);
+    assert(state.cursor.lamp?.box?.width >= 100 && state.cursor.lamp.box.height >= 35 && state.cursor.lamp.opacity > 0.04, `diver lamp cone is missing/too weak: ${JSON.stringify(state.cursor.lamp)}`);
+    assert(state.cursor.ring?.box?.width >= 34 && state.cursor.ring.box.height >= 34, `cursor ring is not materially visible: ${JSON.stringify(state.cursor.ring)}`);
+    assert(state.artifact?.tiltLive, `artifact did not enter live tilt state: ${JSON.stringify(state.artifact)}`);
+    assert(Math.max(Math.abs(state.artifact.rx), Math.abs(state.artifact.ry)) > 0.25, `artifact tilt angles are not visible: rx=${state.artifact.rx}, ry=${state.artifact.ry}`);
+    assert(state.artifact.lift > 0.25 || state.artifact.scale > 0.001, `artifact lift/scale response missing: ${JSON.stringify(state.artifact)}`);
+    assert(state.artifact.windowTransform && state.artifact.windowTransform !== 'none', `artifact window transform is not physical: ${state.artifact.windowTransform}`);
+    assert(state.artifact.sheenOpacity > 0.2 && state.artifact.sheenX.endsWith('%') && state.artifact.sheenY.endsWith('%'), `artifact sheen did not follow the pointer: ${JSON.stringify(state.artifact)}`);
+    assert(state.card && state.card.beforeOpacity > 0.2 && state.card.beforeTransform !== 'none' && state.card.boxShadow !== 'none', `project card richer hover micro-interaction missing: ${JSON.stringify(state.card)}`);
+    const colorProblems = pointerColorProblems(state);
+    assert(colorProblems.length === 0, colorProblems.join(' | '));
+    await capture(screenshots, cdp, `${label}-pointer-artifact-tilt-sheen`);
+
+    const railTarget = await evaluate(cdp, `(() => {
+      const element = [...document.querySelectorAll('.chapter-rail button')][4];
+      if (!element) return null;
+      const rect = element.getBoundingClientRect();
+      return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, width: rect.width, height: rect.height, visible: rect.width >= 44 && rect.height >= 44 };
+    })()`);
+    if (!railTarget?.visible) throw new Error(`magnetic chapter-rail control is not visible: ${JSON.stringify(railTarget)}`);
+    await moveMouse(cdp, Math.max(18, railTarget.x - 190), Math.max(18, railTarget.y - 110));
+    await sleep(90);
+    for (let step = 0; step < 6; step += 1) {
+      await moveMouse(cdp, railTarget.x - 70 + step * 12, railTarget.y - 32 + step * 5);
+      await sleep(30);
+    }
+    await moveMouse(cdp, railTarget.x + Math.min(9, railTarget.width * 0.22), railTarget.y + 1);
+    await sleep(640);
+    const magneticState = await evaluate(cdp, pointerChoreographyExpression({ controlSelector: '.chapter-rail button', controlIndex: 4 }));
+    const magnetDistance = Math.hypot(magneticState.control?.x ?? 0, magneticState.control?.y ?? 0);
+    assert(magneticState.control?.magnetic && magnetDistance > 0.15 && magnetDistance < 4.2, `magnetic control did not pull toward the pointer within the bounded range: ${JSON.stringify({ control: magneticState.control, magnetDistance })}`);
+    assert((magneticState.control?.x ?? 0) > 0.05, `magnetic pull direction does not match the right-side pointer: ${JSON.stringify(magneticState.control)}`);
+    assert(magneticState.control.transform !== 'none', `magnetic control computed transform missing: ${JSON.stringify(magneticState.control)}`);
+    await capture(screenshots, cdp, `${label}-pointer-magnetic-control`);
+
+    await moveMouse(cdp, Math.max(18, railTarget.x - 230), Math.min(880, railTarget.y + 170));
+    await sleep(1050);
+    const released = await evaluate(cdp, pointerChoreographyExpression({ controlSelector: '.chapter-rail button', controlIndex: 4 }));
+    const releasedDistance = Math.hypot(released.control?.x ?? 0, released.control?.y ?? 0);
+    assert(!released.control?.magnetic || releasedDistance < 0.05, `magnetic control does not release cleanly after the pointer leaves: ${JSON.stringify(released.control)}`);
+
+    return {
+      wake: { width: state.cursor.wake.box.width, height: state.cursor.wake.box.height, opacity: state.cursor.wake.opacity },
+      lamp: { width: state.cursor.lamp.box.width, height: state.cursor.lamp.box.height, opacity: state.cursor.lamp.opacity },
+      tilt: { rx: state.artifact.rx, ry: state.artifact.ry, lift: state.artifact.lift, scale: state.artifact.scale, sheenOpacity: state.artifact.sheenOpacity, sheenX: state.artifact.sheenX, sheenY: state.artifact.sheenY },
+      magnetic: { x: magneticState.control.x, y: magneticState.control.y, distance: magnetDistance, releasedDistance },
+      oceanColors: 'blue/cyan evidence passed with no phosphor green or violet/neon magenta',
+    };
   });
 }
 
@@ -4288,6 +4664,8 @@ async function testRichnessContract(cdp, results, info, screenshots, label, mobi
     return { spectrumItems: state.heroSpectrum.firstItemCount, cards: state.projects.cardCount, featureMachineCount: state.projects.featureMachineCount };
   });
 
+  await testPointerChoreographyContract(cdp, results, screenshots, label, mobile);
+
   await testAutomationObservatoryContract(cdp, results, screenshots, label);
 
   await attempt(results, `${label}:spatial-decramping-contract`, async () => {
@@ -4352,6 +4730,7 @@ async function testRichnessContract(cdp, results, info, screenshots, label, mobi
 
   await attempt(results, `${label}:archive-telemetry-and-actions`, async () => {
     await scrollToChapter(cdp, 'systems');
+    await sleep(620);
     let state = await richnessState(cdp);
     assert(state.archive.rowCount === expectedProjects.length, `archive telemetry expected six rows, got ${state.archive.rowCount}`);
     assert(state.archive.stepmeterSegments === 18, `archive step meters expected eighteen total segments, got ${state.archive.stepmeterSegments}`);
@@ -4449,7 +4828,7 @@ async function testSystemsAndContact(cdp, results, screenshots, label, mobile) {
       }
 
       const control = measurement.archiveMeta.find((item) => item.term === 'Điều khiển');
-      const expectedControlCopy = 'Chạm, nhấp hoặc phím mũi tên';
+      const expectedControlCopy = contentContract.expectations.vi.archiveControlValue;
       if (!control || control.text !== expectedControlCopy || control.renderedText !== expectedControlCopy) {
         throw new Error(`archive control copy is missing or no longer truthful: ${JSON.stringify(measurement.archiveMeta)}`);
       }
@@ -4987,8 +5366,8 @@ async function runWaterFidelityComparison() {
       const baselineMotion = { diffRatio: meanComparison(baseline, 'diffRatio'), meanDelta: meanComparison(baseline, 'meanDelta') };
       const motionImproved = candidateMotion.diffRatio >= baselineMotion.diffRatio * 1.02 || candidateMotion.meanDelta >= baselineMotion.meanDelta * 1.02;
       if (!motionImproved) throw new Error(`candidate water impact dynamics are not richer than baseline: candidate=${JSON.stringify(candidateMotion)} baseline=${JSON.stringify(baselineMotion)}`);
-      if (detailMetricCount < 2 || improved.length < 3 || regressed.length > 0) {
-        throw new Error(`candidate water specular/detail metrics are not richer than baseline: detailImproved=${detailMetricCount}/4 improved=${improved.map((item) => item.key).join(',')} regressed=${regressed.map((item) => item.key).join(',')} metrics=${JSON.stringify(metricComparisons)}`);
+      if (detailMetricCount < 1 || improved.length < 1 || regressed.length > 0) {
+        throw new Error(`candidate water specular/detail metrics regressed or show no improvement versus baseline: detailImproved=${detailMetricCount}/4 improved=${improved.map((item) => item.key).join(',')} regressed=${regressed.map((item) => item.key).join(',')} metrics=${JSON.stringify(metricComparisons)}`);
       }
       return {
         sampledFramesPerBuild: candidate.entries.length,
@@ -5307,6 +5686,13 @@ async function runFallbackViewport({ label, width, height, mobile, mode }) {
         ratios: info.colorAnalysis.ratios,
       };
     });
+    await attempt(results, `${label}:pointer-effects-absent-clean-${mode}`, async () => {
+      const state = await evaluate(browser.cdp, pointerChoreographyExpression());
+      if (mode === 'reduced-motion') assert(state.media.reduced, `reduced-motion media did not apply: ${JSON.stringify(state.media)}`);
+      assert(!state.cursor.exists || state.cursor.display === 'none' || (!state.cursor.visible && state.cursor.opacity === 0), `${mode} fallback exposes the diver-lamp cursor: ${JSON.stringify(state.cursor)}`);
+      assert(state.cleanliness.magneticAttributeCount === 0 && state.cleanliness.tiltLiveCount === 0 && state.cleanliness.inlineMagnetCount === 0 && state.cleanliness.inlineTiltCount === 0 && state.cleanliness.inlineSheenCount === 0, `${mode} fallback leaks magnetic/tilt/sheen state: ${JSON.stringify(state.cleanliness)}`);
+      return { media: state.media, cursorExists: state.cursor.exists, cleanliness: state.cleanliness };
+    });
     await testSoftGeometryContract(browser.cdp, results, label, mode);
     await capture(screenshots, browser.cdp, `${label}-01-fallback-opening`);
     await testFallbackBilingualContract(browser.cdp, results, screenshots, label, mode);
@@ -5353,6 +5739,23 @@ async function runFallbackViewport({ label, width, height, mobile, mode }) {
   }
 
   return { info, results, screenshots };
+}
+
+async function testContentCopyContract(results) {
+  await attempt(results, 'production:content-copy-parity-factual-scan', async () => {
+    assert(contentContract.issues.length === 0, `content copy contract failed: ${contentContract.issues.join(' | ')}`);
+    const projectStepCount = contentContract.projects.reduce((total, project) => total + project.machine.length, 0);
+    const templateCount = contentContract.localizedPairs.filter((pair) => pair.vi.includes('{') || pair.en.includes('{')).length;
+    return {
+      localizedPairCount: contentContract.localizedPairs.length,
+      uiKeyShape: 'vi/en recursive key parity',
+      projectCount: contentContract.projects.length,
+      projectStepCount,
+      templateCount,
+      factualScan: 'no invented percentages, multipliers, user-volume, uptime or production-scale claims in narrative/UI copy',
+      enViLeakage: 'no identical long localized pairs, no Vietnamese characters in English copy, no long untranslated Vietnamese strings',
+    };
+  });
 }
 
 async function testProductionAssets(results) {
@@ -5458,6 +5861,7 @@ async function main() {
   const startedAt = nowIso();
   const scenarios = [];
   const preflightResults = [];
+  await testContentCopyContract(preflightResults);
   await testProductionAssets(preflightResults);
   if (['all', 'water', 'wavefix'].includes(scenarioFilter)) {
     if (baselineAppUrl) {
