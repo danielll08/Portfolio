@@ -4380,6 +4380,147 @@ async function testWheelSequenceSmoke(cdp, results, screenshots, label, mobile, 
   });
 }
 
+
+async function testAutomationScanlineSequenceFix(cdp, results, screenshots, label) {
+  await attempt(results, `${label}:fix-automation-scanline-semantic-sequence`, async () => {
+    await evaluate(cdp, `(() => { document.getElementById('automation-system-control-desk')?.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' }); return true; })()`);
+    await sleep(900);
+    const audit = await evaluate(cdp, `(() => {
+      const number = (value) => Math.round(value * 1000) / 1000;
+      const panel = document.getElementById('automation-system-control-desk');
+      const nodes = panel ? [...panel.querySelectorAll('.automation-node')].map((element) => {
+        const pseudo = getComputedStyle(element, '::after');
+        const role = element.className.includes('automation-node--input') ? 'input' : element.className.includes('automation-node--process') ? 'process' : element.className.includes('automation-node--output') ? 'output' : 'unknown';
+        return {
+          role,
+          className: String(element.className),
+          animationName: pseudo.animationName,
+          animationDuration: pseudo.animationDuration,
+          animationDelay: pseudo.animationDelay,
+          delaySeconds: Number.parseFloat(pseudo.animationDelay) || 0,
+          opacity: number(Number.parseFloat(pseudo.opacity) || 0),
+        };
+      }) : [];
+      return { panelExists: Boolean(panel), active: Boolean(panel?.hasAttribute('data-active')), nodes };
+    })()`);
+    assert(audit.panelExists && audit.active, `control-desk automation panel is missing or not scroll-active for scanline measurement: ${JSON.stringify(audit)}`);
+    for (const [role, expectedDelay] of [['input', 0], ['process', 0.35], ['output', 0.7]]) {
+      const node = audit.nodes.find((item) => item.role === role);
+      assert(node, `automation scanline ${role} node missing: ${JSON.stringify(audit.nodes)}`);
+      assert(String(node.animationName).includes('artifact-scanline') && Number.parseFloat(node.animationDuration) > 0, `automation scanline ${role} is not animated: ${JSON.stringify(node)}`);
+      assert(Math.abs(node.delaySeconds - expectedDelay) <= 0.04, `automation scanline ${role} delay ${node.delaySeconds}s, expected ${expectedDelay}s`);
+    }
+    const ordered = ['input', 'process', 'output'].map((role) => audit.nodes.find((item) => item.role === role)?.delaySeconds ?? -1);
+    assert(ordered[0] < ordered[1] && ordered[1] < ordered[2], `automation scanline sequence is not input→process→output: ${JSON.stringify(ordered)}`);
+    await capture(screenshots, cdp, `${label}-fix-automation-scanline`);
+    return { delays: ordered, nodes: audit.nodes };
+  });
+}
+
+async function testSystemsArchiveFitFix(cdp, results, screenshots, label) {
+  await attempt(results, `${label}:fix-systems-archive-viewport-fit`, async () => {
+    const measure = await scrollViewportFitTarget(cdp, 'systems', 'start');
+    const problems = validateStaticChapterFit(measure, 'systems');
+    assert(problems.length === 0, problems.join(' | '));
+    const row6 = measure.systems.rows.find((row) => row.index === 5) ?? measure.systems.rows.at(-1);
+    const detailTop = measure.systems.command?.top ?? measure.systems.detail?.top;
+    const commandBottom = measure.systems.command?.bottom ?? measure.systems.detail?.bottom;
+    const evidence = {
+      row6Bottom: row6?.rect?.bottom ?? null,
+      detailTop: detailTop ?? null,
+      rowGap: detailTop != null && row6?.rect ? Math.round((detailTop - row6.rect.bottom) * 100) / 100 : null,
+      commandBottom: commandBottom ?? null,
+      usableBottom: measure.usable?.bottom ?? null,
+      bottomMargin: commandBottom != null && measure.usable ? Math.round((measure.usable.bottom - commandBottom) * 100) / 100 : null,
+      usable: measure.usable,
+    };
+    assert(evidence.rowGap == null || evidence.rowGap > 2, `archive row 6 is still too close/overlapped by the detail command: ${JSON.stringify(evidence)}`);
+    assert(evidence.bottomMargin == null || evidence.bottomMargin >= 2, `archive detail command still runs beneath the bottom HUD: ${JSON.stringify(evidence)}`);
+    await capture(screenshots, cdp, `${label}-fix-systems-archive-fit`);
+    return evidence;
+  });
+}
+
+async function testMobileArchiveHudFix(cdp, results, screenshots, label) {
+  await attempt(results, `${label}:fix-mobile-archive-rows-inside-huds-en`, async () => {
+    await evaluate(cdp, `window.localStorage.setItem('portfolio-language', 'en')`);
+    const englishUrl = new URL(appUrl);
+    englishUrl.searchParams.set('fix-mobile-archive-en', String(Date.now()));
+    await navigate(cdp, englishUrl.toString());
+    await waitForCinematicShell(cdp, 11000);
+    await sleep(360);
+    await dismissIntroIfPresent(cdp);
+    assert((await evaluate(cdp, 'document.documentElement.lang')) === 'en', 'mobile archive verification did not reload in English');
+    await scrollToChapter(cdp, 'systems');
+    await evaluate(cdp, `(() => {
+      const chapter = document.getElementById('systems');
+      const rect = chapter.getBoundingClientRect();
+      window.scrollTo({ top: rect.top + window.scrollY + rect.height - window.innerHeight + 2, behavior: 'instant' });
+    })()`);
+    await sleep(360);
+    const archiveEnd = await measureChapterArrivalComposition(cdp, 'systems');
+    const tailRows = archiveEnd.rows.slice(-2);
+    const failures = tailRows.filter((row) => !row.rect || row.rect.top < archiveEnd.hudTop.bottom - 1 || row.rect.bottom > archiveEnd.hudBottom.top - 2 || row.rect.height < 40);
+    assert(archiveEnd.rows.length === expectedProjects.length, `mobile archive row count mismatch after fix: ${archiveEnd.rows.length}`);
+    assert(failures.length === 0, `mobile archive rows are not inside HUD clearance after fix: ${JSON.stringify({ failures, rows: archiveEnd.rows, hudTop: archiveEnd.hudTop, hudBottom: archiveEnd.hudBottom })}`);
+    await capture(screenshots, cdp, `${label}-fix-mobile-archive-hud`);
+    return {
+      tailRows: tailRows.map((row) => ({ name: row.name, rect: row.rect })),
+      hudTop: archiveEnd.hudTop,
+      hudBottom: archiveEnd.hudBottom,
+    };
+  });
+}
+
+async function runFixVerificationViewport({ label, width, height, mobile, scanline = false, archiveFit = false, mobileArchive = false, wheel = false }) {
+  const pointerSettings = mobile
+    ? 'primaryHoverType=1,availableHoverTypes=1,primaryPointerType=2,availablePointerTypes=2'
+    : 'primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4';
+  const browser = await launchChromium({ name: `${label}-fix-verification`, tmpDir, width, height, extraArgs: ['--use-angle=gl', `--blink-settings=${pointerSettings}`] });
+  const results = [];
+  const screenshots = [];
+  const info = { label, width, height, mobile, targeted: 'fix-verification', browserVersion: browser.browserVersion };
+  const observations = createObservations(browser.cdp);
+  try {
+    await preparePage(browser.cdp, observations);
+    await setViewport(browser.cdp, width, height, mobile);
+    await navigate(browser.cdp, appUrl);
+    await waitForCinematicShell(browser.cdp, mobile ? 11000 : 13000);
+    await sleep(320);
+    await dismissIntroIfPresent(browser.cdp);
+    if (scanline) await testAutomationScanlineSequenceFix(browser.cdp, results, screenshots, label);
+    if (archiveFit) await testSystemsArchiveFitFix(browser.cdp, results, screenshots, label);
+    if (mobileArchive) await testMobileArchiveHudFix(browser.cdp, results, screenshots, label);
+    if (wheel) {
+      await evaluate(browser.cdp, `window.localStorage.setItem('portfolio-language', 'vi')`);
+      const vietnameseUrl = new URL(appUrl);
+      vietnameseUrl.searchParams.set('fix-wheel-language', `vi-${Date.now()}`);
+      await navigate(browser.cdp, vietnameseUrl.toString());
+      await waitForCinematicShell(browser.cdp, mobile ? 11000 : 13000);
+      await sleep(360);
+      await dismissIntroIfPresent(browser.cdp);
+      await testWheelSequenceSmoke(browser.cdp, results, screenshots, label, mobile, 'vi');
+      await evaluate(browser.cdp, `window.localStorage.setItem('portfolio-language', 'en')`);
+      const englishUrl = new URL(appUrl);
+      englishUrl.searchParams.set('fix-wheel-language', `en-${Date.now()}`);
+      await navigate(browser.cdp, englishUrl.toString());
+      await waitForCinematicShell(browser.cdp, mobile ? 11000 : 13000);
+      await sleep(360);
+      await dismissIntroIfPresent(browser.cdp);
+      await testWheelSequenceSmoke(browser.cdp, results, screenshots, label, mobile, 'en');
+    }
+    info.final = await snapshot(browser.cdp);
+  } catch (error) {
+    record(results, `${label}:fix-verification-fatal`, 'fail', error instanceof Error ? error.message : String(error));
+  } finally {
+    info.performanceMetrics = await collectPerformanceMetrics(browser.cdp);
+    info.observations = observations;
+    info.browserStderrTail = browser.stderr().slice(-1400);
+    await browser.close();
+  }
+  return { info, results, screenshots };
+}
+
 const radiusAuditExpression = String.raw`(() => {
   const groups = {
     hero: ['.film-hero-copy a[data-cursor]', '.hero-tech-track li'],
@@ -6765,6 +6906,11 @@ async function main() {
   if (scenarioFilters.has('targeted')) {
     scenarios.push(await runTargetedInteractiveViewport({ label: 'desktop-1440', width: 1440, height: 900, mobile: false }));
     scenarios.push(await runTargetedInteractiveViewport({ label: 'mobile-390', width: 390, height: 844, mobile: true }));
+  }
+  if (scenarioFilters.has('fix-verification')) {
+    scenarios.push(await runFixVerificationViewport({ label: 'fix-1280x720', width: 1280, height: 720, mobile: false, scanline: true, archiveFit: true, wheel: true }));
+    scenarios.push(await runFixVerificationViewport({ label: 'fix-1920x1080', width: 1920, height: 1080, mobile: false, archiveFit: true }));
+    scenarios.push(await runFixVerificationViewport({ label: 'fix-mobile-390', width: 390, height: 844, mobile: true, mobileArchive: true, wheel: true }));
   }
   if (scenarioFilters.has('keyboard')) {
     scenarios.push(await runKeyboardTargetViewport({ label: 'desktop-1440', width: 1440, height: 900, mobile: false }));
