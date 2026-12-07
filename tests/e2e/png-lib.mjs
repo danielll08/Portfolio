@@ -164,6 +164,88 @@ export function comparePngBuffers(aBuffer, bBuffer, {
   };
 }
 
+
+function luminanceAt(png, x, y) {
+  const index = (y * png.width + x) * png.channels;
+  const r = png.pixels[index];
+  const g = png.pixels[index + 1];
+  const b = png.pixels[index + 2];
+  return { r, g, b, lum: 0.2126 * r + 0.7152 * g + 0.0722 * b };
+}
+
+export function analyzePngBuffer(buffer, {
+  label = 'PNG',
+  crop = {},
+  step = 2,
+} = {}) {
+  const png = decodePng(buffer, label);
+  const xStart = Math.max(0, Math.floor(png.width * (crop.left ?? 0)));
+  const xEnd = Math.min(png.width, Math.ceil(png.width * (1 - (crop.right ?? 0))));
+  const yStart = Math.max(0, Math.floor(png.height * (crop.top ?? 0)));
+  const yEnd = Math.min(png.height, Math.ceil(png.height * (1 - (crop.bottom ?? 0))));
+  const sampleStep = Math.max(1, Math.floor(step));
+  if (xEnd - xStart < 3 || yEnd - yStart < 3) throw new Error(`${label}: analysis crop is too small`);
+
+  let sampledPixels = 0;
+  let lumTotal = 0;
+  let lumSquaredTotal = 0;
+  let chromaTotal = 0;
+  let chromaSquaredTotal = 0;
+  let brightPixels = 0;
+  let specularPixels = 0;
+  let cyanSpecularPixels = 0;
+  let edgePixels = 0;
+  let edgeEnergyTotal = 0;
+  const quantizedColors = new Set();
+
+  for (let y = yStart; y < yEnd; y += sampleStep) {
+    for (let x = xStart; x < xEnd; x += sampleStep) {
+      const { r, g, b, lum } = luminanceAt(png, x, y);
+      const chroma = Math.max(r, g, b) - Math.min(r, g, b);
+      sampledPixels += 1;
+      lumTotal += lum;
+      lumSquaredTotal += lum * lum;
+      chromaTotal += chroma;
+      chromaSquaredTotal += chroma * chroma;
+      quantizedColors.add(((r >> 4) << 8) | ((g >> 4) << 4) | (b >> 4));
+      if (lum > 100) brightPixels += 1;
+      if (lum > 135 && b > r + 10) specularPixels += 1;
+      if (lum > 55 && b > 105 && b > r * 1.24 && g > r * 1.04) cyanSpecularPixels += 1;
+      if (x + 1 < xEnd && y + 1 < yEnd) {
+        const right = luminanceAt(png, x + 1, y).lum;
+        const down = luminanceAt(png, x, y + 1).lum;
+        const localEnergy = (Math.abs(lum - right) + Math.abs(lum - down)) / 2;
+        edgeEnergyTotal += localEnergy;
+        if (localEnergy >= 18) edgePixels += 1;
+      }
+    }
+  }
+
+  const meanLuma = sampledPixels ? lumTotal / sampledPixels : 0;
+  const meanChroma = sampledPixels ? chromaTotal / sampledPixels : 0;
+  return {
+    width: png.width,
+    height: png.height,
+    crop: { xStart, xEnd, yStart, yEnd },
+    step: sampleStep,
+    sampledPixels,
+    meanLuma: Math.round(meanLuma * 1000) / 1000,
+    lumaStddev: Math.round(Math.sqrt(Math.max(0, lumSquaredTotal / sampledPixels - meanLuma * meanLuma)) * 1000) / 1000,
+    meanChroma: Math.round(meanChroma * 1000) / 1000,
+    chromaStddev: Math.round(Math.sqrt(Math.max(0, chromaSquaredTotal / sampledPixels - meanChroma * meanChroma)) * 1000) / 1000,
+    quantizedColorCount: quantizedColors.size,
+    brightPixelRatio: Math.round((brightPixels / sampledPixels) * 100000) / 100000,
+    specularPixelRatio: Math.round((specularPixels / sampledPixels) * 100000) / 100000,
+    cyanSpecularPixelRatio: Math.round((cyanSpecularPixels / sampledPixels) * 100000) / 100000,
+    edgeDensity: Math.round((edgePixels / sampledPixels) * 100000) / 100000,
+    meanEdgeEnergy: Math.round((edgeEnergyTotal / sampledPixels) * 1000) / 1000,
+  };
+}
+
+export function analyzePngFile(filePath, options = {}) {
+  return analyzePngBuffer(fs.readFileSync(filePath), { label: filePath, ...options });
+}
+
 export function comparePngFiles(pathA, pathB, options = {}) {
   return comparePngBuffers(fs.readFileSync(pathA), fs.readFileSync(pathB), {
     labelA: pathA,
