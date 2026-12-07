@@ -3436,6 +3436,40 @@ async function testEnglishIntroBuilderStatement(cdp, results, label) {
   });
 }
 
+async function testAutomationObservatoryContract(cdp, results, screenshots, label) {
+  await attempt(results, `${label}:automation-observatory-contract`, async () => {
+    await scrollToChapter(cdp, 'automation');
+    let state = await richnessState(cdp);
+    assert(state.automation.tabCount === expectedProjects.length, `automation observatory exposes ${state.automation.tabCount} direct system shortcuts, not six`);
+    assert(state.automation.selectedCount === 1 && state.automation.selectedIndex === 0, `automation observatory initial tab selection invalid: ${JSON.stringify(state.automation.tabs)}`);
+    assert(state.automation.flowNodeCount === 3, `automation observatory flow expected input/process/output cards, got ${state.automation.flowNodeCount}`);
+    assert(state.automation.chainCount === 3, `automation observatory selected machine chain expected three steps, got ${state.automation.chainCount}`);
+    assert(state.automation.caption.includes(state.automation.selectedName), `automation caption does not name the selected system: ${JSON.stringify(state.automation)}`);
+    assert(state.automation.nodeEnergyAnimation === 'node-energy' && state.automation.nodeScanAnimation === 'artifact-scanline', `automation energy pulse/scan motion missing: ${JSON.stringify(state.automation)}`);
+    const smallTabs = state.automation.tabs.filter((tab) => tab.width < 44 || tab.height < 44);
+    assert(smallTabs.length === 0, `automation observatory tabs below 44×44px: ${JSON.stringify(smallTabs)}`);
+
+    const initialName = state.automation.selectedName;
+    const initialChainText = state.automation.chainText;
+    await clickSelector(cdp, '.automation-system-tabs button', 3);
+    await sleep(1500);
+    state = await richnessState(cdp);
+    assert(state.automation.selectedIndex === 3 && state.automation.selectedCount === 1, `clicking the fourth automation shortcut did not select exactly it: ${JSON.stringify(state.automation.tabs)}`);
+    assert(state.automation.chainCount === 3 && (state.automation.selectedName !== initialName || state.automation.chainText !== initialChainText), `automation observatory readout did not change after shortcut selection: ${JSON.stringify(state.automation)}`);
+
+    await evaluate(cdp, `document.querySelectorAll('.automation-system-tabs button')[3]?.focus()`);
+    await sleep(80);
+    await pressKey(cdp, 'ArrowRight');
+    await sleep(1500);
+    state = await richnessState(cdp);
+    assert(state.automation.selectedIndex === 4 && state.automation.selectedCount === 1, `ArrowRight did not move automation observatory selection/focus to the next system: ${JSON.stringify(state.automation.tabs)}`);
+    const snap = await snapshot(cdp);
+    assertResponsiveSafety(snap);
+    await capture(screenshots, cdp, `${label}-automation-observatory`);
+    return { selectedIndex: state.automation.selectedIndex, selectedName: state.automation.selectedName, chainCount: state.automation.chainCount };
+  });
+}
+
 async function testRichnessContract(cdp, results, info, screenshots, label, mobile) {
   await attempt(results, `${label}:chapter-rail-mobile-navigation-richness`, async () => {
     await scrollToChapter(cdp, 'hero');
@@ -3559,37 +3593,7 @@ async function testRichnessContract(cdp, results, info, screenshots, label, mobi
     return { spectrumItems: state.heroSpectrum.firstItemCount, cards: state.projects.cardCount, featureMachineCount: state.projects.featureMachineCount };
   });
 
-  await attempt(results, `${label}:automation-observatory-contract`, async () => {
-    await scrollToChapter(cdp, 'automation');
-    let state = await richnessState(cdp);
-    assert(state.automation.tabCount === expectedProjects.length, `automation observatory exposes ${state.automation.tabCount} direct system shortcuts, not six`);
-    assert(state.automation.selectedCount === 1 && state.automation.selectedIndex === 0, `automation observatory initial tab selection invalid: ${JSON.stringify(state.automation.tabs)}`);
-    assert(state.automation.flowNodeCount === 3, `automation observatory flow expected input/process/output cards, got ${state.automation.flowNodeCount}`);
-    assert(state.automation.chainCount === 3, `automation observatory selected machine chain expected three steps, got ${state.automation.chainCount}`);
-    assert(state.automation.caption.includes(state.automation.selectedName), `automation caption does not name the selected system: ${JSON.stringify(state.automation)}`);
-    assert(state.automation.nodeEnergyAnimation === 'node-energy' && state.automation.nodeScanAnimation === 'artifact-scanline', `automation energy pulse/scan motion missing: ${JSON.stringify(state.automation)}`);
-    const smallTabs = state.automation.tabs.filter((tab) => tab.width < 44 || tab.height < 44);
-    assert(smallTabs.length === 0, `automation observatory tabs below 44×44px: ${JSON.stringify(smallTabs)}`);
-
-    const initialName = state.automation.selectedName;
-    const initialChainText = state.automation.chainText;
-    await clickSelector(cdp, '.automation-system-tabs button', 3);
-    await sleep(1500);
-    state = await richnessState(cdp);
-    assert(state.automation.selectedIndex === 3 && state.automation.selectedCount === 1, `clicking the fourth automation shortcut did not select exactly it: ${JSON.stringify(state.automation.tabs)}`);
-    assert(state.automation.chainCount === 3 && (state.automation.selectedName !== initialName || state.automation.chainText !== initialChainText), `automation observatory readout did not change after shortcut selection: ${JSON.stringify(state.automation)}`);
-
-    await evaluate(cdp, `document.querySelectorAll('.automation-system-tabs button')[3]?.focus()`);
-    await sleep(80);
-    await pressKey(cdp, 'ArrowRight');
-    await sleep(1500);
-    state = await richnessState(cdp);
-    assert(state.automation.selectedIndex === 4 && state.automation.selectedCount === 1, `ArrowRight did not move automation observatory selection/focus to the next system: ${JSON.stringify(state.automation.tabs)}`);
-    const snap = await snapshot(cdp);
-    assertResponsiveSafety(snap);
-    await capture(screenshots, cdp, `${label}-automation-observatory`);
-    return { selectedIndex: state.automation.selectedIndex, selectedName: state.automation.selectedName, chainCount: state.automation.chainCount };
-  });
+  await testAutomationObservatoryContract(cdp, results, screenshots, label);
 
   await attempt(results, `${label}:spatial-decramping-contract`, async () => {
     await scrollToChapter(cdp, 'project-feature');
@@ -4416,6 +4420,39 @@ async function runTargetedInteractiveViewport({ label, width, height, mobile }) 
   return { info, results, screenshots };
 }
 
+
+async function runKeyboardTargetViewport({ label, width, height, mobile }) {
+  const pointerSettings = mobile
+    ? 'primaryHoverType=1,availableHoverTypes=1,primaryPointerType=2,availablePointerTypes=2'
+    : 'primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4';
+  const browser = await launchChromium({ name: `${label}-keyboard-target`, tmpDir, width, height, extraArgs: ['--use-angle=gl', `--blink-settings=${pointerSettings}`] });
+  const results = [];
+  const screenshots = [];
+  const info = { label, width, height, mobile, targeted: 'keyboard', browserVersion: browser.browserVersion };
+  const observations = createObservations(browser.cdp);
+  try {
+    await preparePage(browser.cdp, observations);
+    await setViewport(browser.cdp, width, height, mobile);
+    await browser.cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: auroraProbeInjection() });
+    await navigate(browser.cdp, appUrl);
+    await waitForCinematicShell(browser.cdp, mobile ? 11000 : 13000);
+    await sleep(300);
+    await testBootSkip(browser.cdp, results, info, screenshots, label);
+    await testProjectInteractions(browser.cdp, results, screenshots, label);
+    await testKeyboardAccessibility(browser.cdp, results, info, screenshots, label);
+    await testAutomationObservatoryContract(browser.cdp, results, screenshots, label);
+    info.final = await snapshot(browser.cdp);
+  } catch (error) {
+    record(results, `${label}:keyboard-target-fatal`, 'fail', error instanceof Error ? error.message : String(error));
+  } finally {
+    info.performanceMetrics = await collectPerformanceMetrics(browser.cdp);
+    info.observations = observations;
+    info.browserStderrTail = browser.stderr().slice(-1400);
+    await browser.close();
+  }
+  return { info, results, screenshots };
+}
+
 function noWebglInjection() {
   return `(() => {
     try {
@@ -4703,6 +4740,10 @@ async function main() {
   if (scenarioFilter === 'targeted') {
     scenarios.push(await runTargetedInteractiveViewport({ label: 'desktop-1440', width: 1440, height: 900, mobile: false }));
     scenarios.push(await runTargetedInteractiveViewport({ label: 'mobile-390', width: 390, height: 844, mobile: true }));
+  }
+  if (scenarioFilter === 'keyboard') {
+    scenarios.push(await runKeyboardTargetViewport({ label: 'desktop-1440', width: 1440, height: 900, mobile: false }));
+    scenarios.push(await runKeyboardTargetViewport({ label: 'mobile-390', width: 390, height: 844, mobile: true }));
   }
   if (['all', 'fallback'].includes(scenarioFilter)) {
     scenarios.push(await runFallbackViewport({ label: 'reduced-desktop-1440', width: 1440, height: 900, mobile: false, mode: 'reduced-motion' }));
