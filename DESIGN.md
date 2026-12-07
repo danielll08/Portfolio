@@ -149,6 +149,16 @@ Narrative contract:
 - English copy must be written as parallel craft, not literal translation. Bilingual structural parity is still required.
 - The intro’s underwater descent now uses volumetric diver-lamp shafts, sparse plankton, a live depth gauge, focused project sonar/reveal states, real interface captures where available and short machine-chain copy. The effect stack must remain subordinate to readability and skip/auto-complete behavior.
 
+## Viewport-fit scale contract — 07/12/2026
+
+The cinematic system must remain spacious, but laptop viewport fit is part of the art direction rather than a responsive afterthought. Desktop compositions use fluid `clamp()` sizing that responds to both width and height; 1366×768 is a first-class target at 100% browser zoom, and 1280×720 must remain readable without forced browser zoom-out. Large typography stays oversized where it carries the scene (hero identity, chapter statements), while supporting panels, captures, ledgers and control strips compress proportionally on shorter screens. Mobile below 721px keeps its own editorial scale and is not constrained by the desktop fit rules.
+
+- Project-index cards are a complete six-system overview: compact captures, labels and metadata must fit the usable viewport on laptop-class screens.
+- Project-feature panels keep giant type and real capture artifacts, but the artifact, factual copy, machine strip and primary action form one coherent panel rather than an oversized collage.
+- Automation panels remain airier than dense dashboards, yet their sticky wayfinding controls must not become a full-width curtain over the content.
+- The system archive becomes a true ledger on short screens: two-line rows, compact metadata and a command strip with the selected outcome plus actions. Secondary telemetry is reserved for taller viewports because the same facts already exist in the ledger rows and machine console.
+- Contact keeps the oversized closing statement, balanced against a compact facts card; decorative oversized email text stays behind content and never dictates layout height.
+
 ## Finish review ledger
 
 - Direction check, 05/12/2026: user answered “đúng” to black console/cinematic near-Phong, removal of the heavy vitrine museum structure, and close learning without copying exact text/assets/layout.
