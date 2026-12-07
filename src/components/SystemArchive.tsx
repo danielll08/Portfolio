@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
+import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { formatCopy, useLanguage } from '../content/language';
 import type { ProjectId } from '../content/types';
 import type { SystemArchiveProps } from './system-archive-contract';
@@ -114,8 +114,8 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
 
   return (
     <section className="system-archive" id="system-archive" aria-labelledby={`${idPrefix}-title`}>
-      <div className="system-archive__frame">
-        <header className="system-archive__header">
+      <div className="system-archive__frame" data-motion-panel="archive">
+        <header className="system-archive__header" data-motion-item="copy">
           <div className="system-archive__heading-copy">
             <h2 id={`${idPrefix}-title`} className="system-archive__title">
               <span>{copy.archive.titleLead}</span>
@@ -173,6 +173,8 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
                   aria-controls={panelId}
                   tabIndex={selected ? 0 : -1}
                   className="archive-row"
+                  data-chain-node
+                  style={{ '--chain-index': index } as CSSProperties}
                   data-cursor={copy.cursor.choose}
                   onClick={() => selectProject(project.id)}
                   onFocus={() => selectProject(project.id)}
