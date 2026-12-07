@@ -33,6 +33,7 @@ import {
   waitFor,
 } from './cdp-lib.mjs';
 import { analyzePngFile, comparePngFiles } from './png-lib.mjs';
+import { analyzeIntroDepthZones } from './depth-zone-analysis.mjs';
 import { transformWithOxc } from 'vite';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -119,7 +120,14 @@ function parseIntroContractSource(source) {
     start: Number(match[3]),
     end: Number(match[4]),
   }));
-  return { durationMs, scenes, paletteEntries, projectStops };
+  const zonePattern = /\{\s*id:\s*'(sunlit-shallows|twilight|midnight-deep)',\s*start:\s*([\d.]+),\s*end:\s*([\d.]+),\s*purpose:\s*'([^']+)',?\s*\}/g;
+  const depthZones = [...source.matchAll(zonePattern)].map((match) => ({
+    id: match[1],
+    start: Number(match[2]),
+    end: Number(match[3]),
+    purpose: match[4],
+  }));
+  return { durationMs, scenes, paletteEntries, projectStops, depthZones };
 }
 
 function validateIntroContract(contract) {
@@ -185,6 +193,24 @@ function validateIntroContract(contract) {
   if (Math.abs(contract.projectStops[0].start - reelOne.start) > 0.001 || Math.abs(contract.projectStops.at(-1).end - reelTwo.end) > 0.001) {
     throw new Error('depth stops must cover both legacy reel scenes exactly from first start to final end');
   }
+  const expectedZoneIds = ['sunlit-shallows', 'twilight', 'midnight-deep'];
+  const actualZoneIds = contract.depthZones.map((zone) => zone.id);
+  if (contract.depthZones.length !== 3 || JSON.stringify(actualZoneIds) !== JSON.stringify(expectedZoneIds)) {
+    throw new Error(`Aurora depth-zone contract mismatch: expected ${expectedZoneIds.join(' → ')}, got ${actualZoneIds.join(' → ') || 'none'}`);
+  }
+  for (const zone of contract.depthZones) {
+    if (!(zone.start >= 0 && zone.end <= 1 && zone.end > zone.start)) {
+      throw new Error(`depth zone ${zone.id} has invalid normalized range ${zone.start}→${zone.end}`);
+    }
+  }
+  const [sunlitZone, twilightZone, midnightZone] = contract.depthZones;
+  if (sunlitZone.start !== 0 || midnightZone.end !== 1) throw new Error('depth zones must cover the intro descent from surface to handoff');
+  if (twilightZone.start >= sunlitZone.end || midnightZone.start >= twilightZone.end) {
+    throw new Error(`depth zones must overlap continuously rather than cut: ${JSON.stringify(contract.depthZones)}`);
+  }
+  if (sunlitZone.end - twilightZone.start < 0.06 || twilightZone.end - midnightZone.start < 0.06) {
+    throw new Error(`depth-zone crossfades are too short to be continuous environmental transitions: ${JSON.stringify(contract.depthZones)}`);
+  }
   contract.depthPanelCount = contract.scenes.length - 2 + contract.projectStops.length;
   if (contract.depthPanelCount !== 13) {
     throw new Error(`depth-stop staging should produce 13 panels (9 scenes - 2 reel groups + 6 projects), got ${contract.depthPanelCount}`);
@@ -222,6 +248,13 @@ function validateHarnessAgainstSourceContract() {
   }
   for (const token of ['microFacet', 'glitter', 'reboundSpray', 'plume', 'interference']) {
     if (!oceanSource.includes(token)) throw new Error(`restored ocean water fidelity contract missing ${token}`);
+  }
+  for (const token of ['marineSnowLayer', 'bioluminescentLayer', 'marineSnowMotes', 'bioluminescentMotes', 'abyssMotes', '--zone-sunlight', '--zone-twilight', '--zone-midnight', '--abyss-glow', 'instrumentBreath', 'intro-zone-light--sun', 'intro-zone-light--twilight', 'intro-zone-light--midnight']) {
+    if (!oceanSource.includes(token)) throw new Error(`three-zone ocean atmosphere runtime contract missing ${token}`);
+  }
+  const globalCssSource = fs.readFileSync(path.join(sourceRoot, 'src/styles/global.css'), 'utf8');
+  for (const token of ['intro-zone-light--sun', 'intro-zone-light--twilight', 'intro-zone-light--midnight', 'intro-marine-snow', 'intro-bioluminescence', 'intro-abyss-motes', 'intro-marine-snow-drift', 'intro-bioluminescent-pulse', 'intro-abyss-mote-fall', '--zone-sunlight', '--zone-twilight', '--zone-midnight', '--abyss-glow']) {
+    if (!globalCssSource.includes(token)) throw new Error(`three-zone ocean atmosphere CSS contract missing ${token}`);
   }
   const scrollMotionSource = fs.readFileSync(path.join(sourceRoot, 'src/components/useScrollSequence.ts'), 'utf8');
   for (const token of ['useScrollMotionSystem', '--motion-enter', '--motion-chain', '--motion-depth-scale', '--motion-panel-opacity', '--motion-panel-blur', '--motion-parallax', 'data-sequence-inview']) {
@@ -1854,10 +1887,62 @@ const introContinuitySnapshotExpression = String.raw`(() => {
     visibleChromeCount: visibleChrome.length,
     visibleChrome,
   };
+  const numericVar = (name) => Number.parseFloat(cinema?.style.getPropertyValue(name) || '0') || 0;
+  const layerState = (selector) => {
+    const element = document.querySelector(selector);
+    if (!element) return { exists: false, childCount: 0, animatedChildCount: 0, visibleChildCount: 0, opacity: 0, sampleChildren: [] };
+    const style = getComputedStyle(element);
+    const childStates = [...element.children].slice(0, 40).map((child) => {
+      const childStyle = getComputedStyle(child);
+      const rect = child.getBoundingClientRect();
+      return {
+        opacity: Number.parseFloat(childStyle.opacity) || 0,
+        animationName: childStyle.animationName,
+        animationDuration: childStyle.animationDuration,
+        background: childStyle.backgroundColor,
+        boxShadow: childStyle.boxShadow,
+        width: number(rect.width),
+        height: number(rect.height),
+      };
+    });
+    return {
+      exists: true,
+      opacity: Number.parseFloat(style.opacity) || 0,
+      display: style.display,
+      visibility: style.visibility,
+      childCount: element.children.length,
+      animatedChildCount: childStates.filter((child) => child.animationName !== 'none' && Number.parseFloat(child.animationDuration) > 0).length,
+      visibleChildCount: childStates.filter((child) => child.opacity > 0.04 && child.width > 0 && child.height > 0).length,
+      sampleChildren: childStates.slice(0, 7),
+    };
+  };
+  const zone = {
+    vars: {
+      progress: numericVar('--intro-progress'),
+      immersion: numericVar('--intro-immersion'),
+      sunlight: numericVar('--zone-sunlight'),
+      twilight: numericVar('--zone-twilight'),
+      midnight: numericVar('--zone-midnight'),
+      abyssGlow: numericVar('--abyss-glow'),
+      instrumentOpacity: numericVar('--instrument-opacity'),
+      instrumentScale: numericVar('--instrument-scale'),
+    },
+    lights: {
+      sun: layerState('.intro-zone-light--sun'),
+      twilight: layerState('.intro-zone-light--twilight'),
+      midnight: layerState('.intro-zone-light--midnight'),
+    },
+    particulates: {
+      marineSnow: layerState('.intro-marine-snow'),
+      bioluminescence: layerState('.intro-bioluminescence'),
+      abyssMotes: layerState('.intro-abyss-motes'),
+    },
+  };
   return {
     now: performance.now(),
     scene: cinema?.getAttribute('data-intro-scene') ?? null,
     progress: Number.parseFloat(cinema?.style.getPropertyValue('--intro-progress') || '0') || 0,
+    zone,
     viewportWidth: window.innerWidth,
     viewportHeight: window.innerHeight,
     chrome,
@@ -2138,8 +2223,10 @@ function analyzeIntroContinuitySamples(samples, mobile, language) {
 
   const depthStops = analyzeProjectDepthStops(introSamples, mobile, language);
   issues.push(...depthStops.issues);
+  const depthZones = analyzeIntroDepthZones(introSamples, { mobile, language, rootDir, introContract });
+  issues.push(...depthZones.issues);
 
-  return { issues, sampleCount: introSamples.length, sceneIds, cameraDeltas: deltas, movingSteps, continuousSmallSteps, firstCanvasScene: firstCanvasIndex >= 0 ? introSamples[firstCanvasIndex].scene : null, chromelessFrames: chromelessFrames.length, openingScene: introSamples[0]?.scene ?? null, openingElapsedMs: introSamples[0]?.elapsedMs ?? null, depthStopEvidence: depthStops.evidence, readableDepthStops: depthStops.evidence.length };
+  return { issues, sampleCount: introSamples.length, sceneIds, cameraDeltas: deltas, movingSteps, continuousSmallSteps, firstCanvasScene: firstCanvasIndex >= 0 ? introSamples[firstCanvasIndex].scene : null, chromelessFrames: chromelessFrames.length, openingScene: introSamples[0]?.scene ?? null, openingElapsedMs: introSamples[0]?.elapsedMs ?? null, depthStopEvidence: depthStops.evidence, readableDepthStops: depthStops.evidence.length, depthZoneEvidence: depthZones.evidence };
 }
 
 async function testIntroContinuitySequence(cdp, results, screenshots, label, mobile, language = 'vi') {
@@ -2171,8 +2258,22 @@ async function testIntroContinuitySequence(cdp, results, screenshots, label, mob
       for (const stop of introContract.projectStops) targetTimes.push(((stop.start + stop.end) / 2) * 1000);
       targetTimes.push(introContract.durationMs - 120);
       targetTimes.sort((a, b) => a - b);
+      const waterEndMs = (introContract.scenes.find((scene) => scene.id === 'water-drop')?.end ?? 0) * 1000;
+      const animationZeroNativeMs = await evaluate(cdp, `(() => {
+        for (const element of document.querySelectorAll('.water-drop, .water-impact-bloom')) {
+          element.style.animation = 'none';
+          void element.offsetWidth;
+          element.style.animation = '';
+        }
+        return window.__nativePerformanceNow?.() ?? 0;
+      })()`);
       for (let index = 0; index < targetTimes.length; index += 1) {
         const targetMs = targetTimes[index];
+        if (targetMs <= waterEndMs && animationZeroNativeMs > 0) {
+          const nativeNow = await evaluate(cdp, 'window.__nativePerformanceNow?.() ?? 0');
+          const realWaitMs = targetMs - (nativeNow - animationZeroNativeMs);
+          if (realWaitMs > 0) await sleep(Math.min(900, realWaitMs));
+        }
         await evaluate(cdp, `window.__setControlledIntroNow(${targetMs}); new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))`);
         const continuity = await evaluate(cdp, introContinuitySnapshotExpression);
         continuity.elapsedMs = continuity.now;
@@ -2216,10 +2317,20 @@ async function testIntroContinuitySequence(cdp, results, screenshots, label, mob
         targetFrameCount: targetTimes.length,
         depthStopFrames: analysis.depthStopEvidence,
         readableDepthStops: analysis.readableDepthStops,
+        depthZoneEvidence: analysis.depthZoneEvidence,
         controlledIntroClock: true,
       };
     } finally {
       if (clockScript.identifier) await cdp.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: clockScript.identifier }).catch(() => null);
+      try {
+        await navigate(cdp, appUrl);
+        await waitForCinematicShell(cdp, 8000);
+        if (await evaluate(cdp, `Boolean(document.querySelector('[data-skip-intro]'))`)) {
+          await clickSelector(cdp, '[data-skip-intro]', 0, { scrollIntoView: false }).catch(() => null);
+          await sleep(360);
+        }
+      } catch {
+      }
     }
   });
 }
