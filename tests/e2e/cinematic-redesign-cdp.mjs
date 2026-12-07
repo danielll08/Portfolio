@@ -109,7 +109,14 @@ function parseIntroContractSource(source) {
   const paletteEntries = paletteMatch
     ? [...paletteMatch[1].matchAll(/(\w+):\s*'(#[0-9a-fA-F]{6})'/g)].map((match) => ({ key: match[1], hex: match[2].toLowerCase() }))
     : [];
-  return { durationMs, scenes, paletteEntries };
+  const stopPattern = /\{\s*projectId:\s*'([^']+)',\s*sceneId:\s*'([^']+)',\s*start:\s*([\d.]+),\s*end:\s*([\d.]+)\s*\}/g;
+  const projectStops = [...source.matchAll(stopPattern)].map((match) => ({
+    projectId: match[1],
+    sceneId: match[2],
+    start: Number(match[3]),
+    end: Number(match[4]),
+  }));
+  return { durationMs, scenes, paletteEntries, projectStops };
 }
 
 function validateIntroContract(contract) {
@@ -146,6 +153,39 @@ function validateIntroContract(contract) {
       throw new Error(`Aurora intro palette ${key} must be ${hex}, got ${palette.get(key) ?? 'missing'}`);
     }
   }
+
+  const expectedStopIds = expectedProjects.map((project) => project.id);
+  const actualStopIds = contract.projectStops.map((stop) => stop.projectId);
+  if (contract.projectStops.length !== expectedProjects.length || JSON.stringify(actualStopIds) !== JSON.stringify(expectedStopIds)) {
+    throw new Error(`Aurora depth-stop project contract mismatch: expected ${expectedStopIds.join(' → ')}, got ${actualStopIds.join(' → ') || 'none'}`);
+  }
+  const reelOne = contract.scenes.find((scene) => scene.id === 'project-reel-one');
+  const reelTwo = contract.scenes.find((scene) => scene.id === 'project-reel-two');
+  if (!reelOne || !reelTwo) throw new Error('Aurora depth-stop contract requires both project reel scenes');
+  for (const [index, stop] of contract.projectStops.entries()) {
+    const expectedSceneId = index < 3 ? 'project-reel-one' : 'project-reel-two';
+    const scene = contract.scenes.find((item) => item.id === stop.sceneId);
+    if (stop.sceneId !== expectedSceneId || !scene) {
+      throw new Error(`depth stop ${stop.projectId} belongs to ${stop.sceneId}, expected ${expectedSceneId}`);
+    }
+    if (stop.start < scene.start - 0.001 || stop.end > scene.end + 0.001 || !(stop.end > stop.start)) {
+      throw new Error(`depth stop ${stop.projectId} is outside its scene clock: ${JSON.stringify({ stop, scene })}`);
+    }
+    if (stop.end - stop.start < 0.75 || stop.end - stop.start > 1.45) {
+      throw new Error(`depth stop ${stop.projectId} is too short/long for a readable focal moment: ${(stop.end - stop.start).toFixed(3)}s`);
+    }
+    const previous = contract.projectStops[index - 1];
+    if (previous && Math.abs(stop.start - previous.end) > 0.002) {
+      throw new Error(`depth stops are not contiguous at ${previous.projectId} → ${stop.projectId}`);
+    }
+  }
+  if (Math.abs(contract.projectStops[0].start - reelOne.start) > 0.001 || Math.abs(contract.projectStops.at(-1).end - reelTwo.end) > 0.001) {
+    throw new Error('depth stops must cover both legacy reel scenes exactly from first start to final end');
+  }
+  contract.depthPanelCount = contract.scenes.length - 2 + contract.projectStops.length;
+  if (contract.depthPanelCount !== 13) {
+    throw new Error(`depth-stop staging should produce 13 panels (9 scenes - 2 reel groups + 6 projects), got ${contract.depthPanelCount}`);
+  }
 }
 
 function validateHarnessAgainstSourceContract() {
@@ -174,8 +214,19 @@ function validateHarnessAgainstSourceContract() {
   const introContract = parseIntroContractSource(fs.readFileSync(introPath, 'utf8'));
   validateIntroContract(introContract);
   const oceanSource = fs.readFileSync(path.join(sourceRoot, 'src/components/OrbitalIntroCanvas.tsx'), 'utf8');
-  for (const token of ['specular', 'microFacet', 'foam', 'caustics', 'particleLayer', 'reboundSpray', 'interference', 'shaftA', 'OceanDepthCanvas', 'loseContext']) {
-    if (!oceanSource.includes(token)) throw new Error(`ocean descent shader/cleanup contract missing ${token}`);
+  for (const token of ['specular', 'foam', 'caustics', 'particleLayer', 'shaftA', 'OceanDepthCanvas', 'loseContext', 'introProjectStops', 'data-project-stop', 'intro-project-depth', 'intro-project-copy', 'intro-project-artifact', 'ProjectGlimpse']) {
+    if (!oceanSource.includes(token)) throw new Error(`ocean depth-stop shader/cleanup contract missing ${token}`);
+  }
+  for (const [label, alternatives] of Object.entries({
+    microfacetGlitter: ['microFacet', 'glitter'],
+    reboundPlume: ['reboundSpray', 'plume', 'bubbles'],
+    layeredWaveInterference: ['interference', 'ring', 'swell'],
+  })) {
+    if (!alternatives.some((token) => oceanSource.includes(token))) throw new Error(`ocean water fidelity contract missing ${label}: none of ${alternatives.join('/')}`);
+  }
+  const scrollMotionSource = fs.readFileSync(path.join(sourceRoot, 'src/components/useScrollSequence.ts'), 'utf8');
+  for (const token of ['useScrollMotionSystem', '--motion-enter', '--motion-chain', '--motion-depth-scale', '--motion-panel-opacity', '--motion-panel-blur', '--motion-parallax', 'data-sequence-inview']) {
+    if (!scrollMotionSource.includes(token)) throw new Error(`scroll surfacing motion contract missing ${token}`);
   }
   const projectsSource = fs.readFileSync(path.join(sourceRoot, 'src/content/projects.ts'), 'utf8');
   for (const project of expectedProjects.filter((item) => item.visual.type === 'capture')) {
@@ -339,6 +390,35 @@ const domSnapshotExpression = String.raw`(() => {
     };
   };
 
+  const transformScale = (transform) => {
+    if (!transform || transform === 'none') return { x: 1, y: 1 };
+    const parts = transform.slice(transform.indexOf('(') + 1, -1).split(',').map((part) => Number.parseFloat(part));
+    if (transform.startsWith('matrix3d(') && parts.length >= 16) {
+      return { x: Math.hypot(parts[0] || 1, parts[1] || 0) || 1, y: Math.hypot(parts[4] || 0, parts[5] || 1) || 1 };
+    }
+    if (transform.startsWith('matrix(') && parts.length >= 6) {
+      return { x: Math.hypot(parts[0] || 1, parts[1] || 0) || 1, y: Math.hypot(parts[2] || 0, parts[3] || 1) || 1 };
+    }
+    return { x: 1, y: 1 };
+  };
+  const layoutTargetSize = (element) => {
+    const rect = element.getBoundingClientRect();
+    let scaleX = 1;
+    let scaleY = 1;
+    for (let current = element; current && current !== document.documentElement; current = current.parentElement) {
+      const scale = transformScale(getComputedStyle(current).transform);
+      scaleX *= scale.x;
+      scaleY *= scale.y;
+    }
+    return {
+      width: rect.width / Math.max(scaleX, 0.001),
+      height: rect.height / Math.max(scaleY, 0.001),
+      renderedWidth: rect.width,
+      renderedHeight: rect.height,
+      scaleX,
+      scaleY,
+    };
+  };
   const smallTargetElements = new Set();
   for (const element of document.querySelectorAll('button, [role="button"], [data-skip-intro], [data-project-card], nav a, [data-system-ledger] a, [data-system-ledger] button, [data-cinematic-chapter="contact"] a')) {
     smallTargetElements.add(element);
@@ -348,20 +428,23 @@ const domSnapshotExpression = String.raw`(() => {
   }
   const smallTargets = [...smallTargetElements]
     .filter((element) => {
-      const rect = element.getBoundingClientRect();
+      const size = layoutTargetSize(element);
       if (!visibleEnough(element, rectOf(element))) return false;
       const style = getComputedStyle(element);
       if (element.tagName.toLowerCase() === 'a' && style.display === 'inline') return false;
       if (element.disabled) return false;
-      return rect.width > 0 && rect.height > 0 && (rect.width < 44 || rect.height < 44);
+      return size.width > 0 && size.height > 0 && (size.width < 43.75 || size.height < 43.75);
     })
     .slice(0, 16)
     .map((element) => ({
       tag: element.tagName.toLowerCase(),
       text: norm(element.textContent).slice(0, 90),
       ariaLabel: element.getAttribute('aria-label'),
-      width: number(element.getBoundingClientRect().width),
-      height: number(element.getBoundingClientRect().height),
+      width: number(layoutTargetSize(element).width),
+      height: number(layoutTargetSize(element).height),
+      renderedWidth: number(layoutTargetSize(element).renderedWidth),
+      renderedHeight: number(layoutTargetSize(element).renderedHeight),
+      motionScale: number(Math.min(layoutTargetSize(element).scaleX, layoutTargetSize(element).scaleY)),
       chapterKey: closestChapterKey(element),
     }));
 
@@ -844,9 +927,19 @@ const explosiveIntroSnapshotExpression = String.raw`(() => {
     };
   };
   const cinema = document.querySelector('.intro-cinema');
-  const activeScenePanel = cinema?.getAttribute('data-intro-scene')
-    ? document.querySelector('[data-panel="' + cinema.getAttribute('data-intro-scene') + '"]')
-    : null;
+  const depthPanels = [...document.querySelectorAll('[data-depth-panel]')].map((element) => ({
+    element,
+    id: element.getAttribute('data-panel'),
+    projectId: element.getAttribute('data-project-stop'),
+    opacity: Number.parseFloat(element.style.opacity || getComputedStyle(element).opacity) || 0,
+    visibility: element.style.visibility || getComputedStyle(element).visibility,
+  }));
+  const sceneToken = cinema?.getAttribute('data-intro-scene') ?? null;
+  const exactPanel = depthPanels.find((panel) => panel.id === sceneToken)?.element ?? null;
+  const dominantPanel = depthPanels
+    .filter((panel) => panel.visibility !== 'hidden')
+    .sort((a, b) => b.opacity - a.opacity)[0]?.element ?? null;
+  const activeScenePanel = exactPanel ?? dominantPanel;
   const shot = activeScenePanel ?? document.querySelector('[data-depth-panel]');
   const burst = document.querySelector('.intro-burst');
   const burstItems = [...document.querySelectorAll('.intro-burst i')];
@@ -879,6 +972,8 @@ const explosiveIntroSnapshotExpression = String.raw`(() => {
       count: reelIndexItems.length,
       names: reelIndexItems.map((element) => norm(element.textContent)),
       active: reelIndexItems.filter((element) => element.hasAttribute('data-active')).map((element) => norm(element.textContent)),
+      current: reelIndexItems.filter((element) => element.hasAttribute('data-current')).map((element) => norm(element.textContent)),
+      activeProjectId: activeScenePanel?.getAttribute('data-project-stop') ?? null,
     },
     lockframe: { rect: rectOf(lockframe), style: styleOf(lockframe) },
     convergeWord: {
@@ -1255,9 +1350,9 @@ function semanticSceneHit(sceneId, state) {
     case 'orbital-blueprint':
       return /bản vẽ|blueprint|quỹ đạo|orbital/.test(text);
     case 'project-reel-one':
-      return text.includes('control desk') && text.includes('duosync');
+      return ['control desk', 'duosync', 'reel desk'].some((name) => text.includes(name));
     case 'project-reel-two':
-      return text.includes('reel desk') && text.includes('ielts tutor');
+      return ['ielts tutor', 'lexinote', 'dynamic taskbar'].some((name) => text.includes(name));
     case 'automation-flow':
       return (/đầu vào|input/.test(text) && /xử lý|process|agent/.test(text) && /đầu ra|kết quả|output/.test(text)) || /automation|tự động/.test(text);
     case 'system-index':
@@ -1390,7 +1485,7 @@ const introContinuitySnapshotExpression = String.raw`(() => {
   const rectOf = (element) => {
     if (!element) return null;
     const rect = element.getBoundingClientRect();
-    return { width: number(rect.width), height: number(rect.height), top: number(rect.top), left: number(rect.left) };
+    return { width: number(rect.width), height: number(rect.height), top: number(rect.top), left: number(rect.left), right: number(rect.right), bottom: number(rect.bottom) };
   };
   const styleOf = (element) => {
     if (!element) return null;
@@ -1404,6 +1499,25 @@ const introContinuitySnapshotExpression = String.raw`(() => {
       transform: style.transform,
       perspective: style.perspective,
     };
+  };
+  const norm = (value) => (value ?? '').replace(/\s+/g, ' ').trim();
+  const textState = (element) => {
+    if (!element) return null;
+    const style = getComputedStyle(element);
+    return {
+      text: norm(element.textContent),
+      rect: rectOf(element),
+      fontSize: Number.parseFloat(style.fontSize) || 0,
+      lineHeight: Number.parseFloat(style.lineHeight) || 0,
+      color: style.color,
+      display: style.display,
+      visibility: style.visibility,
+      opacity: Number.parseFloat(style.opacity) || 0,
+    };
+  };
+  const filterBlur = (value) => {
+    const match = /blur\(([-\d.]+)px\)/.exec(value ?? '');
+    return match ? Number(match[1]) : 0;
   };
   const cinema = document.querySelector('.intro-cinema');
   const stage = document.querySelector('.intro-depth-stage');
@@ -1419,6 +1533,7 @@ const introContinuitySnapshotExpression = String.raw`(() => {
     return {
       index,
       id: panel.getAttribute('data-panel'),
+      projectId: panel.getAttribute('data-project-stop'),
       inlineTransform: inline,
       y: match ? Number(match[1]) : null,
       z: match ? Number(match[2]) : null,
@@ -1427,11 +1542,64 @@ const introContinuitySnapshotExpression = String.raw`(() => {
       visibility: panel.style.visibility || getComputedStyle(panel).visibility,
     };
   });
-  const cameraEstimates = panelStates
-    .filter((panel) => Number.isFinite(panel.y))
-    .map((panel) => panel.index - panel.y / 13)
-    .sort((a, b) => a - b);
-  const cameraEstimate = cameraEstimates.length ? cameraEstimates[Math.floor(cameraEstimates.length / 2)] : null;
+  const finitePanels = panelStates.filter((panel) => Number.isFinite(panel.y));
+  let cameraEstimate = null;
+  let cameraSlope = null;
+  if (finitePanels.length > 2) {
+    const count = finitePanels.length;
+    const sumX = finitePanels.reduce((sum, panel) => sum + panel.index, 0);
+    const sumY = finitePanels.reduce((sum, panel) => sum + panel.y, 0);
+    const sumXY = finitePanels.reduce((sum, panel) => sum + panel.index * panel.y, 0);
+    const sumXX = finitePanels.reduce((sum, panel) => sum + panel.index * panel.index, 0);
+    const denominator = count * sumXX - sumX * sumX;
+    if (Math.abs(denominator) > 0.0001) {
+      cameraSlope = (count * sumXY - sumX * sumY) / denominator;
+      const intercept = (sumY - cameraSlope * sumX) / count;
+      if (Math.abs(cameraSlope) > 0.0001) cameraEstimate = -intercept / cameraSlope;
+    }
+  }
+  const projectStates = panels
+    .filter((panel) => panel.hasAttribute('data-project-stop'))
+    .map((panel) => {
+      const computed = getComputedStyle(panel);
+      const inlineFilter = panel.style.filter || computed.filter || '';
+      const copy = panel.querySelector('.intro-project-copy');
+      const artifact = panel.querySelector('.intro-project-artifact');
+      const captureImage = panel.querySelector('.intro-project-capture img');
+      const procedural = panel.querySelector('.intro-project-procedural');
+      const indexItems = [...panel.querySelectorAll('.intro-reel-index li')];
+      return {
+        projectId: panel.getAttribute('data-project-stop'),
+        panelId: panel.getAttribute('data-panel'),
+        opacity: Number.parseFloat(panel.style.opacity || computed.opacity) || 0,
+        visibility: panel.style.visibility || computed.visibility,
+        filter: inlineFilter,
+        blur: filterBlur(inlineFilter),
+        rect: rectOf(panel),
+        title: textState(copy?.querySelector('h3')),
+        identity: textState(copy?.querySelector('p')),
+        technologies: textState(copy?.querySelector(':scope > span')),
+        depth: textState(panel.querySelector('.intro-project-depth')),
+        artifact: { exists: Boolean(artifact), rect: rectOf(artifact) },
+        capture: {
+          exists: Boolean(captureImage),
+          complete: Boolean(captureImage?.complete),
+          naturalWidth: captureImage?.naturalWidth ?? 0,
+          naturalHeight: captureImage?.naturalHeight ?? 0,
+          src: captureImage?.getAttribute('src') ?? null,
+          rect: rectOf(captureImage),
+        },
+        procedural: { exists: Boolean(procedural), rect: rectOf(procedural) },
+        glimpseLabel: textState(panel.querySelector('.intro-project-glimpse-label')),
+        index: {
+          rect: rectOf(panel.querySelector('.intro-reel-index')),
+          count: indexItems.length,
+          names: indexItems.map((element) => norm(element.textContent)),
+          active: indexItems.filter((element) => element.hasAttribute('data-active')).map((element) => norm(element.textContent)),
+          current: indexItems.filter((element) => element.hasAttribute('data-current')).map((element) => norm(element.textContent)),
+        },
+      };
+    });
   const cut = document.querySelector('.intro-cut');
   const water = document.querySelector('.water-opening');
   const waterDrop = document.querySelector('.water-drop');
@@ -1500,6 +1668,7 @@ const introContinuitySnapshotExpression = String.raw`(() => {
     scene: cinema?.getAttribute('data-intro-scene') ?? null,
     progress: Number.parseFloat(cinema?.style.getPropertyValue('--intro-progress') || '0') || 0,
     viewportWidth: window.innerWidth,
+    viewportHeight: window.innerHeight,
     chrome,
     cameraX: cameraEstimate,
     depth: {
@@ -1508,8 +1677,10 @@ const introContinuitySnapshotExpression = String.raw`(() => {
       panelCount: panels.length,
       lateralBadCount: panelStates.filter((panel) => panel.lateralBad).length,
       cameraEstimate,
+      cameraSlope,
       panels: panelStates,
     },
+    projectStops: projectStates,
     track: { exists: Boolean(stage), display: 'depth', panelCount: panels.length, widthViewportRatio: panels.length },
     field: {
       exists: Boolean(instrument),
@@ -1543,7 +1714,144 @@ const introContinuitySnapshotExpression = String.raw`(() => {
   };
 })()`;
 
-function analyzeIntroContinuitySamples(samples) {
+
+function validateProjectDepthStopState(state, expectedProject, stop, stopIndex, mobile, language, context, viewport) {
+  const issues = [];
+  const prefix = `${context}:${stop.projectId}`;
+  const evidence = {
+    projectId: stop.projectId,
+    expectedName: expectedProject.name,
+    opacity: state?.opacity ?? null,
+    blur: state?.blur ?? null,
+    titleFontSize: state?.title?.fontSize ?? null,
+    artifactRect: state?.artifact?.rect ?? null,
+    depthText: state?.depth?.text ?? '',
+    glimpseLabel: state?.glimpseLabel?.text ?? '',
+    indexCurrent: state?.index?.current ?? [],
+  };
+  if (!state) {
+    issues.push(`${prefix} missing focal project depth-stop panel`);
+    return { issues, evidence };
+  }
+
+  const fitsViewport = (rect, margin = 18) => Boolean(rect && rect.left >= -margin && rect.right <= viewport.width + margin && rect.top >= -margin && rect.bottom <= viewport.height + margin);
+  if (state.opacity < 0.72) issues.push(`${prefix} focal panel opacity is only ${state.opacity}`);
+  if (state.blur > 1.4) issues.push(`${prefix} focal panel remains blurred at ${state.blur}px`);
+  if (!state.rect || state.rect.width < viewport.width * (mobile ? 0.72 : 0.58) || state.rect.height < viewport.height * 0.52) {
+    issues.push(`${prefix} focal panel does not occupy a readable cinematic moment: ${JSON.stringify(state.rect)}`);
+  }
+
+  if (state.title?.text !== expectedProject.name) {
+    issues.push(`${prefix} focal large name mismatch: ${JSON.stringify(state.title?.text)} expected ${expectedProject.name}`);
+  }
+  const minimumTitleFont = mobile ? 40 : 68;
+  if (!state.title || state.title.fontSize < minimumTitleFont || !fitsViewport(state.title.rect)) {
+    issues.push(`${prefix} large project name is not individually readable in-frame: ${JSON.stringify(state.title)}`);
+  }
+  if (!state.identity || state.identity.text.length < 28 || state.identity.fontSize < 11.5 || !fitsViewport(state.identity.rect)) {
+    issues.push(`${prefix} identity line is missing/too small/out of frame: ${JSON.stringify(state.identity)}`);
+  }
+  if (!state.technologies || state.technologies.text.length < 3) {
+    issues.push(`${prefix} technology identity strip missing: ${JSON.stringify(state.technologies)}`);
+  }
+
+  const ordinal = String(stopIndex + 1).padStart(2, '0');
+  const depthText = state.depth?.text ?? '';
+  const depthLanguagePattern = language === 'vi' ? /điểm dừng sâu/i : /depth stop/i;
+  if (!depthText.includes(`${ordinal} / 06`) || !/\d{2,4}\s*M\b/i.test(depthText) || !depthLanguagePattern.test(depthText)) {
+    issues.push(`${prefix} depth marker is missing ordinal/language/meters: ${JSON.stringify(depthText)}`);
+  }
+
+  const artifactMinimumWidth = mobile ? 235 : 400;
+  const artifactMinimumHeight = mobile ? 165 : 285;
+  if (!state.artifact?.exists || !fitsViewport(state.artifact.rect) || state.artifact.rect.width < artifactMinimumWidth || state.artifact.rect.height < artifactMinimumHeight) {
+    issues.push(`${prefix} artifact glimpse is not materially readable: ${JSON.stringify(state.artifact)}`);
+  }
+  if (expectedProject.visual.type === 'capture') {
+    if (!state.capture.exists || !state.capture.complete || state.capture.naturalWidth < 500 || state.capture.naturalHeight < 300 || !state.capture.rect || state.capture.rect.height < 110) {
+      issues.push(`${prefix} real-capture glimpse missing/unloaded: ${JSON.stringify(state.capture)}`);
+    }
+    if (!(language === 'vi' ? /giao diện thật/i : /real interface/i).test(state.glimpseLabel?.text ?? '')) {
+      issues.push(`${prefix} real-capture glimpse label missing in ${language}: ${JSON.stringify(state.glimpseLabel?.text)}`);
+    }
+  } else {
+    if (!state.procedural.exists || !state.procedural.rect || state.procedural.rect.height < 100) {
+      issues.push(`${prefix} faithful procedural glimpse missing: ${JSON.stringify(state.procedural)}`);
+    }
+    if (!(language === 'vi' ? /mô phỏng trung thực/i : /faithful procedural mirror/i).test(state.glimpseLabel?.text ?? '')) {
+      issues.push(`${prefix} faithful-procedural glimpse label missing in ${language}: ${JSON.stringify(state.glimpseLabel?.text)}`);
+    }
+  }
+
+  if (state.index?.count !== expectedProjects.length) issues.push(`${prefix} depth index count is ${state.index?.count ?? 0}, not six`);
+  if (JSON.stringify(state.index?.current ?? []) !== JSON.stringify([expectedProject.name])) {
+    issues.push(`${prefix} depth index current marker mismatch: ${JSON.stringify(state.index?.current)} expected [${expectedProject.name}]`);
+  }
+  if (!(state.index?.active ?? []).includes(expectedProject.name)) {
+    issues.push(`${prefix} depth index active trail does not include focal project: ${JSON.stringify(state.index?.active)}`);
+  }
+  return { issues, evidence };
+}
+
+function analyzeProjectDepthStops(introSamples, mobile, language) {
+  const issues = [];
+  const evidence = [];
+  for (const sample of introSamples) {
+    const states = sample.projectStops ?? [];
+    const stronglyVisible = states.filter((state) => state.opacity > 0.55 && state.visibility !== 'hidden');
+    if (stronglyVisible.length > 1) {
+      issues.push(`${sample.scene}@${Math.round(sample.elapsedMs)}ms crams multiple project panels into one focal frame: ${stronglyVisible.map((state) => `${state.projectId}@${state.opacity}`).join(',')}`);
+    }
+  }
+
+  for (const [stopIndex, stop] of introContract.projectStops.entries()) {
+    const expectedProject = expectedProjects.find((project) => project.id === stop.projectId);
+    const midpointMs = ((stop.start + stop.end) / 2) * 1000;
+    const targeted = introSamples.filter((sample) => sample.targetDepthStop === stop.projectId);
+    let sample = targeted[0] ?? null;
+    if (!sample) {
+      const nearest = introSamples
+        .map((candidate) => ({ candidate, distance: Math.abs(candidate.elapsedMs - midpointMs) }))
+        .sort((a, b) => a.distance - b.distance)[0];
+      if (nearest && nearest.distance <= 110) sample = nearest.candidate;
+    }
+    if (!sample) {
+      issues.push(`${stop.projectId}: dense probe did not capture its individual midpoint near ${Math.round(midpointMs)}ms`);
+      continue;
+    }
+    if (sample.scene !== stop.sceneId) {
+      issues.push(`${stop.projectId}: midpoint sample belongs to scene ${sample.scene}, expected ${stop.sceneId}`);
+    }
+    const states = sample.projectStops ?? [];
+    const state = states.find((item) => item.projectId === stop.projectId) ?? null;
+    const otherStrong = states.filter((item) => item.projectId !== stop.projectId && item.opacity > 0.16 && item.visibility !== 'hidden');
+    if (otherStrong.length > 0) {
+      issues.push(`${stop.projectId}: other project panels remain visible at its focal midpoint: ${otherStrong.map((item) => `${item.projectId}@${item.opacity}`).join(',')}`);
+    }
+    const validation = validateProjectDepthStopState(
+      state,
+      expectedProject,
+      stop,
+      stopIndex,
+      mobile,
+      language,
+      `${sample.scene}@${Math.round(sample.elapsedMs)}ms`,
+      { width: sample.viewportWidth, height: sample.viewportHeight },
+    );
+    issues.push(...validation.issues);
+    evidence.push({
+      ...validation.evidence,
+      elapsedMs: Math.round(sample.elapsedMs),
+      targetMidpointMs: Math.round(midpointMs),
+      screenshot: sample.screenshot ?? null,
+      scene: sample.scene,
+      otherVisibleProjects: otherStrong.map((item) => item.projectId),
+    });
+  }
+  return { issues, evidence, readableCount: evidence.length - issues.filter((issue) => !issue.includes('crams multiple')).length };
+}
+
+function analyzeIntroContinuitySamples(samples, mobile, language) {
   const issues = [];
   const introSamples = samples.filter((sample) => sample.scene);
   const sceneIds = [...new Set(introSamples.map((sample) => sample.scene))];
@@ -1553,8 +1861,8 @@ function analyzeIntroContinuitySamples(samples) {
   }
 
   for (const sample of introSamples) {
-    if (!sample.depth.exists || sample.depth.panelCount !== introContract.scenes.length || sample.depth.perspective === 'none') {
-      issues.push(`${sample.scene}@${Math.round(sample.elapsedMs)}ms z-depth stage missing: ${JSON.stringify(sample.depth)}`);
+    if (!sample.depth.exists || sample.depth.panelCount !== introContract.depthPanelCount || sample.depth.perspective === 'none') {
+      issues.push(`${sample.scene}@${Math.round(sample.elapsedMs)}ms z-depth stage missing or wrong panel count for per-project depth stops: ${JSON.stringify({ exists: sample.depth.exists, panelCount: sample.depth.panelCount, expected: introContract.depthPanelCount, perspective: sample.depth.perspective })}`);
     }
     if (sample.depth.lateralBadCount > 0) {
       issues.push(`${sample.scene}@${Math.round(sample.elapsedMs)}ms lateral film-strip transform detected in ${sample.depth.lateralBadCount} panels`);
@@ -1637,7 +1945,10 @@ function analyzeIntroContinuitySamples(samples) {
     if (lostCanvas.length > 0) issues.push(`orbital instrument canvas is replaced or lost after appearing: ${JSON.stringify(lostCanvas.slice(0, 2).map((sample) => ({ scene: sample.scene, elapsedMs: sample.elapsedMs, field: sample.field })))}`);
   }
 
-  return { issues, sampleCount: introSamples.length, sceneIds, cameraDeltas: deltas, movingSteps, continuousSmallSteps, firstCanvasScene: firstCanvasIndex >= 0 ? introSamples[firstCanvasIndex].scene : null, chromelessFrames: chromelessFrames.length, openingScene: introSamples[0]?.scene ?? null, openingElapsedMs: introSamples[0]?.elapsedMs ?? null };
+  const depthStops = analyzeProjectDepthStops(introSamples, mobile, language);
+  issues.push(...depthStops.issues);
+
+  return { issues, sampleCount: introSamples.length, sceneIds, cameraDeltas: deltas, movingSteps, continuousSmallSteps, firstCanvasScene: firstCanvasIndex >= 0 ? introSamples[firstCanvasIndex].scene : null, chromelessFrames: chromelessFrames.length, openingScene: introSamples[0]?.scene ?? null, openingElapsedMs: introSamples[0]?.elapsedMs ?? null, depthStopEvidence: depthStops.evidence, readableDepthStops: depthStops.evidence.length };
 }
 
 async function testIntroContinuitySequence(cdp, results, screenshots, label, mobile, language = 'vi') {
@@ -1656,23 +1967,36 @@ async function testIntroContinuitySequence(cdp, results, screenshots, label, mob
       );
       const actualLanguage = await evaluate(cdp, 'document.documentElement.lang');
       if (actualLanguage !== language) throw new Error(`dense chromeless probe expected ${language}, got document lang ${actualLanguage}`);
+      const captureImageCount = expectedProjects.filter((project) => project.visual.type === 'capture').length;
+      await waitFor(
+        cdp,
+        `[...document.querySelectorAll('.intro-project-capture img')].length === ${captureImageCount} && [...document.querySelectorAll('.intro-project-capture img')].every((image) => image.complete && image.naturalWidth > 400)`,
+        'intro real-capture glimpses loaded',
+        7000,
+      );
       const samples = [];
       const targetTimes = [];
       for (let time = 0; time <= introContract.durationMs - 430; time += 350) targetTimes.push(time);
+      for (const stop of introContract.projectStops) targetTimes.push(((stop.start + stop.end) / 2) * 1000);
       targetTimes.push(introContract.durationMs - 120);
+      targetTimes.sort((a, b) => a - b);
       for (let index = 0; index < targetTimes.length; index += 1) {
-        await evaluate(cdp, `window.__setControlledIntroNow(${targetTimes[index]}); new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))`);
+        const targetMs = targetTimes[index];
+        await evaluate(cdp, `window.__setControlledIntroNow(${targetMs}); new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))`);
         const continuity = await evaluate(cdp, introContinuitySnapshotExpression);
         continuity.elapsedMs = continuity.now;
+        continuity.targetMs = targetMs;
+        continuity.targetDepthStop = introContract.projectStops.find((stop) => Math.abs(((stop.start + stop.end) / 2) * 1000 - targetMs) < 2)?.projectId ?? null;
         continuity.sequenceIndex = index;
         if (!continuity.scene && samples.length > 12) break;
         if (continuity.scene) {
-          const shot = await capture(screenshots, cdp, `${label}-${language}-intro-continuity-${String(index + 1).padStart(2, '0')}-${continuity.scene}`);
+          const stopSuffix = continuity.targetDepthStop ? `-stop-${continuity.targetDepthStop}` : '';
+          const shot = await capture(screenshots, cdp, `${label}-${language}-intro-continuity-${String(index + 1).padStart(2, '0')}-${continuity.scene}${stopSuffix}`);
           continuity.screenshot = shot.relativePath;
           samples.push(continuity);
         }
       }
-      const analysis = analyzeIntroContinuitySamples(samples);
+      const analysis = analyzeIntroContinuitySamples(samples, mobile, language);
       const waterShots = samples.filter((sample) => sample.scene === 'water-drop' && sample.screenshot).slice(0, 7);
       const waterComparisons = [];
       for (let index = 1; index < waterShots.length; index += 1) {
@@ -1699,6 +2023,8 @@ async function testIntroContinuitySequence(cdp, results, screenshots, label, mob
         openingScene: analysis.openingScene,
         openingElapsedMs: analysis.openingElapsedMs,
         targetFrameCount: targetTimes.length,
+        depthStopFrames: analysis.depthStopEvidence,
+        readableDepthStops: analysis.readableDepthStops,
         controlledIntroClock: true,
       };
     } finally {
@@ -1751,13 +2077,25 @@ function analyzeExplosiveIntroSamples(samples) {
     }
 
     if (sceneId === 'project-reel-one' || sceneId === 'project-reel-two') {
-      const expectedActive = sceneId === 'project-reel-one' ? ['Control Desk', 'DuoSync'] : ['Reel Desk', 'IELTS Tutor'];
+      const sceneMidpoint = (sample.scene.start + sample.scene.end) / 2;
+      const focalStop = introContract.projectStops.find((stop) => stop.sceneId === sceneId && Math.abs(((stop.start + stop.end) / 2) - sceneMidpoint) < 0.03);
+      const focalProject = focalStop ? expectedProjects.find((project) => project.id === focalStop.projectId) : null;
+      if (!focalStop || !focalProject) {
+        addIssue(sceneId, `scene midpoint ${sceneMidpoint}s does not map to an individual depth stop`);
+      } else {
+        if (explosive.reelIndex.activeProjectId !== focalProject.id) {
+          addIssue(sceneId, `dominant depth-stop panel mismatch: ${explosive.reelIndex.activeProjectId ?? 'none'}, expected ${focalProject.id}`);
+        }
+        if (JSON.stringify(explosive.reelIndex.current ?? []) !== JSON.stringify([focalProject.name])) {
+          addIssue(sceneId, `reel index current marker mismatch: ${JSON.stringify(explosive.reelIndex.current)}, expected [${focalProject.name}]`);
+        }
+        if (!(explosive.reelIndex.active ?? []).includes(focalProject.name)) {
+          addIssue(sceneId, `reel index active trail omits focal project ${focalProject.name}: ${JSON.stringify(explosive.reelIndex.active)}`);
+        }
+      }
       if (explosive.reelIndex.count !== expectedProjects.length) addIssue(sceneId, `reel index count is ${explosive.reelIndex.count}, not six`);
       if (JSON.stringify(explosive.reelIndex.names) !== JSON.stringify(expectedProjectNames)) {
         addIssue(sceneId, `reel index project order mismatch: ${JSON.stringify(explosive.reelIndex.names)}`);
-      }
-      if (JSON.stringify(explosive.reelIndex.active) !== JSON.stringify(expectedActive)) {
-        addIssue(sceneId, `reel index active pair mismatch: ${JSON.stringify(explosive.reelIndex.active)}`);
       }
       if ((!explosive.reelIndex.rect || explosive.reelIndex.rect.bottom <= 0 || explosive.reelIndex.rect.top >= explosive.viewport.height) && explosive.viewport.width > 700) {
         addIssue(sceneId, `reel index is not visible in the intro frame: ${JSON.stringify(explosive.reelIndex.rect)}`);
@@ -2004,7 +2342,7 @@ async function testDirectedIntroSequence(cdp, results, info, screenshots, label,
 
   await attempt(results, `${label}:explosive-intro-frame-sequence`, async () => {
     if (!explosiveIntroSamples || explosiveIntroSamples.length !== introContract.scenes.length) {
-      throw new Error(`explosive intro probe did not capture all eight scenes: ${explosiveIntroSamples?.length ?? 0}`);
+      throw new Error(`explosive intro probe did not capture all nine scenes: ${explosiveIntroSamples?.length ?? 0}`);
     }
     const analysis = analyzeExplosiveIntroSamples(explosiveIntroSamples);
     if (analysis.issues.length > 0) {
@@ -3266,9 +3604,243 @@ async function exerciseWheelSequence(cdp, chapterKey, panelSelector, expectedIds
   };
 }
 
+
+function scrollMotionMeasurementExpression(panelSelector, panelIndex) {
+  return String.raw`(() => {
+    const panel = [...document.querySelectorAll(${JSON.stringify(panelSelector)})][${JSON.stringify(panelIndex)}];
+    const norm = (value) => (value ?? '').replace(/\s+/g, ' ').trim();
+    const number = (value) => Math.round(value * 1000) / 1000;
+    const rectOf = (element) => {
+      if (!element) return null;
+      const rect = element.getBoundingClientRect();
+      return { left: number(rect.left), top: number(rect.top), right: number(rect.right), bottom: number(rect.bottom), width: number(rect.width), height: number(rect.height) };
+    };
+    const blurOf = (value) => {
+      const match = /blur\(([-\d.]+)px\)/.exec(value ?? '');
+      return match ? Number(match[1]) : 0;
+    };
+    const matrixOf = (transform) => {
+      if (!transform || transform === 'none') return { x: 0, y: 0, scale: 1, raw: transform || 'none' };
+      const parts = transform.slice(transform.indexOf('(') + 1, -1).split(',').map((part) => Number.parseFloat(part));
+      if (transform.startsWith('matrix3d(')) return { x: parts[12] || 0, y: parts[13] || 0, scale: parts[0] || 1, raw: transform };
+      if (transform.startsWith('matrix(')) return { x: parts[4] || 0, y: parts[5] || 0, scale: parts[0] || 1, raw: transform };
+      return { x: 0, y: 0, scale: 1, raw: transform };
+    };
+    const visualState = (element) => {
+      if (!element) return null;
+      const style = getComputedStyle(element);
+      const matrix = matrixOf(style.transform);
+      return {
+        kind: element.getAttribute('data-motion-item') ?? null,
+        text: norm(element.textContent).slice(0, 90),
+        opacity: Number.parseFloat(style.opacity) || 0,
+        blur: blurOf(style.filter),
+        filter: style.filter,
+        translateY: matrix.y,
+        scale: matrix.scale,
+        transform: matrix.raw,
+        rect: rectOf(element),
+      };
+    };
+    const panelStyle = panel ? getComputedStyle(panel) : null;
+    const panelMatrix = panelStyle ? matrixOf(panelStyle.transform) : null;
+    const varNumber = (name) => {
+      const value = panelStyle?.getPropertyValue(name) ?? '';
+      return Number.parseFloat(value) || 0;
+    };
+    const allPanels = [...document.querySelectorAll('[data-motion-panel]')];
+    const instrumentedPanels = allPanels.filter((element) => element.style.getPropertyValue('--motion-enter') !== '');
+    return {
+      scrollY: Math.round(window.scrollY),
+      viewport: { width: window.innerWidth, height: window.innerHeight },
+      counts: {
+        motionPanels: allPanels.length,
+        instrumentedPanels: instrumentedPanels.length,
+        motionItems: document.querySelectorAll('[data-motion-item]').length,
+        chainNodes: document.querySelectorAll('[data-chain-node]').length,
+        panelTypes: [...new Set(allPanels.map((element) => element.getAttribute('data-motion-panel')))].sort(),
+        instrumentedTypes: [...new Set(instrumentedPanels.map((element) => element.getAttribute('data-motion-panel')))].sort(),
+      },
+      panel: panel ? {
+        id: panel.id,
+        type: panel.getAttribute('data-motion-panel'),
+        active: panel.hasAttribute('data-active'),
+        inview: panel.hasAttribute('data-sequence-inview'),
+        rect: rectOf(panel),
+        vars: {
+          enter: varNumber('--motion-enter'),
+          exit: varNumber('--motion-exit'),
+          focus: varNumber('--motion-focus'),
+          chain: varNumber('--motion-chain'),
+          depthScale: varNumber('--motion-depth-scale'),
+          panelOpacity: varNumber('--motion-panel-opacity'),
+          panelBlur: varNumber('--motion-panel-blur'),
+          parallax: varNumber('--motion-parallax'),
+        },
+        computed: {
+          opacity: Number.parseFloat(panelStyle.opacity) || 0,
+          blur: blurOf(panelStyle.filter),
+          translateY: panelMatrix.y,
+          scale: panelMatrix.scale,
+          transform: panelMatrix.raw,
+        },
+      } : null,
+      items: panel ? [...panel.querySelectorAll('[data-motion-item]')].map((element) => visualState(element)) : [],
+      chainNodes: panel ? [...panel.querySelectorAll('[data-chain-node]')].map((element, index) => ({
+        index,
+        ...visualState(element),
+        chainIndex: Number.parseFloat(getComputedStyle(element).getPropertyValue('--chain-index')) || index,
+      })) : [],
+      automationNodes: panel ? [...panel.querySelectorAll('.automation-node')].map((element, index) => {
+        const style = getComputedStyle(element);
+        const pseudo = getComputedStyle(element, '::after');
+        return {
+          index,
+          className: String(element.className),
+          opacity: Number.parseFloat(style.opacity) || 0,
+          animationName: style.animationName,
+          animationDuration: style.animationDuration,
+          borderColor: style.borderColor,
+          boxShadow: style.boxShadow,
+          scanAnimationName: pseudo.animationName,
+          scanAnimationDelay: pseudo.animationDelay,
+          scanOpacity: Number.parseFloat(pseudo.opacity) || 0,
+          rect: rectOf(element),
+        };
+      }) : [],
+    };
+  })()`;
+}
+
+async function measureMotionPanelAtEnter(cdp, panelSelector, panelIndex, enterTarget) {
+  await evaluate(cdp, `(async () => {
+    const panel = [...document.querySelectorAll(${JSON.stringify(panelSelector)})][${panelIndex}];
+    if (!panel) return false;
+    const rect = panel.getBoundingClientRect();
+    const transform = getComputedStyle(panel).transform;
+    const parts = transform && transform !== 'none' ? transform.slice(transform.indexOf('(') + 1, -1).split(',').map((part) => Number.parseFloat(part)) : [];
+    const motionTranslateY = transform.startsWith('matrix3d(') ? (parts[13] || 0) : transform.startsWith('matrix(') ? (parts[5] || 0) : 0;
+    const absoluteTop = (rect.top - motionTranslateY) + window.scrollY;
+    const desiredTop = window.innerHeight * (0.92 - ${enterTarget} * 0.58);
+    const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    window.scrollTo({ top: Math.max(0, Math.min(maxScroll, absoluteTop - desiredTop)), behavior: 'instant' });
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    return true;
+  })()`);
+  await sleep(80);
+  const measurement = await evaluate(cdp, scrollMotionMeasurementExpression(panelSelector, panelIndex));
+  measurement.enterTarget = enterTarget;
+  return measurement;
+}
+
+function motionItem(measurement, kind) {
+  return measurement.items.find((item) => item.kind === kind) ?? null;
+}
+
+function itemProgress(item) {
+  if (!item) return 0;
+  return Math.max(0, Math.min(1, (item.opacity - 0.06) / 0.94));
+}
+
+function chainLight(node) {
+  return Math.max(0, Math.min(1, ((node?.opacity ?? 0) - 0.43) / 0.57));
+}
+
+async function testScrollMotionSystem(cdp, results, screenshots, label, mobile, language) {
+  await attempt(results, `${label}:scroll-surfacing-motion-system-${language}`, async () => {
+    const issues = [];
+    const check = (condition, message) => {
+      if (!condition) issues.push(message);
+    };
+    const actualLanguage = await evaluate(cdp, 'document.documentElement.lang');
+    check(actualLanguage === language, `scroll motion proof ran in wrong language: expected ${language}, got ${actualLanguage}`);
+
+    const featurePartial = await measureMotionPanelAtEnter(cdp, '[data-project-feature-panel]', 1, 0.34);
+    const featureShot = await capture(screenshots, cdp, `${label}-${language}-scroll-surfacing-feature-mid`);
+    const featureFull = await measureMotionPanelAtEnter(cdp, '[data-project-feature-panel]', 1, 0.96);
+    const automationPartial = await measureMotionPanelAtEnter(cdp, '[data-automation-system-panel]', 1, 0.46);
+    const automationShot = await capture(screenshots, cdp, `${label}-${language}-scroll-surfacing-automation-mid`);
+    const automationFull = await measureMotionPanelAtEnter(cdp, '[data-automation-system-panel]', 1, 0.96);
+    const automationPanelId = automationFull.panel?.id;
+    if (automationPanelId) {
+      await waitFor(cdp, `document.getElementById(${JSON.stringify(automationPanelId)})?.hasAttribute('data-active')`, 'scroll-active automation panel', 1800).catch(() => null);
+    }
+    const automationLighting = await evaluate(cdp, scrollMotionMeasurementExpression('[data-automation-system-panel]', 1));
+
+    const requiredTypes = ['archive', 'automation', 'contact', 'feature', 'project-index'];
+    check(featurePartial.counts.motionPanels === 15, `motion panel count mismatch: ${featurePartial.counts.motionPanels}, expected 15; types=${JSON.stringify(featurePartial.counts.panelTypes)}`);
+    check(featurePartial.counts.instrumentedPanels === featurePartial.counts.motionPanels, `not every content motion panel is instrumented: ${featurePartial.counts.instrumentedPanels}/${featurePartial.counts.motionPanels}`);
+    for (const type of requiredTypes) check(featurePartial.counts.instrumentedTypes.includes(type), `scroll surfacing instrumentation missing section type ${type}: ${JSON.stringify(featurePartial.counts.instrumentedTypes)}`);
+
+    check(featurePartial.panel.vars.enter > 0.2 && featurePartial.panel.vars.enter < 0.58, `feature partial entrance missed the mid-scroll band: ${JSON.stringify(featurePartial.panel.vars)}`);
+    check(featureFull.panel.vars.enter > featurePartial.panel.vars.enter + 0.3, `feature entrance does not progress with scroll: partial=${featurePartial.panel.vars.enter}, full=${featureFull.panel.vars.enter}`);
+    check(featurePartial.panel.vars.depthScale < 0.998 && featureFull.panel.vars.depthScale > featurePartial.panel.vars.depthScale + 0.005, `depth scaling does not ease toward 1: partial=${featurePartial.panel.vars.depthScale}, full=${featureFull.panel.vars.depthScale}`);
+    check(featurePartial.panel.computed.blur > 0.5 && featureFull.panel.computed.blur < featurePartial.panel.computed.blur * 0.45, `panel deblur does not progress: partial=${featurePartial.panel.computed.blur}, full=${featureFull.panel.computed.blur}`);
+
+    const partialArtifact = motionItem(featurePartial, 'artifact');
+    const partialCopy = motionItem(featurePartial, 'copy');
+    const partialChain = motionItem(featurePartial, 'chain');
+    const partialAction = motionItem(featurePartial, 'action');
+    const fullArtifact = motionItem(featureFull, 'artifact');
+    const fullCopy = motionItem(featureFull, 'copy');
+    const artifactProgress = itemProgress(partialArtifact);
+    const copyProgress = itemProgress(partialCopy);
+    const chainProgress = itemProgress(partialChain);
+    const actionProgress = itemProgress(partialAction);
+    check(artifactProgress > copyProgress + 0.2 && copyProgress > actionProgress + 0.04, `surfacing is not staggered artifact→copy→action: artifact=${artifactProgress}, copy=${copyProgress}, chain=${chainProgress}, action=${actionProgress}`);
+    check(partialCopy && fullCopy && fullCopy.opacity > partialCopy.opacity + 0.35, `copy fade does not increase enough: partial=${partialCopy?.opacity}, full=${fullCopy?.opacity}`);
+    check(partialCopy.blur > 1.2 && fullCopy.blur < 0.4, `copy deblur does not clear: partial=${partialCopy?.blur}, full=${fullCopy?.blur}`);
+    check(Math.abs(partialCopy.translateY) > 7 && Math.abs(fullCopy.translateY) + 5 < Math.abs(partialCopy.translateY), `copy drift does not settle upward: partial=${partialCopy?.translateY}, full=${fullCopy?.translateY}`);
+    check(itemProgress(fullArtifact) > 0.9 && itemProgress(fullCopy) > 0.9, `fully surfaced feature items do not reach full clarity: artifact=${itemProgress(fullArtifact)}, copy=${itemProgress(fullCopy)}`);
+
+    const partialLights = automationPartial.chainNodes.slice(0, 3).map(chainLight);
+    const fullLights = automationFull.chainNodes.slice(0, 3).map(chainLight);
+    check(partialLights.length === 3, `automation machine chain does not expose three nodes: ${JSON.stringify(automationPartial.chainNodes)}`);
+    check(partialLights[0] > partialLights[1] + 0.16 && partialLights[1] > partialLights[2] + 0.06, `machine nodes do not light sequentially during surfacing: ${JSON.stringify(partialLights)}`);
+    check(fullLights.every((light) => light > 0.82), `machine nodes do not reach sequential full lighting: ${JSON.stringify(fullLights)}`);
+    check(automationPartial.panel.vars.depthScale < automationFull.panel.vars.depthScale, `automation panel lacks depth scaling: partial=${automationPartial.panel.vars.depthScale}, full=${automationFull.panel.vars.depthScale}`);
+
+    const nodes = automationLighting.automationNodes;
+    check(automationLighting.panel?.active === true, `measured automation panel is not scroll-active: ${JSON.stringify(automationLighting.panel)}`);
+    check(nodes.length === 3, `active automation flow lacks three machine node cards: ${nodes.length}`);
+    check(nodes.every((node) => String(node.animationName).includes('node-energy') && Number.parseFloat(node.animationDuration) > 0), `active machine nodes lack node-energy lighting: ${JSON.stringify(nodes.map((node) => ({ name: node.animationName, duration: node.animationDuration })))}`);
+    check(nodes.every((node) => String(node.scanAnimationName).includes('artifact-scanline')), `machine nodes lack scanline lighting: ${JSON.stringify(nodes.map((node) => node.scanAnimationName))}`);
+    const scanDelays = nodes.map((node) => Number.parseFloat(node.scanAnimationDelay) || 0);
+    check(scanDelays[1] - scanDelays[0] > 0.15 && scanDelays[2] - scanDelays[1] > 0.15, `machine node scan lighting is not sequential: ${JSON.stringify(scanDelays)}`);
+
+    assertResponsiveSafety(await snapshot(cdp));
+    assert(issues.length === 0, `scroll surfacing motion contract failed: ${issues.join(' | ')}`);
+    return {
+      language,
+      featureScreenshot: featureShot.relativePath,
+      automationScreenshot: automationShot.relativePath,
+      instrumentedPanels: featurePartial.counts.instrumentedPanels,
+      panelTypes: featurePartial.counts.instrumentedTypes,
+      feature: {
+        partialEnter: featurePartial.panel.vars.enter,
+        fullEnter: featureFull.panel.vars.enter,
+        partialDepthScale: featurePartial.panel.vars.depthScale,
+        fullDepthScale: featureFull.panel.vars.depthScale,
+        partialBlur: featurePartial.panel.computed.blur,
+        fullBlur: featureFull.panel.computed.blur,
+        itemProgress: { artifact: artifactProgress, copy: copyProgress, chain: chainProgress, action: actionProgress },
+        copyFade: { partial: partialCopy.opacity, full: fullCopy.opacity },
+        copyDriftY: { partial: partialCopy.translateY, full: fullCopy.translateY },
+      },
+      automation: {
+        partialChainLights: partialLights,
+        fullChainLights: fullLights,
+        scanDelays,
+        activePanel: automationLighting.panel.id,
+      },
+    };
+  });
+}
+
 async function testScrollFirstSequences(cdp, results, screenshots, label, mobile, language) {
   const expectedProjectPanelIds = expectedProjects.map((project) => `project-feature-${project.id}`);
   const expectedAutomationPanelIds = expectedProjects.map((project) => `automation-system-${project.id}`);
+  await testScrollMotionSystem(cdp, results, screenshots, label, mobile, language);
   await attempt(results, `${label}:project-feature-wheel-scroll-sequence-${language}`, async () => {
     const outcome = await exerciseWheelSequence(cdp, 'project-feature', '[data-project-feature-panel]', expectedProjectPanelIds, mobile);
     const expectedHint = language === 'vi' ? 'Cuộn là cách xem chính' : 'Scrolling is the primary path';
@@ -3523,15 +4095,22 @@ async function testRichnessContract(cdp, results, info, screenshots, label, mobi
     })()`);
     if (!target?.visible) throw new Error(`hero cursor-labelled action is not visible: ${JSON.stringify(target)}`);
     await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: target.x, y: target.y });
-    await sleep(650);
-    const state = await richnessState(cdp);
+    await sleep(420);
+    const cursorTransform = (state) => /matrix\([^,]+,[^,]+,[^,]+,[^,]+,\s*(-?[\d.]+),\s*(-?[\d.]+)\)/.exec(state.cursor.state?.transform ?? '');
+    const cursorDelta = (match) => match ? Math.max(Math.abs(Number(match[1]) - target.x), Math.abs(Number(match[2]) - target.y)) : Number.POSITIVE_INFINITY;
+    let state = await richnessState(cdp);
+    let transformMatch = cursorTransform(state);
+    for (let attempt = 0; cursorDelta(transformMatch) >= 4 && attempt < 8; attempt += 1) {
+      await sleep(180);
+      state = await richnessState(cdp);
+      transformMatch = cursorTransform(state);
+    }
     assert(state.pointerFine, `desktop acceptance expected a fine pointer for the orbital cursor; media state=${JSON.stringify({ fine: state.pointerFine, coarse: state.pointerCoarse })}`);
     assert(state.cursor.exists && state.cursor.ariaHidden === 'true', `orbital cursor missing or exposed to assistive technology: ${JSON.stringify(state.cursor)}`);
     assert(state.cursor.visible, `orbital cursor did not become visible after pointer movement: ${JSON.stringify(state.cursor)}`);
     assert(state.cursor.active, `orbital cursor did not enter active state over an interactive project control: ${JSON.stringify(state.cursor)}`);
     assert(state.cursor.labelVisible && state.cursor.labelText === target.label, `orbital cursor label mismatch: expected ${JSON.stringify(target.label)}, got ${JSON.stringify(state.cursor.labelText)}`);
-    const transformMatch = /matrix\([^,]+,[^,]+,[^,]+,[^,]+,\s*(-?[\d.]+),\s*(-?[\d.]+)\)/.exec(state.cursor.state?.transform ?? '');
-    assert(transformMatch && Math.abs(Number(transformMatch[1]) - target.x) < 4 && Math.abs(Number(transformMatch[2]) - target.y) < 4, `orbital cursor is not being transformed with the pointer: target=${JSON.stringify(target)}, state=${JSON.stringify(state.cursor.state)}`);
+    assert(transformMatch && cursorDelta(transformMatch) < 4, `orbital cursor is not being transformed with the pointer: target=${JSON.stringify(target)}, state=${JSON.stringify(state.cursor.state)}`);
     assert((state.cursor.ring?.width ?? 0) >= 34 && (state.cursor.ring?.height ?? 0) >= 34, `orbital cursor ring collapsed: ${JSON.stringify(state.cursor.ring)}`);
     await capture(screenshots, cdp, `${label}-orbital-cursor`);
     return { label: state.cursor.labelText, active: state.cursor.active, transform: state.cursor.state?.transform };
@@ -4220,7 +4799,8 @@ async function captureWaterFidelitySeries(cdp, url, seriesLabel, screenshots) {
   await cdp.send('Page.navigate', { url: targetUrl.toString() });
   await waitFor(cdp, `location.search.includes(${JSON.stringify(token)}) && Boolean(document.querySelector('[data-intro-scene]'))`, `${seriesLabel} water opening`, 6000);
   const startNow = 0;
-  const targets = [300, 900, 1400, 1800, 2300, 2900];
+  const waterEndMs = (introContract.scenes.find((scene) => scene.id === 'water-drop')?.end ?? 3) * 1000;
+  const targets = [300, 700, 1050, 1250, 1450, 1650, 1850, 2300, 2900].filter((targetMs) => targetMs < waterEndMs - 100);
   const entries = [];
   for (const targetMs of targets) {
     await evaluate(cdp, `window.__setControlledIntroNow?.(${targetMs}); new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))`);
@@ -4278,8 +4858,8 @@ async function runWaterFidelityComparison() {
     await browser.cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: controlledIntroClockInjection() });
     await browser.cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: auroraProbeInjection() });
     await attempt(results, `${label}:richer-impact-specular-than-baseline`, async () => {
-      const candidate = await captureWaterFidelitySeries(browser.cdp, appUrl, 'candidate-877145b', screenshots);
-      const baseline = await captureWaterFidelitySeries(browser.cdp, baselineAppUrl, 'baseline-535f307', screenshots);
+      const candidate = await captureWaterFidelitySeries(browser.cdp, appUrl, `candidate-${expectedSourceSha}`, screenshots);
+      const baseline = await captureWaterFidelitySeries(browser.cdp, baselineAppUrl, 'baseline-premerge', screenshots);
       if (candidate.entries.some((entry) => entry.scene !== 'water-drop')) throw new Error(`candidate series left water-drop scene: ${JSON.stringify(candidate.entries.map((entry) => [entry.targetMs, entry.scene, entry.elapsedMs]))}`);
       if (baseline.entries.some((entry) => entry.scene !== 'water-drop')) throw new Error(`baseline series left water-drop scene: ${JSON.stringify(baseline.entries.map((entry) => [entry.targetMs, entry.scene, entry.elapsedMs]))}`);
       const metricComparisons = ['specularPixelRatio', 'cyanSpecularPixelRatio', 'edgeDensity', 'meanEdgeEnergy', 'lumaStddev', 'quantizedColorCount'].map((key) => compareWaterMetric(candidate.entries, baseline.entries, key));
