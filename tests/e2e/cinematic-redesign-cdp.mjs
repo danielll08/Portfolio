@@ -217,12 +217,8 @@ function validateHarnessAgainstSourceContract() {
   for (const token of ['specular', 'foam', 'caustics', 'particleLayer', 'shaftA', 'OceanDepthCanvas', 'loseContext', 'introProjectStops', 'data-project-stop', 'intro-project-depth', 'intro-project-copy', 'intro-project-artifact', 'ProjectGlimpse']) {
     if (!oceanSource.includes(token)) throw new Error(`ocean depth-stop shader/cleanup contract missing ${token}`);
   }
-  for (const [label, alternatives] of Object.entries({
-    microfacetGlitter: ['microFacet', 'glitter'],
-    reboundPlume: ['reboundSpray', 'plume', 'bubbles'],
-    layeredWaveInterference: ['interference', 'ring', 'swell'],
-  })) {
-    if (!alternatives.some((token) => oceanSource.includes(token))) throw new Error(`ocean water fidelity contract missing ${label}: none of ${alternatives.join('/')}`);
+  for (const token of ['microFacet', 'glitter', 'reboundSpray', 'plume', 'interference']) {
+    if (!oceanSource.includes(token)) throw new Error(`restored ocean water fidelity contract missing ${token}`);
   }
   const scrollMotionSource = fs.readFileSync(path.join(sourceRoot, 'src/components/useScrollSequence.ts'), 'utf8');
   for (const token of ['useScrollMotionSystem', '--motion-enter', '--motion-chain', '--motion-depth-scale', '--motion-panel-opacity', '--motion-panel-blur', '--motion-parallax', 'data-sequence-inview']) {
@@ -2033,6 +2029,84 @@ async function testIntroContinuitySequence(cdp, results, screenshots, label, mob
   });
 }
 
+async function testDepthStopSpotCheck(cdp, results, screenshots, label, mobile, language = 'vi') {
+  await attempt(results, `${label}:depth-stop-three-frame-spot-${language}`, async () => {
+    const clockScript = await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: controlledIntroClockInjection() });
+    try {
+      const restartToken = `depth-stop-spot-${language}-${Date.now()}`;
+      const spotUrl = new URL(appUrl);
+      spotUrl.searchParams.set('restart', restartToken);
+      await cdp.send('Page.navigate', { url: spotUrl.toString() });
+      await waitFor(
+        cdp,
+        `location.search.includes(${JSON.stringify(restartToken)}) && Boolean(document.querySelector('[data-intro-scene]')) && typeof window.__setControlledIntroNow === 'function'`,
+        'fresh controlled depth-stop spot intro',
+        5000,
+      );
+      const actualLanguage = await evaluate(cdp, 'document.documentElement.lang');
+      if (actualLanguage !== language) throw new Error(`depth-stop spot check expected ${language}, got document lang ${actualLanguage}`);
+      const captureImageCount = expectedProjects.filter((project) => project.visual.type === 'capture').length;
+      await waitFor(
+        cdp,
+        `[...document.querySelectorAll('.intro-project-capture img')].length === ${captureImageCount} && [...document.querySelectorAll('.intro-project-capture img')].every((image) => image.complete && image.naturalWidth > 400)`,
+        'depth-stop spot real-capture glimpses loaded',
+        7000,
+      );
+
+      const spotProjectIds = ['control-desk', 'ielts-tutor', 'dynamic-taskbar'];
+      const issues = [];
+      const evidence = [];
+      for (const projectId of spotProjectIds) {
+        const stopIndex = introContract.projectStops.findIndex((stop) => stop.projectId === projectId);
+        const stop = introContract.projectStops[stopIndex];
+        const expectedProject = expectedProjects.find((project) => project.id === projectId);
+        if (!stop || !expectedProject) {
+          issues.push(`${projectId}: missing from intro depth-stop contract`);
+          continue;
+        }
+        const midpointMs = ((stop.start + stop.end) / 2) * 1000;
+        await evaluate(cdp, `window.__setControlledIntroNow(${midpointMs}); new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))`);
+        const sample = await evaluate(cdp, introContinuitySnapshotExpression);
+        sample.elapsedMs = sample.now;
+        sample.targetDepthStop = projectId;
+        const shot = await capture(screenshots, cdp, `${label}-${language}-depth-stop-spot-${projectId}`);
+        sample.screenshot = shot.relativePath;
+        if (sample.scene !== stop.sceneId) issues.push(`${projectId}: spot frame belongs to scene ${sample.scene}, expected ${stop.sceneId}`);
+        const states = sample.projectStops ?? [];
+        const state = states.find((item) => item.projectId === projectId) ?? null;
+        const otherStrong = states.filter((item) => item.projectId !== projectId && item.opacity > 0.16 && item.visibility !== 'hidden');
+        if (otherStrong.length > 0) issues.push(`${projectId}: other project panels remain visible in the spot frame: ${otherStrong.map((item) => `${item.projectId}@${item.opacity}`).join(',')}`);
+        const validation = validateProjectDepthStopState(
+          state,
+          expectedProject,
+          stop,
+          stopIndex,
+          mobile,
+          language,
+          `${sample.scene}@spot`,
+          { width: sample.viewportWidth, height: sample.viewportHeight },
+        );
+        issues.push(...validation.issues);
+        evidence.push({
+          ...validation.evidence,
+          targetMidpointMs: Math.round(midpointMs),
+          scene: sample.scene,
+          screenshot: shot.relativePath,
+          otherVisibleProjects: otherStrong.map((item) => item.projectId),
+        });
+      }
+      assert(issues.length === 0, `three-frame depth-stop spot check failed: ${issues.join(' | ')}`);
+      if (await evaluate(cdp, `Boolean(document.querySelector('[data-skip-intro]'))`)) {
+        await clickSelector(cdp, '[data-skip-intro]', 0, { scrollIntoView: false }).catch(() => null);
+        await sleep(420);
+      }
+      return { frames: evidence.length, spotProjectIds, evidence };
+    } finally {
+      if (clockScript.identifier) await cdp.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: clockScript.identifier }).catch(() => null);
+    }
+  });
+}
+
 function analyzeExplosiveIntroSamples(samples) {
   const issues = [];
   const digest = [];
@@ -3733,6 +3807,27 @@ async function measureMotionPanelAtEnter(cdp, panelSelector, panelIndex, enterTa
   return measurement;
 }
 
+async function measureMotionPanelAtChain(cdp, panelSelector, panelIndex, chainTarget) {
+  await evaluate(cdp, `(async () => {
+    const panel = [...document.querySelectorAll(${JSON.stringify(panelSelector)})][${panelIndex}];
+    if (!panel) return false;
+    const rect = panel.getBoundingClientRect();
+    const transform = getComputedStyle(panel).transform;
+    const parts = transform && transform !== 'none' ? transform.slice(transform.indexOf('(') + 1, -1).split(',').map((part) => Number.parseFloat(part)) : [];
+    const motionTranslateY = transform.startsWith('matrix3d(') ? (parts[13] || 0) : transform.startsWith('matrix(') ? (parts[5] || 0) : 0;
+    const absoluteTop = (rect.top - motionTranslateY) + window.scrollY;
+    const desiredTop = window.innerHeight * (0.84 - ${chainTarget} * 0.68);
+    const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    window.scrollTo({ top: Math.max(0, Math.min(maxScroll, absoluteTop - desiredTop)), behavior: 'instant' });
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    return true;
+  })()`);
+  await sleep(80);
+  const measurement = await evaluate(cdp, scrollMotionMeasurementExpression(panelSelector, panelIndex));
+  measurement.chainTarget = chainTarget;
+  return measurement;
+}
+
 function motionItem(measurement, kind) {
   return measurement.items.find((item) => item.kind === kind) ?? null;
 }
@@ -3766,6 +3861,10 @@ async function testScrollMotionSystem(cdp, results, screenshots, label, mobile, 
       await waitFor(cdp, `document.getElementById(${JSON.stringify(automationPanelId)})?.hasAttribute('data-active')`, 'scroll-active automation panel', 1800).catch(() => null);
     }
     const automationLighting = await evaluate(cdp, scrollMotionMeasurementExpression('[data-automation-system-panel]', 1));
+    const archivePartial = await measureMotionPanelAtChain(cdp, '[data-motion-panel="archive"]', 0, 0.46);
+    const archiveVisible = await measureMotionPanelAtChain(cdp, '[data-motion-panel="archive"]', 0, 0.82);
+    const archiveShot = await capture(screenshots, cdp, `${label}-${language}-scroll-surfacing-archive-mid`);
+    const archiveFull = await measureMotionPanelAtChain(cdp, '[data-motion-panel="archive"]', 0, 1);
 
     const requiredTypes = ['archive', 'automation', 'contact', 'feature', 'project-index'];
     check(featurePartial.counts.motionPanels === 15, `motion panel count mismatch: ${featurePartial.counts.motionPanels}, expected 15; types=${JSON.stringify(featurePartial.counts.panelTypes)}`);
@@ -3808,6 +3907,16 @@ async function testScrollMotionSystem(cdp, results, screenshots, label, mobile, 
     const scanDelays = nodes.map((node) => Number.parseFloat(node.scanAnimationDelay) || 0);
     check(scanDelays[1] - scanDelays[0] > 0.15 && scanDelays[2] - scanDelays[1] > 0.15, `machine node scan lighting is not sequential: ${JSON.stringify(scanDelays)}`);
 
+    const archivePartialLights = archivePartial.chainNodes.map(chainLight);
+    const archiveFullLights = archiveFull.chainNodes.map(chainLight);
+    check(archivePartial.panel?.type === 'archive', `archive motion measurement did not select the archive panel: ${JSON.stringify(archivePartial.panel)}`);
+    check(archivePartialLights.length === expectedProjects.length, `archive rows do not expose six sequential lighting nodes: ${JSON.stringify(archivePartial.chainNodes.map((node) => node.chainIndex))}`);
+    check(archivePartialLights.length >= 6 && archivePartialLights[0] > archivePartialLights[2] + 0.25 && archivePartialLights[1] >= archivePartialLights[2] && archivePartialLights[2] > archivePartialLights[4] + 0.2 && archivePartialLights[4] < 0.2, `archive row lighting is not sequential at mid-scroll: ${JSON.stringify(archivePartialLights)}`);
+    const visibleArchiveRows = archiveVisible.chainNodes.filter((node) => node.rect && node.rect.bottom > 0 && node.rect.top < archiveVisible.viewport.height).length;
+    check(visibleArchiveRows >= 4, `archive row lighting evidence does not place at least four rows in the viewport: ${visibleArchiveRows}`);
+    check(archiveFullLights.length >= 6 && archiveFullLights.every((light) => light > 0.95), `archive rows do not finish lighting at full chain scroll: partial=${JSON.stringify(archivePartialLights)} full=${JSON.stringify(archiveFullLights)}`);
+    check(archiveFull.panel.vars.chain > archivePartial.panel.vars.chain + 0.25, `archive chain progress does not increase with scroll: partial=${archivePartial.panel.vars.chain}, full=${archiveFull.panel.vars.chain}`);
+
     assertResponsiveSafety(await snapshot(cdp));
     assert(issues.length === 0, `scroll surfacing motion contract failed: ${issues.join(' | ')}`);
     return {
@@ -3832,6 +3941,13 @@ async function testScrollMotionSystem(cdp, results, screenshots, label, mobile, 
         fullChainLights: fullLights,
         scanDelays,
         activePanel: automationLighting.panel.id,
+      },
+      archive: {
+        screenshot: archiveShot.relativePath,
+        partialChain: archivePartial.panel.vars.chain,
+        fullChain: archiveFull.panel.vars.chain,
+        partialLights: archivePartialLights,
+        fullLights: archiveFullLights,
       },
     };
   });
@@ -4871,7 +4987,7 @@ async function runWaterFidelityComparison() {
       const baselineMotion = { diffRatio: meanComparison(baseline, 'diffRatio'), meanDelta: meanComparison(baseline, 'meanDelta') };
       const motionImproved = candidateMotion.diffRatio >= baselineMotion.diffRatio * 1.02 || candidateMotion.meanDelta >= baselineMotion.meanDelta * 1.02;
       if (!motionImproved) throw new Error(`candidate water impact dynamics are not richer than baseline: candidate=${JSON.stringify(candidateMotion)} baseline=${JSON.stringify(baselineMotion)}`);
-      if (detailMetricCount < 2 || improved.length < 3 || regressed.length > 1) {
+      if (detailMetricCount < 2 || improved.length < 3 || regressed.length > 0) {
         throw new Error(`candidate water specular/detail metrics are not richer than baseline: detailImproved=${detailMetricCount}/4 improved=${improved.map((item) => item.key).join(',')} regressed=${regressed.map((item) => item.key).join(',')} metrics=${JSON.stringify(metricComparisons)}`);
       }
       return {
@@ -4968,6 +5084,44 @@ async function runInteractiveViewport({ label, width, height, mobile }) {
   return { info, results, screenshots };
 }
 
+
+async function runWavefixViewport({ label, width, height, mobile, includeDepthSpot }) {
+  const pointerSettings = mobile
+    ? 'primaryHoverType=1,availableHoverTypes=1,primaryPointerType=2,availablePointerTypes=2'
+    : 'primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4';
+  const browser = await launchChromium({ name: `${label}-wavefix`, tmpDir, width, height, extraArgs: ['--use-angle=gl', `--blink-settings=${pointerSettings}`] });
+  const results = [];
+  const screenshots = [];
+  const info = { label, width, height, mobile, targeted: 'wavefix', browserVersion: browser.browserVersion };
+  const observations = createObservations(browser.cdp);
+  try {
+    await preparePage(browser.cdp, observations);
+    await setViewport(browser.cdp, width, height, mobile);
+    await browser.cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: auroraProbeInjection() });
+    await navigate(browser.cdp, appUrl);
+    await waitForCinematicShell(browser.cdp, mobile ? 11000 : 13000);
+    await sleep(240);
+    if (includeDepthSpot) await testDepthStopSpotCheck(browser.cdp, results, screenshots, label, mobile, 'vi');
+    if (await evaluate(browser.cdp, `Boolean(document.querySelector('[data-skip-intro]'))`)) {
+      await clickSelector(browser.cdp, '[data-skip-intro]', 0, { scrollIntoView: false }).catch(() => null);
+      await sleep(420);
+    }
+    await testScrollMotionSystem(browser.cdp, results, screenshots, label, mobile, 'vi');
+    await clickSelector(browser.cdp, '[data-language-toggle] button[lang="en"]', 0, { scrollIntoView: false });
+    await waitFor(browser.cdp, `document.documentElement.lang === 'en'`, 'wavefix English language state', 3000);
+    await sleep(240);
+    await testScrollMotionSystem(browser.cdp, results, screenshots, label, mobile, 'en');
+    info.final = await snapshot(browser.cdp);
+  } catch (error) {
+    record(results, `${label}:wavefix-scenario-fatal`, 'fail', error instanceof Error ? error.message : String(error));
+  } finally {
+    info.performanceMetrics = await collectPerformanceMetrics(browser.cdp);
+    info.observations = observations;
+    info.browserStderrTail = browser.stderr().slice(-1400);
+    await browser.close();
+  }
+  return { info, results, screenshots };
+}
 
 async function runTargetedInteractiveViewport({ label, width, height, mobile }) {
   const pointerSettings = mobile
@@ -5305,7 +5459,7 @@ async function main() {
   const scenarios = [];
   const preflightResults = [];
   await testProductionAssets(preflightResults);
-  if (['all', 'water'].includes(scenarioFilter)) {
+  if (['all', 'water', 'wavefix'].includes(scenarioFilter)) {
     if (baselineAppUrl) {
       scenarios.push(await runWaterFidelityComparison());
     } else {
@@ -5316,6 +5470,10 @@ async function main() {
   if (['all', 'interactive'].includes(scenarioFilter)) {
     scenarios.push(await runInteractiveViewport({ label: 'desktop-1440', width: 1440, height: 900, mobile: false }));
     scenarios.push(await runInteractiveViewport({ label: 'mobile-390', width: 390, height: 844, mobile: true }));
+  }
+  if (scenarioFilter === 'wavefix') {
+    scenarios.push(await runWavefixViewport({ label: 'desktop-1440', width: 1440, height: 900, mobile: false, includeDepthSpot: true }));
+    scenarios.push(await runWavefixViewport({ label: 'mobile-390', width: 390, height: 844, mobile: true, includeDepthSpot: false }));
   }
   if (scenarioFilter === 'targeted') {
     scenarios.push(await runTargetedInteractiveViewport({ label: 'desktop-1440', width: 1440, height: 900, mobile: false }));
