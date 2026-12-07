@@ -48,7 +48,7 @@ export function AutomationObservatory({ projects }: { projects: ProjectContent[]
     const project = projects[index];
     if (!project) return;
     activateProject(project.id);
-    tabRefs.current[project.id]?.focus();
+    tabRefs.current[project.id]?.focus({ preventScroll: true });
   }
 
   function navigate(event: ReactKeyboardEvent<HTMLDivElement>, index: number) {
