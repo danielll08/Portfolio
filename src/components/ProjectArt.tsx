@@ -154,7 +154,7 @@ export function ProjectArt({ project, featured = false }: { project: ProjectCont
   const { language, copy } = useLanguage();
   const ui = artifactInterfaceCopy[project.id];
   return (
-    <figure className="project-visual aurora-artifact" data-artifact={project.id}>
+    <figure className="project-visual aurora-artifact" data-artifact={project.id} data-tilt data-sheen>
       <div className="artifact-window" aria-hidden="true">
         <div className="artifact-chrome">
           <span className="artifact-lights"><i /><i /><i /></span>

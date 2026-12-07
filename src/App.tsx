@@ -432,6 +432,7 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
                 <div>
                   <p>{copy.hero.roleTop}<br />{copy.hero.roleBottom}</p>
                   <p className="film-mono hero-location">{localize(profile.location)} · {copy.hero.privateConsole}</p>
+                  <p className="hero-thesis">{localize(profile.positioning)}</p>
                 </div>
                 <a className="film-button" href="#project-index" data-cursor={copy.cursor.openProject}>{copy.hero.viewProjects} <FilmIcon name="downRight" /></a>
               </div>

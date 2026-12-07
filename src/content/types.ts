@@ -45,6 +45,7 @@ export interface ProjectContent {
   name: string;
   shortName: string;
   role: LocalizedText;
+  hook: LocalizedText;
   summary: LocalizedText;
   detail: LocalizedText;
   technologies: string[];

@@ -120,6 +120,7 @@ export function AutomationObservatory({ projects }: { projects: ProjectContent[]
                   <header className="automation-system-panel__header" data-motion-item="copy">
                     <div>
                       <h3 id={`${automationSystemPanelId(project.id)}-title`} tabIndex={-1} data-sequence-focus>{project.name}</h3>
+                      <p className="automation-hook">{localize(project.hook)}</p>
                       <p>{localize(project.summary)}</p>
                     </div>
                     <span className="film-mono" aria-hidden="true">{formatOrder(projectIndex + 1)} / {formatOrder(projects.length)}</span>

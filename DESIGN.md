@@ -82,7 +82,7 @@ This direction intentionally learns from the feel of `phonh.io.vn`: black cinema
 The cinematic route is an eight-chapter film reel. Each chapter is a full viewport or intentionally compact console scene; the fixed top/bottom HUD carries owner identity, section label, ordinal, elapsed time, sound control and the next journey action.
 
 1. **Boot:** a full-viewport orbital launch/calibration sequence with radial scan arcs, Daniel/D wordmark assembly, six project-node ignitions, progress instrumentation and a keyboard-operable skip control. It must auto-complete and never trap focus.
-2. **Blueprint:** a dimensional signal drawing bridges boot and identity, with sparse coordinates and the line “Từ bản vẽ đến vận hành.”
+2. **Blueprint:** a dimensional signal drawing bridges boot and identity, with sparse coordinates and the line “Ý tưởng chỉ bắt đầu khi hệ thống chịu chạy.”
 3. **Hero:** pure black opening frame, oversized owner typography “DANIEL.”, compact role/location caption and one clear project action.
 4. **Project index:** all six systems appear as an editorial numbered index with project-specific procedural visual cards and direct controls.
 5. **Project feature:** one selected project owns the cinematic frame through giant type, factual copy, technologies, layered artifact and machine-console action; the other systems remain selectable without losing the filmic composition.
@@ -129,6 +129,25 @@ Artifacts are visualizations of system shape and behavior. Copy must continue to
 - `public/favicon.svg` — hand-authored Aurora orbital Daniel mark: deep-navy field, ice-cyan orbital ring, steel-blue ellipse and pearl D signal glyph.
 - `public/assets/og-cover.jpg` — authored 1200×630 in-world social card generated locally for the orbital-observatory system: deep-navy aurora console field, Daniel identity, Vietnamese-first system premise, six-system strip and orbital input/process/result diagram; no portrait, external imagery or copied reference assets.
 - No stock photography, copied reference imagery or third-party image asset ships in the React app. Project artifacts are procedural DOM/CSS geometry; only the sparse blueprint/automation signal scenes use lazy Three.js/WebGL.
+
+
+## Cursor-light interaction and narrative richness — 07/12/2026 wave
+
+The approved richness wave is **“Tương tác con trỏ + hover”**, extended by the user to make the intro and post-intro interior copy/effects substantially more captivating. The interaction must feel like a diver’s lamp moving through bioluminescent water, not like a generic flashlight circle or a decorative particle trail pasted over the page.
+
+Interaction contract:
+- Cursor light is layered and directional: a small instrument ring/dot remains precise, while a soft forward lamp cone, trailing plankton-like motes and speed-sensitive opacity create the underwater beam. It stays subtle enough never to obscure text.
+- Magnetic controls pull only a few pixels toward the pointer with spring damping. Hit geometry never follows the visual offset as a moving target; keyboard focus order and click behavior remain unchanged.
+- Project artifacts tilt physically in 3D with damped spring response. Tilt is a few degrees, paired with a small depth lift and localized specular sheen inside the artifact window.
+- Hover richness favors glow intensification, depth lift and directional specular sweeps on project cards, machine-chain nodes, automation tabs/nodes, archive rows/actions and primary controls. Existing focus-visible styling must remain visible and must not be replaced by pointer-only affordances.
+- Effects exist only under `(pointer: fine)` and no reduced-motion preference. Touch/coarse-pointer devices receive no cursor, magnetic or tilt effect and no broken layout; reduced-motion users receive the complete static exhibition with zero cursor effects.
+- Runtime writes are batched in rAF, use passive listeners, and write only transforms/CSS custom properties. Pointer effects must compose with — never overwrite — the scroll-first surfacing system or the 6/6 project-feature plus 6/6 automation wheel activation contract.
+
+Narrative contract:
+- Copy is Vietnamese-first factual storytelling: concrete systems, real use, boundaries, approval gates, memory and operating rhythm. It may be evocative but must not invent metrics, production claims, users, customers or outcomes.
+- Each project carries a short `hook` for cinematic depth-stops and feature/automation scenes. The hook is the sharpest truthful sentence about why the system matters; role/summary/detail remain factual evidence.
+- English copy must be written as parallel craft, not literal translation. Bilingual structural parity is still required.
+- The intro’s underwater descent now uses volumetric diver-lamp shafts, sparse plankton, a live depth gauge, focused project sonar/reveal states, real interface captures where available and short machine-chain copy. The effect stack must remain subordinate to readability and skip/auto-complete behavior.
 
 ## Finish review ledger
 
