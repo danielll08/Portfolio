@@ -3851,7 +3851,7 @@ async function exerciseWheelSequence(cdp, chapterKey, panelSelector, expectedIds
     activated: [...activated],
     missingVisible: expectedIds.filter((id) => !visible.has(id)),
     missingActivated: expectedIds.filter((id) => !activated.has(id)),
-    samples: samples.slice(-8),
+    samples: samples.length <= 10 ? samples : [...samples.slice(0, 3), ...samples.slice(-7)],
     hints: languageHints,
     hintText: await evaluate(cdp, 'document.body.textContent'),
   };
@@ -4169,7 +4169,7 @@ async function testWheelSequenceSmoke(cdp, results, screenshots, label, mobile, 
     const outcome = await exerciseWheelSequence(cdp, 'project-feature', '[data-project-feature-panel]', expectedProjectPanelIds, mobile);
     assert(outcome.lang === language, `project wheel smoke ran in wrong language: expected ${language}, got ${outcome.lang}`);
     assert(outcome.missingVisible.length === 0, `project wheel smoke did not reveal 6/6 feature panels in ${language}: missing=${JSON.stringify(outcome.missingVisible)}`);
-    assert(outcome.missingActivated.length === 0, `project wheel smoke did not activate 6/6 feature panels in ${language}: missing=${JSON.stringify(outcome.missingActivated)}`);
+    assert(outcome.missingActivated.length === 0, `project wheel smoke did not activate 6/6 feature panels in ${language}: missing=${JSON.stringify(outcome.missingActivated)}, samples=${JSON.stringify(outcome.samples)}`);
     assertResponsiveSafety(await snapshot(cdp));
     await capture(screenshots, cdp, `${label}-${language}-project-wheel-smoke`);
     return { panels: outcome.visible.length, activated: outcome.activated.length };
@@ -4178,7 +4178,7 @@ async function testWheelSequenceSmoke(cdp, results, screenshots, label, mobile, 
     const outcome = await exerciseWheelSequence(cdp, 'automation', '[data-automation-system-panel]', expectedAutomationPanelIds, mobile);
     assert(outcome.lang === language, `automation wheel smoke ran in wrong language: expected ${language}, got ${outcome.lang}`);
     assert(outcome.missingVisible.length === 0, `automation wheel smoke did not reveal 6/6 flows in ${language}: missing=${JSON.stringify(outcome.missingVisible)}`);
-    assert(outcome.missingActivated.length === 0, `automation wheel smoke did not activate 6/6 flows in ${language}: missing=${JSON.stringify(outcome.missingActivated)}`);
+    assert(outcome.missingActivated.length === 0, `automation wheel smoke did not activate 6/6 flows in ${language}: missing=${JSON.stringify(outcome.missingActivated)}, samples=${JSON.stringify(outcome.samples)}`);
     assertResponsiveSafety(await snapshot(cdp));
     await capture(screenshots, cdp, `${label}-${language}-automation-wheel-smoke`);
     return { panels: outcome.visible.length, activated: outcome.activated.length };
@@ -5959,12 +5959,18 @@ async function runTargetedInteractiveViewport({ label, width, height, mobile }) 
     await navigate(browser.cdp, url.toString());
     await waitForCinematicShell(browser.cdp, mobile ? 11000 : 13000);
     await sleep(500);
+    await testWheelSequenceSmoke(browser.cdp, results, screenshots, label, mobile, 'vi');
+    for (const language of ['en', 'vi']) {
+      await evaluate(browser.cdp, `window.localStorage.setItem('portfolio-language', ${JSON.stringify(language)})`);
+      const languageUrl = new URL(url.toString());
+      languageUrl.searchParams.set('acceptance-language', language);
+      await navigate(browser.cdp, languageUrl.toString());
+      await waitForCinematicShell(browser.cdp, mobile ? 11000 : 13000);
+      await sleep(500);
+      if (language === 'en') await testWheelSequenceSmoke(browser.cdp, results, screenshots, label, mobile, 'en');
+    }
     await testRealProductImagery(browser.cdp, results, screenshots, label, mobile);
     await testRichnessContract(browser.cdp, results, info, screenshots, label, mobile);
-    await testWheelSequenceSmoke(browser.cdp, results, screenshots, label, mobile, 'vi');
-    await clickSelector(browser.cdp, '[data-language-toggle] button[lang="en"]', 0, { scrollIntoView: false });
-    await waitFor(browser.cdp, `document.documentElement.lang === 'en'`, 'targeted English language state', 3500);
-    await testWheelSequenceSmoke(browser.cdp, results, screenshots, label, mobile, 'en');
     info.final = await snapshot(browser.cdp);
   } catch (error) {
     record(results, `${label}:targeted-scenario-fatal`, 'fail', error instanceof Error ? error.message : String(error));
