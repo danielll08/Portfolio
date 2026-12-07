@@ -118,6 +118,8 @@ export function comparePngBuffers(aBuffer, bBuffer, {
   labelB = 'second PNG',
   cropTop = 0,
   cropBottom = 0,
+  cropLeft = 0,
+  cropRight = 0,
   step = 8,
   changedThreshold = 18,
 } = {}) {
@@ -136,6 +138,8 @@ export function comparePngBuffers(aBuffer, bBuffer, {
 
   const yStart = Math.max(0, Math.min(a.height - 1, cropTop));
   const yEnd = Math.max(yStart + 1, a.height - Math.max(0, cropBottom));
+  const xStart = Math.max(0, Math.min(a.width - 1, cropLeft));
+  const xEnd = Math.max(xStart + 1, a.width - Math.max(0, cropRight));
   const xStep = Math.max(1, Math.floor(step));
   const yStep = xStep;
   let sampledPixels = 0;
@@ -143,7 +147,7 @@ export function comparePngBuffers(aBuffer, bBuffer, {
   let deltaTotal = 0;
 
   for (let y = yStart; y < yEnd; y += yStep) {
-    for (let x = 0; x < a.width; x += xStep) {
+    for (let x = xStart; x < xEnd; x += xStep) {
       const delta = pixelDelta(a, b, x, y);
       sampledPixels += 1;
       deltaTotal += delta;
@@ -161,6 +165,8 @@ export function comparePngBuffers(aBuffer, bBuffer, {
     height: a.height,
     cropTop: yStart,
     cropBottom: a.height - yEnd,
+    cropLeft: xStart,
+    cropRight: a.width - xEnd,
   };
 }
 
