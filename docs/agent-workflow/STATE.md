@@ -198,6 +198,15 @@ User asks (verbatim): "Nâng cấp thêm đi kiểu với lại tôi thấy là 
 | Fit-to-viewport audit + rebalance + upgrades | Devin UI owner `aurora-luminous-portfolio` | dispatching on run_ef8c9f1b8a92 |
 
 
+
+## Three-zone descent intro wave, 07/12/2026
+
+User: "Intro ngoài cái nước chưa có gì đặc sắc lắm". Leader offered 4 signature directions; user picked exactly one: **"3 vùng nước biến đổi"** — sunlit shallows → twilight (marine snow/bioluminescent) → midnight deep (instrument as abyss light source), continuous transitions, escalation with depth. Intro-only wave; all deployed contracts stand.
+
+| Assignment | Owner | Status |
+| --- | --- | --- |
+| Three-zone descent intro | Devin UI owner `aurora-luminous-portfolio` | dispatching on run_ef8c9f1b8a92 |
+
 ## Verification ledger — viewport-fit wave closed 07/12/2026
 
 - `1a4792d` fit-rebalance deployed; independent acceptance caught regressions (42px targets, padding collapse, panel overflow); repair `364d296` merged as `668d271` and deployed; targeted acceptance on exact `668d271`: **58/0 PASS** — 44px post-transform floors all widths, padding 52-58px, panels inside HUD-free viewport, wheel 6/6+6/6 VI+EN, zero errors. Evidence `.tmp/acceptance-668d271-final-combined-report.json` (tester workspace). Harness `7b87397`.
