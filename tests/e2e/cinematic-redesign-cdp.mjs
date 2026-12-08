@@ -253,8 +253,9 @@ function validateHarnessAgainstSourceContract() {
     if (!oceanSource.includes(token)) throw new Error(`three-zone ocean atmosphere runtime contract missing ${token}`);
   }
   const globalCssSource = fs.readFileSync(path.join(sourceRoot, 'src/styles/global.css'), 'utf8');
+  const introCssSource = fs.readFileSync(path.join(sourceRoot, 'src/styles/intro.css'), 'utf8');
   for (const token of ['intro-zone-light--sun', 'intro-zone-light--twilight', 'intro-zone-light--midnight', 'intro-marine-snow', 'intro-bioluminescence', 'intro-abyss-motes', 'intro-marine-snow-drift', 'intro-bioluminescent-pulse', 'intro-abyss-mote-fall', '--zone-sunlight', '--zone-twilight', '--zone-midnight', '--abyss-glow']) {
-    if (!globalCssSource.includes(token)) throw new Error(`three-zone ocean atmosphere CSS contract missing ${token}`);
+    if (!introCssSource.includes(token)) throw new Error(`three-zone ocean atmosphere CSS contract missing ${token}`);
   }
   const interiorOceanSource = fs.readFileSync(path.join(sourceRoot, 'src/components/InteriorOcean.tsx'), 'utf8');
   for (const token of ['interior-ocean__rays', 'interior-ocean__caustics', 'interior-ocean__snow', 'interior-ocean__biolume', 'aria-hidden']) {
@@ -262,8 +263,11 @@ function validateHarnessAgainstSourceContract() {
   }
   const appSource = fs.readFileSync(path.join(sourceRoot, 'src/App.tsx'), 'utf8');
   if (!appSource.includes('<InteriorOcean />')) throw new Error('post-intro InteriorOcean is not mounted in the cinematic shell');
+  const interiorMotionCssSource = ['global.css', 'hero.css', 'interior-ocean.css', 'automation.css']
+    .map((file) => fs.readFileSync(path.join(sourceRoot, 'src/styles', file), 'utf8'))
+    .join('\n');
   for (const token of ['interior-ray-breathe', 'interior-caustic-drift', 'interior-snow-drift', 'interior-biolume-pulse', '--pointer-x-percent', '--pointer-energy', 'automation-flow-cards__current', 'automation-packet-flow', 'automation-node__core', 'prefers-reduced-motion: reduce']) {
-    if (!globalCssSource.includes(token)) throw new Error(`interior richness CSS contract missing ${token}`);
+    if (!interiorMotionCssSource.includes(token)) throw new Error(`interior richness CSS contract missing ${token}`);
   }
   const pointerSource = fs.readFileSync(path.join(sourceRoot, 'src/components/usePointerChoreography.ts'), 'utf8');
   for (const token of ['--pointer-x-percent', '--pointer-y-percent', '--pointer-energy', 'finePointerQuery', 'reducedMotionQuery', 'removeProperty']) {
@@ -6955,7 +6959,9 @@ async function runFallbackViewport({ label, width, height, mobile, mode }) {
 
 async function testViewportFitSourceContract(results) {
   await attempt(results, 'production:viewport-fit-target-size-source-contract', async () => {
-    const globalCss = fs.readFileSync(path.join(sourceRoot, 'src/styles/global.css'), 'utf8');
+    const controlCss = ['global.css', 'feature.css', 'automation.css']
+      .map((file) => fs.readFileSync(path.join(sourceRoot, 'src/styles', file), 'utf8'))
+      .join('\n');
     const archiveCss = fs.readFileSync(path.join(sourceRoot, 'src/styles/system-archive.css'), 'utf8');
     const issues = [];
     const archiveBase = /\.archive-action\s*\{[^}]*min-height:\s*48px/.test(archiveCss);
@@ -6968,14 +6974,14 @@ async function testViewportFitSourceContract(results) {
       .filter((value) => value < 44);
     if (reducedArchiveHeights.length > 0) issues.push(`archive-action media/base rules reduce min-height below 44px: ${reducedArchiveHeights.join(', ')}`);
     const featureControlRule = /\.feature-controls\s+button\s*\{([^}]*)\}/g;
-    const featureControlBodies = [...globalCss.matchAll(featureControlRule)].map((match) => match[1]);
+    const featureControlBodies = [...controlCss.matchAll(featureControlRule)].map((match) => match[1]);
     const smallFeatureControls = featureControlBodies.filter((body) => {
       const width = /width:\s*([\d.]+)px/.exec(body);
       const height = /height:\s*([\d.]+)px/.exec(body);
       return (width && Number(width[1]) < 44) || (height && Number(height[1]) < 44);
     });
     if (smallFeatureControls.length > 0) issues.push('feature sequence controls are authored below 44x44px in a desktop/media rule');
-    const automationTabRules = [...globalCss.matchAll(/\.automation-system-tabs\s+button\s*\{([^}]*)\}/g)].map((match) => match[1]);
+    const automationTabRules = [...controlCss.matchAll(/\.automation-system-tabs\s+button\s*\{([^}]*)\}/g)].map((match) => match[1]);
     const smallAutomationTabs = automationTabRules.filter((body) => {
       const minHeight = /min-height:\s*([\d.]+)px/.exec(body);
       return minHeight && Number(minHeight[1]) < 44;
