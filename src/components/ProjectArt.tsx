@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { useLanguage } from '../content/language';
 import type { Language } from '../content/language';
 import type { LocalizedText, ProjectContent, ProjectId } from '../content/types';
@@ -122,7 +123,8 @@ export function ProjectArt({ project, featured = false }: { project: ProjectCont
   const ui = artifactInterfaceCopy[project.id];
   return (
     <figure className="project-visual aurora-artifact" data-artifact={project.id} data-tilt data-sheen>
-      <div className="artifact-window" aria-hidden="true">
+      <div className="artifact-window" aria-hidden="true"
+        style={project.visualAsset ? { '--capture-aspect': `${project.visualAsset.width} / ${project.visualAsset.height}` } as CSSProperties : undefined}>
         {project.visualAsset ? (
           <div className="artifact-realshot">
             <img src={project.visualAsset.src} width={project.visualAsset.width} height={project.visualAsset.height}

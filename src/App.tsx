@@ -374,7 +374,12 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
       const heroNode = document.getElementById('hero');
       if (heroNode) {
         const heroRect = heroNode.getBoundingClientRect();
-        const exitShift = Math.max(0, Math.min(window.innerHeight * 0.26, (window.innerHeight - heroRect.bottom) * 0.52));
+        const heroCopy = heroNode.querySelector<HTMLElement>('.film-hero-copy');
+        let copyBottom = 0;
+        for (let node: HTMLElement | null = heroCopy; node && node !== heroNode; node = node.offsetParent as HTMLElement | null) copyBottom += node.offsetTop;
+        if (heroCopy) copyBottom += heroCopy.offsetHeight;
+        const copyRoom = heroCopy ? Math.max(0, heroNode.clientHeight - copyBottom - 24) : Infinity;
+        const exitShift = Math.max(0, Math.min(window.innerHeight * 0.26, copyRoom, (window.innerHeight - heroRect.bottom) * 0.52));
         const exitProgress = Math.max(0, Math.min(1, exitShift / Math.max(1, window.innerHeight * 0.26)));
         heroNode.style.setProperty('--hero-exit-y', `${exitShift.toFixed(2)}px`);
         heroNode.style.setProperty('--hero-exit-scale', (1 - exitProgress * 0.065).toFixed(4));

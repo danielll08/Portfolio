@@ -77,6 +77,11 @@ function clamp01(value: number) {
   return clamp(value, 0, 1);
 }
 
+/** Depth blur weight: fully resolved (0) once a layer is ~72% clear, so content is crisp before it is readable. */
+export function depthBlurEase(clarity: number) {
+  return Math.pow(1 - clamp01(clarity / 0.72), 2.4);
+}
+
 export function getScrollStagingState(enter: number, exit: number, focus: number, reducedMotion = false): ScrollStagingState {
   if (reducedMotion) return 'static';
   if (enter <= 0.001) return 'before';
@@ -102,7 +107,7 @@ export function createScrollLayerFrame(depth: ScrollLayerDepth, chapter: ScrollC
     y: focusOffset * intensity * 72 * lag + frame.velocity * intensity * 22 * lag,
     scale: 1 + chapter.focus * Math.abs(intensity) * scaleResponse,
     opacity: clamp01((depth.opacity ?? 1) * (0.72 + chapter.clarity * 0.28)),
-    blur: (1 - chapter.clarity) * Math.abs(intensity) * 2.4,
+    blur: depthBlurEase(chapter.clarity) * Math.abs(intensity) * 2.4,
   };
 }
 

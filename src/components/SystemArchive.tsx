@@ -3,7 +3,7 @@ import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { formatCopy, useLanguage } from '../content/language';
 import type { ProjectId } from '../content/types';
 import type { SystemArchiveProps } from './system-archive-contract';
-import { useScrollCinematicEngine } from './scroll-engine';
+import { useScrollCinematicEngine, depthBlurEase } from './scroll-engine';
 import type { ScrollEngineFrame } from './scroll-engine';
 import {
   cinematicSceneElement,
@@ -135,12 +135,12 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
       '--archive-scene-speed': cssNumber(speed),
       '--archive-scene-copy-y': cssPx((entering * 48 - exit * 22 + copyLag + momentum * 4.5) * spaceScale),
       '--archive-scene-copy-scale': cssNumber(1 + clarity * 0.01, 4),
-      '--archive-scene-copy-blur': cssPx((1 - clarity) * 1.8 + copyBlur),
+      '--archive-scene-copy-blur': cssPx(depthBlurEase(clarity) * 1.8 + copyBlur),
       '--archive-scene-ledger-y': cssPx((entering * 64 - exit * 30 + ledgerLag + momentum * 8) * spaceScale),
       '--archive-scene-ledger-scale': cssNumber(0.962 + detailStage * 0.038, 4),
       '--archive-scene-detail-y': cssPx(((1 - detailStage) * 108 - exit * 42 + detailLag + momentum * 12) * spaceScale),
       '--archive-scene-detail-scale': cssNumber(0.972 + detailStage * 0.028, 4),
-      '--archive-scene-detail-blur': cssPx((1 - clarity) * 2.8 + detailBlur),
+      '--archive-scene-detail-blur': cssPx(depthBlurEase(clarity) * 2.8 + detailBlur),
       '--archive-scene-detail-open': cssNumber(detailStage),
       '--archive-scene-detail-rotate': cssNumber((1 - detailStage) * 4.8, 3),
       '--archive-scene-scan-x': `${(-24 + enter * 142).toFixed(2)}%`,
