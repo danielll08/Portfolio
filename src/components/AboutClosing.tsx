@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { useLanguage } from '../content/language';
 import { profile } from '../content/profile';
 import { FilmIcon } from './FilmIcon';
@@ -18,6 +19,35 @@ import {
   waterOut,
 } from './interior-scroll-choreography';
 import '../styles/system-archive.css';
+
+function contactUnit(index: number, salt: number) {
+  const value = Math.sin(index * 12.9898 + salt * 78.233) * 43758.5453;
+  return value - Math.floor(value);
+}
+
+const contactMotes = Array.from({ length: 14 }, (_, index) => ({
+  x: 6 + contactUnit(index + 1, 5.3) * 88,
+  y: 12 + contactUnit(index + 1, 8.7) * 78,
+  size: 2.8 + contactUnit(index + 1, 12.1) * 6.4,
+  blur: 0.9 + contactUnit(index + 1, 15.5) * 2.6,
+  alpha: 0.22 + contactUnit(index + 1, 18.9) * 0.36,
+  duration: 9.5 + contactUnit(index + 1, 22.3) * 9.5,
+  delay: -contactUnit(index + 1, 25.7) * 16,
+  drift: -2.4 + contactUnit(index + 1, 29.1) * 4.8,
+}));
+
+function contactMoteStyle(mote: (typeof contactMotes)[number]): CSSProperties {
+  return {
+    '--mote-x': `${mote.x.toFixed(2)}%`,
+    '--mote-y': `${mote.y.toFixed(2)}%`,
+    '--mote-size': `${mote.size.toFixed(1)}px`,
+    '--mote-blur': `${mote.blur.toFixed(1)}px`,
+    '--mote-alpha': mote.alpha.toFixed(3),
+    '--mote-duration': `${mote.duration.toFixed(1)}s`,
+    '--mote-delay': `${mote.delay.toFixed(1)}s`,
+    '--mote-drift': `${mote.drift.toFixed(2)}vw`,
+  } as CSSProperties;
+}
 
 function useVietnamTime(locale: string) {
   const [time, setTime] = useState('--:--:--');
@@ -90,6 +120,8 @@ export function AboutClosing({ cinematic = false }: { cinematic?: boolean }) {
       '--contact-final-lock': cssNumber(finalLock),
       '--contact-aperture-rotate': cssNumber((1 - resolution) * -18, 3),
       '--contact-cta-glow': cssNumber(clamp01(0.2 + finalLock * 0.68 + speed * 0.12)),
+      '--contact-caustic-x': `${(-10 + enter * 20 + velocity * 5).toFixed(2)}%`,
+      '--contact-horizon-y': cssPx((entering * 36 + momentum * 8) * spaceScale),
     });
   }, []);
 
@@ -110,6 +142,10 @@ export function AboutClosing({ cinematic = false }: { cinematic?: boolean }) {
     <section className="about-closing" id="loi-ket" aria-labelledby="about-title" data-motion-panel="contact">
       <div className="about-resolution-field" aria-hidden="true">
         <i /><i /><i /><b />
+        <div className="about-resolution-caustic"><span /><span /></div>
+        <div className="about-resolution-motes">
+          {contactMotes.map((mote, index) => <span key={index} style={contactMoteStyle(mote)} />)}
+        </div>
       </div>
       <div className="about-statement" data-motion-item="copy">
         <h2 id="about-title">{copy.contact.title}</h2>
@@ -158,7 +194,7 @@ export function AboutClosing({ cinematic = false }: { cinematic?: boolean }) {
           </div>
           <div>
             <dt>{copy.contact.vietnamTime}</dt>
-            <dd>{vietnamTime}</dd>
+            <dd className="about-live-time"><span className="about-live-dot" aria-hidden="true" />{vietnamTime}</dd>
           </div>
           <div>
             <dt>{copy.contact.portfolioMeta}</dt>

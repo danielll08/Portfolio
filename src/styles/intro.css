@@ -2912,7 +2912,104 @@
   .intro-capture-shimmer,
   .intro-depth-gauge__dot,
   .intro-crescendo i,
-  .intro-handoff-bloom i {
+  .intro-handoff-bloom i,
+  .intro-fine-silt i,
+  .intro-velocity-shimmer i {
     animation: none !important;
+  }
+
+  .intro-velocity-shimmer,
+  .intro-fine-silt {
+    opacity: 0.14 !important;
+    transform: none !important;
+  }
+}
+
+/* Luminous depth enrichment: fine suspended silt stratum & velocity-reactive refraction shimmer. */
+.intro-fine-silt {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: calc(0.28 + var(--zone-sunlight, 1) * 0.24 + var(--zone-twilight, 0) * 0.36 + var(--zone-midnight, 0) * 0.16);
+  filter: blur(0.65px);
+}
+
+.intro-fine-silt i {
+  position: absolute;
+  left: var(--mote-x);
+  top: var(--mote-y);
+  width: calc(var(--mote-size) * 0.52);
+  height: calc(var(--mote-size) * 0.52);
+  border-radius: 999px;
+  background: radial-gradient(circle, rgb(242 248 255 / 0.92), rgb(111 200 255 / 0.32) 65%, transparent);
+  opacity: calc(var(--mote-alpha) * 0.68);
+  animation: intro-fine-silt-drift calc(var(--mote-duration) * 1.45) linear var(--mote-delay) infinite;
+}
+
+@keyframes intro-fine-silt-drift {
+  0% { transform: translate3d(0, 12vh, 0); opacity: 0; }
+  15%, 82% { opacity: calc(var(--mote-alpha) * 0.72); }
+  100% { transform: translate3d(var(--mote-drift), -18vh, 0); opacity: 0; }
+}
+
+.intro-velocity-shimmer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  opacity: calc(0.12 + var(--intro-flow-energy, 0) * 0.44 + var(--zone-transition-pulse, 0) * 0.34);
+}
+
+.intro-velocity-shimmer i {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.intro-velocity-shimmer i:nth-child(1) {
+  background:
+    repeating-linear-gradient(
+      0deg,
+      transparent 0 5px,
+      rgb(111 200 255 / 0.028) 6px,
+      transparent 7px 14px
+    );
+  mask-image: radial-gradient(ellipse at 50% 50%, transparent 42%, rgb(0 0 0 / 0.78) 88%, #000 100%);
+  transform: translate3d(0, calc(var(--intro-current-y, 0px) * 0.45), 0);
+}
+
+.intro-velocity-shimmer i:nth-child(2) {
+  inset: -12% -18%;
+  background:
+    linear-gradient(
+      104deg,
+      transparent 28%,
+      rgb(231 245 255 / 0.045) 45%,
+      rgb(111 200 255 / 0.11) 50%,
+      rgb(72 150 255 / 0.04) 55%,
+      transparent 72%
+    );
+  filter: blur(6px);
+  animation: intro-refraction-sweep 7.6s ease-in-out infinite alternate;
+}
+
+@keyframes intro-refraction-sweep {
+  0% { transform: translate3d(-14%, -3%, 0) skewX(-6deg); }
+  100% { transform: translate3d(14%, 3%, 0) skewX(4deg); }
+}
+
+.intro-depth-gauge__zone {
+  box-shadow: 0 0 calc(8px + var(--zone-transition-pulse, 0) * 14px) rgb(111 200 255 / calc(0.24 + var(--zone-transition-pulse, 0) * 0.42));
+}
+
+@media (max-width: 720px) {
+  .intro-fine-silt i:nth-child(n+15) {
+    display: none;
+  }
+
+  .intro-velocity-shimmer i:nth-child(1) {
+    opacity: 0.55;
   }
 }

@@ -119,6 +119,7 @@ function makeIntroDensityWaves(count: number, salt: number): IntroDensityWaveSpe
 }
 
 const marineSnowMotes = makeIntroMotes(48, 3.1);
+const fineSiltMotes = makeIntroMotes(28, 47.3);
 const bioluminescentMotes = makeIntroMotes(32, 9.4);
 const abyssMotes = makeIntroMotes(24, 15.8);
 const currentStreaks = makeIntroStreaks(24, 21.6);
@@ -422,16 +423,19 @@ void main() {
   float shaftA = exp(-pow((uv.x - 0.22 + uv.y * 0.18 + (rayNoise - 0.5) * (0.035 + uEnergy * 0.028) + uSignedFlow * uEnergy * 0.018) * 25.0, 2.0));
   float shaftB = exp(-pow((uv.x - 0.52 + uv.y * 0.1 + (rayNoise2 - 0.5) * (0.045 + uEnergy * 0.032) + uSignedFlow * uEnergy * 0.012) * 33.0, 2.0));
   float shaftC = exp(-pow((uv.x - 0.78 + uv.y * 0.24 + (rayNoise - 0.5) * (0.035 + uEnergy * 0.026) + uSignedFlow * uEnergy * 0.02) * 28.0, 2.0));
+  float shaftD = exp(-pow((uv.x - 0.36 + uv.y * 0.14 + sin(t * 0.19) * 0.016 + (rayNoise2 - 0.5) * 0.032) * 38.0, 2.0));
+  float shaftE = exp(-pow((uv.x - 0.66 + uv.y * 0.21 - cos(t * 0.15) * 0.018 + (rayNoise - 0.5) * 0.036) * 35.0, 2.0));
   float shallowTransition = exp(-pow((descent - 0.315) * 13.0, 2.0));
   float midnightTransition = exp(-pow((descent - 0.665) * 14.0, 2.0));
-  float rayPresence = sunZone + twilightZone * 0.34 + shallowTransition * 0.22;
-  float rayFade = pow(max(uv.y, 0.0), 1.18) * rayPresence;
+  float rayPresence = sunZone + twilightZone * 0.38 + shallowTransition * 0.26;
+  float rayFade = pow(max(uv.y, 0.0), 1.15) * rayPresence;
   float rayFlicker = 0.7 + 0.3 * noise(vec2(t * 0.08 + uFlowPhase * 0.05, uv.x * 2.0));
   rayFlicker *= 0.86 + 0.14 * sin((t + uFlowPhase * 0.4) * 0.31 + uv.x * 9.0);
   vec3 shallowRayColor = vec3(0.24, 0.68, 1.0);
-  vec3 twilightRayColor = vec3(0.08, 0.38, 0.92);
+  vec3 twilightRayColor = vec3(0.11, 0.42, 0.94);
   vec3 rayColor = mix(shallowRayColor, twilightRayColor, clamp(twilightZone + midnightZone, 0.0, 1.0));
-  vec3 rays = rayColor * (shaftA * 0.95 + shaftB * 0.68 + shaftC * 0.54) * rayFade * rayFlicker * (1.32 + sunZone * 0.52 + shallowTransition * 0.32 + uEnergy * 0.22);
+  vec3 rays = rayColor * (shaftA * 0.95 + shaftB * 0.68 + shaftC * 0.54 + shaftD * 0.42 + shaftE * 0.36) * rayFade * rayFlicker * (1.36 + sunZone * 0.54 + shallowTransition * 0.34 + uEnergy * 0.24);
+  rays += vec3(0.56, 0.88, 1.0) * (shaftD * 0.22 + shaftE * 0.18) * pow(max(uv.y, 0.0), 1.65) * (sunZone * 0.65 + shallowTransition * 0.45) * rayFlicker;
 
   float causticTime = t * 0.42 + uFlowPhase * (0.34 + uEnergy * 0.62);
   float causticWarp = fbm(p * (6.4 + uEnergy * 1.6) + vec2(causticTime * 0.105 + uSignedFlow * uEnergy * 0.34, -causticTime * 0.072)) * (1.1 + uEnergy * 0.52);
@@ -453,17 +457,27 @@ void main() {
   marineSnow *= snowPresence;
   float bioluminescence = bioluminescentLayer(p, 15.0, 0.012, 2.15, 173.0, 0.78) * 0.9;
   bioluminescence += bioluminescentLayer(p, 26.0, 0.019, 3.1, 197.0, 0.84) * 0.7;
-  bioluminescence *= twilightZone * (1.0 - midnightZone * 0.38) + midnightZone * 0.16;
+  float microPlankton = bioluminescentLayer(p, 42.0, 0.014, 2.6, 251.0, 0.86) * 0.55;
+  bioluminescence *= twilightZone * (1.0 - midnightZone * 0.38) + midnightZone * 0.22;
+  microPlankton *= twilightZone * 0.85 + midnightZone * 0.72 + midnightTransition * 0.45;
   float nearLife = nearLifeLayer(p, 5.8, 0.009, 1.7, 229.0, 0.72);
   nearLife *= 0.2 + sunZone * 0.16 + twilightZone * 0.54 + midnightZone * 0.34 + uEnergy * 0.22;
   float densitySheet = pow(max(0.0, sin((uv.y * 9.5 - descent * 15.0) + noise(vec2(uv.x * 3.0, descent * 5.0)) * 2.4)), 8.0);
   densitySheet *= 0.18 + shallowTransition * 0.34 + midnightTransition * 0.42 + twilightZone * 0.18;
+  float zoneBloomRadius = length(p * vec2(0.88, 1.15));
+  float shallowBloom = exp(-abs(zoneBloomRadius - (0.34 + shallowTransition * 0.18)) * 9.5) * shallowTransition;
+  float midnightBloom = exp(-abs(zoneBloomRadius - (0.28 + midnightTransition * 0.22)) * 10.5) * midnightTransition;
+  float thermoclineRibbon = exp(-pow((uv.y - (0.58 - shallowTransition * 0.14 + sin(uv.x * 5.0 + t * 0.4) * 0.025)) * 11.0, 2.0)) * (shallowTransition * 0.85 + midnightTransition * 0.65);
   water += vec3(0.5, 0.78, 1.0) * particles * (0.22 + rayFade * 0.9);
   water += vec3(0.58, 0.78, 0.96) * marineSnow * (0.18 + twilightZone * 0.39 + midnightZone * 0.14);
-  water += vec3(0.12, 0.68, 1.0) * bioluminescence * 0.84;
-  water += vec3(0.58, 0.88, 1.0) * bioluminescence * 0.34;
+  water += vec3(0.12, 0.68, 1.0) * bioluminescence * 0.88;
+  water += vec3(0.58, 0.88, 1.0) * bioluminescence * 0.36;
+  water += vec3(0.32, 0.84, 1.0) * microPlankton * 0.72;
   water += vec3(0.42, 0.72, 1.0) * nearLife * (0.34 + midnightZone * 0.16);
-  water += vec3(0.12, 0.38, 0.76) * densitySheet * 0.09;
+  water += vec3(0.12, 0.38, 0.76) * densitySheet * 0.1;
+  water += vec3(0.34, 0.78, 1.0) * shallowBloom * 0.22;
+  water += vec3(0.18, 0.56, 1.0) * midnightBloom * 0.2;
+  water += vec3(0.28, 0.72, 1.0) * thermoclineRibbon * 0.14;
   water += rays;
 
   float abyssCore = exp(-dot(p * vec2(1.05, 1.32), p * vec2(1.05, 1.32)) * 2.4);
@@ -957,10 +971,12 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
         <div className="intro-zone-light intro-zone-light--midnight"><i /></div>
       </div>
       <div className="intro-caustic-field" aria-hidden="true"><i /><i /></div>
+      <div className="intro-velocity-shimmer" aria-hidden="true"><i /><i /></div>
       <div className="intro-current-streaks" aria-hidden="true">
         {currentStreaks.map((streak, index) => <i key={index} style={introStreakStyle(streak)} />)}
       </div>
       <div className="intro-zone-particulates" aria-hidden="true">
+        <div className="intro-fine-silt">{fineSiltMotes.map((mote, index) => <i key={index} style={introMoteStyle(mote)} />)}</div>
         <div className="intro-marine-snow">{marineSnowMotes.map((mote, index) => <i key={index} style={introMoteStyle(mote)} />)}</div>
         <div className="intro-bioluminescence">{bioluminescentMotes.map((mote, index) => <i key={index} style={introMoteStyle(mote)} />)}</div>
         <div className="intro-abyss-motes">{abyssMotes.map((mote, index) => <i key={index} style={introMoteStyle(mote)} />)}</div>

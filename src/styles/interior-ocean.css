@@ -106,12 +106,12 @@
   --ocean-depth-gradient: 0.2;
 }
 
-.cinematic-shell[data-active-chapter='hero']:not([data-booting]) .interior-ocean { opacity: 0.62; }
-.cinematic-shell[data-active-chapter='project-index']:not([data-booting]) .interior-ocean { opacity: 0.46; }
-.cinematic-shell[data-active-chapter='project-feature']:not([data-booting]) .interior-ocean { opacity: 0.43; }
-.cinematic-shell[data-active-chapter='automation']:not([data-booting]) .interior-ocean { opacity: 0.55; }
-.cinematic-shell[data-active-chapter='systems']:not([data-booting]) .interior-ocean { opacity: 0.5; }
-.cinematic-shell[data-active-chapter='contact']:not([data-booting]) .interior-ocean { opacity: 0.6; }
+.cinematic-shell[data-active-chapter='hero']:not([data-booting]) .interior-ocean { opacity: 0.74; }
+.cinematic-shell[data-active-chapter='project-index']:not([data-booting]) .interior-ocean { opacity: 0.58; }
+.cinematic-shell[data-active-chapter='project-feature']:not([data-booting]) .interior-ocean { opacity: 0.54; }
+.cinematic-shell[data-active-chapter='automation']:not([data-booting]) .interior-ocean { opacity: 0.66; }
+.cinematic-shell[data-active-chapter='systems']:not([data-booting]) .interior-ocean { opacity: 0.62; }
+.cinematic-shell[data-active-chapter='contact']:not([data-booting]) .interior-ocean { opacity: 0.72; }
 
 .interior-ocean__depth {
   filter: blur(var(--ocean-haze-blur));
@@ -182,17 +182,216 @@
 }
 
 @media (max-width: 720px) {
-  .cinematic-shell[data-active-chapter='hero']:not([data-booting]) .interior-ocean { opacity: 0.5; }
-  .cinematic-shell[data-active-chapter='project-index']:not([data-booting]) .interior-ocean { opacity: 0.38; }
-  .cinematic-shell[data-active-chapter='project-feature']:not([data-booting]) .interior-ocean { opacity: 0.36; }
-  .cinematic-shell[data-active-chapter='automation']:not([data-booting]) .interior-ocean { opacity: 0.44; }
-  .cinematic-shell[data-active-chapter='systems']:not([data-booting]) .interior-ocean { opacity: 0.42; }
-  .cinematic-shell[data-active-chapter='contact']:not([data-booting]) .interior-ocean { opacity: 0.5; }
+  .cinematic-shell[data-active-chapter='hero']:not([data-booting]) .interior-ocean { opacity: 0.58; }
+  .cinematic-shell[data-active-chapter='project-index']:not([data-booting]) .interior-ocean { opacity: 0.46; }
+  .cinematic-shell[data-active-chapter='project-feature']:not([data-booting]) .interior-ocean { opacity: 0.44; }
+  .cinematic-shell[data-active-chapter='automation']:not([data-booting]) .interior-ocean { opacity: 0.52; }
+  .cinematic-shell[data-active-chapter='systems']:not([data-booting]) .interior-ocean { opacity: 0.5; }
+  .cinematic-shell[data-active-chapter='contact']:not([data-booting]) .interior-ocean { opacity: 0.58; }
+}
+
+/* Enriched luminous strata: varied god-rays, zone-transition blooms, velocity shimmer, fine silt & bokeh bioluminescence. */
+.interior-ocean {
+  --ocean-silt-shift: 0px;
+  --ocean-bokeh-shift: 0px;
+  --ocean-zone-bloom: 0;
+  --ocean-shimmer-opacity: 0.14;
+}
+
+.interior-ocean__bloom,
+.interior-ocean__shimmer,
+.interior-ocean__silt,
+.interior-ocean__bokeh,
+.interior-ocean__grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.interior-ocean__rays i:nth-child(4) {
+  left: 22%;
+  width: clamp(110px, 14vw, 240px);
+  background: linear-gradient(180deg, rgb(231 245 255 / 0.18), rgb(111 200 255 / 0.08) 44%, transparent 86%);
+  transform: rotate(9deg);
+  opacity: calc(0.28 + (1 - var(--ocean-depth)) * 0.24);
+  animation-delay: -3.2s;
+  animation-duration: 16s;
+}
+
+.interior-ocean__rays i:nth-child(5) {
+  left: 69%;
+  width: clamp(120px, 16vw, 260px);
+  background: linear-gradient(180deg, rgb(186 226 255 / 0.16), rgb(82 162 255 / 0.075) 46%, transparent 84%);
+  transform: rotate(-8deg);
+  opacity: calc(0.24 + (1 - var(--ocean-depth)) * 0.22);
+  animation-delay: -9.5s;
+  animation-duration: 19s;
+}
+
+.interior-ocean__caustics i:nth-child(3) {
+  position: absolute;
+  inset: -14% -10%;
+  background:
+    repeating-linear-gradient(
+      118deg,
+      transparent 0 58px,
+      rgb(111 200 255 / 0.05) 62px 66px,
+      rgb(231 245 255 / 0.04) 68px 70px,
+      transparent 76px 148px
+    );
+  mix-blend-mode: screen;
+  filter: blur(2.4px);
+  opacity: 0.44;
+  animation: ocean-caustic-ribbon 22s ease-in-out infinite alternate;
+}
+
+@keyframes ocean-caustic-ribbon {
+  0% { transform: translate3d(-4%, -2%, 0) scale(1.02); }
+  100% { transform: translate3d(4%, 3%, 0) scale(1.07); }
+}
+
+.interior-ocean__bloom {
+  opacity: var(--ocean-zone-bloom);
+  mix-blend-mode: screen;
+  transition: opacity 220ms linear;
+}
+
+.interior-ocean__bloom i {
+  position: absolute;
+  inset: -8% -6%;
+  pointer-events: none;
+}
+
+.interior-ocean__bloom i:nth-child(1) {
+  background:
+    radial-gradient(ellipse at 50% 18%, rgb(111 200 255 / 0.2), transparent 52%),
+    radial-gradient(ellipse at 78% 72%, rgb(72 150 255 / 0.14), transparent 46%);
+  filter: blur(18px);
+}
+
+.interior-ocean__bloom i:nth-child(2) {
+  top: 46%;
+  bottom: auto;
+  height: 1px;
+  left: -8%;
+  right: -8%;
+  background: linear-gradient(90deg, transparent, rgb(111 200 255 / 0.22) 28%, rgb(231 245 255 / 0.32) 50%, rgb(111 200 255 / 0.2) 72%, transparent);
+  box-shadow: 0 0 26px rgb(111 200 255 / 0.24);
+  transform: translate3d(0, var(--ocean-current-shift), 0);
+}
+
+.interior-ocean__shimmer {
+  opacity: var(--ocean-shimmer-opacity);
+  mix-blend-mode: screen;
+}
+
+.interior-ocean__shimmer i {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.interior-ocean__shimmer i:nth-child(1) {
+  background:
+    repeating-linear-gradient(
+      0deg,
+      transparent 0 6px,
+      rgb(111 200 255 / 0.024) 7px,
+      transparent 8px 18px
+    );
+  mask-image: radial-gradient(ellipse at 50% 50%, rgb(0 0 0 / 0.15) 26%, rgb(0 0 0 / 0.85) 84%, #000 100%);
+  transform: translate3d(0, calc(var(--ocean-snow-shift) * 0.4), 0);
+}
+
+.interior-ocean__shimmer i:nth-child(2) {
+  inset: -10% -20%;
+  background: linear-gradient(106deg, transparent 30%, rgb(231 245 255 / 0.04) 46%, rgb(111 200 255 / 0.095) 51%, transparent 66%);
+  filter: blur(6px);
+  transform: translate3d(var(--ocean-current-shift), 0, 0) skewX(-7deg);
+}
+
+.interior-ocean__silt {
+  opacity: calc(var(--ocean-snow-opacity) * 0.72);
+  transform: translate3d(0, var(--ocean-silt-shift), 0);
+}
+
+.interior-ocean__silt i {
+  position: absolute;
+  left: var(--mote-x);
+  top: var(--mote-y);
+  width: calc(var(--mote-size) * 0.55);
+  height: calc(var(--mote-size) * 0.55);
+  border-radius: 999px;
+  background: rgb(224 242 255 / 0.75);
+  opacity: calc(var(--mote-alpha) * 0.65);
+  animation: ocean-silt-float calc(var(--mote-duration) * 1.45) linear var(--mote-delay) infinite;
+}
+
+@keyframes ocean-silt-float {
+  0% { transform: translate3d(0, 8vh, 0); opacity: 0; }
+  14%, 84% { opacity: calc(var(--mote-alpha) * 0.65); }
+  100% { transform: translate3d(var(--mote-drift), -14vh, 0); opacity: 0; }
+}
+
+.interior-ocean__bokeh {
+  opacity: calc(0.28 + var(--ocean-biolume-opacity) * 0.72);
+  transform: translate3d(var(--ocean-current-shift-inverse), var(--ocean-bokeh-shift), 0);
+  mix-blend-mode: screen;
+}
+
+.interior-ocean__bokeh i {
+  position: absolute;
+  left: var(--mote-x);
+  top: var(--mote-y);
+  width: var(--mote-size);
+  height: var(--mote-size);
+  border-radius: 999px;
+  background: radial-gradient(circle, rgb(231 245 255 / 0.85) 0%, rgb(111 208 255 / 0.52) 42%, rgb(47 123 255 / 0.14) 72%, transparent 100%);
+  filter: blur(var(--mote-blur, 3px));
+  opacity: var(--mote-alpha);
+  animation: ocean-bokeh-drift var(--mote-duration) ease-in-out var(--mote-delay) infinite alternate;
+}
+
+@keyframes ocean-bokeh-drift {
+  0% { transform: translate3d(0, 4vh, 0) scale(0.86); }
+  50% { transform: translate3d(calc(var(--mote-drift) * 0.55), -2vh, 0) scale(1.12); }
+  100% { transform: translate3d(var(--mote-drift), -8vh, 0) scale(0.92); }
+}
+
+.interior-ocean__grain {
+  opacity: 0.042;
+  background-image:
+    radial-gradient(rgb(231 245 255 / 0.7) 0.55px, transparent 0.55px),
+    radial-gradient(rgb(111 200 255 / 0.5) 0.55px, transparent 0.55px);
+  background-size: 26px 26px, 37px 37px;
+  background-position: 0 0, 13px 17px;
+  mix-blend-mode: screen;
+}
+
+@media (max-width: 720px) {
+  .interior-ocean__rays i:nth-child(4),
+  .interior-ocean__rays i:nth-child(5),
+  .interior-ocean__caustics i:nth-child(3),
+  .interior-ocean__silt i:nth-child(n+15),
+  .interior-ocean__bokeh i:nth-child(n+7) {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .interior-ocean__falloff {
-    opacity: 0.2 !important;
+  .interior-ocean__falloff,
+  .interior-ocean__bloom,
+  .interior-ocean__shimmer,
+  .interior-ocean__silt,
+  .interior-ocean__bokeh {
+    opacity: 0.16 !important;
     transform: none !important;
+  }
+
+  .interior-ocean__caustics i,
+  .interior-ocean__silt i,
+  .interior-ocean__bokeh i {
+    animation: none !important;
   }
 }
