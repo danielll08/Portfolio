@@ -118,7 +118,7 @@ export function useScrollMotionSystem() {
       lastT = now;
       const viewport = Math.max(1, window.innerHeight);
       const normalizedVelocity = Math.max(-1, Math.min(1, velocity / 1.45));
-      const parallax = `${(normalizedVelocity * 18).toFixed(2)}px`;
+      const parallax = `${(normalizedVelocity * 28).toFixed(2)}px`;
 
       for (const panel of panels) {
         const rect = panel.getBoundingClientRect();
@@ -132,9 +132,9 @@ export function useScrollMotionSystem() {
         panel.style.setProperty('--motion-exit', exit.toFixed(3));
         panel.style.setProperty('--motion-focus', focus.toFixed(3));
         panel.style.setProperty('--motion-chain', chain.toFixed(3));
-        panel.style.setProperty('--motion-depth-scale', (0.982 + focus * 0.018).toFixed(4));
-        panel.style.setProperty('--motion-panel-opacity', (0.78 + clarity * 0.22).toFixed(3));
-        panel.style.setProperty('--motion-panel-blur', `${((1 - clarity) * 1.1).toFixed(2)}px`);
+        panel.style.setProperty('--motion-depth-scale', (0.945 + focus * 0.055).toFixed(4));
+        panel.style.setProperty('--motion-panel-opacity', (0.74 + clarity * 0.26).toFixed(3));
+        panel.style.setProperty('--motion-panel-blur', `${((1 - clarity) * 2.6).toFixed(2)}px`);
         panel.style.setProperty('--motion-parallax', parallax);
       }
 

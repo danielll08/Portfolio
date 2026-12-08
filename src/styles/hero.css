@@ -11,8 +11,11 @@
 .film-hero-copy {
   position: relative;
   z-index: 1;
-  transform: translate3d(0, var(--hero-exit-y, 0px), 0);
-  will-change: transform;
+  opacity: var(--hero-exit-opacity, 1);
+  filter: blur(var(--hero-exit-blur, 0px));
+  transform: translate3d(0, var(--hero-exit-y, 0px), 0) scale(var(--hero-exit-scale, 1));
+  transform-origin: 18% 62%;
+  will-change: transform, opacity, filter;
   width: min(790px, calc(100vw - var(--film-gutter) - var(--film-gutter) - clamp(0px, 4.5vw, 72px)));
   max-width: 100%;
   margin-left: clamp(0px, 4.5vw, 72px);
@@ -333,8 +336,9 @@
   z-index: 3;
   width: min(76vmin, 760px);
   aspect-ratio: 1;
-  transform: translateY(calc(-52% + (var(--parallax, 0) * 1px))) translate3d(calc((var(--pointer-x-percent, 50%) - 50%) * .022), calc((var(--pointer-y-percent, 50%) - 50%) * .016), 0);
-  filter: saturate(1.2) brightness(calc(1 + var(--pointer-energy, 0) * .12));
+  opacity: var(--hero-instrument-opacity, 1);
+  transform: translateY(calc(-52% + (var(--parallax, 0) * 1px))) translate3d(calc((var(--pointer-x-percent, 50%) - 50%) * .022), calc((var(--pointer-y-percent, 50%) - 50%) * .016), 0) scale(calc(var(--hero-exit-scale, 1) + .018));
+  filter: saturate(1.2) brightness(calc(1 + var(--pointer-energy, 0) * .12)) blur(var(--hero-instrument-blur, 0px));
 }
 
 .film-hero-orbit {

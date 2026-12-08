@@ -5,7 +5,7 @@ import type { ProjectContent, ProjectId } from '../content/types';
 import { machineStepStates, machineStepStatus } from '../scene/materials';
 import { FilmIcon } from './FilmIcon';
 import { ProjectArt } from './ProjectArt';
-import { createScrollLayerFrame, scrollElementIntoView, useScrollCinematicEngine, useScrollSequenceActive } from './useScrollSequence';
+import { scrollElementIntoView, useScrollCinematicEngine, useScrollSequenceActive } from './useScrollSequence';
 
 export function orderLabel(order: number) {
   return String(order).padStart(2, '0');
@@ -88,31 +88,45 @@ export function ProjectFeature({ projects, project, onSelect, onOpen }: {
   useScrollSequenceActive(panelIds, handleSequenceActive);
 
   const handleCinematicFrame = useCallback((frame: import('./scroll-engine').ScrollEngineFrame) => {
-    const depths: Record<string, number> = { artifact: 0.58, copy: 0.26, chain: 0.42, tags: 0.34, action: 0.2 };
+    const layers: Record<string, { depth: number; enter: number; exit: number; cap: number; scale: number; blur: number }> = {
+      title: { depth: 0.3, enter: -48, exit: -38, cap: 72, scale: 0.962, blur: 4.2 },
+      artifact: { depth: 0.62, enter: 84, exit: -64, cap: 88, scale: 0.99, blur: 8.5 },
+      copy: { depth: 0.26, enter: 46, exit: 30, cap: 50, scale: 0.972, blur: 2.8 },
+      tags: { depth: 0.36, enter: 55, exit: 26, cap: 66, scale: 0.968, blur: 2.6 },
+      chain: { depth: 0.48, enter: 67, exit: 20, cap: 78, scale: 0.958, blur: 3.2 },
+      action: { depth: 0.22, enter: 72, exit: 16, cap: 80, scale: 1, blur: 2.4 },
+    };
+    const spaceScale = window.innerWidth <= 720 ? 0.68 : 1;
     for (const chapter of Object.values(frame.chapters)) {
       const panel = document.getElementById(chapter.id);
       if (!panel) continue;
+      const energy = Math.min(1, Math.abs(frame.velocity) / 1.45);
       panel.dataset.sceneState = chapter.state;
       panel.style.setProperty('--scene-progress', chapter.progress.toFixed(3));
       panel.style.setProperty('--scene-focus', chapter.focus.toFixed(3));
       panel.style.setProperty('--scene-clarity', chapter.clarity.toFixed(3));
       panel.style.setProperty('--scene-velocity', frame.velocity.toFixed(3));
-      for (const [kind, depth] of Object.entries(depths)) {
-        const layer = createScrollLayerFrame({ depth }, chapter, frame);
-        const velocityY = Math.max(-7, Math.min(7, frame.velocity * depth * 6 * chapter.clarity));
-        const positionalY = (layer.y - frame.velocity * depth * 22) * (1 - chapter.focus) * 0.58;
-        const yCap = kind === 'artifact' ? 8 : kind === 'copy' ? 10 : 7;
-        const blurCap = kind === 'artifact' ? 0.7 : kind === 'copy' ? 0.28 : 0.38;
-        const yLimitDown = kind === 'artifact' ? Math.min(4, yCap) : yCap;
-        const y = Math.max(-yCap, Math.min(yLimitDown, positionalY + velocityY));
-        const scale = Math.min(1.014, 0.992 + chapter.focus * 0.008 + Math.max(0, layer.scale - 1) * 0.22);
-        const opacity = Math.min(1, 0.86 + chapter.clarity * 0.14);
-        const blur = Math.min(blurCap, layer.blur * (1 - chapter.focus) * 0.32);
+      panel.style.setProperty('--scene-energy', energy.toFixed(3));
+      panel.style.setProperty('--scene-scan-duration', `${(6.4 - energy * 3.15).toFixed(2)}s`);
+      panel.style.setProperty('--scene-glint-duration', `${Math.max(1.8, 4.7 - energy * 2.4).toFixed(2)}s`);
+      const entering = 1 - chapter.enter;
+      for (const [kind, spec] of Object.entries(layers)) {
+        const velocityY = Math.max(-14, Math.min(14, frame.velocity * spec.depth * 18 * chapter.clarity));
+        const positionalY = (entering * spec.enter + chapter.exit * spec.exit) * spaceScale;
+        const y = Math.max(-spec.cap, Math.min(spec.cap, positionalY + velocityY));
+        const scaleFloor = kind === 'artifact' && window.innerWidth <= 720 ? 1 : spec.scale;
+        const scale = Math.min(1.012, scaleFloor + chapter.clarity * (1 - scaleFloor));
+        const opacity = Math.min(1, 0.78 + Math.pow(chapter.clarity, 0.72) * 0.22);
+        const blur = Math.min(spec.blur, Math.pow(1 - chapter.clarity, 0.82) * spec.blur);
+        const captureScale = 1.08 + Math.min(0.16, Math.abs(y) * 0.0015);
+        const laneX = kind === 'artifact' ? (entering * 18 - chapter.exit * 12) * spaceScale : 0;
         for (const item of panel.querySelectorAll<HTMLElement>(`[data-motion-item='${kind}']`)) {
+          item.style.setProperty('--scene-layer-x', `${laneX.toFixed(2)}px`);
           item.style.setProperty('--scene-layer-y', `${y.toFixed(2)}px`);
           item.style.setProperty('--scene-layer-scale', scale.toFixed(4));
           item.style.setProperty('--scene-layer-opacity', opacity.toFixed(3));
           item.style.setProperty('--scene-layer-blur', `${blur.toFixed(2)}px`);
+          item.style.setProperty('--scene-capture-scale', captureScale.toFixed(4));
         }
       }
     }
@@ -174,7 +188,7 @@ export function ProjectFeature({ projects, project, onSelect, onOpen }: {
               <span className="feature-panel__ordinal film-mono" aria-hidden="true">{orderLabel(itemIndex + 1)} / {orderLabel(projects.length)}</span>
               <div className="feature-stage">
                 <div className="feature-plane" aria-hidden="true" />
-                <h3 id={projectFeatureTitleId(item.id)} className="film-title" tabIndex={-1} data-sequence-focus data-motion-item="copy">{item.name}</h3>
+                <h3 id={projectFeatureTitleId(item.id)} className="film-title" tabIndex={-1} data-sequence-focus data-motion-item="title">{item.name}</h3>
                 <div className="feature-artifact-motion" data-motion-item="artifact"><ProjectArt project={item} featured /></div>
               </div>
               <div className="feature-details">

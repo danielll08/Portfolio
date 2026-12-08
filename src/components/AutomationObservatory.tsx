@@ -7,6 +7,7 @@ import { useScrollCinematicEngine } from './scroll-engine';
 import type { ScrollEngineFrame } from './scroll-engine';
 import {
   cinematicSceneElement,
+  clamp,
   clamp01,
   cssNumber,
   cssPx,
@@ -94,27 +95,28 @@ export function AutomationObservatory({ projects }: { projects: ProjectContent[]
         '--scene-flow-energy': cssNumber(flowEnergy),
         '--scene-flow-scale': cssNumber(clamp01(flow * 0.86 + speed * 0.14)),
         '--scene-packet-opacity': cssNumber(clamp01(0.18 + flowEnergy * 0.82)),
-        '--scene-packet-duration': `${(3.15 - speed * 1.35).toFixed(2)}s`,
+        '--scene-packet-duration': `${(3.15 - speed * 1.85).toFixed(2)}s`,
+        '--scene-scan-duration': `${Math.max(1.35, 4.3 - speed * 2.5).toFixed(2)}s`,
         '--scene-input-energy': cssNumber(inputEnergy),
         '--scene-process-energy': cssNumber(processEnergy),
         '--scene-output-energy': cssNumber(outputEnergy),
         '--scene-input-glow': cssNumber(0.16 + inputEnergy * 0.68),
         '--scene-process-glow': cssNumber(0.16 + processEnergy * 0.68),
         '--scene-output-glow': cssNumber(0.16 + outputEnergy * 0.68),
-        '--scene-input-y': cssPx(((1 - inputStage) * 12 + momentum * 2) * spaceScale),
-        '--scene-process-y': cssPx(((1 - processStage) * 16 + momentum * 3) * spaceScale),
-        '--scene-output-y': cssPx(((1 - outputStage) * 20 + momentum * 4) * spaceScale),
+        '--scene-input-y': cssPx(((1 - inputStage) * 22 + momentum * 4) * spaceScale),
+        '--scene-process-y': cssPx(((1 - processStage) * 29 + momentum * 5.5) * spaceScale),
+        '--scene-output-y': cssPx(((1 - outputStage) * 36 + momentum * 7) * spaceScale),
         '--scene-input-tilt': `${(-1.4 + inputStage * 1.4).toFixed(2)}deg`,
         '--scene-process-tilt': `${(1.1 - processStage * 1.1).toFixed(2)}deg`,
         '--scene-output-tilt': `${(-0.8 + outputStage * 0.8).toFixed(2)}deg`,
-        '--scene-copy-y': cssPx((entering * 16 - exit * 9 + copyLag + momentum * 2.2) * spaceScale),
-        '--scene-copy-scale': cssNumber(1 + clarity * 0.006, 4),
-        '--scene-copy-blur': cssPx(Math.min(0.25, (1 - clarity) * 0.22 + copyBlur * 0.55)),
-        '--scene-artifact-y': cssPx((entering * 24 - exit * 13 + artifactLag + momentum * 4.2) * spaceScale),
-        '--scene-artifact-scale': cssNumber(0.984 + focus * 0.016, 4),
-        '--scene-artifact-blur': cssPx(Math.min(0.5, (1 - clarity) * 0.32 + artifactBlur * 0.6)),
-        '--scene-chain-y': cssPx((entering * 18 - exit * 10 + chainLag + momentum * 3) * spaceScale),
-        '--scene-chain-scale': cssNumber(0.988 + clarity * 0.012, 4),
+        '--scene-copy-y': cssPx(clamp((entering * 42 - exit * 34 + copyLag * 1.8 + momentum * 5) * spaceScale, -50, 50)),
+        '--scene-copy-scale': cssNumber(0.968 + clarity * 0.032, 4),
+        '--scene-copy-blur': cssPx(Math.min(3.2, Math.pow(1 - clarity, 0.82) * 2.5 + copyBlur * 1.1)),
+        '--scene-artifact-y': cssPx(clamp((entering * 82 - exit * 24 + artifactLag * 1.65 + momentum * 9) * spaceScale, -78, 92)),
+        '--scene-artifact-scale': cssNumber(0.94 + clarity * 0.06, 4),
+        '--scene-artifact-blur': cssPx(Math.min(8.5, Math.pow(1 - clarity, 0.82) * 6.8 + artifactBlur * 1.6)),
+        '--scene-chain-y': cssPx(clamp((entering * 90 - exit * 12 + chainLag * 1.7 + momentum * 6.5) * spaceScale, -62, 96)),
+        '--scene-chain-scale': cssNumber(0.955 + clarity * 0.045, 4),
         '--scene-scan-x': `${(-18 + flow * 136).toFixed(2)}%`,
         '--scene-scan-opacity': cssNumber(clamp01(0.08 + flowEnergy * 0.58)),
         '--scene-panel-glow': cssNumber(clamp01(0.2 + focus * 0.48 + speed * 0.2)),
@@ -125,7 +127,7 @@ export function AutomationObservatory({ projects }: { projects: ProjectContent[]
         const nodeLight = clamp01(nodeStage * 0.78 + clarity * 0.13 + speed * 0.12);
         node.style.setProperty('--chain-light', cssNumber(nodeLight));
         node.style.setProperty('--chain-node-brightness', cssNumber(0.78 + nodeLight * 0.32));
-        node.style.setProperty('--chain-node-y', cssPx(((1 - nodeStage) * 5 + momentum * (index + 1) * 0.65) * spaceScale));
+        node.style.setProperty('--chain-node-y', cssPx(((1 - nodeStage) * 14 + momentum * (index + 1) * 1.35) * spaceScale));
       });
     }
   }, [projects]);

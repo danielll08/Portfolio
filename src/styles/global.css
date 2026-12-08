@@ -1607,7 +1607,7 @@ body {
   --chain-light: clamp(0, calc((var(--motion-chain) - (var(--chain-index, 0) * 0.12)) * 2.65), 1);
   opacity: calc(0.43 + var(--chain-light) * 0.57);
   filter: brightness(calc(0.76 + var(--chain-light) * 0.34)) saturate(calc(0.86 + var(--chain-light) * 0.28));
-  transform: translate3d(0, calc((1 - var(--chain-light)) * 10px), 0);
+  transform: translate3d(0, calc((1 - var(--chain-light)) * 18px), 0);
 }
 
 [data-chain-node] > span:first-child {

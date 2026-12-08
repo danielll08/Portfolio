@@ -71,10 +71,10 @@ export function InteriorOcean() {
     const speed = sceneSpeed(frame, 1.9);
     const rayLight = clamp01(0.66 - depth * 0.34 + speed * 0.08);
     const causticLight = clamp01(0.28 - depth * 0.22 + speed * 0.04);
-    const snowDensity = clamp01(0.34 + depth * 0.48 + speed * 0.08);
-    const biolumeDensity = clamp01(0.1 + depth * 0.72 + speed * 0.12);
+    const snowDensity = clamp01(0.34 + depth * 0.48 + speed * 0.22);
+    const biolumeDensity = clamp01(0.1 + depth * 0.72 + speed * 0.2);
     const hazeDensity = clamp01(0.16 + depth * 0.46);
-    const currentEnergy = clamp01(0.2 + speed * 0.62 + depth * 0.18);
+    const currentEnergy = clamp01(0.2 + speed * 0.82 + depth * 0.18);
 
     setSceneVars(root, {
       '--ocean-depth': cssNumber(depth),
@@ -87,10 +87,10 @@ export function InteriorOcean() {
       '--ocean-haze-opacity': cssNumber(hazeDensity),
       '--ocean-pressure-opacity': cssNumber(clamp01(0.14 + depth * 0.58)),
       '--ocean-current-opacity': cssNumber(currentEnergy),
-      '--ocean-current-shift': cssPx(velocity * 24),
-      '--ocean-current-shift-inverse': cssPx(velocity * -24),
-      '--ocean-ray-shift': cssPx(velocity * -10),
-      '--ocean-snow-shift': cssPx(velocity * 15),
+      '--ocean-current-shift': cssPx(velocity * 42),
+      '--ocean-current-shift-inverse': cssPx(velocity * -42),
+      '--ocean-ray-shift': cssPx(velocity * -22),
+      '--ocean-snow-shift': cssPx(velocity * 34),
       '--ocean-falloff': cssNumber(clamp01(0.22 + depth * 0.66)),
     });
   }, []);
