@@ -117,7 +117,8 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
     const clarity = waterOut(chapter.clarity);
     const entering = 1 - enter;
     const momentum = velocity * clarity;
-    const spaceScale = window.innerWidth <= 720 ? 0.58 : 1;
+    const spaceScale = window.innerWidth <= 720 ? 0.68 : 1;
+    const laneSpaceScale = window.innerWidth <= 720 ? 0.78 : 1;
     const copyLag = settledLayerY({ depth: 0.32, lag: 0.72, scale: 0.018 }, chapter, frame, 0.38);
     const ledgerLag = settledLayerY({ depth: 0.66, lag: 1.04, scale: 0.034 }, chapter, frame, 0.52);
     const detailLag = settledLayerY({ depth: 0.82, lag: 1.12, scale: 0.04 }, chapter, frame, 0.58);
@@ -137,9 +138,11 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
       '--archive-scene-copy-blur': cssPx((1 - clarity) * 1.8 + copyBlur),
       '--archive-scene-ledger-y': cssPx((entering * 64 - exit * 30 + ledgerLag + momentum * 8) * spaceScale),
       '--archive-scene-ledger-scale': cssNumber(0.962 + focus * 0.038, 4),
-      '--archive-scene-detail-y': cssPx(((1 - detailStage) * 78 - exit * 36 + detailLag + momentum * 11) * spaceScale),
-      '--archive-scene-detail-scale': cssNumber(1 + detailStage * 0.01, 4),
-      '--archive-scene-detail-blur': cssPx((1 - clarity) * 2.2 + detailBlur),
+      '--archive-scene-detail-y': cssPx(((1 - detailStage) * 108 - exit * 42 + detailLag + momentum * 12) * spaceScale),
+      '--archive-scene-detail-scale': cssNumber(0.972 + detailStage * 0.028, 4),
+      '--archive-scene-detail-blur': cssPx((1 - clarity) * 2.8 + detailBlur),
+      '--archive-scene-detail-open': cssNumber(detailStage),
+      '--archive-scene-detail-rotate': cssNumber((1 - detailStage) * 4.8, 3),
       '--archive-scene-scan-x': `${(-24 + enter * 142).toFixed(2)}%`,
       '--archive-scene-scan-opacity': cssNumber(clamp01(0.06 + enter * 0.42 + speed * 0.18)),
       '--archive-scene-glow': cssNumber(clamp01(0.24 + focus * 0.48 + speed * 0.18)),
@@ -149,20 +152,23 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
       const rowIn = waterOut(clamp01((chapter.enter * 1.08 - index * 0.055) / 0.76));
       const buoyancy = waterFloat(rowIn);
       const direction = index % 2 === 0 ? -1 : 1;
-      const rowY = ((1 - buoyancy) * (27 + index * 3.2) - exit * 13 + momentum * (1.7 + index * 0.42)) * spaceScale;
-      const rowX = (1 - buoyancy) * direction * 13 * spaceScale;
-      const rowLight = clamp01(buoyancy * 0.68 + focus * 0.18 + speed * 0.14);
+      const rowY = ((1 - buoyancy) * (48 + index * 4.8) - exit * 16 + momentum * (2.2 + index * 0.5)) * laneSpaceScale;
+      const rowX = (1 - buoyancy) * direction * 18 * laneSpaceScale;
+      const telemetryWave = waterOut(clamp01((chapter.enter * 1.42 - 0.12 - index * 0.105) / 0.62));
+      const rowLight = clamp01(buoyancy * 0.5 + telemetryWave * 0.38 + focus * 0.18 + speed * 0.18);
       row.style.setProperty('--archive-row-x', cssPx(rowX));
       row.style.setProperty('--archive-row-y', cssPx(rowY));
       row.style.setProperty('--archive-row-scale', cssNumber(1 + buoyancy * 0.004, 4));
       row.style.setProperty('--archive-row-opacity', cssNumber(clamp01(0.1 + buoyancy * 0.9 - exit * 0.12)));
       row.style.setProperty('--archive-row-light', cssNumber(rowLight));
-      row.style.setProperty('--archive-row-scan-x', `${(-20 + buoyancy * 500).toFixed(2)}%`);
+      row.style.setProperty('--archive-row-scan-x', `${(-34 + telemetryWave * 560).toFixed(2)}%`);
+      row.style.setProperty('--archive-row-telemetry', cssNumber(telemetryWave));
+      row.style.setProperty('--archive-row-wake', cssNumber(clamp01((1 - buoyancy) * 0.9 + speed * 0.18)));
       row.style.setProperty('--chain-light', cssNumber(rowLight));
       row.style.setProperty('--chain-node-y', cssPx(rowY * 0.18));
       row.style.setProperty('--chain-node-brightness', cssNumber(0.82 + rowLight * 0.28));
       row.querySelectorAll<HTMLElement>('.archive-row__stepmeter i').forEach((meter, stepIndex) => {
-        const stepLight = clamp01((buoyancy - 0.18 - stepIndex * 0.14) / 0.46 + speed * 0.08);
+        const stepLight = clamp01((telemetryWave - 0.16 - stepIndex * 0.15) / 0.44 + speed * 0.1);
         meter.style.setProperty('--archive-meter-light', cssNumber(0.2 + stepLight * 0.8));
       });
     });
@@ -262,34 +268,37 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
                   onKeyDown={(event) => handleTabKeyDown(event, index)}
                 >
                   <span className="archive-row__scan" aria-hidden="true" />
-                  <span className="archive-row__number" aria-hidden="true">
-                    {formatOrder(project.order)}
-                  </span>
-                  <span className="archive-row__signal" aria-hidden="true" />
-                  <span className="archive-row__main">
-                    <span className="archive-row__name">{project.name}</span>
-                    <span className="archive-row__role">{localize(project.role)}</span>
-                    {outcome ? (
-                      <span className="archive-row__summary">
-                        <span>{copy.archive.outcome}</span>
-                        {outcome}
-                      </span>
-                    ) : null}
-                  </span>
-                  <span className="archive-row__technologies" title={project.technologies.join(', ')}>
-                    {visibleTechnologies.map((technology) => (
-                      <span className="archive-row__tech" key={technology}>{technology}</span>
-                    ))}
-                    {hiddenTechnologyCount > 0 ? <span className="archive-row__tech">+{hiddenTechnologyCount}</span> : null}
-                  </span>
-                  <span className="archive-row__steps">
-                    {inAtrium && <span className="archive-row__location">{copy.archive.showing}</span>}
-                    <span className="archive-row__stepmeter" aria-hidden="true">
-                      {project.machine.map((step) => (
-                        <i key={step.id} />
-                      ))}
+                  <span className="archive-row__pressure" aria-hidden="true" />
+                  <span className="archive-row__buoy">
+                    <span className="archive-row__number" aria-hidden="true">
+                      {formatOrder(project.order)}
                     </span>
-                    <span className="archive-row__stepcount">{formatCopy(copy.archive.stepCount, { count: formatOrder(project.machine.length) })}</span>
+                    <span className="archive-row__signal" aria-hidden="true" />
+                    <span className="archive-row__main">
+                      <span className="archive-row__name">{project.name}</span>
+                      <span className="archive-row__role">{localize(project.role)}</span>
+                      {outcome ? (
+                        <span className="archive-row__summary">
+                          <span>{copy.archive.outcome}</span>
+                          {outcome}
+                        </span>
+                      ) : null}
+                    </span>
+                    <span className="archive-row__technologies" title={project.technologies.join(', ')}>
+                      {visibleTechnologies.map((technology) => (
+                        <span className="archive-row__tech" key={technology}>{technology}</span>
+                      ))}
+                      {hiddenTechnologyCount > 0 ? <span className="archive-row__tech">+{hiddenTechnologyCount}</span> : null}
+                    </span>
+                    <span className="archive-row__steps">
+                      {inAtrium && <span className="archive-row__location">{copy.archive.showing}</span>}
+                      <span className="archive-row__stepmeter" aria-hidden="true">
+                        {project.machine.map((step) => (
+                          <i key={step.id} />
+                        ))}
+                      </span>
+                      <span className="archive-row__stepcount">{formatCopy(copy.archive.stepCount, { count: formatOrder(project.machine.length) })}</span>
+                    </span>
                   </span>
                 </button>
               );
