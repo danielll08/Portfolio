@@ -50,7 +50,7 @@
 
 .feature-article { animation: feature-in 330ms ease-out both; }
 
-@keyframes feature-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes feature-in { from { opacity: 0; transform: translateY(44px) scale(.965); } }
 
 .feature-stage {
   position: relative;
@@ -1053,6 +1053,14 @@
 
 @keyframes artifact-scanline{0%{transform:translateX(-120%);opacity:0}18%,72%{opacity:.65}100%{transform:translateX(130%);opacity:0}}
 
+.feature-panel .artifact-realshot__scan {
+  animation-duration: var(--scene-scan-duration, 6.4s);
+}
+
+.feature-panel .artifact-realshot__glint {
+  animation: hook-current var(--scene-glint-duration, 4.7s) ease-in-out infinite;
+}
+
 @keyframes caustic-drift{to{transform:translate3d(-4%,3%,0) rotate(1deg)}}
 
 .artifact-preview{position:relative;overflow:hidden}
@@ -1158,7 +1166,7 @@
   }
 
   .feature-sequence {
-    gap: 56px;
+    gap: 32px;
     margin-top: 32px;
   }
 
@@ -1655,7 +1663,7 @@
   }
 
   .feature-sequence {
-    gap: clamp(42px, 7svh, 86px);
+    gap: clamp(22px, 3.2svh, 44px);
     margin-top: clamp(18px, 3svh, 42px);
   }
 
@@ -1956,9 +1964,16 @@
   display: none;
 }
 
+.feature-panel .artifact-realshot {
+  transform: translate3d(0, calc(var(--scene-layer-y, 0px) - var(--motion-parallax, 0px)), 0) scale(var(--scene-capture-scale, 1.08));
+  transform-origin: 50% 54%;
+  will-change: transform;
+}
+
 .feature-panel .artifact-realshot img {
-  transform: scale(1.018) translate3d(0, calc(var(--motion-parallax, 0px) * -0.16), 0);
+  transform: scale(1.018) translate3d(0, calc(var(--motion-parallax, 0px) * -0.65), 0);
   transition: transform 260ms ease-out, filter 260ms ease-out;
+  will-change: transform;
 }
 
 .feature-panel[data-active] .artifact-realshot img {
@@ -2113,9 +2128,9 @@
 }
 
 @keyframes capture-drift {
-  0% { transform: scale(1.018) translate3d(-0.35%, -0.45%, 0); filter: saturate(.96) contrast(1.04) brightness(.9); }
-  50% { transform: scale(1.038) translate3d(.3%, .2%, 0); filter: saturate(1.04) contrast(1.06) brightness(.94); }
-  100% { transform: scale(1.024) translate3d(.45%, -.25%, 0); filter: saturate(1) contrast(1.05) brightness(.92); }
+  0% { transform: scale(1.045) translate3d(-1.35%, -1.05%, 0); filter: saturate(.96) contrast(1.04) brightness(.9); }
+  50% { transform: scale(1.072) translate3d(1.05%, .78%, 0); filter: saturate(1.04) contrast(1.06) brightness(.94); }
+  100% { transform: scale(1.055) translate3d(1.42%, -.88%, 0); filter: saturate(1) contrast(1.05) brightness(.92); }
 }
 
 @media (max-width: 720px) {
@@ -2176,7 +2191,7 @@
 
 .visual-caption {
   display: flex;
-  margin-top: 5px;
+  margin-top: 9px;
   justify-content: space-between;
   gap: 10px;
   width: 100%;
@@ -2198,7 +2213,7 @@
 }
 
 .feature-panel [data-motion-item] {
-  transform: translate3d(0, var(--scene-layer-y, 0px), 0) scale(var(--scene-layer-scale, 1));
+  transform: translate3d(var(--scene-layer-x, 0px), var(--scene-layer-y, 0px), 0) scale(var(--scene-layer-scale, 1));
   opacity: var(--scene-layer-opacity, 1);
   filter: blur(var(--scene-layer-blur, 0px));
   will-change: transform, opacity, filter;
@@ -2212,7 +2227,7 @@
 }
 
 .feature-panel .feature-artifact-motion .artifact-window {
-  transform: translate3d(0, var(--scene-layer-y, 0px), 0) perspective(1120px) rotateX(calc(var(--tilt-base-rx, 0deg) + var(--tilt-rx, 0deg))) rotateY(calc(var(--tilt-base-ry, 0deg) + var(--tilt-ry, 0deg))) scale(var(--scene-layer-scale, 1));
+  transform: translate3d(var(--scene-layer-x, 0px), calc(var(--tilt-base-y, 0px) - var(--tilt-lift, 0px)), 0) perspective(1120px) rotateX(calc(var(--tilt-base-rx, 0deg) + var(--tilt-rx, 0deg))) rotateY(calc(var(--tilt-base-ry, 0deg) + var(--tilt-ry, 0deg))) scale(var(--scene-layer-scale, 1));
   opacity: var(--scene-layer-opacity, 1);
   filter: blur(var(--scene-layer-blur, 0px));
   transform-origin: 50% 50%;
@@ -2222,14 +2237,6 @@
 .feature-panel .feature-copy[data-motion-item],
 .feature-panel .film-title[data-motion-item] {
   text-shadow: 0 1px 2px #010c17, 0 0 18px #010c17, 0 0 34px rgb(1 12 23 / .72);
-}
-
-.feature-panel[data-scene-state='entering'] .feature-artifact-motion .artifact-window {
-  transform: translate3d(calc((1 - var(--scene-clarity, 1)) * 1.2%), var(--scene-layer-y, 0px), 0) perspective(1120px) rotateX(calc(var(--tilt-base-rx, 0deg) + var(--tilt-rx, 0deg))) rotateY(calc(var(--tilt-base-ry, 0deg) + var(--tilt-ry, 0deg))) scale(calc(.992 + var(--scene-focus, 1) * .008));
-}
-
-.feature-panel[data-scene-state='exiting'] .feature-artifact-motion .artifact-window {
-  transform: translate3d(calc(var(--scene-progress, 0) * -.8%), var(--scene-layer-y, 0px), 0) perspective(1120px) rotateX(calc(var(--tilt-base-rx, 0deg) + var(--tilt-rx, 0deg))) rotateY(calc(var(--tilt-base-ry, 0deg) + var(--tilt-ry, 0deg))) scale(calc(.994 + var(--scene-focus, 1) * .006));
 }
 
 .feature-panel .feature-artifact-motion {
@@ -2283,10 +2290,16 @@
 @media (prefers-reduced-motion: reduce) {
   .feature-panel [data-motion-item],
   .feature-panel .feature-artifact-motion,
-  .feature-panel .feature-artifact-motion .artifact-window {
+  .feature-panel .feature-artifact-motion .artifact-window,
+  .feature-panel .artifact-realshot {
     transform: none !important;
     opacity: 1 !important;
     filter: none !important;
+  }
+
+  .feature-panel .artifact-realshot__scan,
+  .feature-panel .artifact-realshot__glint {
+    animation: none !important;
   }
 }
 

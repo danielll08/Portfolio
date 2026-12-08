@@ -820,6 +820,8 @@ body:has(.film-dialog[open]) { overflow: hidden; }
 
 @keyframes node-energy{0%,100%{box-shadow:0 0 10px rgb(111 200 255/.12)}50%{box-shadow:0 0 28px rgb(111 200 255/.42),0 0 64px rgb(138 184 255/.16)}}
 
+@keyframes automation-scan-breathe{0%,100%{filter:brightness(calc(0.92 + var(--scene-speed) * .55))}50%{filter:brightness(calc(1.32 + var(--scene-speed) * 1.1))}}
+
 .automation-node{position:relative;overflow:hidden}
 
 .automation-node::after{content:'';position:absolute;inset:0;background:linear-gradient(100deg,transparent 22%,rgb(111 200 255/.22) 48%,transparent 72%);transform:translateX(-130%);animation:artifact-scanline 3.7s ease-in-out infinite}
@@ -856,7 +858,7 @@ body:has(.film-dialog[open]) { overflow: hidden; }
 }
 
 .automation-flow-sequence {
-  gap: clamp(36px, 5.5svh, 64px);
+  gap: clamp(22px, 3svh, 40px);
 }
 
 .automation-system-panel {
@@ -1278,8 +1280,10 @@ body:has(.film-dialog[open]) { overflow: hidden; }
     radial-gradient(ellipse at 50% 110%, rgb(111 200 255 / 0.12), transparent 54%);
   mix-blend-mode: screen;
   opacity: var(--scene-scan-opacity);
+  filter: brightness(calc(1 + var(--scene-speed) * .9));
   transform: translateX(var(--scene-scan-x)) skewX(-8deg);
-  will-change: transform, opacity;
+  animation: automation-scan-breathe var(--scene-scan-duration, 4.3s) ease-in-out infinite;
+  will-change: transform, opacity, filter;
 }
 
 .automation-system-panel .automation-system-panel__header[data-motion-item='copy'] {
@@ -1438,5 +1442,6 @@ body:has(.film-dialog[open]) { overflow: hidden; }
   .automation-flow-cards::before,
   .automation-flow-cards::after {
     opacity: 0.18 !important;
+    animation: none !important;
   }
 }

@@ -1610,6 +1610,10 @@ body {
   transform: translate3d(0, calc((1 - var(--chain-light)) * 10px), 0);
 }
 
+.feature-panel [data-chain-node], .automation-system-panel [data-chain-node] {
+  transform: translate3d(0, calc((1 - var(--chain-light)) * 10px), 0);
+}
+
 [data-chain-node] > span:first-child {
   opacity: calc(0.46 + var(--chain-light) * 0.54);
   text-shadow: 0 0 12px rgb(111 200 255 / 0.58);
