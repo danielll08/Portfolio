@@ -129,7 +129,6 @@ export function ProjectArt({ project, featured = false }: { project: ProjectCont
               alt={localized(project.visualAsset.alt, language)} loading="lazy" decoding="async" />
             <span className="artifact-realshot__scan" aria-hidden="true" />
             <span className="artifact-realshot__glint" aria-hidden="true" />
-            <span className="artifact-realshot__badge film-mono">{project.visualAsset.caption[language]}</span>
           </div>
         ) : <ArtifactPanel project={project} language={language} />}
         <div className="artifact-chrome">
@@ -147,7 +146,7 @@ export function ProjectArt({ project, featured = false }: { project: ProjectCont
           </div>
         </div>
       </div>
-      {featured && <figcaption className="visual-caption">{project.visualAsset ? `${project.shortName} / capture` : copy.common.systemSimulation}</figcaption>}
+      {featured && <figcaption className="visual-caption"><span>{project.visualAsset ? `${project.shortName} / capture` : copy.common.systemSimulation}</span>{project.visualAsset && <span className="visual-caption__privacy">{project.visualAsset.caption[language]}</span>}</figcaption>}
     </figure>
   );
 }
