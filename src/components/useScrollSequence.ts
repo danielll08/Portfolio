@@ -1,5 +1,4 @@
 import { useEffect } from 'react';
-import { depthBlurEase } from './scroll-engine';
 
 interface ScrollElementOptions {
   behavior?: ScrollBehavior;
@@ -135,9 +134,9 @@ export function useScrollMotionSystem() {
         panel.style.setProperty('--motion-chain', chain.toFixed(3));
         panel.style.setProperty('--motion-depth-scale', (0.92 + focus * 0.08).toFixed(4));
         panel.style.setProperty('--motion-panel-opacity', (0.74 + clarity * 0.26).toFixed(3));
-        // Deblur by on-screen presence, not chapter clarity: a panel is crisp once ~a third of a viewport shows.
-        const presence = clamp01(Math.min(viewport - rect.top, rect.bottom) / (viewport * 0.32));
-        panel.style.setProperty('--motion-panel-blur', `${(depthBlurEase(presence) * 2.6).toFixed(2)}px`);
+        // Z-depth deblur resolves early and is capped, so a panel edging into view is never smeared.
+        const depthBlur = Math.min(1.4, 2.6 * Math.pow(1 - clamp01(clarity / 0.6), 1.5));
+        panel.style.setProperty('--motion-panel-blur', `${depthBlur.toFixed(2)}px`);
         panel.style.setProperty('--motion-parallax', parallax);
       }
 

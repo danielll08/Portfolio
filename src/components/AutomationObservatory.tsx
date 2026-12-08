@@ -40,14 +40,22 @@ export function AutomationObservatory({ projects }: { projects: ProjectContent[]
   const totalSteps = projects.reduce((total, project) => total + project.machine.length, 0);
   const panelIds = useMemo(() => projects.map((project) => automationSystemPanelId(project.id)), [projects]);
 
+  // An explicit pick (click/arrow key) wins over the panels the smooth scroll passes on its way there.
+  const pendingSelectionRef = useRef<{ id: ProjectId; until: number } | null>(null);
+
   const activateProject = useCallback((projectId: ProjectId, focusPanel = false) => {
+    pendingSelectionRef.current = { id: projectId, until: performance.now() + 2400 };
     setSelectedId(projectId);
     scrollToAutomationSystemPanel(projectId, 'smooth', focusPanel);
   }, []);
 
   const handleSequenceActive = useCallback((elementId: string) => {
     const active = projects.find((project) => automationSystemPanelId(project.id) === elementId);
-    if (active) setSelectedId(active.id);
+    if (!active) return;
+    const pending = pendingSelectionRef.current;
+    if (pending && active.id !== pending.id && performance.now() < pending.until) return;
+    pendingSelectionRef.current = null;
+    setSelectedId(active.id);
   }, [projects]);
 
   useScrollSequenceActive(panelIds, handleSequenceActive);

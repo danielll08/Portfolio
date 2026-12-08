@@ -3737,3 +3737,14 @@ html {
     min-height: 80px;
   }
 }
+
+@media (min-width: 721px) and (max-height: 760px) {
+  /* Six 66px rows plus the command card overfill a ~720px viewport; tighten rows so the command clears the HUD. */
+  .film-chapter--systems .archive-row {
+    min-height: 62px;
+  }
+
+  .film-chapter--systems .system-archive__console {
+    padding-bottom: 6px;
+  }
+}

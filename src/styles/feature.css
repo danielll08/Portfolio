@@ -2340,7 +2340,7 @@
 .feature-panel .artifact-window > .artifact-realshot {
   position: absolute;
   inset: -1px;
-  height: 100%;
+  height: auto;
   min-height: 0;
   transform: none;
 }

@@ -125,6 +125,14 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
     const copyBlur = settledLayerBlur({ depth: 0.28, lag: 0.8 }, chapter, frame, 0.3);
     const detailBlur = settledLayerBlur({ depth: 0.72, lag: 1 }, chapter, frame, 0.44);
     const detailStage = waterOut(clamp01((chapter.enter - 0.14) / 0.72));
+    // The detail card sinks into place from below; cap the sink so its command never runs under the bottom HUD.
+    const detailElement = section.querySelector<HTMLElement>('.archive-command') ?? section.querySelector<HTMLElement>('.system-archive__detail');
+    const bottomHudTop = document.querySelector('[data-hud-bottom]')?.getBoundingClientRect().top ?? window.innerHeight;
+    const appliedDetailY = Number.parseFloat(section.style.getPropertyValue('--archive-scene-detail-y')) || 0;
+    const detailRoom = detailElement
+      ? Math.max(-12, bottomHudTop - 5 - (detailElement.getBoundingClientRect().bottom - appliedDetailY))
+      : Infinity;
+    const detailY = Math.min(((1 - detailStage) * 108 - exit * 42 + detailLag + momentum * 12) * spaceScale, detailRoom);
 
     setSceneVars(section, {
       '--archive-scene-enter': cssNumber(enter),
@@ -138,7 +146,7 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
       '--archive-scene-copy-blur': cssPx(depthBlurEase(clarity) * 1.8 + copyBlur),
       '--archive-scene-ledger-y': cssPx((entering * 64 - exit * 30 + ledgerLag + momentum * 8) * spaceScale),
       '--archive-scene-ledger-scale': cssNumber(0.962 + detailStage * 0.038, 4),
-      '--archive-scene-detail-y': cssPx(((1 - detailStage) * 108 - exit * 42 + detailLag + momentum * 12) * spaceScale),
+      '--archive-scene-detail-y': cssPx(detailY),
       '--archive-scene-detail-scale': cssNumber(0.972 + detailStage * 0.028, 4),
       '--archive-scene-detail-blur': cssPx(depthBlurEase(clarity) * 2.8 + detailBlur),
       '--archive-scene-detail-open': cssNumber(detailStage),
