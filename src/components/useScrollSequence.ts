@@ -155,3 +155,22 @@ export function useScrollMotionSystem() {
     };
   }, []);
 }
+
+export {
+  scrollCinematicEngineVersion,
+  createScrollCinematicEngine,
+  createScrollLayerFrame,
+  getScrollStagingState,
+  scrollLayerCssVars,
+  useScrollCinematicEngine,
+} from './scroll-engine';
+export type {
+  ScrollChapterStage,
+  ScrollCinematicEngineController,
+  ScrollCinematicEngineOptions,
+  ScrollDirection,
+  ScrollEngineFrame,
+  ScrollLayerDepth,
+  ScrollLayerFrame,
+  ScrollStagingState,
+} from './scroll-engine';

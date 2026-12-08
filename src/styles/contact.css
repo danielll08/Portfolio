@@ -1,0 +1,138 @@
+/* Area stylesheet split behavior-preserving from global.css: contact. */
+.about-closing {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(300px, 0.9fr);
+  gap: clamp(32px, 7vw, 110px);
+  align-items: start;
+  padding: clamp(76px, 12vw, 140px) clamp(20px, 6vw, 88px);
+  background: var(--bg-deep);
+  border-top: 1px solid var(--hairline);
+}
+
+.about-statement h2 {
+  max-width: 8ch;
+  font-size: clamp(2.8rem, 5.5vw, 5.8rem);
+  font-weight: 700;
+  line-height: 0.95;
+}
+
+.about-statement p {
+  max-width: 62ch;
+  margin: 24px 0 0;
+  font-size: 1.06rem;
+}
+
+.about-facts {
+  padding-top: 8px;
+  border-top: 1px solid var(--hairline-strong);
+}
+
+.about-facts dl {
+  display: grid;
+  gap: 0;
+  margin: 0;
+}
+
+.about-facts dl > div {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: 18px;
+  padding: 15px 0;
+  border-bottom: 1px solid var(--hairline-quiet);
+}
+
+.about-facts dt {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.about-facts dd {
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.contact-links {
+  display: grid;
+  gap: 2px;
+  margin-top: 24px;
+}
+
+.contact-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.contact-links a:hover {
+  color: var(--text);
+}
+
+.film-chapter--contact { background: radial-gradient(ellipse at 80% 95%, #071f33, #010c17 58%); }
+
+@media (max-width: 620px) {
+  .film-chapter--contact .about-closing { gap: 22px; padding-block: 20px; }
+  .film-chapter--contact .about-statement h2 { font-size: clamp(2.45rem, 11vw, 3.2rem); }
+  .film-chapter--contact .about-statement p { margin-top: 14px; font-size: 0.94rem; line-height: 1.48; }
+  .film-chapter--contact .about-identity { grid-template-columns: 58px minmax(0, 1fr); padding-block: 11px; }
+  .film-chapter--contact .about-orbit { width: 52px; height: 52px; }
+  .film-chapter--contact .about-facts dl > div { grid-template-columns: 88px minmax(0, 1fr); gap: 12px; padding-block: 10px; }
+  .film-chapter--contact .contact-links { margin-top: 12px; }
+  .film-chapter--contact .contact-links a { min-height: 44px; font-size: 0.74rem; }
+}
+
+.film-chapter--contact .about-statement h2 { margin-block: 0; }
+
+@media (pointer: fine) and (prefers-reduced-motion: no-preference) {
+
+  .contact-links a:is(:hover, :focus-visible),
+  .contact-copy:is(:hover, :focus-visible) {
+    box-shadow: inset 0 0 0 1px rgb(111 200 255 / 0.18), 0 10px 28px rgb(0 0 0 / 0.22), 0 0 22px rgb(111 200 255 / 0.08);
+  }
+}
+
+.about-facts {
+  box-shadow: 0 30px 82px rgb(0 0 0 / 0.38), inset 0 1px 0 rgb(242 248 255 / 0.055), 0 0 34px rgb(111 200 255 / 0.055);
+}
+
+.contact-links a,
+.contact-copy {
+  position: relative;
+  overflow: hidden;
+}
+
+.contact-links a::before,
+.contact-copy::before {
+  position: absolute;
+  inset: 0;
+  content: '';
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgb(111 200 255 / 0.09), transparent);
+  opacity: 0;
+  transform: translateX(-70%);
+  transition: opacity 180ms ease, transform 520ms ease;
+}
+
+.contact-links a:is(:hover, :focus-visible)::before,
+.contact-copy:is(:hover, :focus-visible)::before {
+  opacity: 1;
+  transform: translateX(70%);
+}
+
+.about-orbit {
+  animation: contact-orbit-breathe 4.8s ease-in-out infinite alternate;
+}
+
+@keyframes contact-orbit-breathe {
+  from { box-shadow: inset 0 0 0 16px rgb(111 200 255 / 0.03), 0 0 18px rgb(111 200 255 / 0.1); }
+  to { box-shadow: inset 0 0 0 16px rgb(111 200 255 / 0.06), 0 0 34px rgb(111 200 255 / 0.22); }
+}
