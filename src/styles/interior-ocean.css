@@ -1,0 +1,99 @@
+/* Scroll-depth continuity for the post-intro ocean (row 3). */
+
+.interior-ocean {
+  --ocean-depth: 0.16;
+  --ocean-velocity: 0;
+  --ocean-speed: 0;
+  --ocean-rays-opacity: 0.62;
+  --ocean-caustics-opacity: 0.26;
+  --ocean-snow-opacity: 0.42;
+  --ocean-biolume-opacity: 0.18;
+  --ocean-haze-opacity: 0.22;
+  --ocean-pressure-opacity: 0.2;
+  --ocean-current-opacity: 0.24;
+  --ocean-current-shift: 0px;
+  --ocean-current-shift-inverse: 0px;
+  --ocean-ray-shift: 0px;
+  --ocean-snow-shift: 0px;
+  --ocean-falloff: 0.32;
+}
+
+.interior-ocean__pressure,
+.interior-ocean__current {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.interior-ocean__pressure {
+  opacity: var(--ocean-pressure-opacity);
+  background:
+    radial-gradient(ellipse at 50% 118%, rgb(1 7 17 / 0.74), transparent 58%),
+    radial-gradient(ellipse at 12% 78%, rgb(3 31 54 / 0.34), transparent 48%),
+    linear-gradient(180deg, transparent 0%, rgb(0 6 14 / 0.26) 58%, rgb(0 4 11 / 0.66) 100%);
+  mix-blend-mode: multiply;
+}
+
+.interior-ocean__depth {
+  opacity: var(--ocean-haze-opacity);
+  transform: translate3d(0, var(--ocean-snow-shift), 0);
+}
+
+.interior-ocean__rays {
+  opacity: var(--ocean-rays-opacity);
+  transform: translate3d(var(--ocean-ray-shift), 0, 0);
+}
+
+.interior-ocean__caustics {
+  opacity: var(--ocean-caustics-opacity);
+  transform: translate3d(var(--ocean-current-shift), 0, 0);
+}
+
+.interior-ocean__current {
+  opacity: var(--ocean-current-opacity);
+  transform: translate3d(var(--ocean-current-shift), 0, 0);
+  mix-blend-mode: screen;
+}
+
+.interior-ocean__current i {
+  position: absolute;
+  right: -18%;
+  left: -18%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgb(111 200 255 / 0.13) 24%, rgb(231 245 255 / 0.18) 50%, rgb(138 184 255 / 0.1) 74%, transparent);
+  filter: blur(0.7px);
+  opacity: 0.52;
+  transform: rotate(-7deg);
+}
+
+.interior-ocean__current i:nth-child(1) { top: 24%; }
+.interior-ocean__current i:nth-child(2) { top: 51%; transform: rotate(5deg); opacity: 0.34; }
+.interior-ocean__current i:nth-child(3) { top: 76%; transform: rotate(-4deg); opacity: 0.42; }
+
+.interior-ocean__snow {
+  opacity: var(--ocean-snow-opacity);
+  transform: translate3d(0, var(--ocean-snow-shift), 0);
+}
+
+.interior-ocean__biolume {
+  opacity: var(--ocean-biolume-opacity);
+  transform: translate3d(var(--ocean-current-shift-inverse), var(--ocean-snow-shift), 0);
+}
+
+@media (max-width: 720px) {
+  .interior-ocean__current i:nth-child(2) {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .interior-ocean__depth,
+  .interior-ocean__rays,
+  .interior-ocean__caustics,
+  .interior-ocean__current,
+  .interior-ocean__snow,
+  .interior-ocean__biolume {
+    opacity: 0.18 !important;
+    transform: none !important;
+  }
+}

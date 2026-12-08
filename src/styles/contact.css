@@ -136,3 +136,98 @@
   from { box-shadow: inset 0 0 0 16px rgb(111 200 255 / 0.03), 0 0 18px rgb(111 200 255 / 0.1); }
   to { box-shadow: inset 0 0 0 16px rgb(111 200 255 / 0.06), 0 0 34px rgb(111 200 255 / 0.22); }
 }
+
+/* Scroll-slide cinema — closing surfacing scene (row 3). */
+
+.about-closing {
+  --contact-scene-enter: 1;
+  --contact-scene-focus: 1;
+  --contact-scene-clarity: 1;
+  --contact-scene-velocity: 0;
+  --contact-scene-speed: 0;
+  --contact-scene-surface: 1;
+  --contact-copy-y: 0px;
+  --contact-copy-scale: 1;
+  --contact-facts-y: 0px;
+  --contact-facts-scale: 1;
+  --contact-facts-blur: 0px;
+  --contact-links-y: 0px;
+  --contact-orbit-y: 0px;
+  --contact-orbit-opacity: 0.62;
+  --contact-scan-x: 118%;
+  --contact-scan-opacity: 0.38;
+  --contact-settle-glow: 0.74;
+}
+
+.about-closing::before {
+  opacity: var(--contact-settle-glow);
+  transform: rotate(-14deg) translate3d(0, var(--contact-orbit-y), 0);
+}
+
+.about-closing::after {
+  opacity: var(--contact-settle-glow);
+}
+
+.about-statement::before {
+  position: absolute;
+  inset: -8% -12%;
+  z-index: -1;
+  content: '';
+  pointer-events: none;
+  background: linear-gradient(102deg, transparent 24%, rgb(231 245 255 / 0.07) 43%, rgb(111 200 255 / 0.15) 52%, rgb(138 184 255 / 0.055) 62%, transparent 80%);
+  mix-blend-mode: screen;
+  opacity: var(--contact-scan-opacity);
+  transform: translateX(var(--contact-scan-x)) skewX(-8deg);
+  will-change: transform, opacity;
+}
+
+.about-statement[data-motion-item='copy'] {
+  transform: translate3d(0, var(--contact-copy-y), 0) scale(var(--contact-copy-scale));
+  transform-origin: 12% 72%;
+}
+
+.about-facts[data-motion-item='artifact'] {
+  filter: blur(var(--contact-facts-blur));
+  transform: translate3d(0, var(--contact-facts-y), 0) scale(var(--contact-facts-scale));
+  transform-origin: 72% 64%;
+}
+
+.contact-links[data-motion-item='tags'] {
+  transform: translate3d(0, var(--contact-links-y), 0);
+}
+
+.contact-email-orbit {
+  opacity: var(--contact-orbit-opacity);
+  transform: translate3d(0, var(--contact-orbit-y), 0);
+}
+
+.about-statement,
+.about-facts,
+.contact-links,
+.contact-email-orbit {
+  will-change: transform, opacity, filter;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .about-closing::before,
+  .about-statement::before,
+  .about-statement,
+  .about-facts,
+  .contact-links,
+  .contact-email-orbit {
+    opacity: 1 !important;
+    filter: none !important;
+    transform: none !important;
+  }
+
+  .about-statement::before {
+    opacity: 0.12 !important;
+  }
+}
+
+/* Interactive geometry never dips below the 44px post-transform floor while the outer cinematic panel settles. */
+.film-chapter--contact .about-return,
+.film-chapter--contact .contact-links a,
+.film-chapter--contact .contact-links .contact-copy {
+  min-height: 46px;
+}

@@ -1,4 +1,9 @@
+import { useCallback, useRef } from 'react';
 import type { CSSProperties } from 'react';
+import { useScrollCinematicEngine } from './scroll-engine';
+import type { ScrollEngineFrame } from './scroll-engine';
+import { clamp01, cssNumber, cssPx, sceneSpeed, sceneVelocity, setSceneVars, waterFloat } from './interior-scroll-choreography';
+import '../styles/interior-ocean.css';
 
 function unit(index: number, salt: number) {
   const value = Math.sin(index * 12.9898 + salt * 78.233) * 43758.5453;
@@ -19,6 +24,8 @@ function motes(count: number, salt: number) {
 
 const snow = motes(28, 4.7);
 const embers = motes(14, 11.2);
+const oceanChapterIds = ['hero', 'project-index', 'project-feature', 'automation', 'systems', 'contact'] as const;
+const oceanDepthStops = [0.16, 0.31, 0.47, 0.62, 0.78, 0.94] as const;
 
 function moteStyle(mote: (typeof snow)[number]): CSSProperties {
   return {
@@ -34,14 +41,69 @@ function moteStyle(mote: (typeof snow)[number]): CSSProperties {
 
 /**
  * The post-intro room tone: the same ocean, held back far enough that copy and
- * controls stay dominant. Section intensity is driven from data-active-chapter.
+ * controls stay dominant. Scroll depth now also changes pressure haze, ray
+ * falloff, marine-snow density and bioluminescent lift so the interior reads
+ * as one continuous body of water rather than a static backdrop.
  */
 export function InteriorOcean() {
+  const rootRef = useRef<HTMLDivElement | null>(null);
+
+  const handleOceanFrame = useCallback((frame: ScrollEngineFrame) => {
+    const root = rootRef.current;
+    if (!root) return;
+
+    let weightTotal = 0;
+    let weightedDepth = 0;
+    oceanChapterIds.forEach((id, index) => {
+      const chapter = frame.chapters[id];
+      if (!chapter) return;
+      const weight = Math.max(0.001, chapter.focus * chapter.focus + chapter.clarity * 0.18);
+      const chapterDepth = oceanDepthStops[index] + chapter.progress * 0.055;
+      weightedDepth += chapterDepth * weight;
+      weightTotal += weight;
+    });
+
+    const scrollRange = Math.max(1, document.documentElement.scrollHeight - frame.viewportHeight);
+    const globalDepth = clamp01(frame.scrollY / scrollRange);
+    const chapterDepth = weightTotal > 0 ? weightedDepth / weightTotal : globalDepth;
+    const depth = waterFloat(clamp01(chapterDepth * 0.78 + globalDepth * 0.22));
+    const velocity = sceneVelocity(frame, 1.9);
+    const speed = sceneSpeed(frame, 1.9);
+    const rayLight = clamp01(0.66 - depth * 0.34 + speed * 0.08);
+    const causticLight = clamp01(0.28 - depth * 0.22 + speed * 0.04);
+    const snowDensity = clamp01(0.34 + depth * 0.48 + speed * 0.08);
+    const biolumeDensity = clamp01(0.1 + depth * 0.72 + speed * 0.12);
+    const hazeDensity = clamp01(0.16 + depth * 0.46);
+    const currentEnergy = clamp01(0.2 + speed * 0.62 + depth * 0.18);
+
+    setSceneVars(root, {
+      '--ocean-depth': cssNumber(depth),
+      '--ocean-velocity': cssNumber(velocity),
+      '--ocean-speed': cssNumber(speed),
+      '--ocean-rays-opacity': cssNumber(rayLight),
+      '--ocean-caustics-opacity': cssNumber(causticLight),
+      '--ocean-snow-opacity': cssNumber(snowDensity),
+      '--ocean-biolume-opacity': cssNumber(biolumeDensity),
+      '--ocean-haze-opacity': cssNumber(hazeDensity),
+      '--ocean-pressure-opacity': cssNumber(clamp01(0.14 + depth * 0.58)),
+      '--ocean-current-opacity': cssNumber(currentEnergy),
+      '--ocean-current-shift': cssPx(velocity * 24),
+      '--ocean-current-shift-inverse': cssPx(velocity * -24),
+      '--ocean-ray-shift': cssPx(velocity * -10),
+      '--ocean-snow-shift': cssPx(velocity * 15),
+      '--ocean-falloff': cssNumber(clamp01(0.22 + depth * 0.66)),
+    });
+  }, []);
+
+  useScrollCinematicEngine(oceanChapterIds, handleOceanFrame);
+
   return (
-    <div className="interior-ocean" aria-hidden="true">
+    <div className="interior-ocean" ref={rootRef} aria-hidden="true">
       <div className="interior-ocean__depth" />
+      <div className="interior-ocean__pressure" />
       <div className="interior-ocean__rays"><i /><i /><i /></div>
       <div className="interior-ocean__caustics"><i /><i /></div>
+      <div className="interior-ocean__current"><i /><i /><i /></div>
       <div className="interior-ocean__snow">{snow.map((mote, index) => <i key={index} style={moteStyle(mote)} />)}</div>
       <div className="interior-ocean__biolume">{embers.map((mote, index) => <i key={index} style={moteStyle(mote)} />)}</div>
     </div>

@@ -3,6 +3,21 @@ import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { formatCopy, useLanguage } from '../content/language';
 import type { ProjectContent, ProjectId } from '../content/types';
 import { scrollElementIntoView, useScrollSequenceActive } from './useScrollSequence';
+import { useScrollCinematicEngine } from './scroll-engine';
+import type { ScrollEngineFrame } from './scroll-engine';
+import {
+  cinematicSceneElement,
+  clamp01,
+  cssNumber,
+  cssPx,
+  sceneSpeed,
+  sceneVelocity,
+  setSceneVars,
+  settledLayerBlur,
+  settledLayerY,
+  waterFloat,
+  waterOut,
+} from './interior-scroll-choreography';
 
 const formatOrder = (order: number) => String(order).padStart(2, '0');
 
@@ -35,6 +50,87 @@ export function AutomationObservatory({ projects }: { projects: ProjectContent[]
   }, [projects]);
 
   useScrollSequenceActive(panelIds, handleSequenceActive);
+
+  const handleCinematicFrame = useCallback((frame: ScrollEngineFrame) => {
+    for (const project of projects) {
+      const panelId = automationSystemPanelId(project.id);
+      const element = document.getElementById(panelId);
+      const chapter = frame.chapters[panelId];
+      if (!element || !chapter || !cinematicSceneElement(element)) continue;
+
+      const velocity = sceneVelocity(frame);
+      const speed = sceneSpeed(frame);
+      const enter = waterOut(chapter.enter);
+      const exit = waterOut(chapter.exit);
+      const focus = waterOut(chapter.focus);
+      const clarity = waterOut(chapter.clarity);
+      const progress = clamp01(chapter.progress);
+      const flow = waterFloat(clamp01((progress - 0.04) / 0.54));
+      const inputStage = waterOut(clamp01((flow - 0.02) / 0.36));
+      const processStage = waterOut(clamp01((flow - 0.28) / 0.38));
+      const outputStage = waterOut(clamp01((flow - 0.54) / 0.4));
+      const inputEnergy = clamp01(inputStage * 0.82 + speed * clarity * 0.18);
+      const processEnergy = clamp01(processStage * 0.82 + speed * clarity * 0.18);
+      const outputEnergy = clamp01(outputStage * 0.82 + speed * clarity * 0.18);
+      const flowEnergy = clamp01(flow * 0.74 + speed * clarity * 0.26);
+
+      const copyLag = settledLayerY({ depth: 0.34, lag: 0.72, scale: 0.018 }, chapter, frame, 0.42);
+      const artifactLag = settledLayerY({ depth: 0.72, lag: 1.08, scale: 0.038 }, chapter, frame, 0.58);
+      const chainLag = settledLayerY({ depth: 0.5, lag: 0.9, scale: 0.026 }, chapter, frame, 0.46);
+      const copyBlur = settledLayerBlur({ depth: 0.28, lag: 0.8 }, chapter, frame, 0.32);
+      const artifactBlur = settledLayerBlur({ depth: 0.68, lag: 1 }, chapter, frame, 0.48);
+      const entering = 1 - enter;
+      const momentum = velocity * clarity;
+      const spaceScale = window.innerWidth <= 720 ? 0.62 : 1;
+
+      setSceneVars(element, {
+        '--scene-enter': cssNumber(enter),
+        '--scene-exit': cssNumber(exit),
+        '--scene-focus': cssNumber(focus),
+        '--scene-clarity': cssNumber(clarity),
+        '--scene-velocity': cssNumber(velocity),
+        '--scene-speed': cssNumber(speed),
+        '--scene-flow': cssNumber(flow),
+        '--scene-flow-energy': cssNumber(flowEnergy),
+        '--scene-flow-scale': cssNumber(clamp01(flow * 0.86 + speed * 0.14)),
+        '--scene-packet-opacity': cssNumber(clamp01(0.18 + flowEnergy * 0.82)),
+        '--scene-packet-duration': `${(3.15 - speed * 1.35).toFixed(2)}s`,
+        '--scene-input-energy': cssNumber(inputEnergy),
+        '--scene-process-energy': cssNumber(processEnergy),
+        '--scene-output-energy': cssNumber(outputEnergy),
+        '--scene-input-glow': cssNumber(0.16 + inputEnergy * 0.68),
+        '--scene-process-glow': cssNumber(0.16 + processEnergy * 0.68),
+        '--scene-output-glow': cssNumber(0.16 + outputEnergy * 0.68),
+        '--scene-input-y': cssPx(((1 - inputStage) * 24 + momentum * 4) * spaceScale),
+        '--scene-process-y': cssPx(((1 - processStage) * 32 + momentum * 6) * spaceScale),
+        '--scene-output-y': cssPx(((1 - outputStage) * 40 + momentum * 8) * spaceScale),
+        '--scene-input-tilt': `${(-1.4 + inputStage * 1.4).toFixed(2)}deg`,
+        '--scene-process-tilt': `${(1.1 - processStage * 1.1).toFixed(2)}deg`,
+        '--scene-output-tilt': `${(-0.8 + outputStage * 0.8).toFixed(2)}deg`,
+        '--scene-copy-y': cssPx((entering * 44 - exit * 24 + copyLag + momentum * 5.5) * spaceScale),
+        '--scene-copy-scale': cssNumber(1 + clarity * 0.012, 4),
+        '--scene-copy-blur': cssPx((1 - clarity) * 1.7 + copyBlur),
+        '--scene-artifact-y': cssPx((entering * 76 - exit * 40 + artifactLag + momentum * 13) * spaceScale),
+        '--scene-artifact-scale': cssNumber(0.955 + focus * 0.045, 4),
+        '--scene-artifact-blur': cssPx((1 - clarity) * 2.6 + artifactBlur),
+        '--scene-chain-y': cssPx((entering * 58 - exit * 32 + chainLag + momentum * 8.5) * spaceScale),
+        '--scene-chain-scale': cssNumber(0.968 + clarity * 0.032, 4),
+        '--scene-scan-x': `${(-18 + flow * 136).toFixed(2)}%`,
+        '--scene-scan-opacity': cssNumber(clamp01(0.08 + flowEnergy * 0.58)),
+        '--scene-panel-glow': cssNumber(clamp01(0.2 + focus * 0.48 + speed * 0.2)),
+      });
+
+      element.querySelectorAll<HTMLElement>('[data-chain-node]').forEach((node, index) => {
+        const nodeStage = waterOut(clamp01((flow - (0.18 + index * 0.13)) / 0.32));
+        const nodeLight = clamp01(nodeStage * 0.78 + clarity * 0.13 + speed * 0.12);
+        node.style.setProperty('--chain-light', cssNumber(nodeLight));
+        node.style.setProperty('--chain-node-brightness', cssNumber(0.78 + nodeLight * 0.32));
+        node.style.setProperty('--chain-node-y', cssPx(((1 - nodeStage) * 10 + momentum * (index + 1) * 1.15) * spaceScale));
+      });
+    }
+  }, [projects]);
+
+  useScrollCinematicEngine(panelIds, handleCinematicFrame);
 
   useEffect(() => {
     const container = tabListRef.current;

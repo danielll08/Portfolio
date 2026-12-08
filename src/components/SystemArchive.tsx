@@ -3,6 +3,21 @@ import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { formatCopy, useLanguage } from '../content/language';
 import type { ProjectId } from '../content/types';
 import type { SystemArchiveProps } from './system-archive-contract';
+import { useScrollCinematicEngine } from './scroll-engine';
+import type { ScrollEngineFrame } from './scroll-engine';
+import {
+  cinematicSceneElement,
+  clamp01,
+  cssNumber,
+  cssPx,
+  sceneSpeed,
+  sceneVelocity,
+  setSceneVars,
+  settledLayerBlur,
+  settledLayerY,
+  waterFloat,
+  waterOut,
+} from './interior-scroll-choreography';
 import '../styles/system-archive.css';
 
 const formatOrder = (order: number) => String(order).padStart(2, '0');
@@ -88,6 +103,72 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
     },
     [focusProjectByIndex, orderedProjects.length],
   );
+
+  const handleArchiveFrame = useCallback((frame: ScrollEngineFrame) => {
+    const section = document.getElementById('system-archive');
+    const chapter = frame.chapters['system-archive'];
+    if (!section || !chapter || !cinematicSceneElement(section)) return;
+
+    const velocity = sceneVelocity(frame);
+    const speed = sceneSpeed(frame);
+    const enter = waterOut(chapter.enter);
+    const exit = waterOut(chapter.exit);
+    const focus = waterOut(chapter.focus);
+    const clarity = waterOut(chapter.clarity);
+    const entering = 1 - enter;
+    const momentum = velocity * clarity;
+    const spaceScale = window.innerWidth <= 720 ? 0.58 : 1;
+    const copyLag = settledLayerY({ depth: 0.32, lag: 0.72, scale: 0.018 }, chapter, frame, 0.38);
+    const ledgerLag = settledLayerY({ depth: 0.66, lag: 1.04, scale: 0.034 }, chapter, frame, 0.52);
+    const detailLag = settledLayerY({ depth: 0.82, lag: 1.12, scale: 0.04 }, chapter, frame, 0.58);
+    const copyBlur = settledLayerBlur({ depth: 0.28, lag: 0.8 }, chapter, frame, 0.3);
+    const detailBlur = settledLayerBlur({ depth: 0.72, lag: 1 }, chapter, frame, 0.44);
+    const detailStage = waterOut(clamp01((chapter.enter - 0.14) / 0.72));
+
+    setSceneVars(section, {
+      '--archive-scene-enter': cssNumber(enter),
+      '--archive-scene-exit': cssNumber(exit),
+      '--archive-scene-focus': cssNumber(focus),
+      '--archive-scene-clarity': cssNumber(clarity),
+      '--archive-scene-velocity': cssNumber(velocity),
+      '--archive-scene-speed': cssNumber(speed),
+      '--archive-scene-copy-y': cssPx((entering * 48 - exit * 22 + copyLag + momentum * 4.5) * spaceScale),
+      '--archive-scene-copy-scale': cssNumber(1 + clarity * 0.01, 4),
+      '--archive-scene-copy-blur': cssPx((1 - clarity) * 1.8 + copyBlur),
+      '--archive-scene-ledger-y': cssPx((entering * 64 - exit * 30 + ledgerLag + momentum * 8) * spaceScale),
+      '--archive-scene-ledger-scale': cssNumber(0.962 + focus * 0.038, 4),
+      '--archive-scene-detail-y': cssPx(((1 - detailStage) * 78 - exit * 36 + detailLag + momentum * 11) * spaceScale),
+      '--archive-scene-detail-scale': cssNumber(1 + detailStage * 0.01, 4),
+      '--archive-scene-detail-blur': cssPx((1 - clarity) * 2.2 + detailBlur),
+      '--archive-scene-scan-x': `${(-24 + enter * 142).toFixed(2)}%`,
+      '--archive-scene-scan-opacity': cssNumber(clamp01(0.06 + enter * 0.42 + speed * 0.18)),
+      '--archive-scene-glow': cssNumber(clamp01(0.24 + focus * 0.48 + speed * 0.18)),
+    });
+
+    section.querySelectorAll<HTMLElement>('.archive-row').forEach((row, index) => {
+      const rowIn = waterOut(clamp01((chapter.enter * 1.08 - index * 0.055) / 0.76));
+      const buoyancy = waterFloat(rowIn);
+      const direction = index % 2 === 0 ? -1 : 1;
+      const rowY = ((1 - buoyancy) * (27 + index * 3.2) - exit * 13 + momentum * (1.7 + index * 0.42)) * spaceScale;
+      const rowX = (1 - buoyancy) * direction * 13 * spaceScale;
+      const rowLight = clamp01(buoyancy * 0.68 + focus * 0.18 + speed * 0.14);
+      row.style.setProperty('--archive-row-x', cssPx(rowX));
+      row.style.setProperty('--archive-row-y', cssPx(rowY));
+      row.style.setProperty('--archive-row-scale', cssNumber(1 + buoyancy * 0.004, 4));
+      row.style.setProperty('--archive-row-opacity', cssNumber(clamp01(0.1 + buoyancy * 0.9 - exit * 0.12)));
+      row.style.setProperty('--archive-row-light', cssNumber(rowLight));
+      row.style.setProperty('--archive-row-scan-x', `${(-20 + buoyancy * 500).toFixed(2)}%`);
+      row.style.setProperty('--chain-light', cssNumber(rowLight));
+      row.style.setProperty('--chain-node-y', cssPx(rowY * 0.18));
+      row.style.setProperty('--chain-node-brightness', cssNumber(0.82 + rowLight * 0.28));
+      row.querySelectorAll<HTMLElement>('.archive-row__stepmeter i').forEach((meter, stepIndex) => {
+        const stepLight = clamp01((buoyancy - 0.18 - stepIndex * 0.14) / 0.46 + speed * 0.08);
+        meter.style.setProperty('--archive-meter-light', cssNumber(0.2 + stepLight * 0.8));
+      });
+    });
+  }, []);
+
+  useScrollCinematicEngine(['system-archive'], handleArchiveFrame);
 
   const selectedProject = orderedProjects.find((project) => project.id === selectedProjectId) ?? orderedProjects[0];
   const totalSteps = orderedProjects.reduce((total, project) => total + project.machine.length, 0);
