@@ -3658,3 +3658,60 @@ html {
     animation: none !important;
   }
 }
+
+@media (max-width: 700px) {
+  .film-chapter--systems .system-archive {
+    padding-block: 10px;
+  }
+
+  .film-chapter--systems .system-archive__header {
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+
+  .film-chapter--systems .system-archive__heading-copy {
+    gap: 7px;
+  }
+
+  .film-chapter--systems .system-archive__title {
+    font-size: clamp(1.92rem, 8.7vw, 2.34rem);
+    line-height: 0.92;
+  }
+
+  .film-chapter--systems .system-archive__lede {
+    font-size: 0.76rem;
+    line-height: 1.34;
+  }
+
+  .film-chapter--systems .system-archive__meta {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .film-chapter--systems .system-archive__meta div,
+  .film-chapter--systems .system-archive__meta div:nth-child(odd) {
+    padding: 5px 5px 5px 0;
+    border-left: 0;
+  }
+
+  .film-chapter--systems .system-archive__meta div + div {
+    padding-left: 5px;
+    border-left: 1px solid var(--aurora-line-quiet);
+  }
+
+  .film-chapter--systems .system-archive__meta dt {
+    font-size: 0.48rem;
+    letter-spacing: 0.07em;
+  }
+
+  .film-chapter--systems .system-archive__meta dd {
+    margin-top: 2px;
+    font-size: 0.55rem;
+    line-height: 1.18;
+  }
+}
+
+@media (max-width: 700px) {
+  .film-chapter--systems .archive-row {
+    min-height: 80px;
+  }
+}
