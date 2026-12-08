@@ -28,6 +28,25 @@
 - Independent acceptance on exact 243fb57: PASS 195/0, zero console/page/HTTP/network errors; mid-transition legibility pairs pass 5/5 per run; harness through 6cbce85 merged a0dfd6d.
 - Live verified: HTTP 200, bundle index-CW6apa_e.js matches exact accepted build.
 
+## Wave plan — scroll-slide cinematic richness (started 08/12/2026)
+- User asks (verbatim): "Bạn chia ra nhiều worker làm slide thật hay lên đi kiểu lướt lướt nhiều hiệu ứng đồ ấy làm kiểu vậy chia việc ra làm cho hiệu quả với có thể là nhanh hơn tôi muốn nó thật đẹp không quan trọng máy tôi như nào sản phẩm cực kì đẹp là được"
+- MACHINE LIFT: user explicitly waived machine constraints for this wave ("không quan trọng máy tôi như nào sản phẩm cực kì đẹp là được") — the 2000MB worker-start memory floor is lifted for this wave only; heavy checks still serialize through the machine-wide lock.
+- Mode: Team, 3 developers + 1 tester. Reason: user explicitly asked for parallel workers; wave spans independent chapters.
+- Board:
+  - Row 0 (UI owner, ctx_a814447aa5bb, Devin): split hot file global.css (7926 lines) into per-area stylesheets + commit shared scroll-motion engine contract. Behavior-preserving; gates rows 1-3.
+  - Row 1 (UI owner): core scroll-slide cinematic engine + six feature panels slide choreography. Owns CinematicProjects.tsx, feature styles, useScrollSequence implementation.
+  - Row 2 (Dev B, fresh): intro descent cinematic slide richness — depth-stops passing camera, zone transitions, particle/light choreography. Owns OrbitalIntroCanvas.tsx, intro styles.
+  - Row 3 (Dev C, fresh): automation observatory + system archive + contact slide scenes + InteriorOcean ambient. Owns AutomationObservatory.tsx, SystemArchive.tsx, AboutClosing.tsx, InteriorOcean.tsx, their styles.
+  - Tester: existing tester workspace finishes acceptance-9a2d0c1, then becomes wave tester turning this checklist into checks.
+- Contracts: native scroll preserved (no scroll-jacking); wheel-only 6/6+6/6 invariant; slide = scroll-driven cinematic staging, panels must remain readable; all standing hard contracts unchanged.
+
+## Wave ledger — scroll-slide cinema (closed 08/12/2026)
+- User ask: "chia ra nhiều worker làm slide thật hay lên đi kiểu lướt lướt nhiều hiệu ứng ... không quan trọng máy tôi như nào sản phẩm cực kì đẹp là được" (machine lift recorded in wave plan).
+- Team execution: row 0 split global.css 7926→2189 lines into per-area stylesheets + committed scroll-engine contract (pixel-identical). Then 3 parallel developers: row 1 capture-dominant feature panels + slide staging (captures 293-370px thumbnails → min 776.8px / ~66% desktop, ~87-89% mobile; privacy caption fixed), row 2 velocity-reactive intro descent, row 3 cinematic automation/archive/contact scenes + InteriorOcean depth continuity. Zero merge conflicts across all rows.
+- Independent acceptance on exact 253e339: verdict SHIP — zero runtime errors, no functional blocker; mobile archive dialog failure proven harness click-timing race. Harness e075828 merged 98780d4.
+- Live verified: HTTP 200, bundle index-ChMYR1vQ.js matches accepted build.
+- Infra note: Orca restarted repeatedly killing worker terminals mid-run this wave; recovered each time by restarting testers with reuse-existing-evidence instructions.
+
 ## User checklist (quoted verbatim)
 1. “tôi muốn xây dựng 1 portfolio cho riêng mình để khoe ra những dự án đắt giá của tôi.”
 2. “nhưng mà nó phải hiệu ứng đẹp lên cực kì đẹp 3d sắc nét rồi chia sẻ ra những dự án tôi làm họat dộng như nào nói chung tôi gợi ý như vậy bạn dựa theo đó mà phát triển thêm nhiều nhiều thứ mới mẻ hơn”
