@@ -47,6 +47,9 @@
 - Live verified: HTTP 200, bundle index-ChMYR1vQ.js matches accepted build.
 - Infra note: Orca restarted repeatedly killing worker terminals mid-run this wave; recovered each time by restarting testers with reuse-existing-evidence instructions.
 
+## Policy lift — paid models authorized (08/12/2026)
+- User verbatim: "sao không dùng model khác tính tiền ấy quota vẫn 100% mà xài bth đi" — the 30/11/2026 restriction to free-quota Devin models only is LIFTED. Per-token-priced models (e.g. *-lightning) are now authorized. Note: workers already run swe-2-1-max, the strongest quality tier in the SWE-2.1 family; lightning variants trade quality for speed and are used only where speed/parallelism genuinely helps.
+
 ## User checklist (quoted verbatim)
 1. “tôi muốn xây dựng 1 portfolio cho riêng mình để khoe ra những dự án đắt giá của tôi.”
 2. “nhưng mà nó phải hiệu ứng đẹp lên cực kì đẹp 3d sắc nét rồi chia sẻ ra những dự án tôi làm họat dộng như nào nói chung tôi gợi ý như vậy bạn dựa theo đó mà phát triển thêm nhiều nhiều thứ mới mẻ hơn”
