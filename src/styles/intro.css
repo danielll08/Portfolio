@@ -2135,3 +2135,169 @@
   background: repeating-linear-gradient(0deg, rgb(255 255 255 / 0.018) 0 1px, transparent 1px 6px);
   mix-blend-mode: screen;
 }
+
+/* Row 2: velocity-reactive cinematic depth layers. */
+.intro-caustic-field,
+.intro-current-streaks {
+  position: absolute;
+  inset: -12% -5%;
+  overflow: hidden;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+
+.intro-caustic-field {
+  z-index: 1;
+  opacity: var(--caustic-strength, 0);
+  transform: translate3d(0, var(--intro-current-y, 0px), 0) rotate(var(--intro-current-tilt, 0deg)) scale(1.035);
+  transform-origin: 50% 50%;
+}
+
+.intro-caustic-field i {
+  position: absolute;
+  inset: -6% -10%;
+  background:
+    repeating-linear-gradient(104deg, transparent 0 42px, rgb(111 200 255 / .11) 46px 48px, transparent 53px 94px),
+    repeating-linear-gradient(18deg, transparent 0 64px, rgb(231 245 255 / .075) 68px 70px, transparent 75px 124px);
+  filter: blur(5px) saturate(1.18);
+  mask-image: radial-gradient(ellipse at 50% 36%, #000 0 44%, transparent 78%);
+  animation: intro-caustic-drift 8.8s ease-in-out infinite alternate;
+}
+
+.intro-caustic-field i:nth-child(2) {
+  inset: 2% -14% -8%;
+  background:
+    radial-gradient(ellipse at 24% 26%, rgb(111 200 255 / .12), transparent 32%),
+    repeating-radial-gradient(ellipse at 54% 28%, transparent 0 54px, rgb(111 200 255 / .085) 57px 59px, transparent 63px 112px);
+  filter: blur(7px);
+  opacity: .72;
+  animation-duration: 12.5s;
+  animation-delay: -5s;
+}
+
+@keyframes intro-caustic-drift {
+  from { transform: translate3d(-1.6%, -1.2%, 0) rotate(-1.4deg) scale(1); }
+  to { transform: translate3d(1.7%, 1.5%, 0) rotate(1.8deg) scale(1.045); }
+}
+
+.intro-current-streaks {
+  z-index: 2;
+  opacity: var(--current-opacity, .08);
+  transform: translate3d(0, var(--intro-current-y, 0px), 0);
+}
+
+.intro-current-streaks i {
+  position: absolute;
+  top: var(--streak-y);
+  left: var(--streak-x);
+  width: 1px;
+  height: var(--streak-length);
+  border-radius: 999px;
+  background: linear-gradient(180deg, transparent, rgb(231 245 255 / .72) 42%, rgb(111 200 255 / .24) 70%, transparent);
+  box-shadow: 0 0 10px rgb(111 200 255 / .18);
+  filter: blur(.35px);
+  opacity: 0;
+  transform-origin: 50% 100%;
+  animation: intro-current-stream var(--streak-duration) linear infinite;
+  animation-delay: var(--streak-delay);
+  will-change: transform, opacity;
+}
+
+@keyframes intro-current-stream {
+  0% {
+    opacity: 0;
+    transform: translate3d(var(--streak-drift), 30vh, 0) rotate(7deg) scaleY(.72);
+  }
+  13% { opacity: var(--streak-alpha); }
+  78% { opacity: var(--streak-alpha); }
+  100% {
+    opacity: 0;
+    transform: translate3d(0vw, -82vh, 0) rotate(7deg) scaleY(var(--intro-streak-scale, 1));
+  }
+}
+
+.intro-project-stop {
+  transform-style: preserve-3d;
+}
+
+.intro-project-copy,
+.intro-project-depth,
+.intro-project-artifact,
+.intro-project-stop .intro-reel-index {
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+}
+
+.intro-project-copy {
+  transform: translate3d(0, var(--copy-drift, 0vh), var(--copy-z, 0px));
+}
+
+.intro-project-depth {
+  transform: translate3d(0, var(--depth-drift, 0vh), var(--depth-z, 0px));
+}
+
+.intro-project-artifact {
+  transform: perspective(1100px) translate3d(0, var(--artifact-drift, 0vh), var(--artifact-z, 0px)) rotateX(1.4deg) rotateY(-4deg);
+}
+
+.intro-project-stop .intro-reel-index {
+  transform: translate3d(0, var(--rail-drift, 0vh), var(--rail-z, 0px));
+}
+
+.intro-project-capture,
+.intro-project-procedural {
+  filter: blur(var(--artifact-blur, 0px));
+}
+
+.intro-depth-panel--project[data-focus] .intro-project-capture,
+.intro-depth-panel--project[data-focus] .intro-project-procedural {
+  filter: blur(var(--artifact-blur, 0px)) brightness(calc(1 - var(--zone-midnight, 0) * .08)) saturate(calc(1 + var(--zone-twilight, 0) * .12));
+}
+
+.intro-depth-panel--project[data-focus] .intro-project-stop::after {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  content: '';
+  pointer-events: none;
+  background: linear-gradient(112deg, transparent 0 38%, rgb(231 245 255 / .055) 46%, transparent 57%);
+  opacity: var(--stop-energy, 0);
+  transform: translate3d(0, var(--artifact-drift, 0vh), 0);
+  mix-blend-mode: screen;
+}
+
+.intro-depth-gauge__dot {
+  box-shadow: 0 0 14px rgb(111 200 255 / .55), 0 0 var(--intro-gauge-glow, 10px) rgb(111 200 255 / .38);
+  transform: translate(-50%, -50%) scale(var(--intro-gauge-energy, 1));
+}
+
+@media (max-width: 720px) {
+  .intro-caustic-field,
+  .intro-current-streaks {
+    inset: -10% -12%;
+  }
+
+  .intro-project-artifact {
+    transform: perspective(900px) translate3d(0, var(--artifact-drift, 0vh), var(--artifact-z, 0px)) rotateX(1deg) rotateY(-1.6deg);
+  }
+
+  .intro-current-streaks i:nth-child(n+15) {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-caustic-field i,
+  .intro-current-streaks i {
+    animation: none !important;
+  }
+
+  .intro-current-streaks {
+    opacity: .05;
+  }
+}
+
+.intro-project-capture img {
+  width: 100%;
+  height: 100%;
+}
