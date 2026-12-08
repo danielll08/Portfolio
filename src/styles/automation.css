@@ -1445,3 +1445,10 @@ body:has(.film-dialog[open]) { overflow: hidden; }
     animation: none !important;
   }
 }
+
+/* Chapters clip with overflow:hidden, which makes them the sticky scrollport: the dock never sticks to the
+   viewport and is only pushed down by its `top`, over the scroll hint. Keep it in flow. */
+.automation-sequence-controls {
+  position: relative;
+  top: auto;
+}

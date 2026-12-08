@@ -5,7 +5,7 @@ import { auroraIntroPalette, introDurationMs, introProjectStops, introScenes } f
 import { projects } from '../content/projects';
 import type { ProjectContent } from '../content/types';
 import { ProjectArt } from './ProjectArt';
-import { useScrollCinematicEngine } from './scroll-engine';
+import { useScrollCinematicEngine, depthBlurEase } from './scroll-engine';
 
 const CinematicSignal = lazy(() => import('../scene/CinematicSignal'));
 
@@ -911,7 +911,7 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
         panel.style.setProperty('--depth-z', `${(80 + clarity * 38).toFixed(1)}px`);
         panel.style.setProperty('--rail-drift', `${(z * 3.72 + layerMomentum * 0.98).toFixed(2)}vh`);
         panel.style.setProperty('--rail-z', `${(-52 + clarity * 30).toFixed(1)}px`);
-        panel.style.setProperty('--artifact-blur', `${((1 - clarity) * 2.2).toFixed(2)}px`);
+        panel.style.setProperty('--artifact-blur', `${(depthBlurEase(clarity) * 2.2).toFixed(2)}px`);
         panel.style.setProperty('--stop-focus', clarity.toFixed(3));
         panel.style.setProperty('--stop-energy', energy.toFixed(3));
         panel.style.transform = `translate(-50%, -50%) translate3d(0, ${y.toFixed(2)}vh, ${zPx.toFixed(1)}px) rotateX(${(-z * 1.15).toFixed(2)}deg)`;

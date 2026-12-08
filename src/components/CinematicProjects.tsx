@@ -6,6 +6,7 @@ import { machineStepStates, machineStepStatus } from '../scene/materials';
 import { FilmIcon } from './FilmIcon';
 import { ProjectArt } from './ProjectArt';
 import { scrollElementIntoView, useScrollCinematicEngine, useScrollSequenceActive } from './useScrollSequence';
+import { depthBlurEase } from './scroll-engine';
 
 export function orderLabel(order: number) {
   return String(order).padStart(2, '0');
@@ -117,7 +118,7 @@ export function ProjectFeature({ projects, project, onSelect, onOpen }: {
         const scaleFloor = kind === 'artifact' && window.innerWidth <= 720 ? 1 : spec.scale;
         const scale = Math.min(1.012, scaleFloor + chapter.clarity * (1 - scaleFloor));
         const opacity = Math.min(1, 0.78 + Math.pow(chapter.clarity, 0.72) * 0.22);
-        const blur = Math.min(spec.blur, Math.pow(1 - chapter.clarity, 0.82) * spec.blur);
+        const blur = depthBlurEase(chapter.clarity) * spec.blur;
         const captureScale = 1.08 + Math.min(0.16, Math.abs(y) * 0.0015);
         const laneX = kind === 'artifact' ? (entering * 18 - chapter.exit * 12) * spaceScale : 0;
         for (const item of panel.querySelectorAll<HTMLElement>(`[data-motion-item='${kind}']`)) {

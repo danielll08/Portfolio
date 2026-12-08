@@ -3,7 +3,7 @@ import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { formatCopy, useLanguage } from '../content/language';
 import type { ProjectContent, ProjectId } from '../content/types';
 import { scrollElementIntoView, useScrollSequenceActive } from './useScrollSequence';
-import { useScrollCinematicEngine } from './scroll-engine';
+import { useScrollCinematicEngine, depthBlurEase } from './scroll-engine';
 import type { ScrollEngineFrame } from './scroll-engine';
 import {
   cinematicSceneElement,
@@ -83,6 +83,11 @@ export function AutomationObservatory({ projects }: { projects: ProjectContent[]
       const entering = 1 - enter;
       const momentum = velocity * clarity;
       const spaceScale = window.innerWidth <= 720 ? 0.62 : 1;
+      const chainY = clamp((entering * 40 - exit * 12 + chainLag * 1.7 + momentum * 6.5) * spaceScale, -62, 42);
+      const artifactY = clamp((entering * 82 - exit * 24 + artifactLag * 1.65 + momentum * 9) * spaceScale, -78, 92);
+      // Cards sit just above the chain rows; never let their lag carry them down into the chain.
+      const cardsY = Math.min(artifactY, chainY + 12 * spaceScale);
+      const cardDropLimit = chainY - cardsY + 10 * spaceScale;
 
       setSceneVars(element, {
         '--scene-enter': cssNumber(enter),
@@ -103,19 +108,19 @@ export function AutomationObservatory({ projects }: { projects: ProjectContent[]
         '--scene-input-glow': cssNumber(0.16 + inputEnergy * 0.68),
         '--scene-process-glow': cssNumber(0.16 + processEnergy * 0.68),
         '--scene-output-glow': cssNumber(0.16 + outputEnergy * 0.68),
-        '--scene-input-y': cssPx(((1 - inputStage) * 22 + momentum * 4) * spaceScale),
-        '--scene-process-y': cssPx(((1 - processStage) * 29 + momentum * 5.5) * spaceScale),
-        '--scene-output-y': cssPx(((1 - outputStage) * 36 + momentum * 7) * spaceScale),
+        '--scene-input-y': cssPx(Math.min(((1 - inputStage) * 22 + momentum * 4) * spaceScale, cardDropLimit)),
+        '--scene-process-y': cssPx(Math.min(((1 - processStage) * 29 + momentum * 5.5) * spaceScale, cardDropLimit)),
+        '--scene-output-y': cssPx(Math.min(((1 - outputStage) * 36 + momentum * 7) * spaceScale, cardDropLimit)),
         '--scene-input-tilt': `${(-1.4 + inputStage * 1.4).toFixed(2)}deg`,
         '--scene-process-tilt': `${(1.1 - processStage * 1.1).toFixed(2)}deg`,
         '--scene-output-tilt': `${(-0.8 + outputStage * 0.8).toFixed(2)}deg`,
         '--scene-copy-y': cssPx(clamp((entering * 42 - exit * 34 + copyLag * 1.8 + momentum * 5) * spaceScale, -50, 50)),
         '--scene-copy-scale': cssNumber(0.968 + clarity * 0.032, 4),
-        '--scene-copy-blur': cssPx(Math.min(3.2, Math.pow(1 - clarity, 0.82) * 2.5 + copyBlur * 1.1)),
-        '--scene-artifact-y': cssPx(clamp((entering * 82 - exit * 24 + artifactLag * 1.65 + momentum * 9) * spaceScale, -78, 92)),
+        '--scene-copy-blur': cssPx(Math.min(3.2, depthBlurEase(clarity) * 2.5 + copyBlur * 1.1)),
+        '--scene-artifact-y': cssPx(cardsY),
         '--scene-artifact-scale': cssNumber(0.94 + clarity * 0.06, 4),
-        '--scene-artifact-blur': cssPx(Math.min(8.5, Math.pow(1 - clarity, 0.82) * 6.8 + artifactBlur * 1.6)),
-        '--scene-chain-y': cssPx(clamp((entering * 40 - exit * 12 + chainLag * 1.7 + momentum * 6.5) * spaceScale, -62, 42)),
+        '--scene-artifact-blur': cssPx(Math.min(8.5, depthBlurEase(clarity) * 6.8 + artifactBlur * 1.6)),
+        '--scene-chain-y': cssPx(chainY),
         '--scene-chain-scale': cssNumber(0.955 + clarity * 0.045, 4),
         '--scene-scan-x': `${(-18 + flow * 136).toFixed(2)}%`,
         '--scene-scan-opacity': cssNumber(clamp01(0.08 + flowEnergy * 0.58)),

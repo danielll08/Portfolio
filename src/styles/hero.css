@@ -260,12 +260,23 @@
   position: absolute;
   inset: 0;
   z-index: 0;
-  overflow: hidden;
   pointer-events: none;
+}
+
+/* The observatory is laid out on the copy column but must read as full-bleed:
+   its wash bleeds to the hero edges and the hero section does the clipping. */
+.hero-observatory::before {
+  position: absolute;
+  top: 0;
+  right: calc(50% - 50vw);
+  bottom: -100vh;
+  left: calc(50% - 50vw);
+  content: '';
   background:
-    radial-gradient(ellipse at 74% 42%, rgb(18 82 133 / .3), transparent 36%),
-    radial-gradient(ellipse at 78% 52%, rgb(111 200 255 / .13), transparent 27%),
-    linear-gradient(180deg, rgb(1 8 18 / 0), rgb(0 5 13 / .38) 76%);
+    radial-gradient(ellipse 34vw 19vh at calc(74% - var(--film-gutter) * .48) calc(42% - 42vh), rgb(18 82 133 / .3), transparent),
+    radial-gradient(ellipse 27vw 12vh at calc(78% - var(--film-gutter) * .56) calc(52% - 52vh), rgb(111 200 255 / .13), transparent),
+    radial-gradient(ellipse 64vw 34vh at 50% calc(118% - 118vh), rgb(0 2 8 / .5), transparent),
+    linear-gradient(180deg, rgb(1 8 18 / 0) 0, rgb(0 5 13 / .38) calc(76% - 76vh));
 }
 
 .hero-depth-haze,
@@ -282,9 +293,9 @@
   inset: -8%;
   z-index: 1;
   background:
-    radial-gradient(ellipse at 50% 118%, rgb(0 2 8 / .58), transparent 54%),
     radial-gradient(ellipse at 9% 46%, rgb(19 73 119 / .2), transparent 38%),
     radial-gradient(ellipse at 91% 12%, rgb(77 160 220 / .12), transparent 42%);
+  mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 72%, transparent);
 }
 
 .hero-depth-haze i {
@@ -575,7 +586,7 @@
     transform: translate(50%, -50%);
   }
   .hero-godrays { inset: -16% -28% 20% -2%; opacity: .46; }
-  .hero-observatory { background: radial-gradient(ellipse at 50% 24%, rgb(18 82 133 / .28), transparent 44%); }
+  .hero-observatory::before { background: radial-gradient(ellipse 62vw 30vh at 50% calc(24% - 24vh), rgb(18 82 133 / .28), transparent); }
   .film-hero-copy {
     transform-origin: 18% 100%;
     width: calc(100vw - var(--film-gutter) * 2);

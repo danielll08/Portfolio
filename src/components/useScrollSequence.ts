@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { depthBlurEase } from './scroll-engine';
 
 interface ScrollElementOptions {
   behavior?: ScrollBehavior;
@@ -134,7 +135,7 @@ export function useScrollMotionSystem() {
         panel.style.setProperty('--motion-chain', chain.toFixed(3));
         panel.style.setProperty('--motion-depth-scale', (0.92 + focus * 0.08).toFixed(4));
         panel.style.setProperty('--motion-panel-opacity', (0.74 + clarity * 0.26).toFixed(3));
-        panel.style.setProperty('--motion-panel-blur', `${((1 - clarity) * 2.6).toFixed(2)}px`);
+        panel.style.setProperty('--motion-panel-blur', `${(depthBlurEase(clarity) * 2.6).toFixed(2)}px`);
         panel.style.setProperty('--motion-parallax', parallax);
       }
 

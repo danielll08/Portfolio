@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLanguage } from '../content/language';
 import { profile } from '../content/profile';
 import { FilmIcon } from './FilmIcon';
-import { useScrollCinematicEngine } from './scroll-engine';
+import { useScrollCinematicEngine, depthBlurEase } from './scroll-engine';
 import type { ScrollEngineFrame } from './scroll-engine';
 import {
   cinematicSceneElement,
@@ -79,7 +79,7 @@ export function AboutClosing({ cinematic = false }: { cinematic?: boolean }) {
       '--contact-copy-scale': cssNumber(0.988 + settle * 0.018, 4),
       '--contact-facts-y': cssPx(((1 - factsStage) * 118 + factsLag + momentum * 12 - settle * 13) * spaceScale),
       '--contact-facts-scale': cssNumber(0.976 + factsStage * 0.024, 4),
-      '--contact-facts-blur': cssPx((1 - clarity) * 3.1 + factsBlur),
+      '--contact-facts-blur': cssPx(depthBlurEase(clarity) * 3.1 + factsBlur),
       '--contact-links-y': cssPx(((1 - linksStage) * 54 + momentum * 5) * spaceScale),
       '--contact-orbit-y': cssPx((entering * 118 + momentum * 16) * spaceScale),
       '--contact-orbit-opacity': cssNumber(clamp01(0.1 + enter * 0.62 + speed * 0.12)),
