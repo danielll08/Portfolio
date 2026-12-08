@@ -77,7 +77,8 @@
   min-width: 0;
   overflow: hidden;
   border-block: 1px solid rgb(111 200 255 / 0.16);
-  mask-image: linear-gradient(90deg, transparent, #000 15%, #000 84%, transparent);
+  /* Short fixed-width fade: a %-based fade ghosted whole chips at both ends of the marquee. */
+  mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent);
 }
 
 .hero-tech-track ul {
