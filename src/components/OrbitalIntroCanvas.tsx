@@ -35,6 +35,21 @@ interface IntroStreakSpec {
   drift: number;
 }
 
+interface IntroNearMoteSpec extends IntroMoteSpec {
+  blur: number;
+  depthScale: number;
+  brightness: number;
+}
+
+interface IntroDensityWaveSpec {
+  y: number;
+  width: number;
+  alpha: number;
+  delay: number;
+  duration: number;
+  tilt: number;
+}
+
 interface IntroMotionState {
   progress: number;
   camera: number;
@@ -73,10 +88,42 @@ function makeIntroStreaks(count: number, salt: number): IntroStreakSpec[] {
   }));
 }
 
+function makeIntroNearMotes(count: number, salt: number): IntroNearMoteSpec[] {
+  return Array.from({ length: count }, (_, index) => {
+    const base = makeIntroMotes(1, salt + index * 2.13)[0];
+    return {
+      ...base,
+      x: -4 + deterministicUnit(index + 1, salt + 1.8) * 108,
+      y: -10 + deterministicUnit(index + 1, salt + 3.6) * 120,
+      size: 3.8 + deterministicUnit(index + 1, salt + 5.4) * 13.5,
+      alpha: 0.16 + deterministicUnit(index + 1, salt + 7.2) * 0.48,
+      delay: -deterministicUnit(index + 1, salt + 9) * 15,
+      duration: 8 + deterministicUnit(index + 1, salt + 10.8) * 9,
+      drift: -5.8 + deterministicUnit(index + 1, salt + 12.6) * 11.6,
+      blur: 0.25 + deterministicUnit(index + 1, salt + 14.4) * 2.4,
+      depthScale: 0.72 + deterministicUnit(index + 1, salt + 16.2) * 1.25,
+      brightness: 0.62 + deterministicUnit(index + 1, salt + 18) * 0.68,
+    };
+  });
+}
+
+function makeIntroDensityWaves(count: number, salt: number): IntroDensityWaveSpec[] {
+  return Array.from({ length: count }, (_, index) => ({
+    y: 4 + deterministicUnit(index + 1, salt) * 92,
+    width: 112 + deterministicUnit(index + 1, salt + 2.9) * 34,
+    alpha: 0.18 + deterministicUnit(index + 1, salt + 5.8) * 0.34,
+    delay: -deterministicUnit(index + 1, salt + 8.7) * 11,
+    duration: 7.5 + deterministicUnit(index + 1, salt + 11.6) * 7,
+    tilt: -4.5 + deterministicUnit(index + 1, salt + 14.5) * 9,
+  }));
+}
+
 const marineSnowMotes = makeIntroMotes(48, 3.1);
 const bioluminescentMotes = makeIntroMotes(32, 9.4);
 const abyssMotes = makeIntroMotes(24, 15.8);
 const currentStreaks = makeIntroStreaks(24, 21.6);
+const nearCameraMotes = makeIntroNearMotes(22, 31.4);
+const densityWaves = makeIntroDensityWaves(7, 39.2);
 
 function introMoteStyle(mote: IntroMoteSpec): CSSProperties {
   return {
@@ -99,6 +146,32 @@ function introStreakStyle(streak: IntroStreakSpec): CSSProperties {
     '--streak-delay': `${streak.delay}s`,
     '--streak-duration': `${streak.duration}s`,
     '--streak-drift': `${streak.drift}vw`,
+  } as CSSProperties;
+}
+
+function introNearMoteStyle(mote: IntroNearMoteSpec): CSSProperties {
+  return {
+    '--near-x': `${mote.x}%`,
+    '--near-y': `${mote.y}%`,
+    '--near-size': `${mote.size}px`,
+    '--near-alpha': String(mote.alpha),
+    '--near-delay': `${mote.delay}s`,
+    '--near-duration': `${mote.duration}s`,
+    '--near-drift': `${mote.drift}vw`,
+    '--near-blur': `${mote.blur}px`,
+    '--near-scale': String(mote.depthScale),
+    '--near-brightness': String(mote.brightness),
+  } as CSSProperties;
+}
+
+function introDensityWaveStyle(wave: IntroDensityWaveSpec): CSSProperties {
+  return {
+    '--wave-y': `${wave.y}%`,
+    '--wave-width': `${wave.width}%`,
+    '--wave-alpha': String(wave.alpha),
+    '--wave-delay': `${wave.delay}s`,
+    '--wave-duration': `${wave.duration}s`,
+    '--wave-tilt': `${wave.tilt}deg`,
   } as CSSProperties;
 }
 
@@ -230,6 +303,27 @@ float bioluminescentLayer(vec2 p, float scale, float speed, float drift, float s
   return (core + halo * (0.26 + uEnergy * 0.16)) * step(max(0.2, density - uEnergy * 0.08), rnd) * pulse;
 }
 
+float nearLifeLayer(vec2 p, float scale, float speed, float drift, float seed, float density) {
+  float boost = 1.0 + uEnergy * 4.8;
+  vec2 q = vec2(
+    p.x + sin((p.y - uProgress * drift) * 2.1 + seed) * (0.075 + uEnergy * 0.035) + uSignedFlow * uEnergy * 0.038,
+    p.y - uProgress * drift - uFlowPhase * speed * boost
+  ) * scale;
+  vec2 id = floor(q);
+  vec2 local = fract(q) - 0.5;
+  float rnd = hash(id + seed);
+  vec2 jitter = (vec2(hash(id + seed + 5.7), hash(id + seed + 11.3)) - 0.5) * 0.3;
+  vec2 offset = local - jitter;
+  offset.x *= 0.72 + rnd * 0.5;
+  offset.y /= 1.0 + uEnergy * 5.2;
+  float distanceToMote = length(offset);
+  float radius = 0.035 + rnd * 0.065;
+  float core = 1.0 - smoothstep(radius * 0.12, radius, distanceToMote);
+  float halo = 1.0 - smoothstep(radius * 0.7, radius * (2.0 + uEnergy * 1.1), distanceToMote);
+  float pulse = 0.42 + 0.58 * pow(0.5 + 0.5 * sin((uTime + uFlowPhase * 0.2) * (0.9 + rnd * 2.6) + rnd * 43.0), 2.0);
+  return (core * (0.42 + rnd * 0.5) + halo * (0.12 + uEnergy * 0.14)) * step(max(0.24, density - uEnergy * 0.08), rnd) * pulse;
+}
+
 float surfaceGlints(vec2 p, float t) {
   float total = 0.0;
   for (int layer = 0; layer < 2; layer++) {
@@ -328,19 +422,26 @@ void main() {
   float shaftA = exp(-pow((uv.x - 0.22 + uv.y * 0.18 + (rayNoise - 0.5) * (0.035 + uEnergy * 0.028) + uSignedFlow * uEnergy * 0.018) * 25.0, 2.0));
   float shaftB = exp(-pow((uv.x - 0.52 + uv.y * 0.1 + (rayNoise2 - 0.5) * (0.045 + uEnergy * 0.032) + uSignedFlow * uEnergy * 0.012) * 33.0, 2.0));
   float shaftC = exp(-pow((uv.x - 0.78 + uv.y * 0.24 + (rayNoise - 0.5) * (0.035 + uEnergy * 0.026) + uSignedFlow * uEnergy * 0.02) * 28.0, 2.0));
-  float rayPresence = sunZone + twilightZone * 0.26;
+  float shallowTransition = exp(-pow((descent - 0.315) * 13.0, 2.0));
+  float midnightTransition = exp(-pow((descent - 0.665) * 14.0, 2.0));
+  float rayPresence = sunZone + twilightZone * 0.34 + shallowTransition * 0.22;
   float rayFade = pow(max(uv.y, 0.0), 1.18) * rayPresence;
   float rayFlicker = 0.7 + 0.3 * noise(vec2(t * 0.08 + uFlowPhase * 0.05, uv.x * 2.0));
   rayFlicker *= 0.86 + 0.14 * sin((t + uFlowPhase * 0.4) * 0.31 + uv.x * 9.0);
-  vec3 rays = vec3(0.2, 0.62, 1.0) * (shaftA * 0.82 + shaftB * 0.58 + shaftC * 0.46) * rayFade * rayFlicker * (1.25 + sunZone * 0.45 + uEnergy * 0.18);
+  vec3 shallowRayColor = vec3(0.24, 0.68, 1.0);
+  vec3 twilightRayColor = vec3(0.08, 0.38, 0.92);
+  vec3 rayColor = mix(shallowRayColor, twilightRayColor, clamp(twilightZone + midnightZone, 0.0, 1.0));
+  vec3 rays = rayColor * (shaftA * 0.95 + shaftB * 0.68 + shaftC * 0.54) * rayFade * rayFlicker * (1.32 + sunZone * 0.52 + shallowTransition * 0.32 + uEnergy * 0.22);
 
   float causticTime = t * 0.42 + uFlowPhase * (0.34 + uEnergy * 0.62);
   float causticWarp = fbm(p * (6.4 + uEnergy * 1.6) + vec2(causticTime * 0.105 + uSignedFlow * uEnergy * 0.34, -causticTime * 0.072)) * (1.1 + uEnergy * 0.52);
   float causticLineA = pow(1.0 - abs(sin((p.x * (16.5 + uEnergy * 4.0) + causticWarp) + causticTime * 1.12)), 16.0 - uEnergy * 5.0);
   float causticLineB = pow(1.0 - abs(sin((p.x * 0.52 + p.y * 0.85) * (20.0 + uEnergy * 5.0) - causticWarp - causticTime * 0.86)), 17.0 - uEnergy * 5.5);
-  float causticPresence = sunZone + twilightZone * 0.18;
-  float caustics = min(causticLineA + causticLineB + causticLineA * causticLineB * 0.7, 1.35) * causticPresence * (1.0 + uEnergy * 0.32);
-  water += vec3(0.12, 0.5, 0.9) * caustics * 0.14;
+  float causticLineC = pow(1.0 - abs(sin((p.x * -0.34 + p.y * 1.08) * (27.0 + uEnergy * 6.0) + causticWarp * 1.45 + causticTime * 1.34)), 18.0 - uEnergy * 5.0);
+  float causticPresence = sunZone + twilightZone * 0.24 + shallowTransition * 0.28;
+  float caustics = min(causticLineA + causticLineB + causticLineC * 0.72 + causticLineA * causticLineB * 0.7, 1.55) * causticPresence * (1.0 + uEnergy * 0.42);
+  water += vec3(0.12, 0.5, 0.9) * caustics * 0.18;
+  water += vec3(0.54, 0.82, 1.0) * causticLineC * shallowTransition * 0.055;
 
   float particles = particleLayer(p, 22.0, 0.018, 1.25, 3.0, 0.78) * 0.36;
   particles += particleLayer(p, 34.0, 0.026, 1.85, 13.0, 0.72) * 0.28;
@@ -353,10 +454,16 @@ void main() {
   float bioluminescence = bioluminescentLayer(p, 15.0, 0.012, 2.15, 173.0, 0.78) * 0.9;
   bioluminescence += bioluminescentLayer(p, 26.0, 0.019, 3.1, 197.0, 0.84) * 0.7;
   bioluminescence *= twilightZone * (1.0 - midnightZone * 0.38) + midnightZone * 0.16;
+  float nearLife = nearLifeLayer(p, 5.8, 0.009, 1.7, 229.0, 0.72);
+  nearLife *= 0.2 + sunZone * 0.16 + twilightZone * 0.54 + midnightZone * 0.34 + uEnergy * 0.22;
+  float densitySheet = pow(max(0.0, sin((uv.y * 9.5 - descent * 15.0) + noise(vec2(uv.x * 3.0, descent * 5.0)) * 2.4)), 8.0);
+  densitySheet *= 0.18 + shallowTransition * 0.34 + midnightTransition * 0.42 + twilightZone * 0.18;
   water += vec3(0.5, 0.78, 1.0) * particles * (0.22 + rayFade * 0.9);
-  water += vec3(0.58, 0.78, 0.96) * marineSnow * (0.18 + twilightZone * 0.33 + midnightZone * 0.12);
-  water += vec3(0.12, 0.68, 1.0) * bioluminescence * 0.72;
-  water += vec3(0.58, 0.88, 1.0) * bioluminescence * 0.28;
+  water += vec3(0.58, 0.78, 0.96) * marineSnow * (0.18 + twilightZone * 0.39 + midnightZone * 0.14);
+  water += vec3(0.12, 0.68, 1.0) * bioluminescence * 0.84;
+  water += vec3(0.58, 0.88, 1.0) * bioluminescence * 0.34;
+  water += vec3(0.42, 0.72, 1.0) * nearLife * (0.34 + midnightZone * 0.16);
+  water += vec3(0.12, 0.38, 0.76) * densitySheet * 0.09;
   water += rays;
 
   float abyssCore = exp(-dot(p * vec2(1.05, 1.32), p * vec2(1.05, 1.32)) * 2.4);
@@ -375,6 +482,22 @@ void main() {
   color += vec3(0.62, 0.88, 1.0) * (plume * 0.48 + bubbleColumn * 0.55 + reboundSpray * 0.42);
   color += vec3(0.32, 0.74, 1.0) * interference * 0.18;
   color += vec3(0.06, 0.24, 0.5) * exp(-r * 3.6) * exp(-impactTime * 0.32) * 0.34;
+
+  float crescendo = smoothstep(0.82, 0.94, uProgress);
+  vec2 convergenceP = p * vec2(1.0, 1.24);
+  float convergenceDistance = length(convergenceP);
+  float instrumentBloom = exp(-convergenceDistance * convergenceDistance * 3.4) * crescendo;
+  float bloomRingA = exp(-abs(convergenceDistance - (0.22 + crescendo * 0.16)) * 10.5) * crescendo;
+  float bloomRingB = exp(-abs(convergenceDistance - (0.38 + crescendo * 0.18)) * 13.0) * crescendo;
+  float inrushMask = exp(-convergenceDistance * convergenceDistance * 2.15);
+  float inrush = 0.0;
+  if (crescendo > 0.001) inrush = nearLifeLayer(p * 1.35, 10.0, 0.036, 3.8, 277.0, 0.62) * crescendo * inrushMask;
+  float handoffIris = exp(-pow((uProgress - 0.965) * 42.0, 2.0));
+  color += vec3(0.08, 0.36, 0.92) * instrumentBloom * 0.38;
+  color += vec3(0.18, 0.62, 1.0) * bloomRingA * 0.2;
+  color += vec3(0.56, 0.82, 1.0) * bloomRingB * 0.13;
+  color += vec3(0.5, 0.78, 1.0) * inrush * 0.18;
+  color += vec3(0.4, 0.74, 1.0) * handoffIris * exp(-convergenceDistance * 3.4) * 0.18;
 
   float pressureVignette = 1.0 - smoothstep(0.28, 1.32, length(p * vec2(0.76, 1.0)));
   float shadowFloor = mix(0.64, 0.36, midnightZone);
@@ -572,6 +695,11 @@ function ProjectGlimpse({ project }: { project: ProjectContent }) {
     <div className="intro-project-capture">
       <div className="intro-project-capture__chrome" aria-hidden="true"><i /><i /><i /><span>{project.shortName.toLowerCase()} / capture</span></div>
       <img src={project.visualAsset.src} width={project.visualAsset.width} height={project.visualAsset.height} alt="" loading="eager" decoding="async" />
+      <span className="intro-capture-volume intro-capture-volume--sun" aria-hidden="true" />
+      <span className="intro-capture-volume intro-capture-volume--twilight" aria-hidden="true" />
+      <span className="intro-capture-volume intro-capture-volume--midnight" aria-hidden="true" />
+      <span className="intro-capture-depthlines" aria-hidden="true" />
+      <span className="intro-capture-shimmer" aria-hidden="true" />
       <span className="intro-project-capture__scan" aria-hidden="true" />
     </div>
   );
@@ -583,9 +711,11 @@ function ProjectDepthStop({ project, stopIndex, focusIndex }: {
   focusIndex: number;
 }) {
   const { copy, localize } = useLanguage();
-  const depthMeters = 120 + stopIndex * 140;
+  const stop = introProjectStops[stopIndex];
+  const depthMeters = Math.round(((stop.start + stop.end) / 2) / (introDurationMs / 1000) * 860);
   return (
     <div className="intro-project-stop">
+      <div className="intro-stop-lightfield" aria-hidden="true"><i /><i /><i /></div>
       <span className="intro-project-zonewash intro-project-zonewash--twilight" aria-hidden="true" />
       <span className="intro-project-zonewash intro-project-zonewash--midnight" aria-hidden="true" />
       <div className="intro-project-depth film-mono" aria-hidden="true">
@@ -667,6 +797,7 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
     if (!element) return;
     const shell = element.closest<HTMLElement>('[data-cinematic-shell]');
     const panels = Array.from(element.querySelectorAll<HTMLElement>('[data-depth-panel]'));
+    const depthReading = element.querySelector<HTMLElement>('[data-depth-reading]');
     const projectPanelIndexes = panels
       .map((panel, index) => (panel.hasAttribute('data-project-stop') ? index : -1))
       .filter((index) => index >= 0);
@@ -679,6 +810,7 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
     let lastCamera = -0.18;
     let lastTick = start;
     let cameraRate = 0;
+    let renderedDepthMeters = -1;
 
     function tick(now: number) {
       if (!element) return;
@@ -706,6 +838,18 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
       const sunZone = 1 - smooth01((progress - 0.25) / 0.13);
       const midnightZone = smooth01((progress - 0.6) / 0.13);
       const twilightZone = smooth01((progress - 0.25) / 0.13) * (1 - midnightZone);
+      const shallowTransition = smooth01(1 - clamp01(Math.abs(progress - 0.315) / 0.055));
+      const midnightTransition = smooth01(1 - clamp01(Math.abs(progress - 0.665) / 0.06));
+      const zoneTransitionPulse = Math.max(shallowTransition, midnightTransition);
+      const crescendo = smooth01((progress - 0.82) / 0.12);
+      const handoffBloom = smooth01((progress - 0.915) / 0.065);
+      const nextZone = midnightZone > 0.55 ? 'midnight-deep' : twilightZone > 0.42 ? 'twilight' : 'sunlit-shallows';
+      if (element.getAttribute('data-depth-zone') !== nextZone) element.setAttribute('data-depth-zone', nextZone);
+      const depthMeters = Math.round(progress * 860);
+      if (depthReading && depthMeters !== renderedDepthMeters) {
+        depthReading.textContent = `${depthMeters}M`;
+        renderedDepthMeters = depthMeters;
+      }
       element.style.setProperty('--intro-progress', String(progress));
       element.style.setProperty('--intro-depth-percent', `${(progress * 100).toFixed(2)}%`);
       element.style.setProperty('--intro-immersion', immersion.toFixed(3));
@@ -719,7 +863,13 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
       element.style.setProperty('--intro-streak-scale', (0.78 + energy * 1.9).toFixed(3));
       element.style.setProperty('--intro-gauge-energy', (1 + energy * 0.38).toFixed(3));
       element.style.setProperty('--intro-gauge-glow', `${(10 + energy * 18).toFixed(1)}px`);
-      element.style.setProperty('--caustic-strength', (sunZone * 0.34 + twilightZone * 0.12).toFixed(3));
+      element.style.setProperty('--intro-gauge-y', `${(currentY * 0.18).toFixed(2)}px`);
+      element.style.setProperty('--zone-transition-pulse', zoneTransitionPulse.toFixed(3));
+      element.style.setProperty('--zone-shallow-pulse', shallowTransition.toFixed(3));
+      element.style.setProperty('--zone-midnight-pulse', midnightTransition.toFixed(3));
+      element.style.setProperty('--intro-crescendo', crescendo.toFixed(3));
+      element.style.setProperty('--intro-handoff-bloom', handoffBloom.toFixed(3));
+      element.style.setProperty('--caustic-strength', (sunZone * 0.42 + twilightZone * 0.16 + shallowTransition * 0.18).toFixed(3));
       element.style.setProperty('--current-opacity', (0.08 + energy * 0.64 + twilightZone * 0.05).toFixed(3));
       element.toggleAttribute('data-intro-immersed', immersion > 0.72);
       element.toggleAttribute('data-intro-current', energy > 0.22);
@@ -753,14 +903,14 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
         const layerMomentum = Math.max(-1.6, Math.min(1.6, flowVelocity));
         panel.style.opacity = opacity.toFixed(3);
         panel.style.setProperty('--stop-copy-opacity', copyLegibility.toFixed(2));
-        panel.style.setProperty('--copy-drift', `${(-z * 1.05 - layerMomentum * 0.42).toFixed(2)}vh`);
-        panel.style.setProperty('--copy-z', `${(42 + clarity * 34).toFixed(1)}px`);
-        panel.style.setProperty('--artifact-drift', `${(z * 2.05 + layerMomentum * 1.15).toFixed(2)}vh`);
-        panel.style.setProperty('--artifact-z', `${(-86 + clarity * 48).toFixed(1)}px`);
-        panel.style.setProperty('--depth-drift', `${(z * 0.58 + layerMomentum * 0.32).toFixed(2)}vh`);
-        panel.style.setProperty('--depth-z', `${(68 + clarity * 30).toFixed(1)}px`);
-        panel.style.setProperty('--rail-drift', `${(z * 3.1 + layerMomentum * 0.82).toFixed(2)}vh`);
-        panel.style.setProperty('--rail-z', `${(-34 + clarity * 22).toFixed(1)}px`);
+        panel.style.setProperty('--copy-drift', `${(-z * 1.24 - layerMomentum * 0.52).toFixed(2)}vh`);
+        panel.style.setProperty('--copy-z', `${(54 + clarity * 46).toFixed(1)}px`);
+        panel.style.setProperty('--artifact-drift', `${(z * 2.58 + layerMomentum * 1.42).toFixed(2)}vh`);
+        panel.style.setProperty('--artifact-z', `${(-112 + clarity * 62).toFixed(1)}px`);
+        panel.style.setProperty('--depth-drift', `${(z * 0.72 + layerMomentum * 0.38).toFixed(2)}vh`);
+        panel.style.setProperty('--depth-z', `${(80 + clarity * 38).toFixed(1)}px`);
+        panel.style.setProperty('--rail-drift', `${(z * 3.72 + layerMomentum * 0.98).toFixed(2)}vh`);
+        panel.style.setProperty('--rail-z', `${(-52 + clarity * 30).toFixed(1)}px`);
         panel.style.setProperty('--artifact-blur', `${((1 - clarity) * 2.2).toFixed(2)}px`);
         panel.style.setProperty('--stop-focus', clarity.toFixed(3));
         panel.style.setProperty('--stop-energy', energy.toFixed(3));
@@ -815,11 +965,23 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
         <div className="intro-bioluminescence">{bioluminescentMotes.map((mote, index) => <i key={index} style={introMoteStyle(mote)} />)}</div>
         <div className="intro-abyss-motes">{abyssMotes.map((mote, index) => <i key={index} style={introMoteStyle(mote)} />)}</div>
       </div>
+      <div className="intro-density-waves" aria-hidden="true">
+        {densityWaves.map((wave, index) => <i key={index} style={introDensityWaveStyle(wave)} />)}
+      </div>
+      <div className="intro-near-field" aria-hidden="true">
+        {nearCameraMotes.map((mote, index) => <i key={index} style={introNearMoteStyle(mote)} />)}
+      </div>
+      <div className="intro-zone-transition" aria-hidden="true"><i /><i /></div>
       <div className="intro-lamp-field" aria-hidden="true"><i /><i /><i /></div>
       <div className="intro-plankton" aria-hidden="true">{Array.from({ length: 14 }, (_, index) => <i key={index} />)}</div>
       <div className="intro-depth-gauge film-mono" aria-hidden="true">
-        <span>0M</span>
-        <div><i className="intro-depth-gauge__fill" /><b className="intro-depth-gauge__dot" /><em className="intro-depth-gauge__zone intro-depth-gauge__zone--twilight" /><em className="intro-depth-gauge__zone intro-depth-gauge__zone--midnight" /></div>
+        <span data-depth-reading>0M</span>
+        <div>
+          <i className="intro-depth-gauge__fill" />
+          {Array.from({ length: 9 }, (_, index) => <i key={index} className="intro-depth-gauge__tick" style={{ '--tick-position': `${((index + 1) * 10).toFixed(0)}%` } as CSSProperties} />)}
+          <b className="intro-depth-gauge__dot" />
+          <em className="intro-depth-gauge__zone intro-depth-gauge__zone--twilight" /><em className="intro-depth-gauge__zone intro-depth-gauge__zone--midnight" />
+        </div>
         <span>860M</span>
       </div>
       <div className="intro-instrument">
@@ -858,6 +1020,7 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
         </section>
         <section className="intro-depth-panel" data-depth-panel data-panel="converge">
           <div className="intro-convergence">
+            <div className="intro-crescendo" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /><i /></div>
             <div className="intro-beacons">{projects.map((project) => <i key={project.id} />)}</div>
             <div className="intro-lockframe" />
             <strong>DANIEL<em>.</em></strong>
@@ -865,6 +1028,7 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
         </section>
         <section className="intro-depth-panel" data-depth-panel data-panel="handoff">
           <div className="intro-handoff">
+            <div className="intro-handoff-bloom" aria-hidden="true"><i /><i /></div>
             <strong>DANIEL<em>.</em></strong>
             <span>{copy.hero.roleTop}<br />{copy.hero.roleBottom}</span>
             <div className="intro-handoff-scan" />
