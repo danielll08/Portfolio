@@ -1835,7 +1835,10 @@ const introContinuitySnapshotExpression = String.raw`(() => {
       const inlineFilter = panel.style.filter || computed.filter || '';
       const copy = panel.querySelector('.intro-project-copy');
       const artifact = panel.querySelector('.intro-project-artifact');
+      const captureFrame = panel.querySelector('.intro-project-capture');
       const captureImage = panel.querySelector('.intro-project-capture img');
+      const captureScan = panel.querySelector('.intro-project-capture__scan');
+      const captureChrome = panel.querySelector('.intro-project-capture__chrome');
       const procedural = panel.querySelector('.intro-project-procedural');
       const indexItems = [...panel.querySelectorAll('.intro-reel-index li')];
       return {
@@ -1876,6 +1879,21 @@ const introContinuitySnapshotExpression = String.raw`(() => {
           naturalHeight: captureImage?.naturalHeight ?? 0,
           src: captureImage?.getAttribute('src') ?? null,
           rect: rectOf(captureImage),
+          frameRect: rectOf(captureFrame),
+          objectFit: captureImage ? getComputedStyle(captureImage).objectFit : null,
+          objectPosition: captureImage ? getComputedStyle(captureImage).objectPosition : null,
+          animationName: captureImage ? getComputedStyle(captureImage).animationName : null,
+          scanAnimationName: captureScan ? getComputedStyle(captureScan).animationName : null,
+          chromeCount: captureChrome ? 1 : 0,
+          chromeRect: rectOf(captureChrome),
+          coverage: (() => {
+            const frame = captureFrame?.getBoundingClientRect();
+            const image = captureImage?.getBoundingClientRect();
+            if (!frame || !image || frame.width <= 0 || frame.height <= 0) return 0;
+            const width = Math.max(0, Math.min(frame.right, image.right) - Math.max(frame.left, image.left));
+            const height = Math.max(0, Math.min(frame.bottom, image.bottom) - Math.max(frame.top, image.top));
+            return number((width * height) / (frame.width * frame.height));
+          })(),
         },
         procedural: { exists: Boolean(procedural), rect: rectOf(procedural) },
         glimpseLabel: textState(panel.querySelector('.intro-project-glimpse-label')),
@@ -2110,6 +2128,15 @@ function validateProjectDepthStopState(state, expectedProject, stop, stopIndex, 
   if (expectedProject.visual.type === 'capture') {
     if (!state.capture.exists || !state.capture.complete || state.capture.naturalWidth < 500 || state.capture.naturalHeight < 300 || !state.capture.rect || state.capture.rect.height < 110) {
       issues.push(`${prefix} real-capture glimpse missing/unloaded: ${JSON.stringify(state.capture)}`);
+    }
+    if (!state.capture.frameRect || state.capture.frameRect.width < artifactMinimumWidth - 20 || state.capture.frameRect.height < artifactMinimumHeight - 20 || state.capture.coverage < 0.98) {
+      issues.push(`${prefix} intro capture is not full-bleed within its depth-stop artifact: frame=${JSON.stringify(state.capture.frameRect)}, image=${JSON.stringify(state.capture.rect)}, coverage=${state.capture.coverage}`);
+    }
+    if (state.capture.objectFit !== 'cover' || !String(state.capture.animationName ?? '').includes('capture-drift') || !String(state.capture.scanAnimationName ?? '').includes('artifact-scanline')) {
+      issues.push(`${prefix} intro capture crop/drift/scan contract missing: fit=${state.capture.objectFit}, imageAnimation=${state.capture.animationName}, scanAnimation=${state.capture.scanAnimationName}`);
+    }
+    if (state.capture.chromeCount !== 1 || !state.capture.chromeRect || state.capture.chromeRect.height > 30) {
+      issues.push(`${prefix} intro capture chrome is not exactly one slim overlay: count=${state.capture.chromeCount}, rect=${JSON.stringify(state.capture.chromeRect)}`);
     }
     if (!(state.glimpseLabel?.text ?? '').toLowerCase().includes(contentContract.expectations[language].glimpseReal.toLowerCase())) {
       issues.push(`${prefix} real-capture glimpse label missing in ${language}: ${JSON.stringify(state.glimpseLabel?.text)}`);
@@ -3254,8 +3281,16 @@ function projectImageryAuditExpression(projectId) {
     const rectOf = (element) => {
       if (!element) return null;
       const rect = element.getBoundingClientRect();
-      return { width: number(rect.width), height: number(rect.height), top: number(rect.top), left: number(rect.left) };
+      return { width: number(rect.width), height: number(rect.height), top: number(rect.top), left: number(rect.left), right: number(rect.right), bottom: number(rect.bottom) };
     };
+    const rectArea = (rect) => rect ? Math.max(0, rect.width) * Math.max(0, rect.height) : 0;
+    const intersectionArea = (a, b) => {
+      if (!a || !b) return 0;
+      const width = Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left));
+      const height = Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+      return width * height;
+    };
+    const inside = (inner, outer, margin = 1.5) => Boolean(inner && outer && inner.left >= outer.left - margin && inner.right <= outer.right + margin && inner.top >= outer.top - margin && inner.bottom <= outer.bottom + margin);
     const styleOf = (element) => {
       if (!element) return null;
       const style = getComputedStyle(element);
@@ -3324,6 +3359,20 @@ function projectImageryAuditExpression(projectId) {
     const realshot = figure?.querySelector('.artifact-realshot') ?? null;
     const img = realshot?.querySelector('img') ?? null;
     const imgRect = img?.getBoundingClientRect();
+    const badge = realshot?.querySelector('.artifact-realshot__badge') ?? null;
+    const chrome = figure?.querySelector('.artifact-chrome') ?? null;
+    const heading = figure?.querySelector('.artifact-heading') ?? null;
+    const artifactWindowRect = rectOf(artifactWindow);
+    const realshotRect = rectOf(realshot);
+    const imageRect = rectOf(img);
+    const badgeRect = rectOf(badge);
+    const chromeRect = rectOf(chrome);
+    const headingRect = rectOf(heading);
+    const scan = realshot?.querySelector('.artifact-realshot__scan') ?? null;
+    const imgStyle = img ? getComputedStyle(img) : null;
+    const scanStyle = scan ? getComputedStyle(scan) : null;
+    const badgeStyle = badge ? getComputedStyle(badge) : null;
+    const frameArea = rectArea(artifactWindowRect);
     const artifactText = norm(artifactWindow?.innerText ?? artifactWindow?.textContent);
     return {
       projectId,
@@ -3332,11 +3381,24 @@ function projectImageryAuditExpression(projectId) {
       figureClass: typeof figure?.className === 'string' ? figure.className : '',
       artifactWindowExists: Boolean(artifactWindow),
       artifactWindow: styleOf(artifactWindow),
+      artifactWindowRect,
       artifactChromeCount: figure ? figure.querySelectorAll('.artifact-chrome').length : 0,
+      chromeRect,
       artifactRailCount: figure ? figure.querySelectorAll('.artifact-rail').length : 0,
       artifactContentCount: figure ? figure.querySelectorAll('.artifact-content').length : 0,
       realshotExists: Boolean(realshot),
       realshot: styleOf(realshot),
+      realshotRect,
+      realshotParentIsWindow: Boolean(realshot && artifactWindow && realshot.parentElement === artifactWindow),
+      realshotInsideChrome: Boolean(realshot && chrome && chrome.contains(realshot)),
+      imageFrameCoverage: frameArea ? number(intersectionArea(imageRect, artifactWindowRect) / frameArea) : 0,
+      imageFrameAreaRatio: frameArea ? number(rectArea(imageRect) / frameArea) : 0,
+      badgeRect,
+      badgeInsideWindow: inside(badgeRect, artifactWindowRect),
+      badgeOverlapsChrome: intersectionArea(badgeRect, chromeRect) > 0,
+      badgeOverlapsHeading: intersectionArea(badgeRect, headingRect) > 0,
+      scanAnimationName: scanStyle?.animationName ?? null,
+      scanAnimationDuration: scanStyle?.animationDuration ?? null,
       scanCount: realshot ? realshot.querySelectorAll('.artifact-realshot__scan').length : 0,
       glintCount: realshot ? realshot.querySelectorAll('.artifact-realshot__glint').length : 0,
       badgeCount: realshot ? realshot.querySelectorAll('.artifact-realshot__badge').length : 0,
@@ -3349,7 +3411,12 @@ function projectImageryAuditExpression(projectId) {
         currentSrc: img.currentSrc || img.src,
         alt: img.alt,
         rect: { width: number(imgRect.width), height: number(imgRect.height) },
-        objectFit: getComputedStyle(img).objectFit,
+        objectFit: imgStyle.objectFit,
+        objectPosition: imgStyle.objectPosition,
+        animationName: imgStyle.animationName,
+        animationDuration: imgStyle.animationDuration,
+        transform: imgStyle.transform,
+        rectFull: imageRect,
         visible: Boolean(imgRect && imgRect.width > 80 && imgRect.height > 60 && imgRect.bottom > 0 && imgRect.top < window.innerHeight),
       } : { exists: false },
       imageStats: sampleImage(img),
@@ -3382,7 +3449,14 @@ async function testRealProductImagery(cdp, results, screenshots, label, mobile) 
         const image = audit.image;
         const stats = audit.imageStats;
         const border = parseCssColor(audit.realshot?.borderColor);
-        if (!audit.realshotExists || audit.scanCount < 1 || audit.glintCount < 1 || audit.badgeCount < 1) problems.push(`${prefix}: realshot scan/glint/badge ocean overlay incomplete`);
+        if (!audit.realshotExists || audit.scanCount !== 1 || audit.glintCount !== 1 || audit.badgeCount !== 1) problems.push(`${prefix}: realshot scan/glint/privacy badge overlay is not exactly-once complete: scan=${audit.scanCount}, glint=${audit.glintCount}, badge=${audit.badgeCount}`);
+        if (!audit.realshotParentIsWindow || audit.realshotInsideChrome) problems.push(`${prefix}: capture remains nested in browser chrome instead of being the artifact object: direct=${audit.realshotParentIsWindow}, insideChrome=${audit.realshotInsideChrome}`);
+        if (!audit.artifactWindowRect || audit.artifactWindowRect.width < (mobile ? 250 : 420) || audit.artifactWindowRect.height < (mobile ? 150 : 220)) problems.push(`${prefix}: full-bleed artifact frame is not materially large: ${JSON.stringify(audit.artifactWindowRect)}`);
+        if (!audit.imageFrameCoverage || audit.imageFrameCoverage < 0.98 || (audit.image.rectFull?.width ?? 0) + 2 < (audit.artifactWindowRect?.width ?? 0) || (audit.image.rectFull?.height ?? 0) + 2 < (audit.artifactWindowRect?.height ?? 0)) problems.push(`${prefix}: capture does not fill the artifact frame edge-to-edge: coverage=${audit.imageFrameCoverage}, image=${JSON.stringify(audit.image.rectFull)}, frame=${JSON.stringify(audit.artifactWindowRect)}`);
+        if (image.objectFit !== 'cover') problems.push(`${prefix}: capture crop is not object-fit cover, risking squash/dead space: ${image.objectFit}`);
+        if (!image.animationName || !image.animationName.includes('capture-drift')) problems.push(`${prefix}: capture drift motion missing: ${JSON.stringify({ animation: image.animationName, duration: image.animationDuration })}`);
+        if (!audit.scanAnimationName || !audit.scanAnimationName.includes('artifact-scanline')) problems.push(`${prefix}: capture scan/shimmer motion missing: ${JSON.stringify({ animation: audit.scanAnimationName, duration: audit.scanAnimationDuration })}`);
+        if (!audit.badgeInsideWindow || audit.badgeOverlapsChrome || audit.badgeOverlapsHeading || !audit.badgeRect || audit.badgeRect.height > 34 || audit.badgeRect.width > audit.artifactWindowRect.width * 0.78) problems.push(`${prefix}: privacy badge is missing/outside frame or awkwardly overlapping chrome/heading: badge=${JSON.stringify(audit.badgeRect)}, frame=${JSON.stringify(audit.artifactWindowRect)}, chromeOverlap=${audit.badgeOverlapsChrome}, headingOverlap=${audit.badgeOverlapsHeading}`);
         if (!border || !isIceCyanLike(border)) problems.push(`${prefix}: realshot border is not measured ice-cyan ocean treatment: ${audit.realshot?.borderColor}`);
         if (!image.exists || !image.complete || image.naturalWidth !== project.visual.width || image.naturalHeight !== project.visual.height || !image.currentSrc.includes('/assets/project-captures/' + project.visual.file) || !image.visible) {
           problems.push(`${prefix}: capture image missing/unloaded/wrong dimensions or wrong src: ${JSON.stringify(image)}`);
