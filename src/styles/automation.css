@@ -856,7 +856,7 @@ body:has(.film-dialog[open]) { overflow: hidden; }
 }
 
 .automation-flow-sequence {
-  gap: clamp(76px, 12svh, 132px);
+  gap: clamp(36px, 5.5svh, 64px);
 }
 
 .automation-system-panel {

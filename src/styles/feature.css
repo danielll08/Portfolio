@@ -1354,12 +1354,12 @@
 }
 
 .feature-artifact-motion {
-  display: grid;
+  display: block;
   grid-column: 2;
   grid-row: 1;
-  width: min(58vw, 690px);
+  width: 100%;
   max-width: none;
-  justify-self: end;
+  justify-self: stretch;
 }
 
 .feature-artifact-motion .aurora-artifact {
@@ -1512,7 +1512,7 @@
 @media (pointer: fine) and (prefers-reduced-motion: no-preference) {
 
   .project-index-grid > a[data-motion-item='artifact'] {
-    transform: translate3d(0, calc((1 - var(--item-progress)) * 46px + var(--motion-parallax) + var(--card-lift, 0px)), 0)
+    transform: translate3d(0, calc((1 - var(--item-progress)) * 24px + var(--motion-parallax) + var(--card-lift, 0px)), 0)
       scale(calc(0.965 + var(--item-progress) * 0.035));
   }
 }
@@ -1951,6 +1951,11 @@
   box-shadow: inset 0 0 0 1px rgb(111 200 255 / 0.13), inset 0 -22px 38px rgb(0 5 13 / 0.22);
 }
 
+
+.feature-panel .artifact-heading {
+  display: none;
+}
+
 .feature-panel .artifact-realshot img {
   transform: scale(1.018) translate3d(0, calc(var(--motion-parallax, 0px) * -0.16), 0);
   transition: transform 260ms ease-out, filter 260ms ease-out;
@@ -2123,14 +2128,18 @@
 
 /* ROW 1 cinematic slide stages: the real capture is the exhibition canvas. */
 .feature-panel .feature-stage {
-  grid-template-columns: minmax(150px, 0.42fr) minmax(0, 1.58fr);
+  grid-template-columns: minmax(150px, 0.4fr) minmax(0, 1.6fr);
   min-height: clamp(292px, 39svh, 456px);
   gap: clamp(18px, 3.2vw, 46px);
 }
 
+.feature-sequence > li:nth-child(even) .feature-panel .feature-stage {
+  grid-template-columns: minmax(0, 1.6fr) minmax(150px, 0.4fr);
+}
+
 .feature-panel .feature-stage .film-title {
   max-width: 7.5ch;
-  font-size: clamp(2.25rem, 4.55vw, 5.25rem);
+  font-size: clamp(2.15rem, 3.2vw, 2.875rem);
 }
 
 .feature-panel .feature-stage .aurora-artifact {
@@ -2167,6 +2176,7 @@
 
 .visual-caption {
   display: flex;
+  margin-top: 5px;
   justify-content: space-between;
   gap: 10px;
   width: 100%;
@@ -2176,8 +2186,14 @@
   letter-spacing: .03em;
 }
 
+.visual-caption > span {
+  min-width: 0;
+}
+
 .visual-caption__privacy {
+  flex: 0 0 auto;
   color: color-mix(in srgb, var(--panel-accent, var(--accent)) 78%, var(--text-secondary));
+  font-size: .96em;
   white-space: nowrap;
 }
 
@@ -2188,17 +2204,32 @@
   will-change: transform, opacity, filter;
 }
 
+.feature-panel .feature-artifact-motion[data-motion-item] {
+  transform: none;
+  opacity: 1;
+  filter: saturate(calc(.96 + var(--scene-focus, 1) * .08)) brightness(calc(.94 + var(--scene-focus, 1) * .05));
+  will-change: filter;
+}
+
+.feature-panel .feature-artifact-motion .artifact-window {
+  transform: translate3d(0, var(--scene-layer-y, 0px), 0) perspective(1120px) rotateX(calc(var(--tilt-base-rx, 0deg) + var(--tilt-rx, 0deg))) rotateY(calc(var(--tilt-base-ry, 0deg) + var(--tilt-ry, 0deg))) scale(var(--scene-layer-scale, 1));
+  opacity: var(--scene-layer-opacity, 1);
+  filter: blur(var(--scene-layer-blur, 0px));
+  transform-origin: 50% 50%;
+  will-change: transform, opacity, filter;
+}
+
 .feature-panel .feature-copy[data-motion-item],
 .feature-panel .film-title[data-motion-item] {
   text-shadow: 0 1px 2px #010c17, 0 0 18px #010c17, 0 0 34px rgb(1 12 23 / .72);
 }
 
-.feature-panel[data-scene-state='entering'] .feature-artifact-motion {
-  transform: translate3d(calc((1 - var(--scene-clarity, 1)) * 5.5%), var(--scene-layer-y, 0px), 0) scale(calc(.972 + var(--scene-focus, 1) * .028));
+.feature-panel[data-scene-state='entering'] .feature-artifact-motion .artifact-window {
+  transform: translate3d(calc((1 - var(--scene-clarity, 1)) * 1.2%), var(--scene-layer-y, 0px), 0) perspective(1120px) rotateX(calc(var(--tilt-base-rx, 0deg) + var(--tilt-rx, 0deg))) rotateY(calc(var(--tilt-base-ry, 0deg) + var(--tilt-ry, 0deg))) scale(calc(.992 + var(--scene-focus, 1) * .008));
 }
 
-.feature-panel[data-scene-state='exiting'] .feature-artifact-motion {
-  transform: translate3d(calc(var(--scene-progress, 0) * -2.5%), var(--scene-layer-y, 0px), 0) scale(calc(.982 + var(--scene-focus, 1) * .018));
+.feature-panel[data-scene-state='exiting'] .feature-artifact-motion .artifact-window {
+  transform: translate3d(calc(var(--scene-progress, 0) * -.8%), var(--scene-layer-y, 0px), 0) perspective(1120px) rotateX(calc(var(--tilt-base-rx, 0deg) + var(--tilt-rx, 0deg))) rotateY(calc(var(--tilt-base-ry, 0deg) + var(--tilt-ry, 0deg))) scale(calc(.994 + var(--scene-focus, 1) * .006));
 }
 
 .feature-panel .feature-artifact-motion {
@@ -2222,7 +2253,8 @@
 }
 
 @media (max-width: 720px) {
-  .feature-panel .feature-stage {
+  .feature-panel .feature-stage,
+  .feature-sequence > li:nth-child(even) .feature-panel .feature-stage {
     grid-template-columns: minmax(0, 1fr);
     min-height: 0;
   }
@@ -2250,7 +2282,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .feature-panel [data-motion-item],
-  .feature-panel .feature-artifact-motion {
+  .feature-panel .feature-artifact-motion,
+  .feature-panel .feature-artifact-motion .artifact-window {
     transform: none !important;
     opacity: 1 !important;
     filter: none !important;
@@ -2272,6 +2305,7 @@
   .feature-panel .feature-artifact-motion,
   .feature-panel .feature-artifact-motion .aurora-artifact,
   .feature-panel .feature-artifact-motion .artifact-window {
-    width: min(62vw, 760px) !important;
+    width: 100% !important;
+    max-width: none;
   }
 }

@@ -1583,16 +1583,16 @@ body {
 [data-motion-item] {
   --item-start: 0;
   --item-progress: clamp(0, calc((var(--motion-enter) - var(--item-start)) * 2.15), 1);
-  opacity: calc(0.06 + var(--item-progress) * 0.94);
-  filter: blur(calc((1 - var(--item-progress)) * 5px));
-  transform: translate3d(0, calc((1 - var(--item-progress)) * 34px), 0);
+  opacity: calc(0.28 + var(--item-progress) * 0.72);
+  filter: blur(calc((1 - var(--item-progress)) * 1.6px));
+  transform: translate3d(0, calc((1 - var(--item-progress)) * 18px), 0);
   transform-origin: 50% 70%;
   will-change: transform, opacity, filter;
 }
 
 [data-motion-item='artifact'] {
   --item-start: 0;
-  transform: translate3d(0, calc((1 - var(--item-progress)) * 46px + var(--motion-parallax)), 0);
+  transform: translate3d(0, calc((1 - var(--item-progress)) * 24px + var(--motion-parallax)), 0);
 }
 
 [data-motion-item='copy'] { --item-start: 0.15; }

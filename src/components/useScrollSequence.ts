@@ -132,9 +132,9 @@ export function useScrollMotionSystem() {
         panel.style.setProperty('--motion-exit', exit.toFixed(3));
         panel.style.setProperty('--motion-focus', focus.toFixed(3));
         panel.style.setProperty('--motion-chain', chain.toFixed(3));
-        panel.style.setProperty('--motion-depth-scale', (0.966 + focus * 0.034).toFixed(4));
-        panel.style.setProperty('--motion-panel-opacity', (0.55 + clarity * 0.45).toFixed(3));
-        panel.style.setProperty('--motion-panel-blur', `${((1 - clarity) * 3.8).toFixed(2)}px`);
+        panel.style.setProperty('--motion-depth-scale', (0.982 + focus * 0.018).toFixed(4));
+        panel.style.setProperty('--motion-panel-opacity', (0.78 + clarity * 0.22).toFixed(3));
+        panel.style.setProperty('--motion-panel-blur', `${((1 - clarity) * 1.1).toFixed(2)}px`);
         panel.style.setProperty('--motion-parallax', parallax);
       }
 
