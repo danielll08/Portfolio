@@ -577,6 +577,7 @@
   .hero-godrays { inset: -16% -28% 20% -2%; opacity: .46; }
   .hero-observatory { background: radial-gradient(ellipse at 50% 24%, rgb(18 82 133 / .28), transparent 44%); }
   .film-hero-copy {
+    transform-origin: 18% 100%;
     width: calc(100vw - var(--film-gutter) * 2);
     margin-left: 0;
     padding-right: 0;
