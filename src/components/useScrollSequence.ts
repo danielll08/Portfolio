@@ -135,7 +135,9 @@ export function useScrollMotionSystem() {
         panel.style.setProperty('--motion-chain', chain.toFixed(3));
         panel.style.setProperty('--motion-depth-scale', (0.92 + focus * 0.08).toFixed(4));
         panel.style.setProperty('--motion-panel-opacity', (0.74 + clarity * 0.26).toFixed(3));
-        panel.style.setProperty('--motion-panel-blur', `${(depthBlurEase(clarity) * 2.6).toFixed(2)}px`);
+        // Deblur by on-screen presence, not chapter clarity: a panel is crisp once ~a third of a viewport shows.
+        const presence = clamp01(Math.min(viewport - rect.top, rect.bottom) / (viewport * 0.32));
+        panel.style.setProperty('--motion-panel-blur', `${(depthBlurEase(presence) * 2.6).toFixed(2)}px`);
         panel.style.setProperty('--motion-parallax', parallax);
       }
 

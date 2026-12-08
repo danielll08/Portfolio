@@ -88,6 +88,11 @@ export function AutomationObservatory({ projects }: { projects: ProjectContent[]
       // Cards sit just above the chain rows; never let their lag carry them down into the chain.
       const cardsY = Math.min(artifactY, chainY + 12 * spaceScale);
       const cardDropLimit = chainY - cardsY + 10 * spaceScale;
+      const inputY = ((1 - inputStage) * 22 + momentum * 4) * spaceScale;
+      const processY = ((1 - processStage) * 29 + momentum * 5.5) * spaceScale;
+      const outputY = ((1 - outputStage) * 36 + momentum * 7) * spaceScale;
+      // Lift the three stages together so the lowest clears the chain without collapsing their separation.
+      const cardDrop = Math.max(0, Math.max(inputY, processY, outputY) - cardDropLimit);
 
       setSceneVars(element, {
         '--scene-enter': cssNumber(enter),
@@ -108,9 +113,9 @@ export function AutomationObservatory({ projects }: { projects: ProjectContent[]
         '--scene-input-glow': cssNumber(0.16 + inputEnergy * 0.68),
         '--scene-process-glow': cssNumber(0.16 + processEnergy * 0.68),
         '--scene-output-glow': cssNumber(0.16 + outputEnergy * 0.68),
-        '--scene-input-y': cssPx(Math.min(((1 - inputStage) * 22 + momentum * 4) * spaceScale, cardDropLimit)),
-        '--scene-process-y': cssPx(Math.min(((1 - processStage) * 29 + momentum * 5.5) * spaceScale, cardDropLimit)),
-        '--scene-output-y': cssPx(Math.min(((1 - outputStage) * 36 + momentum * 7) * spaceScale, cardDropLimit)),
+        '--scene-input-y': cssPx(inputY - cardDrop),
+        '--scene-process-y': cssPx(processY - cardDrop),
+        '--scene-output-y': cssPx(outputY - cardDrop),
         '--scene-input-tilt': `${(-1.4 + inputStage * 1.4).toFixed(2)}deg`,
         '--scene-process-tilt': `${(1.1 - processStage * 1.1).toFixed(2)}deg`,
         '--scene-output-tilt': `${(-0.8 + outputStage * 0.8).toFixed(2)}deg`,
