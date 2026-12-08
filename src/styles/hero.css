@@ -11,6 +11,8 @@
 .film-hero-copy {
   position: relative;
   z-index: 1;
+  transform: translate3d(0, var(--hero-exit-y, 0px), 0);
+  will-change: transform;
   width: min(790px, calc(100vw - var(--film-gutter) - var(--film-gutter) - clamp(0px, 4.5vw, 72px)));
   max-width: 100%;
   margin-left: clamp(0px, 4.5vw, 72px);
@@ -72,7 +74,7 @@
   min-width: 0;
   overflow: hidden;
   border-block: 1px solid rgb(111 200 255 / 0.16);
-  mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 15%, #000 84%, transparent);
 }
 
 .hero-tech-track ul {
@@ -331,7 +333,7 @@
   z-index: 3;
   width: min(76vmin, 760px);
   aspect-ratio: 1;
-  transform: translateY(-52%) translate3d(calc((var(--pointer-x-percent, 50%) - 50%) * .022), calc((var(--pointer-y-percent, 50%) - 50%) * .016), 0);
+  transform: translateY(calc(-52% + (var(--parallax, 0) * 1px))) translate3d(calc((var(--pointer-x-percent, 50%) - 50%) * .022), calc((var(--pointer-y-percent, 50%) - 50%) * .016), 0);
   filter: saturate(1.2) brightness(calc(1 + var(--pointer-energy, 0) * .12));
 }
 

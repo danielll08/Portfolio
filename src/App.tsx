@@ -371,6 +371,12 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
         const distance = (rect.top + rect.height / 2 - window.innerHeight / 2) / Math.max(1, window.innerHeight);
         node.style.setProperty('--parallax', (distance * Number(node.dataset.parallax ?? 0)).toFixed(2));
       }
+      const heroNode = document.getElementById('hero');
+      if (heroNode) {
+        const heroRect = heroNode.getBoundingClientRect();
+        const exitShift = Math.max(0, Math.min(window.innerHeight * 0.26, (window.innerHeight - heroRect.bottom) * 0.52));
+        heroNode.style.setProperty('--hero-exit-y', `${exitShift.toFixed(2)}px`);
+      }
       const active = document.activeElement;
       if (active instanceof HTMLElement && /^(?:hero|blueprint)-title$|^project-feature-title(?:-|$)/.test(active.id)) {
         const rect = active.getBoundingClientRect();
@@ -446,7 +452,7 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
             <div className="hero-observatory" aria-hidden="true">
               <div className="hero-depth-haze"><i /><i /><i /></div>
               <div className="hero-godrays"><i /><i /><i /></div>
-              <div className="hero-instrument-stage" data-parallax="-38">
+              <div className="hero-instrument-stage" data-parallax="-86">
                 <div className="film-hero-orbit">
                   <Suspense fallback={null}><CinematicSignal variant="blueprint" onUnavailable={onUnavailable} /></Suspense>
                 </div>

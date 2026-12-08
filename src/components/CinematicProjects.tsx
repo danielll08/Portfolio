@@ -99,11 +99,20 @@ export function ProjectFeature({ projects, project, onSelect, onOpen }: {
       panel.style.setProperty('--scene-velocity', frame.velocity.toFixed(3));
       for (const [kind, depth] of Object.entries(depths)) {
         const layer = createScrollLayerFrame({ depth }, chapter, frame);
+        const velocityY = Math.max(-7, Math.min(7, frame.velocity * depth * 6 * chapter.clarity));
+        const positionalY = (layer.y - frame.velocity * depth * 22) * (1 - chapter.focus) * 0.58;
+        const yCap = kind === 'artifact' ? 8 : kind === 'copy' ? 10 : 7;
+        const blurCap = kind === 'artifact' ? 0.7 : kind === 'copy' ? 0.28 : 0.38;
+        const yLimitDown = kind === 'artifact' ? Math.min(4, yCap) : yCap;
+        const y = Math.max(-yCap, Math.min(yLimitDown, positionalY + velocityY));
+        const scale = Math.min(1.014, 0.992 + chapter.focus * 0.008 + Math.max(0, layer.scale - 1) * 0.22);
+        const opacity = Math.min(1, 0.86 + chapter.clarity * 0.14);
+        const blur = Math.min(blurCap, layer.blur * (1 - chapter.focus) * 0.32);
         for (const item of panel.querySelectorAll<HTMLElement>(`[data-motion-item='${kind}']`)) {
-          item.style.setProperty('--scene-layer-y', `${layer.y.toFixed(2)}px`);
-          item.style.setProperty('--scene-layer-scale', layer.scale.toFixed(4));
-          item.style.setProperty('--scene-layer-opacity', layer.opacity.toFixed(3));
-          item.style.setProperty('--scene-layer-blur', `${layer.blur.toFixed(2)}px`);
+          item.style.setProperty('--scene-layer-y', `${y.toFixed(2)}px`);
+          item.style.setProperty('--scene-layer-scale', scale.toFixed(4));
+          item.style.setProperty('--scene-layer-opacity', opacity.toFixed(3));
+          item.style.setProperty('--scene-layer-blur', `${blur.toFixed(2)}px`);
         }
       }
     }

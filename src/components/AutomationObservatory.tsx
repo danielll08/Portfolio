@@ -101,20 +101,20 @@ export function AutomationObservatory({ projects }: { projects: ProjectContent[]
         '--scene-input-glow': cssNumber(0.16 + inputEnergy * 0.68),
         '--scene-process-glow': cssNumber(0.16 + processEnergy * 0.68),
         '--scene-output-glow': cssNumber(0.16 + outputEnergy * 0.68),
-        '--scene-input-y': cssPx(((1 - inputStage) * 24 + momentum * 4) * spaceScale),
-        '--scene-process-y': cssPx(((1 - processStage) * 32 + momentum * 6) * spaceScale),
-        '--scene-output-y': cssPx(((1 - outputStage) * 40 + momentum * 8) * spaceScale),
+        '--scene-input-y': cssPx(((1 - inputStage) * 12 + momentum * 2) * spaceScale),
+        '--scene-process-y': cssPx(((1 - processStage) * 16 + momentum * 3) * spaceScale),
+        '--scene-output-y': cssPx(((1 - outputStage) * 20 + momentum * 4) * spaceScale),
         '--scene-input-tilt': `${(-1.4 + inputStage * 1.4).toFixed(2)}deg`,
         '--scene-process-tilt': `${(1.1 - processStage * 1.1).toFixed(2)}deg`,
         '--scene-output-tilt': `${(-0.8 + outputStage * 0.8).toFixed(2)}deg`,
-        '--scene-copy-y': cssPx((entering * 44 - exit * 24 + copyLag + momentum * 5.5) * spaceScale),
-        '--scene-copy-scale': cssNumber(1 + clarity * 0.012, 4),
-        '--scene-copy-blur': cssPx((1 - clarity) * 1.7 + copyBlur),
-        '--scene-artifact-y': cssPx((entering * 76 - exit * 40 + artifactLag + momentum * 13) * spaceScale),
-        '--scene-artifact-scale': cssNumber(0.955 + focus * 0.045, 4),
-        '--scene-artifact-blur': cssPx((1 - clarity) * 2.6 + artifactBlur),
-        '--scene-chain-y': cssPx((entering * 58 - exit * 32 + chainLag + momentum * 8.5) * spaceScale),
-        '--scene-chain-scale': cssNumber(0.968 + clarity * 0.032, 4),
+        '--scene-copy-y': cssPx((entering * 16 - exit * 9 + copyLag + momentum * 2.2) * spaceScale),
+        '--scene-copy-scale': cssNumber(1 + clarity * 0.006, 4),
+        '--scene-copy-blur': cssPx(Math.min(0.25, (1 - clarity) * 0.22 + copyBlur * 0.55)),
+        '--scene-artifact-y': cssPx((entering * 24 - exit * 13 + artifactLag + momentum * 4.2) * spaceScale),
+        '--scene-artifact-scale': cssNumber(0.984 + focus * 0.016, 4),
+        '--scene-artifact-blur': cssPx(Math.min(0.5, (1 - clarity) * 0.32 + artifactBlur * 0.6)),
+        '--scene-chain-y': cssPx((entering * 18 - exit * 10 + chainLag + momentum * 3) * spaceScale),
+        '--scene-chain-scale': cssNumber(0.988 + clarity * 0.012, 4),
         '--scene-scan-x': `${(-18 + flow * 136).toFixed(2)}%`,
         '--scene-scan-opacity': cssNumber(clamp01(0.08 + flowEnergy * 0.58)),
         '--scene-panel-glow': cssNumber(clamp01(0.2 + focus * 0.48 + speed * 0.2)),
@@ -125,7 +125,7 @@ export function AutomationObservatory({ projects }: { projects: ProjectContent[]
         const nodeLight = clamp01(nodeStage * 0.78 + clarity * 0.13 + speed * 0.12);
         node.style.setProperty('--chain-light', cssNumber(nodeLight));
         node.style.setProperty('--chain-node-brightness', cssNumber(0.78 + nodeLight * 0.32));
-        node.style.setProperty('--chain-node-y', cssPx(((1 - nodeStage) * 10 + momentum * (index + 1) * 1.15) * spaceScale));
+        node.style.setProperty('--chain-node-y', cssPx(((1 - nodeStage) * 5 + momentum * (index + 1) * 0.65) * spaceScale));
       });
     }
   }, [projects]);
