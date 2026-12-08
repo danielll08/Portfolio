@@ -115,7 +115,7 @@ export function AutomationObservatory({ projects }: { projects: ProjectContent[]
         '--scene-artifact-y': cssPx(clamp((entering * 82 - exit * 24 + artifactLag * 1.65 + momentum * 9) * spaceScale, -78, 92)),
         '--scene-artifact-scale': cssNumber(0.94 + clarity * 0.06, 4),
         '--scene-artifact-blur': cssPx(Math.min(8.5, Math.pow(1 - clarity, 0.82) * 6.8 + artifactBlur * 1.6)),
-        '--scene-chain-y': cssPx(clamp((entering * 90 - exit * 12 + chainLag * 1.7 + momentum * 6.5) * spaceScale, -62, 96)),
+        '--scene-chain-y': cssPx(clamp((entering * 40 - exit * 12 + chainLag * 1.7 + momentum * 6.5) * spaceScale, -62, 42)),
         '--scene-chain-scale': cssNumber(0.955 + clarity * 0.045, 4),
         '--scene-scan-x': `${(-18 + flow * 136).toFixed(2)}%`,
         '--scene-scan-opacity': cssNumber(clamp01(0.08 + flowEnergy * 0.58)),
