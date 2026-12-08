@@ -2949,6 +2949,174 @@ function journeyMoved(before, after) {
   return after.scroll.y > before.scroll.y + 100 || (after.activeChapter?.key && after.activeChapter.key !== before.activeChapter?.key);
 }
 
+const compositionMeasurementExpression = String.raw`(() => {
+  const num = (value) => Math.round(value * 100) / 100;
+  const rectOf = (element) => {
+    if (!element) return null;
+    const rect = element.getBoundingClientRect();
+    return { left: num(rect.left), top: num(rect.top), right: num(rect.right), bottom: num(rect.bottom), width: num(rect.width), height: num(rect.height) };
+  };
+  const intersection = (a, b) => {
+    if (!a || !b) return { width: 0, height: 0, area: 0 };
+    const width = Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left));
+    const height = Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+    return { width: num(width), height: num(height), area: num(width * height) };
+  };
+  const textOf = (element) => (element?.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 110);
+  const effectiveOpacity = (element) => {
+    let opacity = 1;
+    for (let node = element; node instanceof Element; node = node.parentElement) opacity *= Number.parseFloat(getComputedStyle(node).opacity) || 0;
+    return num(opacity);
+  };
+  const varNumber = (element, name) => {
+    if (!element) return 0;
+    const raw = getComputedStyle(element).getPropertyValue(name);
+    const value = Number.parseFloat(raw);
+    return Number.isFinite(value) ? value : 0;
+  };
+  const blurOf = (element) => {
+    if (!element) return 0;
+    const match = /blur\(([-\d.]+)px\)/.exec(getComputedStyle(element).filter ?? '');
+    return match ? num(Number.parseFloat(match[1])) : 0;
+  };
+  const viewportRect = () => ({ left: 0, top: 0, right: innerWidth, bottom: innerHeight });
+  const visibleEnough = (element, rect, minOpacity = 0.08) => Boolean(element && rect && rect.width > 2 && rect.height > 2 && effectiveOpacity(element) >= minOpacity && rect.bottom > 0 && rect.top < innerHeight && rect.right > 0 && rect.left < innerWidth);
+  const clipInfo = (element) => {
+    if (!element) return null;
+    const rect = rectOf(element);
+    const clips = [];
+    for (let node = element.parentElement; node; node = node.parentElement) {
+      const style = getComputedStyle(node);
+      const ox = style.overflowX;
+      const oy = style.overflowY;
+      if (!/(hidden|clip|auto|scroll)/.test(ox + " " + oy)) continue;
+      const bound = rectOf(node);
+      const out = {
+        left: Math.max(0, bound.left - rect.left),
+        right: Math.max(0, rect.right - bound.right),
+        top: Math.max(0, bound.top - rect.top),
+        bottom: Math.max(0, rect.bottom - bound.bottom),
+      };
+      const max = Math.max(out.left, out.right, out.top, out.bottom);
+      if (max > 0.75) {
+        const edge = max === out.bottom ? 'bottom' : max === out.top ? 'top' : max === out.right ? 'right' : 'left';
+        clips.push({ clipper: node.className || node.tagName, edge, amount: num(max), bound, out: Object.fromEntries(Object.entries(out).map(([key, value]) => [key, num(value)])) });
+      }
+    }
+    return clips.slice(0, 4);
+  };
+  const featurePanels = [...document.querySelectorAll('[data-project-feature-panel]')].map((panel, index) => {
+    const title = panel.querySelector('.feature-stage > .film-title');
+    const capture = panel.querySelector('.feature-artifact-motion .artifact-window');
+    const artifact = panel.querySelector('.feature-artifact-motion .aurora-artifact');
+    const caption = panel.querySelector('.visual-caption');
+    const privacy = panel.querySelector('.visual-caption__privacy');
+    const copy = panel.querySelector('.feature-copy');
+    const readout = panel.querySelector('.feature-readout');
+    const chain = panel.querySelector('.feature-machine-strip');
+    const action = panel.querySelector('.film-button');
+    const pr = rectOf(panel);
+    const tr = rectOf(title);
+    const cr = rectOf(capture);
+    const ar = rectOf(artifact);
+    const capr = rectOf(caption);
+    const prvr = rectOf(privacy);
+    const overlap = (element) => intersection(rectOf(element), cr);
+    return {
+      id: panel.getAttribute('data-project-feature-panel'), index,
+      active: panel.hasAttribute('data-active'), inview: panel.hasAttribute('data-sequence-inview'), state: panel.dataset.sceneState,
+      opacity: effectiveOpacity(panel), computedOpacity: num(Number.parseFloat(getComputedStyle(panel).opacity) || 0), computedBlur: blurOf(panel), viewportRatio: num(intersection(pr, viewportRect()).height / Math.max(1, innerHeight)), captureRatio: cr && pr ? num(cr.width / Math.max(1, pr.width)) : 0,
+      motion: { panelOpacity: varNumber(panel, '--motion-panel-opacity'), panelBlur: varNumber(panel, '--motion-panel-blur'), depthScale: varNumber(panel, '--motion-depth-scale'), artifactLayerY: varNumber(panel.querySelector('[data-motion-item="artifact"]'), '--scene-layer-y'), copyLayerY: varNumber(title, '--scene-layer-y') },
+      rect: pr, stage: rectOf(panel.querySelector('.feature-stage')), title: tr, capture: cr, artifact: ar,
+      caption: capr, privacy: prvr, privacyText: textOf(privacy), captionText: textOf(caption),
+      privacyOpacity: effectiveOpacity(privacy), captionOpacity: effectiveOpacity(caption),
+      titleVisible: visibleEnough(title, tr, 0.1), captureVisible: visibleEnough(capture, cr, 0.1),
+      titleCaptureOverlap: intersection(tr, cr),
+      copyCaptureOverlap: overlap(copy), readoutCaptureOverlap: overlap(readout), chainCaptureOverlap: overlap(chain), actionCaptureOverlap: overlap(action),
+      captionCaptureOverlap: intersection(capr, cr), privacyCaptureOverlap: intersection(prvr, cr),
+      captionClips: clipInfo(caption), privacyClips: clipInfo(privacy),
+      privacyScroll: privacy ? { clientWidth: privacy.clientWidth, scrollWidth: privacy.scrollWidth, clientHeight: privacy.clientHeight, scrollHeight: privacy.scrollHeight } : null,
+    };
+  });
+  const automationPanels = [...document.querySelectorAll('[data-automation-system-panel]')].map((panel, index) => ({
+    id: panel.getAttribute('data-automation-system-panel'), index, active: panel.hasAttribute('data-active'), inview: panel.hasAttribute('data-sequence-inview'), state: panel.dataset.sceneState,
+    opacity: effectiveOpacity(panel), computedOpacity: num(Number.parseFloat(getComputedStyle(panel).opacity) || 0), computedBlur: blurOf(panel), viewportRatio: num(intersection(rectOf(panel), viewportRect()).height / Math.max(1, innerHeight)),
+    motion: { panelOpacity: varNumber(panel, '--motion-panel-opacity'), panelBlur: varNumber(panel, '--motion-panel-blur'), depthScale: varNumber(panel, '--motion-depth-scale') },
+    rect: rectOf(panel), header: rectOf(panel.querySelector('.automation-system-panel__header')), cards: rectOf(panel.querySelector('.automation-flow-cards')), chain: rectOf(panel.querySelector('.automation-chain')),
+  }));
+  const collisions = [];
+  const addCollisions = (items, type) => {
+    for (let index = 0; index < items.length - 1; index += 1) {
+      const a = items[index]; const b = items[index + 1];
+      const hit = intersection(a.rect, b.rect);
+      if (hit.area > 2 && a.opacity > 0.04 && b.opacity > 0.04) collisions.push({ type, a: a.id, b: b.id, hit, aOpacity: a.opacity, bOpacity: b.opacity, aRect: a.rect, bRect: b.rect });
+    }
+  };
+  addCollisions(featurePanels, 'feature');
+  addCollisions(automationPanels, 'automation');
+  const textOverlaps = [];
+  for (const panel of featurePanels) {
+    for (const [kind, hit] of [['title', panel.titleCaptureOverlap], ['copy', panel.copyCaptureOverlap], ['readout', panel.readoutCaptureOverlap], ['chain', panel.chainCaptureOverlap], ['action', panel.actionCaptureOverlap]]) {
+      if (hit.area > 4 && panel.captureVisible) textOverlaps.push({ panel: panel.id, kind, hit, title: panel.title, capture: panel.capture, opacity: panel.opacity });
+    }
+  }
+  const captionProblems = [];
+  for (const panel of featurePanels) {
+    if (!panel.privacy || !panel.caption || panel.privacyOpacity < 0.1) continue;
+    const visiblePart = intersection(panel.privacy, { left: 0, top: 0, right: innerWidth, bottom: innerHeight });
+    const visibleRatio = visiblePart.area / Math.max(1, panel.privacy.width * panel.privacy.height);
+    if (visibleRatio < 0.22) continue;
+    if (panel.captionCaptureOverlap.height > 1 || panel.privacyCaptureOverlap.height > 1) captionProblems.push({ panel: panel.id, kind: 'caption-overlaps-capture', captionOverlap: panel.captionCaptureOverlap, privacyOverlap: panel.privacyCaptureOverlap, caption: panel.caption, capture: panel.capture });
+    if (panel.privacyScroll && panel.privacyScroll.scrollWidth > panel.privacyScroll.clientWidth + 1.5) captionProblems.push({ panel: panel.id, kind: 'privacy-scroll-width-clipped', scroll: panel.privacyScroll, text: panel.privacyText });
+    for (const clip of [...(panel.captionClips ?? []), ...(panel.privacyClips ?? [])]) {
+      const bound = clip.bound;
+      const edgeIsViewportEdge = (clip.edge === 'bottom' && Math.abs(bound.bottom - innerHeight) < 4) || (clip.edge === 'top' && Math.abs(bound.top) < 4) || (clip.edge === 'right' && Math.abs(bound.right - innerWidth) < 4) || (clip.edge === 'left' && Math.abs(bound.left) < 4);
+      if (!edgeIsViewportEdge) captionProblems.push({ panel: panel.id, kind: 'caption-clipped-by-ancestor', clip, caption: panel.caption, privacy: panel.privacy, visibleRatio: num(visibleRatio) });
+    }
+  }
+  const topHud = document.querySelector('[data-hud-top]')?.getBoundingClientRect();
+  const bottomHud = document.querySelector('[data-hud-bottom]')?.getBoundingClientRect();
+  const usableTop = Math.max(0, topHud?.bottom ?? 0);
+  const usableBottom = Math.min(innerHeight, bottomHud?.top ?? innerHeight);
+  const laneLeft = innerWidth * 0.055;
+  const laneRight = innerWidth * 0.945;
+  const meaningfulSelectors = [
+    '.film-hero-copy', '.hero-tech-belt', '.project-index-instrument', '.project-index-grid > a',
+    '.feature-stage > .film-title', '.feature-artifact-motion .artifact-window', '.feature-copy', '.feature-readout', '.feature-machine-strip', '.feature-details .film-button',
+    '.automation-system-panel__header', '.automation-flow-cards', '.automation-chain',
+    '.system-archive__header', '.archive-row', '.system-archive__detail', '.about-statement', '.about-facts', '.contact-links', '.blueprint-instrument', '.film-next'
+  ];
+  const boxes = [];
+  for (const element of document.querySelectorAll(meaningfulSelectors.join(','))) {
+    const rect = rectOf(element);
+    if (!visibleEnough(element, rect, 0.1)) continue;
+    if (rect.right < laneLeft || rect.left > laneRight) continue;
+    boxes.push({ top: Math.max(usableTop, rect.top - 7), bottom: Math.min(usableBottom, rect.bottom + 7), left: rect.left, right: rect.right, cls: String(element.className).slice(0, 60), text: textOf(element).slice(0, 40) });
+  }
+  const intervals = boxes.filter((box) => box.bottom > box.top).map((box) => [box.top, box.bottom]).sort((a, b) => a[0] - b[0]);
+  const merged = [];
+  for (const [top, bottom] of intervals) {
+    const last = merged.at(-1);
+    if (!last || top > last[1] + 1) merged.push([top, bottom]); else last[1] = Math.max(last[1], bottom);
+  }
+  const holes = [];
+  let cursor = usableTop;
+  for (const [top, bottom] of merged) {
+    if (top - cursor > 1) holes.push({ top: num(cursor), bottom: num(top), height: num(top - cursor) });
+    cursor = Math.max(cursor, bottom);
+  }
+  if (usableBottom - cursor > 1) holes.push({ top: num(cursor), bottom: num(usableBottom), height: num(usableBottom - cursor) });
+  holes.sort((a, b) => b.height - a.height);
+  return {
+    viewport: { width: innerWidth, height: innerHeight }, scrollY: num(scrollY), scrollHeight: document.documentElement.scrollHeight,
+    xOverflow: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - innerWidth,
+    activeChapter: document.querySelector('[data-active-chapter]')?.id ?? null,
+    usable: { top: num(usableTop), bottom: num(usableBottom), height: num(usableBottom - usableTop) },
+    featurePanels, automationPanels, collisions, textOverlaps, captionProblems,
+    largestHole: holes[0] ?? { height: 0 }, holes: holes.filter((hole) => hole.height > 40).slice(0, 5), meaningfulBoxes: boxes.length,
+  };
+})()`;
+
 async function capture(screenshots, cdp, label) {
   const filePath = path.join(evidenceDir, `${label}.png`);
   await screenshot(cdp, filePath);
@@ -6662,6 +6830,151 @@ async function runViewportFitViewport({ label, width, height }) {
   return { info, results, screenshots };
 }
 
+
+function spoofedGpuInjection() {
+  return `
+for (const proto of [window.WebGL2RenderingContext?.prototype, window.WebGLRenderingContext?.prototype]) {
+  if (!proto) continue;
+  const orig = proto.getParameter;
+  proto.getParameter = function(p) {
+    const out = orig.call(this, p);
+    if (typeof out === 'string' && /swiftshader|llvmpipe|softpipe|software|basic render|virgl/i.test(out)) return 'NVIDIA GeForce RTX 4070';
+    return out;
+  };
+}
+`;
+}
+
+async function sweepCinematicComposition(cdp, screenshots, label, language) {
+  const scrollHeight = await evaluate(cdp, 'document.documentElement.scrollHeight');
+  const samples = [];
+  for (let step = 0; step <= 20; step += 1) {
+    const fraction = step / 20;
+    await evaluate(cdp, `scrollTo({ top: ${fraction} * (${scrollHeight} - innerHeight), behavior: 'instant' })`);
+    await sleep(640);
+    let measurement = await evaluate(cdp, compositionMeasurementExpression);
+    const hasUnrecoveredMaterialPanel = (data) => [...(data.featurePanels ?? []), ...(data.automationPanels ?? [])]
+      .some((panel) => (panel.viewportRatio ?? 0) >= 0.12 && (panel.opacity ?? 1) < 0.62);
+    if (hasUnrecoveredMaterialPanel(measurement)) {
+      await sleep(720);
+      const settled = await evaluate(cdp, compositionMeasurementExpression);
+      settled.recoveredAfterAdditionalSettle = !hasUnrecoveredMaterialPanel(settled);
+      measurement = settled;
+    }
+    measurement.fraction = fraction;
+    measurement.step = step;
+    if (step % 2 === 0) {
+      const shot = await capture(screenshots, cdp, `${label}-composition-${language}-f${String(step * 5).padStart(3, '0')}`);
+      measurement.screenshot = shot.relativePath;
+    }
+    samples.push(measurement);
+  }
+  return { scrollHeight, samples };
+}
+
+function compositionCaptureStats(samples) {
+  const stats = new Map();
+  for (const sample of samples) {
+    for (const panel of sample.featurePanels ?? []) {
+      if (!panel.capture || !panel.rect || panel.capture.width < 80) continue;
+      const current = stats.get(panel.id) ?? { width: 0, ratio: 0, state: null, fraction: null };
+      if (panel.capture.width > current.width) {
+        stats.set(panel.id, { width: panel.capture.width, ratio: panel.captureRatio, state: panel.state, fraction: sample.fraction });
+      } else if (!current.ratio && panel.captureRatio > current.ratio) {
+        stats.set(panel.id, { ...current, ratio: panel.captureRatio });
+      }
+    }
+  }
+  return Object.fromEntries(stats);
+}
+
+async function testCinematicCompositionSweep(cdp, results, screenshots, label, mobile, language) {
+  await attempt(results, `${label}:composition-cleanliness-dense-sweep-${language}`, async () => {
+    const actualLanguage = await evaluate(cdp, 'document.documentElement.lang');
+    assert(actualLanguage === language, `composition sweep ran in wrong language: expected ${language}, got ${actualLanguage}`);
+    const { scrollHeight, samples } = await sweepCinematicComposition(cdp, screenshots, label, language);
+    const problems = [];
+    const materialPanelOpacity = [];
+    const maxHoles = [];
+    for (const sample of samples) {
+      const at = `f=${sample.fraction} y=${sample.scrollY}`;
+      if (sample.xOverflow > 0) problems.push(`${at}: horizontal overflow ${sample.xOverflow}px`);
+      if ((sample.textOverlaps ?? []).length > 0) problems.push(`${at}: text-over-capture overlaps ${JSON.stringify(sample.textOverlaps.slice(0, 3))}`);
+      if ((sample.captionProblems ?? []).length > 0) problems.push(`${at}: caption clipping/overlap ${JSON.stringify(sample.captionProblems.slice(0, 3))}`);
+      if ((sample.collisions ?? []).length > 0) problems.push(`${at}: panel collision ${JSON.stringify(sample.collisions.slice(0, 3))}`);
+      for (const [type, panels] of [['feature', sample.featurePanels ?? []], ['automation', sample.automationPanels ?? []]]) {
+        for (const panel of panels) {
+          if ((panel.viewportRatio ?? 0) < 0.12) continue;
+          materialPanelOpacity.push({ type, id: panel.id, opacity: panel.opacity, computedOpacity: panel.computedOpacity, blur: panel.computedBlur, fraction: sample.fraction });
+          if ((panel.opacity ?? 0) < 0.62) problems.push(`${at}: ${type} panel ${panel.id} is materially visible but nearly transparent (opacity=${panel.opacity}, ratio=${panel.viewportRatio}), creating a dead transition hole`);
+          if ((panel.computedBlur ?? 0) > 1.6) problems.push(`${at}: ${type} panel ${panel.id} is materially visible but over-blurred (blur=${panel.computedBlur}, ratio=${panel.viewportRatio})`);
+        }
+      }
+      if (sample.largestHole?.height) maxHoles.push({ fraction: sample.fraction, scrollY: sample.scrollY, hole: sample.largestHole, meaningfulBoxes: sample.meaningfulBoxes });
+    }
+    const captureStats = compositionCaptureStats(samples);
+    for (const project of expectedProjects) {
+      const stat = captureStats[project.id];
+      if (!stat) {
+        problems.push(`${project.id}: no rendered feature capture was measured during the dense sweep`);
+        continue;
+      }
+      if (!mobile && (stat.width < 776.5 || stat.ratio < 0.655)) problems.push(`${project.id}: desktop capture dominance regressed: ${JSON.stringify(stat)}`);
+      if (mobile && stat.ratio < 0.865) problems.push(`${project.id}: mobile capture dominance regressed: ${JSON.stringify(stat)}`);
+    }
+    assert(problems.length === 0, `composition cleanliness failed: ${problems.slice(0, 18).join(' | ')}${problems.length > 18 ? ` | plus ${problems.length - 18} more` : ''}`);
+    return {
+      scrollHeight,
+      sampleCount: samples.length,
+      firstFraction: samples[0]?.fraction,
+      lastFraction: samples.at(-1)?.fraction,
+      captureStats,
+      overlapCount: samples.reduce((total, sample) => total + (sample.textOverlaps?.length ?? 0), 0),
+      captionProblemCount: samples.reduce((total, sample) => total + (sample.captionProblems?.length ?? 0), 0),
+      collisionCount: samples.reduce((total, sample) => total + (sample.collisions?.length ?? 0), 0),
+      minimumMaterialPanelOpacity: materialPanelOpacity.reduce((minimum, item) => Math.min(minimum, item.opacity ?? 1), 1),
+      holeDiagnostics: maxHoles.sort((a, b) => (b.hole?.height ?? 0) - (a.hole?.height ?? 0)).slice(0, 4),
+    };
+  });
+}
+
+async function runCompositionViewport({ label, width, height, mobile }) {
+  const pointerSettings = mobile
+    ? 'primaryHoverType=1,availableHoverTypes=1,primaryPointerType=2,availablePointerTypes=2'
+    : 'primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4';
+  const browser = await launchChromium({ name: `${label}-composition`, tmpDir, width, height, extraArgs: ['--enable-unsafe-swiftshader', `--blink-settings=${pointerSettings}`] });
+  const results = [];
+  const screenshots = [];
+  const info = { label, width, height, mobile, targeted: 'composition-spoofed-gpu', browserVersion: browser.browserVersion };
+  const observations = createObservations(browser.cdp);
+  try {
+    await preparePage(browser.cdp, observations);
+    await browser.cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: spoofedGpuInjection() });
+    await setViewport(browser.cdp, width, height, mobile);
+    await navigate(browser.cdp, appUrl);
+    await waitForCinematicShell(browser.cdp, mobile ? 11000 : 13000);
+    info.gpuRenderer = await evaluate(browser.cdp, `(() => { const canvas=document.createElement('canvas'); const gl=canvas.getContext('webgl2')||canvas.getContext('webgl'); if(!gl) return null; const debug=gl.getExtension('WEBGL_debug_renderer_info'); return debug ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER); })()`);
+    if (await evaluate(browser.cdp, `Boolean(document.querySelector('[data-skip-intro]'))`)) {
+      await clickSelector(browser.cdp, '[data-skip-intro]', 0, { scrollIntoView: false }).catch(() => null);
+      await sleep(680);
+    }
+    await testCinematicCompositionSweep(browser.cdp, results, screenshots, label, mobile, 'vi');
+    await clickSelector(browser.cdp, '[data-language-toggle] button[lang="en"]', 0, { scrollIntoView: false });
+    await waitFor(browser.cdp, `document.documentElement.lang === 'en'`, 'composition English language state', 3500);
+    await sleep(300);
+    await testCinematicCompositionSweep(browser.cdp, results, screenshots, label, mobile, 'en');
+    info.final = await snapshot(browser.cdp);
+  } catch (error) {
+    record(results, `${label}:composition-scenario-fatal`, 'fail', error instanceof Error ? error.message : String(error));
+  } finally {
+    info.performanceMetrics = await collectPerformanceMetrics(browser.cdp);
+    info.observations = observations;
+    info.browserStderrTail = browser.stderr().slice(-1400);
+    await browser.close();
+  }
+  return { info, results, screenshots };
+}
+
 async function runInteractiveViewport({ label, width, height, mobile }) {
   const pointerSettings = mobile
     ? 'primaryHoverType=1,availableHoverTypes=1,primaryPointerType=2,availablePointerTypes=2'
@@ -7217,6 +7530,10 @@ async function main() {
     }
   }
 
+  if (scenarioSelected('composition')) {
+    scenarios.push(await runCompositionViewport({ label: 'desktop-1440', width: 1440, height: 900, mobile: false }));
+    scenarios.push(await runCompositionViewport({ label: 'mobile-390', width: 390, height: 844, mobile: true }));
+  }
   if (scenarioSelected('interactive')) {
     scenarios.push(await runInteractiveViewport({ label: 'desktop-1440', width: 1440, height: 900, mobile: false }));
     scenarios.push(await runInteractiveViewport({ label: 'mobile-390', width: 390, height: 844, mobile: true }));
