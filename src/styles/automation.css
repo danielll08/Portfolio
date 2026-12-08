@@ -1216,3 +1216,227 @@ body:has(.film-dialog[open]) { overflow: hidden; }
   .automation-flow-cards__current { inset: 4% 0; }
   .automation-node__core { right: 8px; bottom: 8px; }
 }
+
+/* Scroll-slide cinema — automation observatory scenes (row 3). */
+
+.automation-system-panel {
+  --scene-enter: 1;
+  --scene-exit: 0;
+  --scene-focus: 1;
+  --scene-clarity: 1;
+  --scene-velocity: 0;
+  --scene-speed: 0;
+  --scene-flow: 1;
+  --scene-flow-energy: 1;
+  --scene-flow-scale: 1;
+  --scene-packet-opacity: 1;
+  --scene-packet-duration: 3.15s;
+  --scene-input-energy: 1;
+  --scene-process-energy: 1;
+  --scene-output-energy: 1;
+  --scene-input-glow: 0.84;
+  --scene-process-glow: 0.84;
+  --scene-output-glow: 0.84;
+  --scene-input-y: 0px;
+  --scene-process-y: 0px;
+  --scene-output-y: 0px;
+  --scene-input-tilt: 0deg;
+  --scene-process-tilt: 0deg;
+  --scene-output-tilt: 0deg;
+  --scene-copy-y: 0px;
+  --scene-copy-scale: 1;
+  --scene-copy-blur: 0px;
+  --scene-artifact-y: 0px;
+  --scene-artifact-scale: 1;
+  --scene-artifact-blur: 0px;
+  --scene-chain-y: 0px;
+  --scene-chain-scale: 1;
+  --scene-scan-x: 118%;
+  --scene-scan-opacity: 0.66;
+  --scene-panel-glow: 0.68;
+}
+
+.automation-system-panel > * {
+  position: relative;
+  z-index: 1;
+}
+
+.automation-system-panel::before {
+  opacity: var(--scene-panel-glow);
+  transform: rotate(-9deg) scaleY(0.78) translate3d(0, var(--scene-artifact-y), 0);
+  filter: blur(var(--scene-artifact-blur));
+}
+
+.automation-system-panel::after {
+  position: absolute;
+  inset: -1px;
+  z-index: 0;
+  content: '';
+  pointer-events: none;
+  background:
+    linear-gradient(103deg, transparent 18%, rgb(231 245 255 / 0.11) 42%, rgb(111 200 255 / 0.19) 50%, rgb(138 184 255 / 0.08) 58%, transparent 78%),
+    radial-gradient(ellipse at 50% 110%, rgb(111 200 255 / 0.12), transparent 54%);
+  mix-blend-mode: screen;
+  opacity: var(--scene-scan-opacity);
+  transform: translateX(var(--scene-scan-x)) skewX(-8deg);
+  will-change: transform, opacity;
+}
+
+.automation-system-panel .automation-system-panel__header[data-motion-item='copy'] {
+  filter: blur(var(--scene-copy-blur));
+  transform: translate3d(0, var(--scene-copy-y), 0) scale(var(--scene-copy-scale));
+  transform-origin: 18% 62%;
+}
+
+.automation-system-panel .automation-selected[data-motion-item='tags'] {
+  transform: translate3d(0, var(--scene-copy-y), 0);
+}
+
+.automation-system-panel .automation-flow-cards[data-motion-item='artifact'] {
+  filter: blur(var(--scene-artifact-blur));
+  transform: translate3d(0, var(--scene-artifact-y), 0) scale(var(--scene-artifact-scale));
+  transform-origin: 50% 62%;
+}
+
+.automation-system-panel .automation-chain[data-motion-item='chain'] {
+  transform: translate3d(0, var(--scene-chain-y), 0) scale(var(--scene-chain-scale));
+  transform-origin: 50% 72%;
+}
+
+.automation-system-panel .automation-system-panel__header,
+.automation-system-panel .automation-selected,
+.automation-system-panel .automation-flow-cards,
+.automation-system-panel .automation-chain,
+.automation-system-panel .automation-node,
+.automation-system-panel .automation-chain li {
+  will-change: transform, opacity, filter;
+}
+
+.automation-flow-cards::before,
+.automation-flow-cards::after {
+  position: absolute;
+  top: 50%;
+  right: 5%;
+  left: 5%;
+  z-index: 0;
+  height: 2px;
+  content: '';
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgb(111 200 255 / var(--scene-flow-energy)) 18%, rgb(231 245 255 / var(--scene-flow-energy)) 50%, rgb(138 184 255 / var(--scene-flow-energy)) 82%, transparent);
+  opacity: var(--scene-flow-energy);
+  transform: translateY(-50%) scaleX(var(--scene-flow-scale));
+  transform-origin: left center;
+  will-change: transform, opacity;
+}
+
+.automation-flow-cards::after {
+  height: 18px;
+  background: linear-gradient(90deg, transparent, rgb(111 200 255 / var(--scene-flow-energy)) 30%, rgb(231 245 255 / var(--scene-flow-energy)) 50%, rgb(111 200 255 / var(--scene-flow-energy)) 70%, transparent);
+  filter: blur(14px);
+  opacity: var(--scene-speed);
+}
+
+.automation-flow-cards .automation-node {
+  z-index: 1;
+}
+
+.automation-flow-cards__current {
+  opacity: var(--scene-flow-energy);
+  transform: scaleX(var(--scene-flow-scale));
+}
+
+.automation-flow-cards__current i {
+  opacity: var(--scene-packet-opacity);
+  animation-duration: var(--scene-packet-duration);
+}
+
+.automation-node--input {
+  transform: translate3d(0, var(--scene-input-y), 0) rotate(var(--scene-input-tilt));
+}
+
+.automation-node--process {
+  transform: translate3d(0, var(--scene-process-y), 0) rotate(var(--scene-process-tilt));
+}
+
+.automation-node--output {
+  transform: translate3d(0, var(--scene-output-y), 0) rotate(var(--scene-output-tilt));
+}
+
+.automation-node--input::before {
+  opacity: var(--scene-input-glow);
+}
+
+.automation-node--process::before {
+  opacity: var(--scene-process-glow);
+}
+
+.automation-node--output::before {
+  opacity: var(--scene-output-glow);
+}
+
+.automation-node--input .automation-node__core {
+  opacity: var(--scene-input-energy);
+}
+
+.automation-node--process .automation-node__core {
+  opacity: var(--scene-process-energy);
+}
+
+.automation-node--output .automation-node__core {
+  opacity: var(--scene-output-energy);
+}
+
+.automation-node--input {
+  box-shadow: inset 0 1px 0 rgb(242 248 255 / 0.045), 0 12px 34px rgb(0 0 0 / 0.2), 0 0 30px rgb(111 200 255 / var(--scene-input-glow));
+}
+
+.automation-node--process {
+  box-shadow: inset 0 1px 0 rgb(242 248 255 / 0.045), 0 12px 34px rgb(0 0 0 / 0.2), 0 0 30px rgb(138 184 255 / var(--scene-process-glow));
+}
+
+.automation-node--output {
+  box-shadow: inset 0 1px 0 rgb(242 248 255 / 0.045), 0 12px 34px rgb(0 0 0 / 0.2), 0 0 34px rgb(231 245 255 / var(--scene-output-glow));
+}
+
+.automation-chain li[data-chain-node] {
+  opacity: var(--chain-light, 1);
+  filter: brightness(var(--chain-node-brightness, 1.1));
+  transform: translate3d(0, var(--chain-node-y, 0px), 0);
+}
+
+@media (max-width: 720px) {
+  .automation-system-panel::after {
+    inset: 0 -12%;
+  }
+
+  .automation-flow-cards::before,
+  .automation-flow-cards::after {
+    right: 2%;
+    left: 2%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .automation-system-panel,
+  .automation-system-panel::before,
+  .automation-system-panel::after,
+  .automation-system-panel .automation-system-panel__header,
+  .automation-system-panel .automation-selected,
+  .automation-system-panel .automation-flow-cards,
+  .automation-system-panel .automation-chain,
+  .automation-system-panel .automation-node,
+  .automation-system-panel .automation-chain li,
+  .automation-flow-cards::before,
+  .automation-flow-cards::after,
+  .automation-flow-cards__current {
+    opacity: 1 !important;
+    filter: none !important;
+    transform: none !important;
+  }
+
+  .automation-system-panel::after,
+  .automation-flow-cards::before,
+  .automation-flow-cards::after {
+    opacity: 0.18 !important;
+  }
+}

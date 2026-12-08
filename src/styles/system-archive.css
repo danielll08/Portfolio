@@ -3225,3 +3225,145 @@ html {
 .film-chapter--systems .system-archive__console {
   --motion-parallax: 0px;
 }
+
+/* Scroll-slide cinema — system archive ledger scenes (row 3). */
+
+.system-archive {
+  --archive-scene-enter: 1;
+  --archive-scene-exit: 0;
+  --archive-scene-focus: 1;
+  --archive-scene-clarity: 1;
+  --archive-scene-velocity: 0;
+  --archive-scene-speed: 0;
+  --archive-scene-copy-y: 0px;
+  --archive-scene-copy-scale: 1;
+  --archive-scene-copy-blur: 0px;
+  --archive-scene-ledger-y: 0px;
+  --archive-scene-ledger-scale: 1;
+  --archive-scene-detail-y: 0px;
+  --archive-scene-detail-scale: 1;
+  --archive-scene-detail-blur: 0px;
+  --archive-scene-scan-x: 118%;
+  --archive-scene-scan-opacity: 0.48;
+  --archive-scene-glow: 0.34;
+}
+
+.system-archive::before {
+  opacity: var(--archive-scene-glow);
+}
+
+.system-archive__frame::after {
+  position: absolute;
+  inset: -4% -3%;
+  z-index: 3;
+  content: '';
+  pointer-events: none;
+  background: linear-gradient(102deg, transparent 22%, rgb(231 245 255 / 0.065) 43%, rgb(111 200 255 / 0.13) 51%, rgb(138 184 255 / 0.052) 60%, transparent 79%);
+  mix-blend-mode: screen;
+  opacity: var(--archive-scene-scan-opacity);
+  transform: translateX(var(--archive-scene-scan-x)) skewX(-7deg);
+  will-change: transform, opacity;
+}
+
+.system-archive__header[data-motion-item='copy'] {
+  filter: blur(var(--archive-scene-copy-blur));
+  transform: translate3d(0, var(--archive-scene-copy-y), 0) scale(var(--archive-scene-copy-scale));
+  transform-origin: 12% 64%;
+}
+
+.system-archive__ledger[data-motion-item='artifact'] {
+  transform: translate3d(0, var(--archive-scene-ledger-y), 0) scale(var(--archive-scene-ledger-scale));
+  transform-origin: 28% 58%;
+}
+
+.system-archive__detail[data-motion-item='chain'] {
+  filter: blur(var(--archive-scene-detail-blur));
+  transform: translate3d(0, var(--archive-scene-detail-y), 0) scale(var(--archive-scene-detail-scale));
+  transform-origin: 74% 62%;
+}
+
+.system-archive__header,
+.system-archive__ledger,
+.system-archive__detail,
+.archive-row,
+.archive-row__scan,
+.archive-row__stepmeter i {
+  will-change: transform, opacity, filter;
+}
+
+.archive-row {
+  --archive-row-x: 0px;
+  --archive-row-y: 0px;
+  --archive-row-scale: 1;
+  --archive-row-opacity: 1;
+  --archive-row-light: 1;
+  --archive-row-scan-x: 480%;
+  opacity: var(--archive-row-opacity);
+  transform: translate3d(var(--archive-row-x), var(--archive-row-y), 0) scale(var(--archive-row-scale));
+  transform-origin: 18% 50%;
+}
+
+.archive-row::after {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  content: '';
+  pointer-events: none;
+  background: radial-gradient(ellipse at 8% 50%, rgb(111 200 255 / 0.12), transparent 42%);
+  opacity: var(--archive-row-light);
+}
+
+.archive-row__scan {
+  opacity: var(--archive-row-light);
+  transform: translateX(var(--archive-row-scan-x)) skewX(-14deg);
+}
+
+.archive-row__signal {
+  opacity: var(--archive-row-light);
+  transform: scale(var(--archive-row-scale));
+}
+
+.archive-row__stepmeter i {
+  opacity: var(--archive-meter-light, 0.68);
+  box-shadow: 0 0 8px rgb(111 200 255 / var(--archive-meter-light, 0.68));
+  transform: scaleX(var(--archive-meter-light, 0.68));
+  transform-origin: left center;
+}
+
+.archive-command__identity,
+.archive-command__result,
+.archive-command__telemetry,
+.archive-detail__actions {
+  transform: translate3d(0, var(--chain-node-y, 0px), 0);
+}
+
+@media (max-width: 720px) {
+  .system-archive__frame::after {
+    inset: -2% -18%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .system-archive::before,
+  .system-archive__frame::after,
+  .system-archive__header,
+  .system-archive__ledger,
+  .system-archive__detail,
+  .archive-row,
+  .archive-row::after,
+  .archive-row__scan,
+  .archive-row__signal,
+  .archive-row__stepmeter i,
+  .archive-command__identity,
+  .archive-command__result,
+  .archive-command__telemetry,
+  .archive-detail__actions {
+    opacity: 1 !important;
+    filter: none !important;
+    transform: none !important;
+  }
+
+  .system-archive__frame::after {
+    opacity: 0.12 !important;
+  }
+}
