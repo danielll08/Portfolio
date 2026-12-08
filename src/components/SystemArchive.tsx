@@ -117,7 +117,7 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
     const clarity = waterOut(chapter.clarity);
     const entering = 1 - enter;
     const momentum = velocity * clarity;
-    const spaceScale = window.innerWidth <= 720 ? 0.58 : 1;
+    const spaceScale = window.innerWidth <= 720 ? 0.42 : 1;
     const copyLag = settledLayerY({ depth: 0.32, lag: 0.72, scale: 0.018 }, chapter, frame, 0.38);
     const ledgerLag = settledLayerY({ depth: 0.66, lag: 1.04, scale: 0.034 }, chapter, frame, 0.52);
     const detailLag = settledLayerY({ depth: 0.82, lag: 1.12, scale: 0.04 }, chapter, frame, 0.58);

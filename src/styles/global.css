@@ -1611,7 +1611,7 @@ body {
 }
 
 .feature-panel [data-chain-node], .automation-system-panel [data-chain-node] {
-  transform: translate3d(0, calc((1 - var(--chain-light)) * 18px), 0);
+  transform: translate3d(0, calc((1 - var(--chain-light)) * 16px), 0);
 }
 
 [data-chain-node] > span:first-child {

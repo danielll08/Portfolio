@@ -94,7 +94,7 @@ export function ProjectFeature({ projects, project, onSelect, onOpen }: {
       copy: { depth: 0.26, enter: 46, exit: 30, cap: 50, scale: 0.972, blur: 2.8 },
       tags: { depth: 0.36, enter: 55, exit: 26, cap: 66, scale: 0.968, blur: 2.6 },
       chain: { depth: 0.48, enter: 67, exit: 20, cap: 78, scale: 0.958, blur: 3.2 },
-      action: { depth: 0.22, enter: 72, exit: 16, cap: 80, scale: 1, blur: 2.4 },
+      action: { depth: 0.22, enter: 20, exit: 16, cap: 34, scale: 0.94, blur: 5 },
     };
     const spaceScale = window.innerWidth <= 720 ? 0.68 : 1;
     for (const chapter of Object.values(frame.chapters)) {

@@ -2755,17 +2755,39 @@ html {
     padding-block: 10px;
   }
 
+  .system-archive__heading-copy {
+    gap: 5px;
+  }
+
   .system-archive__header,
   .film-chapter--systems .system-archive__header {
-    gap: 8px;
-    margin-bottom: 8px;
+    gap: 5px;
+    margin-bottom: 5px;
+  }
+
+  .film-chapter--systems .system-archive__title {
+    font-size: clamp(1.56rem, 7.4vw, 2.05rem);
+  }
+
+  .film-chapter--systems .system-archive__lede {
+    font-size: 0.74rem;
+    line-height: 1.22;
+  }
+
+  .system-archive__meta div {
+    padding-block: 1px;
+  }
+
+  .system-archive__meta dd {
+    font-size: 0.55rem;
+    line-height: 1.2;
   }
 
   .archive-row,
   .film-chapter--systems .archive-row {
-    min-height: 52px;
-    padding: 4px 0;
-    gap: 8px;
+    min-height: 78px;
+    padding: 11px 0;
+    gap: 10px;
   }
 
   .archive-row__technologies,

@@ -2191,7 +2191,7 @@
 
 .visual-caption {
   display: flex;
-  margin-top: 10px;
+  margin-top: 9px;
   justify-content: space-between;
   gap: 10px;
   width: 100%;
