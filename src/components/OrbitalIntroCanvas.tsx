@@ -1,10 +1,11 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, MutableRefObject } from 'react';
 import { useLanguage } from '../content/language';
 import { auroraIntroPalette, introDurationMs, introProjectStops, introScenes } from '../content/intro-sequence';
 import { projects } from '../content/projects';
 import type { ProjectContent } from '../content/types';
 import { ProjectArt } from './ProjectArt';
+import { useScrollCinematicEngine } from './scroll-engine';
 
 const CinematicSignal = lazy(() => import('../scene/CinematicSignal'));
 
@@ -24,6 +25,25 @@ interface IntroMoteSpec {
   drift: number;
 }
 
+interface IntroStreakSpec {
+  x: number;
+  y: number;
+  length: number;
+  alpha: number;
+  delay: number;
+  duration: number;
+  drift: number;
+}
+
+interface IntroMotionState {
+  progress: number;
+  camera: number;
+  cameraRate: number;
+  inputVelocity: number;
+  flowVelocity: number;
+  energy: number;
+}
+
 function deterministicUnit(index: number, salt: number) {
   const value = Math.sin(index * 12.9898 + salt * 78.233) * 43758.5453;
   return value - Math.floor(value);
@@ -41,9 +61,22 @@ function makeIntroMotes(count: number, salt: number): IntroMoteSpec[] {
   }));
 }
 
+function makeIntroStreaks(count: number, salt: number): IntroStreakSpec[] {
+  return Array.from({ length: count }, (_, index) => ({
+    x: 2 + deterministicUnit(index + 1, salt) * 96,
+    y: -8 + deterministicUnit(index + 1, salt + 2.4) * 116,
+    length: 34 + deterministicUnit(index + 1, salt + 4.8) * 112,
+    alpha: 0.16 + deterministicUnit(index + 1, salt + 7.2) * 0.44,
+    delay: -deterministicUnit(index + 1, salt + 9.6) * 7,
+    duration: 2.8 + deterministicUnit(index + 1, salt + 12) * 4.4,
+    drift: -1.4 + deterministicUnit(index + 1, salt + 14.4) * 2.8,
+  }));
+}
+
 const marineSnowMotes = makeIntroMotes(48, 3.1);
 const bioluminescentMotes = makeIntroMotes(32, 9.4);
 const abyssMotes = makeIntroMotes(24, 15.8);
+const currentStreaks = makeIntroStreaks(24, 21.6);
 
 function introMoteStyle(mote: IntroMoteSpec): CSSProperties {
   return {
@@ -54,6 +87,18 @@ function introMoteStyle(mote: IntroMoteSpec): CSSProperties {
     '--mote-delay': `${mote.delay}s`,
     '--mote-duration': `${mote.duration}s`,
     '--mote-drift': `${mote.drift}vw`,
+  } as CSSProperties;
+}
+
+function introStreakStyle(streak: IntroStreakSpec): CSSProperties {
+  return {
+    '--streak-x': `${streak.x}%`,
+    '--streak-y': `${streak.y}%`,
+    '--streak-length': `${streak.length}px`,
+    '--streak-alpha': String(streak.alpha),
+    '--streak-delay': `${streak.delay}s`,
+    '--streak-duration': `${streak.duration}s`,
+    '--streak-drift': `${streak.drift}vw`,
   } as CSSProperties;
 }
 
@@ -85,6 +130,9 @@ precision highp float;
 uniform vec2 uResolution;
 uniform float uTime;
 uniform float uProgress;
+uniform float uEnergy;
+uniform float uSignedFlow;
+uniform float uFlowPhase;
 out vec4 outColor;
 
 float hash(vec2 p) {
@@ -134,34 +182,41 @@ float waveHeight(vec2 p, float t) {
   return swell + detail + ring * 0.82;
 }
 float particleLayer(vec2 p, float scale, float speed, float drift, float seed, float density) {
-  vec2 q = vec2(p.x, p.y - uProgress * drift - uTime * speed) * scale;
+  float boost = 1.0 + uEnergy * 2.8;
+  vec2 q = vec2(p.x + uSignedFlow * uEnergy * 0.018, p.y - uProgress * drift - uFlowPhase * speed * boost) * scale;
   vec2 id = floor(q);
   vec2 local = fract(q) - 0.5;
   float rnd = hash(id + seed);
   vec2 jitter = (vec2(hash(id + seed + 2.1), hash(id + seed + 7.7)) - 0.5) * 0.64;
+  vec2 offset = local - jitter;
+  offset.y /= 1.0 + uEnergy * 2.4;
   float radius = 0.018 + rnd * 0.045;
-  return (1.0 - smoothstep(0.0, radius, length(local - jitter))) * step(density, rnd);
+  return (1.0 - smoothstep(0.0, radius, length(offset))) * step(max(0.08, density - uEnergy * 0.12), rnd);
 }
 
 float marineSnowLayer(vec2 p, float scale, float speed, float drift, float seed, float density, float size) {
+  float boost = 1.0 + uEnergy * 3.6;
   vec2 q = vec2(
-    p.x + sin((p.y - uProgress * drift) * 2.7 + seed) * 0.026,
-    p.y - uProgress * drift - uTime * speed
+    p.x + sin((p.y - uProgress * drift) * 2.7 + seed) * (0.026 + uEnergy * 0.018) + uSignedFlow * uEnergy * 0.024,
+    p.y - uProgress * drift - uFlowPhase * speed * boost
   ) * scale;
   vec2 id = floor(q);
   vec2 local = fract(q) - 0.5;
   float rnd = hash(id + seed);
   vec2 jitter = (vec2(hash(id + seed + 3.1), hash(id + seed + 8.7)) - 0.5) * 0.7;
-  float distanceToMote = length(local - jitter);
+  vec2 offset = local - jitter;
+  offset.y /= 1.0 + uEnergy * 4.2;
+  float distanceToMote = length(offset);
   float radius = (0.012 + rnd * 0.034) * size;
   float core = 1.0 - smoothstep(radius * 0.22, radius, distanceToMote);
-  return core * step(density, rnd) * (0.42 + rnd * 0.58);
+  return core * step(max(0.1, density - uEnergy * 0.16), rnd) * (0.42 + rnd * 0.58);
 }
 
 float bioluminescentLayer(vec2 p, float scale, float speed, float drift, float seed, float density) {
+  float boost = 1.0 + uEnergy * 2.2;
   vec2 q = vec2(
-    p.x + sin((p.y - uProgress * drift) * 3.4 + seed * 0.7) * 0.045,
-    p.y - uProgress * drift - uTime * speed
+    p.x + sin((p.y - uProgress * drift) * 3.4 + seed * 0.7) * (0.045 + uEnergy * 0.022),
+    p.y - uProgress * drift - uFlowPhase * speed * boost
   ) * scale;
   vec2 id = floor(q);
   vec2 local = fract(q) - 0.5;
@@ -170,9 +225,9 @@ float bioluminescentLayer(vec2 p, float scale, float speed, float drift, float s
   float distanceToMote = length(local - jitter);
   float radius = 0.015 + rnd * 0.03;
   float core = 1.0 - smoothstep(0.0, radius, distanceToMote);
-  float halo = 1.0 - smoothstep(radius, radius * 3.7, distanceToMote);
-  float pulse = pow(0.5 + 0.5 * sin(uTime * (1.35 + rnd * 3.8) + rnd * 57.0), 8.0);
-  return (core + halo * 0.26) * step(density, rnd) * pulse;
+  float halo = 1.0 - smoothstep(radius, radius * (3.7 + uEnergy * 2.4), distanceToMote);
+  float pulse = pow(0.5 + 0.5 * sin((uTime + uFlowPhase * 0.35) * (1.35 + rnd * 3.8) + rnd * 57.0), 8.0 - uEnergy * 2.5);
+  return (core + halo * (0.26 + uEnergy * 0.16)) * step(max(0.2, density - uEnergy * 0.08), rnd) * pulse;
 }
 
 float surfaceGlints(vec2 p, float t) {
@@ -268,22 +323,23 @@ void main() {
   water += vec3(0.025, 0.14, 0.27) * pow(max(uv.y, 0.0), 1.5) * sunZone * 0.34;
   water += vec3(0.008, 0.052, 0.13) * pow(max(uv.y, 0.0), 1.25) * twilightZone * 0.1;
 
-  float rayNoise = noise(vec2(uv.x * 3.6 + descent * 1.7, uv.y * 0.72 - t * 0.018));
-  float rayNoise2 = noise(vec2(uv.x * 7.0 - t * 0.013, uv.y * 1.2 + descent));
-  float shaftA = exp(-pow((uv.x - 0.22 + uv.y * 0.18 + (rayNoise - 0.5) * 0.035) * 25.0, 2.0));
-  float shaftB = exp(-pow((uv.x - 0.52 + uv.y * 0.1 + (rayNoise2 - 0.5) * 0.045) * 33.0, 2.0));
-  float shaftC = exp(-pow((uv.x - 0.78 + uv.y * 0.24 + (rayNoise - 0.5) * 0.035) * 28.0, 2.0));
+  float rayNoise = noise(vec2(uv.x * 3.6 + descent * 1.7 + uSignedFlow * uEnergy * 0.16, uv.y * 0.72 - t * 0.018 - uFlowPhase * 0.014));
+  float rayNoise2 = noise(vec2(uv.x * 7.0 - t * 0.013 + uSignedFlow * uEnergy * 0.11, uv.y * 1.2 + descent));
+  float shaftA = exp(-pow((uv.x - 0.22 + uv.y * 0.18 + (rayNoise - 0.5) * (0.035 + uEnergy * 0.028) + uSignedFlow * uEnergy * 0.018) * 25.0, 2.0));
+  float shaftB = exp(-pow((uv.x - 0.52 + uv.y * 0.1 + (rayNoise2 - 0.5) * (0.045 + uEnergy * 0.032) + uSignedFlow * uEnergy * 0.012) * 33.0, 2.0));
+  float shaftC = exp(-pow((uv.x - 0.78 + uv.y * 0.24 + (rayNoise - 0.5) * (0.035 + uEnergy * 0.026) + uSignedFlow * uEnergy * 0.02) * 28.0, 2.0));
   float rayPresence = sunZone + twilightZone * 0.26;
   float rayFade = pow(max(uv.y, 0.0), 1.18) * rayPresence;
-  float rayFlicker = 0.7 + 0.3 * noise(vec2(t * 0.08, uv.x * 2.0));
-  rayFlicker *= 0.86 + 0.14 * sin(t * 0.31 + uv.x * 9.0);
-  vec3 rays = vec3(0.2, 0.62, 1.0) * (shaftA * 0.82 + shaftB * 0.58 + shaftC * 0.46) * rayFade * rayFlicker * (1.25 + sunZone * 0.45);
+  float rayFlicker = 0.7 + 0.3 * noise(vec2(t * 0.08 + uFlowPhase * 0.05, uv.x * 2.0));
+  rayFlicker *= 0.86 + 0.14 * sin((t + uFlowPhase * 0.4) * 0.31 + uv.x * 9.0);
+  vec3 rays = vec3(0.2, 0.62, 1.0) * (shaftA * 0.82 + shaftB * 0.58 + shaftC * 0.46) * rayFade * rayFlicker * (1.25 + sunZone * 0.45 + uEnergy * 0.18);
 
-  float causticWarp = fbm(p * 6.4 + vec2(t * 0.045, -t * 0.03)) * 1.1;
-  float causticLineA = pow(1.0 - abs(sin((p.x * 16.5 + causticWarp) + t * 0.48)), 16.0);
-  float causticLineB = pow(1.0 - abs(sin((p.x * 0.52 + p.y * 0.85) * 20.0 - causticWarp - t * 0.36)), 17.0);
+  float causticTime = t * 0.42 + uFlowPhase * (0.34 + uEnergy * 0.62);
+  float causticWarp = fbm(p * (6.4 + uEnergy * 1.6) + vec2(causticTime * 0.105 + uSignedFlow * uEnergy * 0.34, -causticTime * 0.072)) * (1.1 + uEnergy * 0.52);
+  float causticLineA = pow(1.0 - abs(sin((p.x * (16.5 + uEnergy * 4.0) + causticWarp) + causticTime * 1.12)), 16.0 - uEnergy * 5.0);
+  float causticLineB = pow(1.0 - abs(sin((p.x * 0.52 + p.y * 0.85) * (20.0 + uEnergy * 5.0) - causticWarp - causticTime * 0.86)), 17.0 - uEnergy * 5.5);
   float causticPresence = sunZone + twilightZone * 0.18;
-  float caustics = min(causticLineA + causticLineB + causticLineA * causticLineB * 0.7, 1.35) * causticPresence;
+  float caustics = min(causticLineA + causticLineB + causticLineA * causticLineB * 0.7, 1.35) * causticPresence * (1.0 + uEnergy * 0.32);
   water += vec3(0.12, 0.5, 0.9) * caustics * 0.14;
 
   float particles = particleLayer(p, 22.0, 0.018, 1.25, 3.0, 0.78) * 0.36;
@@ -343,7 +399,10 @@ function compileShader(gl: WebGL2RenderingContext, type: number, source: string)
   return shader;
 }
 
-function OceanDepthCanvas({ onUnavailable }: { onUnavailable(): void }) {
+function OceanDepthCanvas({ onUnavailable, motionRef }: {
+  onUnavailable(): void;
+  motionRef: MutableRefObject<IntroMotionState>;
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -397,7 +456,12 @@ function OceanDepthCanvas({ onUnavailable }: { onUnavailable(): void }) {
     const resolution = context.getUniformLocation(programInUse, 'uResolution');
     const timeUniform = context.getUniformLocation(programInUse, 'uTime');
     const progressUniform = context.getUniformLocation(programInUse, 'uProgress');
+    const energyUniform = context.getUniformLocation(programInUse, 'uEnergy');
+    const signedFlowUniform = context.getUniformLocation(programInUse, 'uSignedFlow');
+    const flowPhaseUniform = context.getUniformLocation(programInUse, 'uFlowPhase');
     const start = performance.now();
+    let lastRender = start;
+    let flowPhase = 0;
     const handleContextLost = (event: Event) => {
       event.preventDefault();
       fail();
@@ -420,10 +484,17 @@ function OceanDepthCanvas({ onUnavailable }: { onUnavailable(): void }) {
       if (!context) return;
       resize();
       const elapsed = Math.min((now - start) / 1000, introDurationMs / 1000);
+      const dt = Math.max(0.001, Math.min(0.05, (now - lastRender) / 1000));
+      lastRender = now;
+      const motion = motionRef.current;
+      flowPhase += dt * (0.72 + motion.energy * 4.6);
       context.useProgram(programInUse);
       context.uniform2f(resolution, canvas!.width, canvas!.height);
       context.uniform1f(timeUniform, elapsed);
       context.uniform1f(progressUniform, elapsed / (introDurationMs / 1000));
+      context.uniform1f(energyUniform, motion.energy);
+      context.uniform1f(signedFlowUniform, Math.max(-1, Math.min(1, motion.flowVelocity / 2.2)));
+      context.uniform1f(flowPhaseUniform, flowPhase);
       context.drawArrays(context.TRIANGLES, 0, 3);
       if (elapsed < introDurationMs / 1000) frame = requestAnimationFrame(render);
     }
@@ -545,10 +616,51 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
   onUnavailable(): void;
 }) {
   const host = useRef<HTMLDivElement>(null);
+  const motionRef = useRef<IntroMotionState>({ progress: 0, camera: -0.18, cameraRate: 0, inputVelocity: 0, flowVelocity: 0, energy: 0 });
+  const nativeVelocityRef = useRef(0);
+  const inputImpulseRef = useRef(0);
+  const touchYRef = useRef<number | null>(null);
   const [active, setActive] = useState(0);
   const [projectFocus, setProjectFocus] = useState(-1);
   const { copy } = useLanguage();
   const scene = introScenes[active];
+
+  useScrollCinematicEngine(['boot'], (frame) => {
+    nativeVelocityRef.current = frame.velocity;
+  });
+
+  useEffect(() => {
+    function addImpulse(delta: number) {
+      inputImpulseRef.current = Math.max(-1.8, Math.min(1.8, inputImpulseRef.current + delta));
+    }
+    function handleWheel(event: WheelEvent) {
+      addImpulse(Math.max(-0.42, Math.min(0.42, event.deltaY / 760)));
+    }
+    function handleTouchStart(event: TouchEvent) {
+      touchYRef.current = event.touches[0]?.clientY ?? null;
+    }
+    function handleTouchMove(event: TouchEvent) {
+      const nextY = event.touches[0]?.clientY;
+      if (nextY == null) return;
+      if (touchYRef.current != null) addImpulse(Math.max(-0.36, Math.min(0.36, (touchYRef.current - nextY) / 210)));
+      touchYRef.current = nextY;
+    }
+    function handleTouchEnd() {
+      touchYRef.current = null;
+    }
+    window.addEventListener('wheel', handleWheel, { passive: true });
+    window.addEventListener('touchstart', handleTouchStart, { passive: true });
+    window.addEventListener('touchmove', handleTouchMove, { passive: true });
+    window.addEventListener('touchend', handleTouchEnd, { passive: true });
+    window.addEventListener('touchcancel', handleTouchEnd, { passive: true });
+    return () => {
+      window.removeEventListener('wheel', handleWheel);
+      window.removeEventListener('touchstart', handleTouchStart);
+      window.removeEventListener('touchmove', handleTouchMove);
+      window.removeEventListener('touchend', handleTouchEnd);
+      window.removeEventListener('touchcancel', handleTouchEnd);
+    };
+  }, []);
 
   useEffect(() => {
     const element = host.current;
@@ -564,6 +676,9 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
     let index = 0;
     let focus = -1;
     let frame = 0;
+    let lastCamera = -0.18;
+    let lastTick = start;
+    let cameraRate = 0;
 
     function tick(now: number) {
       if (!element) return;
@@ -571,6 +686,20 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
       const elapsedSeconds = elapsedMs / 1000;
       const progress = elapsedMs / introDurationMs;
       const camera = introCameraAt(elapsedSeconds);
+      const dtSeconds = Math.max(0.012, Math.min(0.08, (now - lastTick) / 1000));
+      const instantaneousRate = (camera - lastCamera) / dtSeconds;
+      cameraRate = cameraRate * 0.78 + instantaneousRate * 0.22;
+      lastCamera = camera;
+      lastTick = now;
+      inputImpulseRef.current *= Math.exp(-dtSeconds * 3.65);
+      if (Math.abs(inputImpulseRef.current) < 0.004) inputImpulseRef.current = 0;
+      const inputVelocity = inputImpulseRef.current + nativeVelocityRef.current * 0.42;
+      const flowVelocity = Math.max(-2.4, Math.min(2.4, cameraRate * 0.86 + inputVelocity));
+      const energy = clamp01(Math.abs(flowVelocity) / 2.05);
+      motionRef.current = { progress, camera, cameraRate, inputVelocity, flowVelocity, energy };
+      const signedFlow = flowVelocity === 0 ? 0 : flowVelocity / Math.max(Math.abs(flowVelocity), 0.001);
+      const currentY = Math.max(-18, Math.min(18, flowVelocity * 7.5));
+      const currentTilt = Math.max(-2.2, Math.min(2.2, flowVelocity * 0.72));
       const immersionIn = smooth01((progress - 0.065) / 0.085);
       const immersionOut = smooth01((progress - 0.86) / 0.11);
       const immersion = clamp01(immersionIn * (1 - immersionOut));
@@ -583,19 +712,30 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
       element.style.setProperty('--zone-sunlight', sunZone.toFixed(3));
       element.style.setProperty('--zone-twilight', twilightZone.toFixed(3));
       element.style.setProperty('--zone-midnight', midnightZone.toFixed(3));
+      element.style.setProperty('--intro-flow-energy', energy.toFixed(3));
+      element.style.setProperty('--intro-flow-signed', signedFlow.toFixed(3));
+      element.style.setProperty('--intro-current-y', `${currentY.toFixed(2)}px`);
+      element.style.setProperty('--intro-current-tilt', `${currentTilt.toFixed(2)}deg`);
+      element.style.setProperty('--intro-streak-scale', (0.78 + energy * 1.9).toFixed(3));
+      element.style.setProperty('--intro-gauge-energy', (1 + energy * 0.38).toFixed(3));
+      element.style.setProperty('--intro-gauge-glow', `${(10 + energy * 18).toFixed(1)}px`);
+      element.style.setProperty('--caustic-strength', (sunZone * 0.34 + twilightZone * 0.12).toFixed(3));
+      element.style.setProperty('--current-opacity', (0.08 + energy * 0.64 + twilightZone * 0.05).toFixed(3));
       element.toggleAttribute('data-intro-immersed', immersion > 0.72);
+      element.toggleAttribute('data-intro-current', energy > 0.22);
       shell?.style.setProperty('--intro-immersion', immersion.toFixed(3));
       shell?.toggleAttribute('data-intro-immersed', immersion > 0.72);
       const instrumentIn = continuityEase(clamp01((progress - 0.64) / 0.27));
       const abyssGlow = smooth01((progress - 0.58) / 0.16);
       const instrumentOpacity = clamp01(Math.max(instrumentIn, abyssGlow * 0.28));
       element.style.setProperty('--instrument-opacity', instrumentOpacity.toFixed(3));
-      element.style.setProperty('--instrument-scale', String((0.68 + instrumentIn * 0.32).toFixed(3)));
+      element.style.setProperty('--instrument-scale', String((0.68 + instrumentIn * 0.32 + energy * 0.018).toFixed(3)));
       element.style.setProperty('--abyss-glow', abyssGlow.toFixed(3));
       for (const [panelIndex, panel] of panels.entries()) {
         const z = panelIndex - camera;
         const ahead = z >= 0;
         const distance = Math.abs(z);
+        const clarity = clamp01(1 - distance);
         const y = z * 8.6;
         const zPx = ahead ? -z * 430 : Math.min(-z * 380, 330);
         const isProjectStop = panel.hasAttribute('data-project-stop');
@@ -604,16 +744,28 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
         if (isProjectStop && camera >= firstProjectPanel - 0.15 && camera <= lastProjectPanel + 0.15) {
           const nearestProjectPanel = Math.max(firstProjectPanel, Math.min(lastProjectPanel, Math.round(camera)));
           const isNearestProject = panelIndex === nearestProjectPanel;
-          opacity = isNearestProject ? Math.max(opacity, 0.66 - Math.min(distance, 1) * 0.06) : Math.min(opacity, 0.1);
+          opacity = isNearestProject ? Math.max(opacity, 0.84 - Math.min(distance, 1) * 0.05) : Math.min(opacity, 0.1);
           copyLegibility = isNearestProject ? 1 : 0;
         }
         const rawBlur = Math.pow(distance, 1.45) * (ahead ? 4.5 : 7);
-        const blur = isProjectStop ? Math.min(0.62, rawBlur * 0.28) : Math.min(9, rawBlur);
+        const blur = isProjectStop ? 0 : Math.min(9, rawBlur);
         const brightness = ahead ? Math.max(isProjectStop ? 0.68 : 0.5, 1 - z * 0.18) : Math.max(0.68, 1 + z * 0.1);
+        const layerMomentum = Math.max(-1.6, Math.min(1.6, flowVelocity));
         panel.style.opacity = opacity.toFixed(3);
         panel.style.setProperty('--stop-copy-opacity', copyLegibility.toFixed(2));
-        panel.style.transform = `translate(-50%, -50%) translate3d(0, ${y.toFixed(2)}vh, ${zPx.toFixed(1)}px)`;
-        panel.style.filter = `blur(${blur.toFixed(2)}px) brightness(${brightness.toFixed(3)})`;
+        panel.style.setProperty('--copy-drift', `${(-z * 1.05 - layerMomentum * 0.42).toFixed(2)}vh`);
+        panel.style.setProperty('--copy-z', `${(42 + clarity * 34).toFixed(1)}px`);
+        panel.style.setProperty('--artifact-drift', `${(z * 2.05 + layerMomentum * 1.15).toFixed(2)}vh`);
+        panel.style.setProperty('--artifact-z', `${(-86 + clarity * 48).toFixed(1)}px`);
+        panel.style.setProperty('--depth-drift', `${(z * 0.58 + layerMomentum * 0.32).toFixed(2)}vh`);
+        panel.style.setProperty('--depth-z', `${(68 + clarity * 30).toFixed(1)}px`);
+        panel.style.setProperty('--rail-drift', `${(z * 3.1 + layerMomentum * 0.82).toFixed(2)}vh`);
+        panel.style.setProperty('--rail-z', `${(-34 + clarity * 22).toFixed(1)}px`);
+        panel.style.setProperty('--artifact-blur', `${((1 - clarity) * 2.2).toFixed(2)}px`);
+        panel.style.setProperty('--stop-focus', clarity.toFixed(3));
+        panel.style.setProperty('--stop-energy', energy.toFixed(3));
+        panel.style.transform = `translate(-50%, -50%) translate3d(0, ${y.toFixed(2)}vh, ${zPx.toFixed(1)}px) rotateX(${(-z * 1.15).toFixed(2)}deg)`;
+        panel.style.filter = isProjectStop ? `brightness(${brightness.toFixed(3)})` : `blur(${blur.toFixed(2)}px) brightness(${brightness.toFixed(3)})`;
         panel.style.visibility = 'visible';
       }
       const next = introScenes.findIndex(({ end }) => elapsedMs < end * 1000);
@@ -648,11 +800,15 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
   return (
     <div ref={host} className="intro-cinema intro-cinema--ocean" data-intro-scene={scene.id} data-intro-cut={scene.cut}
       style={auroraColors} aria-hidden="true">
-      <OceanDepthCanvas onUnavailable={onUnavailable} />
+      <OceanDepthCanvas onUnavailable={onUnavailable} motionRef={motionRef} />
       <div className="intro-zone-backdrop" aria-hidden="true">
         <div className="intro-zone-light intro-zone-light--sun"><i /><i /><i /></div>
         <div className="intro-zone-light intro-zone-light--twilight"><i /><i /></div>
         <div className="intro-zone-light intro-zone-light--midnight"><i /></div>
+      </div>
+      <div className="intro-caustic-field" aria-hidden="true"><i /><i /></div>
+      <div className="intro-current-streaks" aria-hidden="true">
+        {currentStreaks.map((streak, index) => <i key={index} style={introStreakStyle(streak)} />)}
       </div>
       <div className="intro-zone-particulates" aria-hidden="true">
         <div className="intro-marine-snow">{marineSnowMotes.map((mote, index) => <i key={index} style={introMoteStyle(mote)} />)}</div>
