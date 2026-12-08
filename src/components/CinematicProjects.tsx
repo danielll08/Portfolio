@@ -5,7 +5,7 @@ import type { ProjectContent, ProjectId } from '../content/types';
 import { machineStepStates, machineStepStatus } from '../scene/materials';
 import { FilmIcon } from './FilmIcon';
 import { ProjectArt } from './ProjectArt';
-import { scrollElementIntoView, useScrollSequenceActive } from './useScrollSequence';
+import { createScrollLayerFrame, scrollElementIntoView, useScrollCinematicEngine, useScrollSequenceActive } from './useScrollSequence';
 
 export function orderLabel(order: number) {
   return String(order).padStart(2, '0');
@@ -86,6 +86,30 @@ export function ProjectFeature({ projects, project, onSelect, onOpen }: {
   }, [projects, onSelect]);
 
   useScrollSequenceActive(panelIds, handleSequenceActive);
+
+  const handleCinematicFrame = useCallback((frame: import('./scroll-engine').ScrollEngineFrame) => {
+    const depths: Record<string, number> = { artifact: 0.58, copy: 0.26, chain: 0.42, tags: 0.34, action: 0.2 };
+    for (const chapter of Object.values(frame.chapters)) {
+      const panel = document.getElementById(chapter.id);
+      if (!panel) continue;
+      panel.dataset.sceneState = chapter.state;
+      panel.style.setProperty('--scene-progress', chapter.progress.toFixed(3));
+      panel.style.setProperty('--scene-focus', chapter.focus.toFixed(3));
+      panel.style.setProperty('--scene-clarity', chapter.clarity.toFixed(3));
+      panel.style.setProperty('--scene-velocity', frame.velocity.toFixed(3));
+      for (const [kind, depth] of Object.entries(depths)) {
+        const layer = createScrollLayerFrame({ depth }, chapter, frame);
+        for (const item of panel.querySelectorAll<HTMLElement>(`[data-motion-item='${kind}']`)) {
+          item.style.setProperty('--scene-layer-y', `${layer.y.toFixed(2)}px`);
+          item.style.setProperty('--scene-layer-scale', layer.scale.toFixed(4));
+          item.style.setProperty('--scene-layer-opacity', layer.opacity.toFixed(3));
+          item.style.setProperty('--scene-layer-blur', `${layer.blur.toFixed(2)}px`);
+        }
+      }
+    }
+  }, []);
+
+  useScrollCinematicEngine(panelIds, handleCinematicFrame);
 
   function navigate(event: KeyboardEvent<HTMLDivElement>) {
     const keys: Record<string, number> = {
