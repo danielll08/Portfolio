@@ -22,8 +22,8 @@ function motes(count: number, salt: number) {
   }));
 }
 
-const snow = motes(28, 4.7);
-const embers = motes(14, 11.2);
+const snow = motes(44, 4.7);
+const embers = motes(22, 11.2);
 const oceanChapterIds = ['hero', 'project-index', 'project-feature', 'automation', 'systems', 'contact'] as const;
 const oceanDepthStops = [0.16, 0.31, 0.47, 0.62, 0.78, 0.94] as const;
 
@@ -69,12 +69,12 @@ export function InteriorOcean() {
     const depth = waterFloat(clamp01(chapterDepth * 0.78 + globalDepth * 0.22));
     const velocity = sceneVelocity(frame, 1.9);
     const speed = sceneSpeed(frame, 1.9);
-    const rayLight = clamp01(0.66 - depth * 0.34 + speed * 0.08);
-    const causticLight = clamp01(0.28 - depth * 0.22 + speed * 0.04);
-    const snowDensity = clamp01(0.34 + depth * 0.48 + speed * 0.08);
-    const biolumeDensity = clamp01(0.1 + depth * 0.72 + speed * 0.12);
-    const hazeDensity = clamp01(0.16 + depth * 0.46);
-    const currentEnergy = clamp01(0.2 + speed * 0.62 + depth * 0.18);
+    const rayLight = clamp01(0.9 - depth * 0.58 + speed * 0.1);
+    const causticLight = clamp01(0.5 - depth * 0.36 + speed * 0.06);
+    const snowDensity = clamp01(0.48 + depth * 0.52 + speed * 0.1);
+    const biolumeDensity = clamp01(0.16 + depth * 0.78 + speed * 0.14);
+    const hazeDensity = clamp01(0.26 + depth * 0.56);
+    const currentEnergy = clamp01(0.3 + speed * 0.58 + depth * 0.24);
 
     setSceneVars(root, {
       '--ocean-depth': cssNumber(depth),
@@ -85,13 +85,17 @@ export function InteriorOcean() {
       '--ocean-snow-opacity': cssNumber(snowDensity),
       '--ocean-biolume-opacity': cssNumber(biolumeDensity),
       '--ocean-haze-opacity': cssNumber(hazeDensity),
-      '--ocean-pressure-opacity': cssNumber(clamp01(0.14 + depth * 0.58)),
+      '--ocean-pressure-opacity': cssNumber(clamp01(0.22 + depth * 0.66)),
       '--ocean-current-opacity': cssNumber(currentEnergy),
-      '--ocean-current-shift': cssPx(velocity * 24),
-      '--ocean-current-shift-inverse': cssPx(velocity * -24),
-      '--ocean-ray-shift': cssPx(velocity * -10),
-      '--ocean-snow-shift': cssPx(velocity * 15),
-      '--ocean-falloff': cssNumber(clamp01(0.22 + depth * 0.66)),
+      '--ocean-current-shift': cssPx(velocity * 30),
+      '--ocean-current-shift-inverse': cssPx(velocity * -30),
+      '--ocean-ray-shift': cssPx(velocity * -13),
+      '--ocean-snow-shift': cssPx(velocity * 19),
+      '--ocean-falloff': cssNumber(clamp01(0.34 + depth * 0.62)),
+      '--ocean-ray-scale': cssNumber(1.06 - depth * 0.12, 4),
+      '--ocean-haze-blur': cssPx(depth * 3.4),
+      '--ocean-snow-scale': cssNumber(0.9 + depth * 0.32, 4),
+      '--ocean-depth-gradient': cssNumber(clamp01(0.18 + depth * 0.82)),
     });
   }, []);
 
@@ -101,6 +105,7 @@ export function InteriorOcean() {
     <div className="interior-ocean" ref={rootRef} aria-hidden="true">
       <div className="interior-ocean__depth" />
       <div className="interior-ocean__pressure" />
+      <div className="interior-ocean__falloff"><i /><i /></div>
       <div className="interior-ocean__rays"><i /><i /><i /></div>
       <div className="interior-ocean__caustics"><i /><i /></div>
       <div className="interior-ocean__current"><i /><i /><i /></div>

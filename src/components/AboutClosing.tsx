@@ -65,6 +65,8 @@ export function AboutClosing({ cinematic = false }: { cinematic?: boolean }) {
     const factsStage = waterOut(clamp01((chapter.enter - 0.18) / 0.7));
     const linksStage = waterOut(clamp01((chapter.enter - 0.34) / 0.58));
     const surface = waterFloat(clamp01((chapter.progress - 0.16) / 0.64));
+    const resolution = waterFloat(clamp01((chapter.progress - 0.34) / 0.52));
+    const finalLock = waterOut(clamp01((chapter.focus * 0.58 + chapter.progress * 0.42 - 0.22) / 0.68));
 
     setSceneVars(section, {
       '--contact-scene-enter': cssNumber(enter),
@@ -73,17 +75,21 @@ export function AboutClosing({ cinematic = false }: { cinematic?: boolean }) {
       '--contact-scene-velocity': cssNumber(velocity),
       '--contact-scene-speed': cssNumber(speed),
       '--contact-scene-surface': cssNumber(surface),
-      '--contact-copy-y': cssPx((entering * 64 + copyLag + momentum * 4.5 - settle * 6) * spaceScale),
-      '--contact-copy-scale': cssNumber(1 + settle * 0.006, 4),
-      '--contact-facts-y': cssPx(((1 - factsStage) * 82 + factsLag + momentum * 10 - settle * 10) * spaceScale),
-      '--contact-facts-scale': cssNumber(1 + factsStage * 0.006, 4),
-      '--contact-facts-blur': cssPx((1 - clarity) * 2.4 + factsBlur),
-      '--contact-links-y': cssPx(((1 - linksStage) * 34 + momentum * 4) * spaceScale),
-      '--contact-orbit-y': cssPx((entering * 92 + momentum * 14) * spaceScale),
-      '--contact-orbit-opacity': cssNumber(clamp01(0.08 + enter * 0.54 + speed * 0.12)),
-      '--contact-scan-x': `${(-22 + enter * 140).toFixed(2)}%`,
-      '--contact-scan-opacity': cssNumber(clamp01(0.04 + enter * 0.34 + speed * 0.14)),
-      '--contact-settle-glow': cssNumber(clamp01(0.22 + settle * 0.52 + speed * 0.12)),
+      '--contact-copy-y': cssPx((entering * 92 + copyLag + momentum * 5.5 - settle * 8) * spaceScale),
+      '--contact-copy-scale': cssNumber(0.988 + settle * 0.018, 4),
+      '--contact-facts-y': cssPx(((1 - factsStage) * 118 + factsLag + momentum * 12 - settle * 13) * spaceScale),
+      '--contact-facts-scale': cssNumber(0.976 + factsStage * 0.024, 4),
+      '--contact-facts-blur': cssPx((1 - clarity) * 3.1 + factsBlur),
+      '--contact-links-y': cssPx(((1 - linksStage) * 54 + momentum * 5) * spaceScale),
+      '--contact-orbit-y': cssPx((entering * 118 + momentum * 16) * spaceScale),
+      '--contact-orbit-opacity': cssNumber(clamp01(0.1 + enter * 0.62 + speed * 0.12)),
+      '--contact-scan-x': `${(-28 + enter * 148).toFixed(2)}%`,
+      '--contact-scan-opacity': cssNumber(clamp01(0.05 + enter * 0.44 + speed * 0.16)),
+      '--contact-settle-glow': cssNumber(clamp01(0.24 + settle * 0.58 + speed * 0.12)),
+      '--contact-resolution': cssNumber(resolution),
+      '--contact-final-lock': cssNumber(finalLock),
+      '--contact-aperture-rotate': cssNumber((1 - resolution) * -18, 3),
+      '--contact-cta-glow': cssNumber(clamp01(0.2 + finalLock * 0.68 + speed * 0.12)),
     });
   }, []);
 
@@ -102,6 +108,9 @@ export function AboutClosing({ cinematic = false }: { cinematic?: boolean }) {
 
   return (
     <section className="about-closing" id="loi-ket" aria-labelledby="about-title" data-motion-panel="contact">
+      <div className="about-resolution-field" aria-hidden="true">
+        <i /><i /><i /><b />
+      </div>
       <div className="about-statement" data-motion-item="copy">
         <h2 id="about-title">{copy.contact.title}</h2>
         <p>{localize(profile.positioning)}</p>

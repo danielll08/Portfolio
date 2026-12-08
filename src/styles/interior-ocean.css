@@ -97,3 +97,102 @@
     transform: none !important;
   }
 }
+
+/* Full-upgrade depth body: visibly denser pressure, falloff and living particulate continuity. */
+.interior-ocean {
+  --ocean-ray-scale: 1;
+  --ocean-haze-blur: 0px;
+  --ocean-snow-scale: 1;
+  --ocean-depth-gradient: 0.2;
+}
+
+.cinematic-shell[data-active-chapter='hero']:not([data-booting]) .interior-ocean { opacity: 0.62; }
+.cinematic-shell[data-active-chapter='project-index']:not([data-booting]) .interior-ocean { opacity: 0.46; }
+.cinematic-shell[data-active-chapter='project-feature']:not([data-booting]) .interior-ocean { opacity: 0.43; }
+.cinematic-shell[data-active-chapter='automation']:not([data-booting]) .interior-ocean { opacity: 0.55; }
+.cinematic-shell[data-active-chapter='systems']:not([data-booting]) .interior-ocean { opacity: 0.5; }
+.cinematic-shell[data-active-chapter='contact']:not([data-booting]) .interior-ocean { opacity: 0.6; }
+
+.interior-ocean__depth {
+  filter: blur(var(--ocean-haze-blur));
+  transform: translate3d(0, var(--ocean-snow-shift), 0) scale(calc(1 + var(--ocean-depth) * 0.035));
+  background:
+    radial-gradient(ellipse at 50% -18%, rgb(111 200 255 / calc(0.16 + (1 - var(--ocean-depth)) * 0.1)), transparent 38%),
+    radial-gradient(ellipse at 82% 82%, rgb(34 104 165 / calc(0.1 + var(--ocean-depth) * 0.1)), transparent 46%),
+    radial-gradient(ellipse at 16% 70%, rgb(111 200 255 / calc(var(--ocean-depth) * 0.08)), transparent 48%),
+    linear-gradient(180deg, rgb(4 28 48 / calc(0.1 + var(--ocean-depth) * 0.08)), rgb(0 5 13 / calc(0.2 + var(--ocean-depth) * 0.18)));
+}
+
+.interior-ocean__falloff {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: var(--ocean-falloff);
+  mix-blend-mode: multiply;
+  background:
+    radial-gradient(ellipse at 50% 116%, rgb(0 3 10 / calc(0.42 + var(--ocean-depth) * 0.32)), transparent 58%),
+    linear-gradient(180deg, transparent 0%, rgb(0 5 13 / calc(var(--ocean-depth) * 0.22)) 48%, rgb(0 3 10 / calc(0.34 + var(--ocean-depth) * 0.32)) 100%);
+}
+
+.interior-ocean__falloff i {
+  position: absolute;
+  inset: auto -12% 0;
+  height: 42%;
+  background: radial-gradient(ellipse at 50% 100%, rgb(1 7 17 / 0.62), transparent 68%);
+}
+
+.interior-ocean__falloff i:nth-child(2) {
+  inset: 0 -8% auto;
+  height: 30%;
+  opacity: calc((1 - var(--ocean-depth)) * 0.32);
+  background: radial-gradient(ellipse at 50% 0%, rgb(111 200 255 / 0.12), transparent 64%);
+  mix-blend-mode: screen;
+}
+
+.interior-ocean__rays {
+  opacity: var(--ocean-rays-opacity);
+  filter: blur(calc(var(--ocean-depth) * 1.4px));
+  transform: translate3d(var(--ocean-ray-shift), 0, 0) scaleX(var(--ocean-ray-scale));
+  transform-origin: 50% 0;
+}
+
+.interior-ocean__rays i {
+  opacity: calc(0.42 + (1 - var(--ocean-depth)) * 0.3);
+}
+
+.interior-ocean__caustics {
+  opacity: var(--ocean-caustics-opacity);
+  filter: blur(calc(0.8px + var(--ocean-depth) * 1.8px));
+  transform: translate3d(var(--ocean-current-shift), 0, 0) scale(calc(1 + var(--ocean-depth) * 0.04));
+}
+
+.interior-ocean__snow {
+  opacity: var(--ocean-snow-opacity);
+  transform: translate3d(0, var(--ocean-snow-shift), 0) scale(var(--ocean-snow-scale));
+  filter: blur(calc(var(--ocean-depth) * 0.45px));
+}
+
+.interior-ocean__biolume {
+  opacity: var(--ocean-biolume-opacity);
+  filter: blur(calc((1 - var(--ocean-depth)) * 0.25px));
+}
+
+.interior-ocean__biolume i {
+  box-shadow: 0 0 14px rgb(111 216 255 / 0.84), 0 0 36px rgb(111 200 255 / 0.38);
+}
+
+@media (max-width: 720px) {
+  .cinematic-shell[data-active-chapter='hero']:not([data-booting]) .interior-ocean { opacity: 0.5; }
+  .cinematic-shell[data-active-chapter='project-index']:not([data-booting]) .interior-ocean { opacity: 0.38; }
+  .cinematic-shell[data-active-chapter='project-feature']:not([data-booting]) .interior-ocean { opacity: 0.36; }
+  .cinematic-shell[data-active-chapter='automation']:not([data-booting]) .interior-ocean { opacity: 0.44; }
+  .cinematic-shell[data-active-chapter='systems']:not([data-booting]) .interior-ocean { opacity: 0.42; }
+  .cinematic-shell[data-active-chapter='contact']:not([data-booting]) .interior-ocean { opacity: 0.5; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .interior-ocean__falloff {
+    opacity: 0.2 !important;
+    transform: none !important;
+  }
+}
