@@ -236,7 +236,7 @@ export function usePointerChoreography(
       lastTime = now;
       let keepAnimating = false;
 
-      const cursorEase = 1 - Math.exp(-dt * 18);
+      const cursorEase = 1 - Math.exp(-dt * 34);
       cursorX += (targetX - cursorX) * cursorEase;
       cursorY += (targetY - cursorY) * cursorEase;
       const remainingX = targetX - cursorX;

@@ -41,9 +41,9 @@ function makeIntroMotes(count: number, salt: number): IntroMoteSpec[] {
   }));
 }
 
-const marineSnowMotes = makeIntroMotes(34, 3.1);
-const bioluminescentMotes = makeIntroMotes(22, 9.4);
-const abyssMotes = makeIntroMotes(16, 15.8);
+const marineSnowMotes = makeIntroMotes(48, 3.1);
+const bioluminescentMotes = makeIntroMotes(32, 9.4);
+const abyssMotes = makeIntroMotes(24, 15.8);
 
 function introMoteStyle(mote: IntroMoteSpec): CSSProperties {
   return {
