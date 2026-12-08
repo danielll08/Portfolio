@@ -3008,6 +3008,7 @@ const compositionMeasurementExpression = String.raw`(() => {
   const featurePanels = [...document.querySelectorAll('[data-project-feature-panel]')].map((panel, index) => {
     const title = panel.querySelector('.feature-stage > .film-title');
     const capture = panel.querySelector('.feature-artifact-motion .artifact-window');
+    const realshot = panel.querySelector('.feature-artifact-motion .artifact-realshot');
     const artifact = panel.querySelector('.feature-artifact-motion .aurora-artifact');
     const caption = panel.querySelector('.visual-caption');
     const privacy = panel.querySelector('.visual-caption__privacy');
@@ -3021,13 +3022,26 @@ const compositionMeasurementExpression = String.raw`(() => {
     const ar = rectOf(artifact);
     const capr = rectOf(caption);
     const prvr = rectOf(privacy);
+    const rsr = rectOf(realshot);
+    const copyr = rectOf(copy);
+    const chainr = rectOf(chain);
     const overlap = (element) => intersection(rectOf(element), cr);
     return {
       id: panel.getAttribute('data-project-feature-panel'), index,
       active: panel.hasAttribute('data-active'), inview: panel.hasAttribute('data-sequence-inview'), state: panel.dataset.sceneState,
       opacity: effectiveOpacity(panel), computedOpacity: num(Number.parseFloat(getComputedStyle(panel).opacity) || 0), computedBlur: blurOf(panel), viewportRatio: num(intersection(pr, viewportRect()).height / Math.max(1, innerHeight)), captureRatio: cr && pr ? num(cr.width / Math.max(1, pr.width)) : 0,
-      motion: { panelOpacity: varNumber(panel, '--motion-panel-opacity'), panelBlur: varNumber(panel, '--motion-panel-blur'), depthScale: varNumber(panel, '--motion-depth-scale'), artifactLayerY: varNumber(panel.querySelector('[data-motion-item="artifact"]'), '--scene-layer-y'), copyLayerY: varNumber(title, '--scene-layer-y') },
-      rect: pr, stage: rectOf(panel.querySelector('.feature-stage')), title: tr, capture: cr, artifact: ar,
+      motion: {
+        panelOpacity: varNumber(panel, '--motion-panel-opacity'), panelBlur: varNumber(panel, '--motion-panel-blur'), depthScale: varNumber(panel, '--motion-depth-scale'), velocity: varNumber(panel, '--scene-velocity'), scanDuration: varNumber(panel, '--scene-scan-duration'),
+        artifactLayerX: varNumber(panel.querySelector('[data-motion-item="artifact"]'), '--scene-layer-x'), artifactLayerY: varNumber(panel.querySelector('[data-motion-item="artifact"]'), '--scene-layer-y'),
+        copyLayerY: varNumber(copy, '--scene-layer-y'), chainLayerY: varNumber(chain, '--scene-layer-y'), titleLayerY: varNumber(title, '--scene-layer-y'),
+      },
+      travel: {
+        captureRelativeY: rsr && pr ? num(rsr.top - pr.top) : 0,
+        copyRelativeY: copyr && pr ? num(copyr.top - pr.top) : 0,
+        chainRelativeY: chainr && pr ? num(chainr.top - pr.top) : 0,
+        titleRelativeY: tr && pr ? num(tr.top - pr.top) : 0,
+      },
+      rect: pr, stage: rectOf(panel.querySelector('.feature-stage')), title: tr, capture: cr, realshot: rsr, artifact: ar,
       caption: capr, privacy: prvr, privacyText: textOf(privacy), captionText: textOf(caption),
       privacyOpacity: effectiveOpacity(privacy), captionOpacity: effectiveOpacity(caption),
       titleVisible: visibleEnough(title, tr, 0.1), captureVisible: visibleEnough(capture, cr, 0.1),
@@ -6888,6 +6902,107 @@ function compositionCaptureStats(samples) {
   return Object.fromEntries(stats);
 }
 
+
+function compositionTravelStats(samples) {
+  const byProject = new Map();
+  for (const sample of samples) {
+    for (const panel of sample.featurePanels ?? []) {
+      if (!byProject.has(panel.id)) byProject.set(panel.id, []);
+      byProject.get(panel.id).push({
+        captureY: panel.travel?.captureRelativeY ?? 0,
+        copyY: panel.travel?.copyRelativeY ?? 0,
+        chainY: panel.travel?.chainRelativeY ?? 0,
+        titleY: panel.travel?.titleRelativeY ?? 0,
+        artifactLayerY: panel.motion?.artifactLayerY ?? 0,
+        copyLayerY: panel.motion?.copyLayerY ?? 0,
+        chainLayerY: panel.motion?.chainLayerY ?? 0,
+        velocity: Math.abs(panel.motion?.velocity ?? 0),
+        scanDuration: panel.motion?.scanDuration ?? 0,
+      });
+    }
+  }
+  const range = (values) => values.length ? Math.round((Math.max(...values) - Math.min(...values)) * 100) / 100 : 0;
+  const stats = {};
+  for (const [id, rows] of byProject) {
+    stats[id] = {
+      samples: rows.length,
+      captureTravelRange: range(rows.map((row) => row.captureY)),
+      copyTravelRange: range(rows.map((row) => row.copyY)),
+      chainTravelRange: range(rows.map((row) => row.chainY)),
+      titleTravelRange: range(rows.map((row) => row.titleY)),
+      artifactLayerYRange: range(rows.map((row) => row.artifactLayerY)),
+      copyLayerYRange: range(rows.map((row) => row.copyLayerY)),
+      chainLayerYRange: range(rows.map((row) => row.chainLayerY)),
+      maxVelocity: rows.length ? Math.round(Math.max(...rows.map((row) => row.velocity)) * 1000) / 1000 : 0,
+      minScanDuration: rows.length ? Math.round(Math.min(...rows.map((row) => row.scanDuration || 99)) * 100) / 100 : 0,
+    };
+  }
+  return stats;
+}
+
+function assertVisibleFeatureTravel(stats, mobile) {
+  const problems = [];
+  const minimums = mobile
+    ? { capture: 82, copy: 22, chain: 30, artifactVar: 62, copyVar: 17, chainVar: 24 }
+    : { capture: 128, copy: 32, chain: 42, artifactVar: 96, copyVar: 25, chainVar: 36 };
+  for (const project of expectedProjects) {
+    const stat = stats[project.id];
+    if (!stat || stat.samples < 3) {
+      problems.push(`${project.id}: insufficient continuous-scroll feature measurements ${JSON.stringify(stat)}`);
+      continue;
+    }
+    if (stat.captureTravelRange < minimums.capture) problems.push(`${project.id}: capture travel is only ${stat.captureTravelRange}px, below the visible-lane floor ${minimums.capture}px`);
+    if (stat.copyTravelRange < minimums.copy) problems.push(`${project.id}: copy travel is only ${stat.copyTravelRange}px, below the visible-layer floor ${minimums.copy}px`);
+    if (stat.chainTravelRange < minimums.chain) problems.push(`${project.id}: chain travel is only ${stat.chainTravelRange}px, below the visible-layer floor ${minimums.chain}px`);
+    if (stat.artifactLayerYRange < minimums.artifactVar) problems.push(`${project.id}: artifact layer variable range is only ${stat.artifactLayerYRange}px`);
+    if (stat.copyLayerYRange < minimums.copyVar) problems.push(`${project.id}: copy layer variable range is only ${stat.copyLayerYRange}px`);
+    if (stat.chainLayerYRange < minimums.chainVar) problems.push(`${project.id}: chain layer variable range is only ${stat.chainLayerYRange}px`);
+  }
+  return problems;
+}
+
+async function testVisibleMotionTravel(cdp, results, screenshots, label, mobile) {
+  await attempt(results, `${label}:visible-layer-travel-continuous-scroll`, async () => {
+    const bounds = await evaluate(cdp, `(() => {
+      const panels = [...document.querySelectorAll('[data-project-feature-panel]')];
+      if (!panels.length) return null;
+      const documentTop = (element) => element.getBoundingClientRect().top + window.scrollY;
+      const firstTop = documentTop(panels[0]);
+      const last = panels[panels.length - 1];
+      const end = documentTop(last) + last.getBoundingClientRect().height + innerHeight * 0.8;
+      const start = Math.max(0, firstTop - innerHeight * 1.45);
+      scrollTo({ top: start, behavior: 'instant' });
+      return { start, end, firstTop, panelCount: panels.length };
+    })()`);
+    assert(bounds && bounds.panelCount === expectedProjects.length, `continuous travel probe could not find all feature panels: ${JSON.stringify(bounds)}`);
+    await sleep(520);
+    const delta = mobile ? 620 : 560;
+    const steps = Math.max(12, Math.min(mobile ? 30 : 24, Math.ceil((bounds.end - bounds.start) / delta) + 2));
+    const samples = [];
+    const screenshotSteps = new Set([Math.floor(steps * 0.28), Math.floor(steps * 0.58)]);
+    for (let step = 0; step < steps; step += 1) {
+      await dispatchWheel(cdp, { x: mobile ? 195 : 720, y: mobile ? 430 : 450, deltaY: delta });
+      await sleep(mobile ? 150 : 135);
+      const measurement = await evaluate(cdp, compositionMeasurementExpression);
+      measurement.continuousStep = step;
+      if (screenshotSteps.has(step)) {
+        const shot = await capture(screenshots, cdp, `${label}-visible-motion-step-${String(step).padStart(2, '0')}`);
+        measurement.screenshot = shot.relativePath;
+      }
+      samples.push(measurement);
+    }
+    await sleep(520);
+    const stats = compositionTravelStats(samples);
+    const problems = assertVisibleFeatureTravel(stats, mobile);
+    const maxVelocity = Math.max(...Object.values(stats).map((stat) => stat.maxVelocity ?? 0));
+    const minScanDuration = Math.min(...Object.values(stats).map((stat) => stat.minScanDuration || 99));
+    if (maxVelocity < 0.12) problems.push(`continuous wheel input did not produce measured scene velocity: max=${maxVelocity}`);
+    if (!(minScanDuration < 6.05)) problems.push(`velocity-reactive feature scanlines did not accelerate: minimum duration=${minScanDuration}s`);
+    assert(problems.length === 0, `visible motion travel failed: ${problems.join(' | ')}`);
+    return { start: bounds.start, end: bounds.end, delta, steps, maxVelocity, minScanDuration, stats };
+  });
+}
+
 async function testCinematicCompositionSweep(cdp, results, screenshots, label, mobile, language) {
   await attempt(results, `${label}:composition-cleanliness-dense-sweep-${language}`, async () => {
     const actualLanguage = await evaluate(cdp, 'document.documentElement.lang');
@@ -6929,6 +7044,7 @@ async function testCinematicCompositionSweep(cdp, results, screenshots, label, m
       firstFraction: samples[0]?.fraction,
       lastFraction: samples.at(-1)?.fraction,
       captureStats,
+      travelStats: compositionTravelStats(samples),
       overlapCount: samples.reduce((total, sample) => total + (sample.textOverlaps?.length ?? 0), 0),
       captionProblemCount: samples.reduce((total, sample) => total + (sample.captionProblems?.length ?? 0), 0),
       collisionCount: samples.reduce((total, sample) => total + (sample.collisions?.length ?? 0), 0),
@@ -6958,6 +7074,7 @@ async function runCompositionViewport({ label, width, height, mobile }) {
       await clickSelector(browser.cdp, '[data-skip-intro]', 0, { scrollIntoView: false }).catch(() => null);
       await sleep(680);
     }
+    await testVisibleMotionTravel(browser.cdp, results, screenshots, label, mobile);
     await testCinematicCompositionSweep(browser.cdp, results, screenshots, label, mobile, 'vi');
     await clickSelector(browser.cdp, '[data-language-toggle] button[lang="en"]', 0, { scrollIntoView: false });
     await waitFor(browser.cdp, `document.documentElement.lang === 'en'`, 'composition English language state', 3500);
