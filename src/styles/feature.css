@@ -2451,8 +2451,17 @@
     position: static;
     inset: auto;
     width: 100%;
+    grid-column: 1 / -1;
+    grid-row: 1;
     align-self: center;
+    justify-self: stretch;
     z-index: 1;
+  }
+  .feature-panel .feature-stage .film-title {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    align-self: end;
+    justify-self: start;
   }
   .feature-panel .feature-artifact-motion .project-visual { display: contents; }
   .feature-panel .feature-artifact-motion .artifact-window {
