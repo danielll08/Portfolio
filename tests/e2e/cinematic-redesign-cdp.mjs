@@ -3006,7 +3006,7 @@ const compositionMeasurementExpression = String.raw`(() => {
     return clips.slice(0, 4);
   };
   const featurePanels = [...document.querySelectorAll('[data-project-feature-panel]')].map((panel, index) => {
-    const title = panel.querySelector('.feature-stage > .film-title');
+    const title = panel.querySelector('.feature-panel > .film-title, .feature-stage > .film-title');
     const capture = panel.querySelector('.feature-artifact-motion .artifact-window');
     const realshot = panel.querySelector('.feature-artifact-motion .artifact-realshot');
     const artifact = panel.querySelector('.feature-artifact-motion .aurora-artifact');
@@ -3096,7 +3096,7 @@ const compositionMeasurementExpression = String.raw`(() => {
   const laneRight = innerWidth * 0.945;
   const meaningfulSelectors = [
     '.film-hero-copy', '.hero-tech-belt', '.project-index-instrument', '.project-index-grid > a',
-    '.feature-stage > .film-title', '.feature-artifact-motion .artifact-window', '.feature-copy', '.feature-readout', '.feature-machine-strip', '.feature-details .film-button',
+    '.feature-panel > .film-title', '.feature-artifact-motion .artifact-window', '.feature-copy', '.feature-readout', '.feature-machine-strip', '.feature-machine-band .film-button',
     '.automation-system-panel__header', '.automation-flow-cards', '.automation-chain',
     '.system-archive__header', '.archive-row', '.system-archive__detail', '.about-statement', '.about-facts', '.contact-links', '.blueprint-instrument', '.film-next'
   ];
@@ -5008,7 +5008,7 @@ function radiusAuditProblems(audit, requiredGroups) {
 
 async function measureInteractiveRadiusAudit(cdp) {
   await scrollToChapter(cdp, 'project-feature');
-  await clickCenteredSelector(cdp, '[data-project-feature-panel] .feature-details > .film-button', 0);
+  await clickCenteredSelector(cdp, '[data-project-feature-panel] .feature-machine-band .film-button', 0);
   await sleep(380);
   const audit = await evaluate(cdp, radiusAuditExpression);
   await pressKey(cdp, 'Escape');
@@ -6468,7 +6468,7 @@ const viewportFitMeasurementExpression = String.raw`(() => {
     })(),
     header: rectOf(element.querySelector('.automation-system-panel__header')),
     stage: rectOf(element.querySelector('.feature-stage')),
-    details: rectOf(element.querySelector('.feature-details, .automation-readout')),
+    details: rectOf(element.querySelector('.feature-machine-band, .automation-readout')),
     chain: rectOf(element.querySelector('.feature-machine-strip, .automation-chain')),
     copy: rectOf(element.querySelector('.feature-copy')),
     action: rectOf(element.querySelector('.film-button')),

@@ -90,12 +90,16 @@ export function ProjectFeature({ projects, project, onSelect, onOpen }: {
 
   const handleCinematicFrame = useCallback((frame: import('./scroll-engine').ScrollEngineFrame) => {
     const layers: Record<string, { depth: number; enter: number; exit: number; cap: number; scale: number; blur: number }> = {
-      title: { depth: 0.3, enter: -48, exit: -38, cap: 72, scale: 0.962, blur: 4.2 },
-      artifact: { depth: 0.62, enter: 84, exit: -64, cap: 88, scale: 0.99, blur: 8.5 },
-      copy: { depth: 0.26, enter: 46, exit: 30, cap: 50, scale: 0.972, blur: 2.8 },
-      tags: { depth: 0.36, enter: 55, exit: 26, cap: 66, scale: 0.968, blur: 2.6 },
-      chain: { depth: 0.48, enter: 67, exit: 20, cap: 78, scale: 0.958, blur: 3.2 },
-      action: { depth: 0.22, enter: 20, exit: 16, cap: 34, scale: 1, blur: 5 },
+      // The title stays on the lower side of the fixed ordinal throughout the
+      // transition: it rises into place, then follows the copy downward on
+      // exit, with no extra velocity lag. The previous upward enter/exit plus
+      // velocity carried its moving box through the ordinal zone on narrow panels.
+      title: { depth: 0, enter: 34, exit: 24, cap: 58, scale: 0.972, blur: 1.6 },
+      artifact: { depth: 0.62, enter: 84, exit: -64, cap: 88, scale: 0.99, blur: 3 },
+      copy: { depth: 0.26, enter: 46, exit: 30, cap: 50, scale: 0.972, blur: 1.4 },
+      tags: { depth: 0.36, enter: 55, exit: 26, cap: 66, scale: 0.968, blur: 1.2 },
+      chain: { depth: 0.48, enter: 67, exit: 20, cap: 78, scale: 0.958, blur: 1.5 },
+      action: { depth: 0.22, enter: 20, exit: 16, cap: 34, scale: 1, blur: 1.2 },
     };
     const spaceScale = window.innerWidth <= 720 ? 0.68 : 1;
     for (const chapter of Object.values(frame.chapters)) {
@@ -118,7 +122,10 @@ export function ProjectFeature({ projects, project, onSelect, onOpen }: {
         const scaleFloor = kind === 'artifact' && window.innerWidth <= 720 ? 1 : spec.scale;
         const scale = Math.min(1.012, scaleFloor + chapter.clarity * (1 - scaleFloor));
         const opacity = Math.min(1, 0.78 + Math.pow(chapter.clarity, 0.72) * 0.22);
-        const blur = depthBlurEase(chapter.clarity) * spec.blur;
+        // Resolve the depth blur roughly a fifth earlier than the shared
+        // default: boundary panels keep their travel/scale choreography, but
+        // readable content is already crisp instead of crossing as a smear.
+        const blur = depthBlurEase(Math.min(1, chapter.clarity * 1.24)) * spec.blur;
         const captureScale = 1.08 + Math.min(0.16, Math.abs(y) * 0.0015);
         const laneX = kind === 'artifact' ? (entering * 18 - chapter.exit * 12) * spaceScale : 0;
         for (const item of panel.querySelectorAll<HTMLElement>(`[data-motion-item='${kind}']`)) {
@@ -187,22 +194,22 @@ export function ProjectFeature({ projects, project, onSelect, onOpen }: {
               aria-labelledby={projectFeatureTitleId(item.id)}
             >
               <span className="feature-panel__ordinal film-mono" aria-hidden="true">{orderLabel(itemIndex + 1)} / {orderLabel(projects.length)}</span>
+              <h3 id={projectFeatureTitleId(item.id)} className="film-title" tabIndex={-1} data-sequence-focus data-motion-item="title">{item.name}</h3>
               <div className="feature-stage">
                 <div className="feature-plane" aria-hidden="true" />
-                <h3 id={projectFeatureTitleId(item.id)} className="film-title" tabIndex={-1} data-sequence-focus data-motion-item="title">{item.name}</h3>
                 <div className="feature-artifact-motion" data-motion-item="artifact"><ProjectArt project={item} featured /></div>
               </div>
-              <div className="feature-details">
-                <div className="feature-copy" data-motion-item="copy">
-                  <p className="feature-panel__role">{localize(item.role)}</p>
-                  <p className="feature-hook">{localize(item.hook)}</p>
-                  <p>{localize(item.summary)}</p>
-                  <p className="feature-detail-copy">{localize(item.detail)}</p>
-                </div>
-                <dl className="feature-readout" data-motion-item="tags" aria-label={copy.projects.techAndChainAria}>
-                  <div><dt>{copy.common.technologies}</dt><dd><span className="feature-tech-tags">{item.technologies.map((technology) => <span key={technology}>{technology}</span>)}</span></dd></div>
-                  <div><dt>{copy.common.machineChain}</dt><dd>{formatCopy(copy.projects.simulatedStepCount, { count: item.machine.length })}</dd></div>
-                </dl>
+              <div className="feature-copy" data-motion-item="copy">
+                <p className="feature-panel__role">{localize(item.role)}</p>
+                <p className="feature-hook">{localize(item.hook)}</p>
+                <p>{localize(item.summary)}</p>
+                <p className="feature-detail-copy">{localize(item.detail)}</p>
+              </div>
+              <dl className="feature-readout" data-motion-item="tags" aria-label={copy.projects.techAndChainAria}>
+                <div><dt>{copy.common.technologies}</dt><dd><span className="feature-tech-tags">{item.technologies.map((technology) => <span key={technology}>{technology}</span>)}</span></dd></div>
+                <div><dt>{copy.common.machineChain}</dt><dd>{formatCopy(copy.projects.simulatedStepCount, { count: item.machine.length })}</dd></div>
+              </dl>
+              <div className="feature-machine-band">
                 <ol className="feature-machine-strip" data-motion-item="chain" aria-label={formatCopy(copy.projects.featureChainAria, { name: item.name })}>
                   {item.machine.map((step, stepIndex) => (
                     <li key={step.id} data-chain-node style={{ '--chain-index': stepIndex } as React.CSSProperties}>

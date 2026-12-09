@@ -80,7 +80,9 @@
 .film-chapter--contact { background: radial-gradient(ellipse at 80% 95%, #071f33, #010c17 58%); }
 
 @media (max-width: 620px) {
-  .film-chapter--contact .about-closing { gap: 22px; padding-block: 20px; }
+  /* NOTE: mobile gap/padding composition for .film-chapter--contact .about-closing
+     lives in system-archive.css, which loads after this file and wins ties. */
+  .film-chapter--contact .about-closing { gap: 72px; padding-block: 20px; padding-bottom: 33svh; }
   .film-chapter--contact .about-statement h2 { font-size: clamp(2.45rem, 11vw, 3.2rem); }
   .film-chapter--contact .about-statement p { margin-top: 14px; font-size: 0.94rem; line-height: 1.48; }
   .film-chapter--contact .about-identity { grid-template-columns: 58px minmax(0, 1fr); padding-block: 11px; }
@@ -88,6 +90,11 @@
   .film-chapter--contact .about-facts dl > div { grid-template-columns: 88px minmax(0, 1fr); gap: 12px; padding-block: 10px; }
   .film-chapter--contact .contact-links { margin-top: 12px; }
   .film-chapter--contact .contact-links a { min-height: 44px; font-size: 0.74rem; }
+  /* The address fits on one line at mobile width instead of breaking after the @. */
+  .film-chapter--contact .contact-links a[href^='mailto'] strong {
+    font-size: 0.76rem;
+    letter-spacing: -0.015em;
+  }
 }
 
 .film-chapter--contact .about-statement h2 { margin-block: 0; }

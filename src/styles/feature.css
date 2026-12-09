@@ -94,18 +94,6 @@
   text-shadow: 0 4px 24px #010c17, 0 2px 2px #010c17, 0 0 60px #010c17;
 }
 
-.feature-details {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 24px;
-  margin-top: 15px;
-  padding-top: 15px;
-  border-top: 1px solid #274765;
-}
-
-.feature-details p { flex: 1 1 340px; min-width: 220px; margin: 0; color: var(--text-secondary); line-height: 1.6; max-width: 62ch; }
-
 .feature-readout {
   display: grid;
   grid-template-columns: repeat(2, minmax(112px, auto));
@@ -125,8 +113,6 @@
 
 .feature-readout dd { margin: 0; font: 600 0.76rem/1.35 var(--font-display); white-space: nowrap; }
 
-.feature-details .film-button { flex: 0 0 auto; }
-
 @media (max-width: 850px) {
   .project-index-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -141,7 +127,6 @@
   .feature-stage { min-height: clamp(255px, 38svh, 360px); }
   .feature-stage::before { inset: -4% 4% 8%; }
   .feature-stage .film-title { font-size: clamp(3rem, 13vw, 5rem); }
-  .feature-details { flex-direction: column; align-items: flex-start; gap: 10px; margin-top: 10px; padding-top: 10px; }
 }
 
 .film-chapter--project-feature .film-chapter-inner { max-width: 1060px; }
@@ -306,7 +291,6 @@
 }
 
 @media (max-width: 720px) {
-  .feature-details p { flex: 0 1 auto; }
   .project-index-grid .artifact-rows div:not(:first-child) { display: none; }
   .project-index-grid .artifact-content { padding: 5px; }
   .project-index-grid .artifact-preview { padding: 4px; }
@@ -423,12 +407,6 @@
   transition-delay: 70ms;
 }
 
-.feature-details {
-  display: grid;
-  grid-template-columns: minmax(270px, 1fr) minmax(235px, 0.7fr) auto;
-  align-items: end;
-}
-
 .feature-copy {
   display: grid;
   gap: 7px;
@@ -507,12 +485,6 @@
   white-space: nowrap;
 }
 
-.feature-details .film-button {
-  grid-column: 3;
-  grid-row: 1 / 3;
-  align-self: end;
-}
-
 @media (max-width: 720px) {
 
   .project-index-instrument {
@@ -528,15 +500,9 @@
     display: none;
   }
 
-  .feature-details {
-    grid-template-columns: minmax(0, 1fr);
-    align-items: start;
-  }
-
   .feature-copy,
   .feature-readout,
-  .feature-machine-strip,
-  .feature-details .film-button {
+  .feature-machine-strip {
     grid-column: 1;
     grid-row: auto;
   }
@@ -583,10 +549,6 @@
 
 .film-chapter--project-feature {
   padding-block: calc(var(--film-bar) + clamp(14px, 2.4svh, 26px));
-}
-
-.feature-details {
-  gap: 12px 24px;
 }
 
 .feature-copy p {
@@ -833,11 +795,6 @@
   justify-self: start;
 }
 
-.feature-panel .feature-details {
-  margin-top: clamp(10px, 2svh, 18px);
-  padding-top: clamp(10px, 2svh, 16px);
-}
-
 .feature-panel__role {
   color: var(--text);
   font-weight: 650;
@@ -955,12 +912,6 @@
     transform: none;
   }
 
-  .feature-panel .feature-details {
-    gap: 10px;
-    margin-top: 12px;
-    padding-top: 12px;
-  }
-
   .feature-panel .feature-copy p {
     font-size: 0.78rem;
   }
@@ -1000,9 +951,6 @@
     line-height: 1.2;
   }
 
-  .feature-panel .feature-details .film-button {
-    width: 100%;
-  }
 }
 
 @media (max-height: 680px) and (min-width: 721px) {
@@ -1120,12 +1068,6 @@
   gap: clamp(32px, 5.6vw, 82px);
 }
 
-.feature-panel .feature-details {
-  gap: clamp(18px, 2.8svh, 30px) clamp(28px, 3.5vw, 48px);
-  margin-top: clamp(28px, 4.6svh, 48px);
-  padding-top: clamp(24px, 4svh, 40px);
-}
-
 .feature-copy {
   gap: 11px;
 }
@@ -1176,12 +1118,6 @@
 
   .feature-panel .feature-stage {
     gap: 22px;
-  }
-
-  .feature-panel .feature-details {
-    gap: 18px;
-    margin-top: 24px;
-    padding-top: 22px;
   }
 
   .feature-panel .feature-machine-strip {
@@ -1738,13 +1674,6 @@
     line-height: 1.25;
   }
 
-  .feature-panel .feature-details {
-    grid-template-columns: minmax(250px, 1fr) minmax(205px, 0.66fr) auto;
-    gap: clamp(10px, 1.8svh, 20px) clamp(18px, 2.6vw, 36px);
-    margin-top: clamp(12px, 2svh, 24px);
-    padding-top: clamp(11px, 1.9svh, 22px);
-  }
-
   .feature-panel .feature-copy {
     gap: 6px;
   }
@@ -1853,11 +1782,6 @@
     font-size: clamp(2.4rem, min(5vw, 8.6svh), 4.7rem);
   }
 
-  .feature-panel .feature-details {
-    margin-top: 11px;
-    padding-top: 10px;
-  }
-
   .feature-panel .feature-machine-strip li {
     min-height: 50px;
   }
@@ -1883,23 +1807,6 @@
 }
 
 @media (min-width: 721px) and (max-height: 920px) {
-  .feature-panel .feature-details {
-    grid-template-columns: minmax(450px, 1.35fr) minmax(155px, 0.45fr) auto;
-    gap: 10px clamp(18px, 2vw, 28px);
-    margin-top: 10px;
-    padding-top: 10px;
-  }
-
-  .feature-panel .feature-copy {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: clamp(12px, 1.6vw, 22px);
-  }
-
-  .feature-panel .feature-copy .feature-panel__role,
-  .feature-panel .feature-copy .feature-hook {
-    grid-column: 1 / -1;
-  }
-
   .feature-panel .artifact-realshot {
     height: clamp(88px, 18cqw, 150px);
   }
@@ -2167,12 +2074,6 @@
   height: clamp(264px, 36svh, 430px);
 }
 
-.feature-panel .feature-details {
-  display: grid;
-  grid-template-columns: minmax(250px, 1.1fr) minmax(170px, 0.55fr) minmax(300px, 1.35fr) auto;
-  align-items: start;
-}
-
 .feature-panel .feature-copy {
   max-width: 54ch;
   padding: 10px 12px;
@@ -2250,12 +2151,6 @@
 .feature-panel::after {
   opacity: calc(.28 + var(--scene-focus, 0) * .5);
   transform: translateX(calc(-18% + var(--scene-progress, 0) * 18%));
-}
-
-@media (max-width: 900px) {
-  .feature-panel .feature-details {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 @media (max-width: 720px) {
@@ -2400,69 +2295,214 @@
     inset 0 -28px 70px rgb(0 5 13 / 0.16);
 }
 
-/* Side-by-side machine room: capture and information share one row so the
-   artifact never leaves the copy behind (user direction round 5). Desktop only;
-   mobile keeps the stacked composition. */
+/* ============================================================================
+   Editorial machine-room composition — round 6 redesign.
+   ----------------------------------------------------------------------------
+   Each panel is one calm editorial spread:
+
+     big title  ┃
+     role line  ┃   dominant capture (16/10) + caption
+     lede hook  ┃
+     summary    ┃
+     detail     ┃
+     tech chips ┃
+     ──────────────── slim machine ledger band ────────────────
+
+   The title heads the copy flow instead of overlapping the capture; the two
+   never share space. Rhythm comes from whitespace, not boxes: the copy card
+   chrome is gone, paragraphs stack in one column, and the machine strip rests
+   in a slim separated band below the spread. Scroll choreography hooks
+   (data-motion-item, scene-layer transforms) are untouched.
+   ============================================================================ */
+
+/* —— Shared rhythm, all widths: the panel is a vertical flow —— */
+
+.feature-panel {
+  row-gap: clamp(20px, 3svh, 28px);
+}
+
+/* The stage is a single-column capture lane everywhere now. The title no
+   longer lives inside it, so the legacy two-track lanes (and the even-panel
+   swap) would only squeeze the capture into part of the stage width. */
+.feature-panel .feature-stage,
+.feature-sequence > li:nth-child(even) .feature-panel .feature-stage {
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+}
+
+.feature-panel .feature-artifact-motion,
+.feature-sequence > li:nth-child(even) .feature-artifact-motion {
+  position: static;
+  inset: auto;
+  grid-column: 1 / -1;
+  grid-row: 1;
+  align-self: center;
+  justify-self: stretch;
+  width: 100%;
+}
+
+/* The editorial header: big, bold, in the flow, overlapping nothing. The
+   column width alone governs the wrap — always at a word boundary. */
+.feature-panel > .film-title {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+  padding-bottom: 0;
+  font-size: clamp(2.3rem, 10vw, 3.6rem);
+  line-height: 0.96;
+  overflow-wrap: normal;
+  text-wrap: balance;
+}
+
+/* Copy column: one vertical reading flow, separated by whitespace. The
+   translucent card chrome is removed — no box inside the panel box. Body
+   copy sits one calm step below pearl; role, lede and detail keep their
+   own tones. */
+.feature-panel .feature-copy {
+  gap: clamp(13px, 1.9svh, 18px);
+  padding: 0;
+  color: var(--text-secondary);
+  background: none;
+}
+
+.feature-panel .feature-copy p {
+  margin: 0;
+  font-size: clamp(0.82rem, 1vw, 0.92rem);
+  line-height: 1.62;
+}
+
+/* The role line becomes a quiet mono standfirst — orientation metadata,
+   not a competing headline. (The full .feature-copy path is needed so the
+   generic copy-paragraph sizing cannot override it.) */
+.feature-panel .feature-copy .feature-panel__role {
+  color: var(--text-muted);
+  font: 600 clamp(0.62rem, 0.72vw, 0.68rem)/1.55 var(--font-mono);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+/* The hook is the one prominent lede in the column. */
+.feature-panel .feature-copy .feature-hook {
+  margin: 0;
+  font-size: clamp(1.02rem, 1.3vw, 1.2rem);
+  line-height: 1.48;
+}
+
+/* Detail copy reads in full in the editorial flow — no truncation clamp. */
+.feature-panel .feature-copy .feature-detail-copy {
+  display: block;
+  overflow: visible;
+  font-size: clamp(0.74rem, 0.92vw, 0.82rem);
+  line-height: 1.58;
+  -webkit-line-clamp: unset;
+}
+
+/* Technologies: one calm stacked readout, chips free to use the column. */
+.feature-panel .feature-readout {
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(12px, 1.8svh, 18px);
+}
+
+.feature-panel .feature-readout dd {
+  max-width: none;
+}
+
+.feature-tech-tags {
+  max-width: none;
+  gap: 6px;
+}
+
+.feature-tech-tags > span {
+  min-height: 24px;
+  padding: 3px 9px;
+  font-size: 0.6rem;
+}
+
+/* The machine ledger band: clearly separated, visually subordinate. */
+.feature-machine-band {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 2vw, 26px);
+  min-width: 0;
+  margin-top: clamp(8px, 1.5svh, 18px);
+  padding-top: clamp(20px, 3svh, 28px);
+  border-top: 1px solid rgb(138 184 255 / 0.13);
+}
+
+.feature-machine-band .feature-machine-strip {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  gap: clamp(8px, 1vw, 12px);
+}
+
+.feature-machine-band .film-button {
+  flex: 0 0 auto;
+}
+
+/* Slimmer chain cells: they inform the band, they do not compete with the
+   copy or the capture. */
+.feature-panel .feature-machine-strip li {
+  min-height: 0;
+  padding: 8px 12px;
+  border-color: rgb(138 184 255 / 0.12);
+  background: rgb(1 7 17 / 0.34);
+}
+
+/* —— Mobile and small tablets (max-width 900px): the stacked composition —— */
+
+@media (max-width: 900px) {
+  .feature-machine-band {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+/* —— Desktop (min-width 901px): the editorial spread —— */
+
 @media (min-width: 901px) {
   .feature-panel {
     display: grid;
-    grid-template-columns: minmax(300px, 34%) minmax(0, 1fr);
-    column-gap: clamp(18px, 2.4vw, 40px);
+    grid-template-columns: minmax(280px, 33%) minmax(0, 1fr);
+    column-gap: clamp(26px, 3.2vw, 50px);
     align-content: center;
   }
-  .feature-panel .feature-details { display: contents; }
+
+  .feature-panel > .film-title {
+    grid-column: 1;
+    grid-row: 1;
+    font-size: clamp(2.4rem, 4.2vw, 4rem);
+    line-height: 0.95;
+  }
+
   .feature-panel .feature-copy {
     grid-column: 1;
-    grid-row: 1;
-    align-self: center;
-    position: relative;
-    z-index: 2;
+    grid-row: 2;
   }
+
   .feature-panel .feature-readout {
     grid-column: 1;
-    grid-row: 2;
+    grid-row: 3;
     align-self: start;
-    margin-top: clamp(10px, 1.8svh, 20px);
   }
+
+  /* The capture owns the right column, centred against the editorial
+     column; its caption rides directly beneath it in the same lane. */
   .feature-panel .feature-stage {
+    position: relative;
     grid-column: 2;
-    grid-row: 1 / 3;
-    min-height: clamp(300px, 56svh, 560px);
-  }
-  .feature-panel .feature-machine-strip {
-    grid-column: 1 / 3;
-    grid-row: 3;
-    margin-top: clamp(12px, 2.2svh, 24px);
-  }
-  .feature-panel .feature-details .film-button,
-  .feature-panel > .film-button,
-  .feature-panel .film-button[data-motion-item='action'] {
-    grid-column: 2;
-    grid-row: 3;
-    justify-self: end;
+    grid-row: 1 / 4;
     align-self: center;
-    margin-top: clamp(12px, 2.2svh, 24px);
   }
-  .feature-panel .feature-copy .feature-detail-copy { -webkit-line-clamp: 3; }
-  .feature-panel .feature-stage { position: relative; }
+
+  .feature-machine-band {
+    grid-column: 1 / -1;
+    grid-row: 4;
+  }
+
   /* Flow sizing, no positioning games: the artifact stretches to the stage
-     column width and aspect-ratio gives it height. Rock solid. */
-  .feature-panel .feature-artifact-motion {
-    position: static;
-    inset: auto;
-    width: 100%;
-    grid-column: 1 / -1;
-    grid-row: 1;
-    align-self: center;
-    justify-self: stretch;
-    z-index: 1;
-  }
-  .feature-panel .feature-stage .film-title {
-    grid-column: 1 / -1;
-    grid-row: 1;
-    align-self: end;
-    justify-self: start;
-  }
+     column width and aspect-ratio gives it height. Rock solid — kept from
+     the previous round, the capture reads edge-to-edge inside its lane. */
   .feature-panel .feature-artifact-motion .project-visual { display: contents; }
   .feature-panel .feature-artifact-motion .artifact-window {
     position: relative;
@@ -2478,5 +2518,308 @@
     height: 100%;
     object-fit: cover;
   }
-  .feature-panel .feature-stage .film-title { position: relative; z-index: 2; }
+}
+
+/* ============================================================================
+   Round 3 viewport-fit compression.
+   ----------------------------------------------------------------------------
+   The editorial spread stays intact, but short laptop viewports cannot afford
+   the previous 52px panel padding, wide column gutter and loose copy leading.
+   Compact typography and a slightly wider reading column reduce the left stack
+   while the capture keeps its dominant 16/10 lane. On phones the capture moves
+   to a shorter cinematic crop and the machine steps become one compact
+   horizontal ledger instead of three viewport-eating rows. No content is
+   removed; the compression is presentation rhythm only.
+   ============================================================================ */
+
+@media (max-width: 900px) {
+  .feature-panel {
+    min-height: 0;
+    row-gap: clamp(9px, 1.2svh, 12px);
+    padding: clamp(16px, 2svh, 20px) 12px;
+    scroll-margin-top: calc(var(--film-bar) + 42px);
+  }
+
+  .feature-panel__ordinal {
+    top: 2px;
+    right: 9px;
+    font-size: 0.46rem;
+  }
+
+  .feature-panel > .film-title,
+  .feature-panel .feature-stage .film-title,
+  .feature-sequence > li:nth-child(even) .feature-stage .film-title {
+    font-size: clamp(2.05rem, 9.4vw, 3.35rem);
+    line-height: 0.95;
+  }
+
+  .feature-panel .feature-stage,
+  .feature-sequence > li:nth-child(even) .feature-panel .feature-stage {
+    gap: 7px;
+  }
+
+  .feature-panel .feature-stage .aurora-artifact,
+  .feature-sequence > li:nth-child(even) .feature-stage .aurora-artifact {
+    padding: 4px 4px 5px;
+  }
+
+  .feature-panel .feature-artifact-motion .artifact-window {
+    aspect-ratio: 16 / 9 !important;
+  }
+
+  .visual-caption {
+    gap: 2px 8px;
+    margin-top: 4px;
+    padding: 3px 2px 0;
+    font-size: 0.46rem;
+    line-height: 1.25;
+  }
+
+  .feature-panel .feature-copy {
+    gap: clamp(8px, 1.1svh, 10px);
+  }
+
+  .feature-panel .feature-copy p {
+    font-size: 0.8rem;
+    line-height: 1.5;
+  }
+
+  .feature-panel .feature-copy .feature-panel__role {
+    font-size: 0.57rem;
+    line-height: 1.42;
+    letter-spacing: 0.075em;
+  }
+
+  .feature-panel .feature-copy .feature-hook {
+    font-size: 0.96rem;
+    line-height: 1.38;
+  }
+
+  .feature-panel .feature-copy .feature-detail-copy {
+    font-size: 0.72rem;
+    line-height: 1.45;
+  }
+
+  .feature-panel .feature-readout {
+    grid-template-columns: minmax(0, 1.55fr) minmax(82px, 0.72fr);
+    gap: 6px 10px;
+    align-items: start;
+  }
+
+  .feature-panel .feature-readout dt {
+    font-size: 0.47rem;
+  }
+
+  .feature-panel .feature-readout dd {
+    font-size: 0.61rem;
+    line-height: 1.25;
+  }
+
+  .feature-tech-tags {
+    gap: 3px;
+  }
+
+  .feature-tech-tags > span {
+    min-height: 18px;
+    padding: 1px 5px;
+    font-size: 0.51rem;
+  }
+
+  .feature-machine-band {
+    gap: 8px;
+    margin-top: 0;
+    padding-top: 10px;
+  }
+
+  .feature-panel .feature-machine-band .feature-machine-strip {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(128px, 1fr));
+    gap: 6px;
+    padding-bottom: 2px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .feature-panel .feature-machine-band .feature-machine-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .feature-panel .feature-machine-strip li {
+    min-height: 0;
+    padding: 6px 7px;
+    gap: 2px;
+  }
+
+  .feature-panel .feature-machine-strip li:not(:last-child)::after {
+    top: 50%;
+    bottom: auto;
+    left: calc(100% + 1px);
+    content: '→';
+    font-size: 0.46rem;
+    transform: translateY(-50%);
+  }
+
+  .feature-panel .feature-machine-strip span {
+    font-size: 0.44rem;
+    line-height: 1.15;
+  }
+
+  .feature-panel .feature-machine-strip strong {
+    font-size: 0.55rem;
+    line-height: 1.18;
+  }
+
+  .feature-panel .feature-machine-strip small {
+    display: block;
+    font-size: 0.47rem;
+    line-height: 1.2;
+    white-space: normal;
+  }
+
+  .feature-machine-band .film-button {
+    min-height: 44px;
+    padding-block: 6px;
+  }
+}
+
+@media (min-width: 901px) and (max-height: 920px) {
+  .feature-panel {
+    grid-template-columns: minmax(320px, 38%) minmax(0, 1fr);
+    column-gap: clamp(20px, 2.4vw, 32px);
+    row-gap: clamp(10px, 1.5svh, 14px);
+    padding: clamp(26px, 3.6svh, 34px) clamp(30px, 3vw, 46px);
+  }
+
+  .feature-panel > .film-title {
+    font-size: clamp(2.25rem, min(3.9vw, 7.4svh), 3.55rem);
+  }
+
+  .feature-panel .feature-copy {
+    gap: clamp(8px, 1.2svh, 12px);
+  }
+
+  .feature-panel .feature-copy p {
+    font-size: clamp(0.79rem, 0.92vw, 0.86rem);
+    line-height: 1.5;
+  }
+
+  .feature-panel .feature-copy .feature-panel__role {
+    font-size: clamp(0.57rem, 0.66vw, 0.62rem);
+    line-height: 1.42;
+    letter-spacing: 0.075em;
+  }
+
+  .feature-panel .feature-copy .feature-hook {
+    font-size: clamp(0.96rem, 1.12vw, 1.06rem);
+    line-height: 1.38;
+  }
+
+  .feature-panel .feature-copy .feature-detail-copy {
+    font-size: clamp(0.69rem, 0.82vw, 0.75rem);
+    line-height: 1.46;
+  }
+
+  .feature-panel .feature-readout {
+    grid-template-columns: minmax(0, 1.45fr) minmax(96px, 0.7fr);
+    gap: 6px 12px;
+    align-items: start;
+  }
+
+  .feature-panel .feature-readout dt {
+    font-size: 0.49rem;
+  }
+
+  .feature-panel .feature-readout dd {
+    font-size: 0.62rem;
+    line-height: 1.26;
+  }
+
+  .feature-tech-tags {
+    gap: 4px;
+  }
+
+  .feature-tech-tags > span {
+    min-height: 20px;
+    padding: 1px 6px;
+    font-size: 0.54rem;
+  }
+
+  .feature-machine-band {
+    gap: clamp(10px, 1.4vw, 18px);
+    margin-top: 0;
+    padding-top: clamp(11px, 1.6svh, 15px);
+  }
+
+  .feature-machine-band .feature-machine-strip {
+    gap: 7px;
+  }
+
+  .feature-panel .feature-machine-strip li {
+    min-height: 0;
+    padding: 6px 9px;
+    gap: 2px;
+  }
+
+  .feature-machine-strip span {
+    font-size: 0.46rem;
+    line-height: 1.15;
+  }
+
+  .feature-machine-strip strong {
+    font-size: 0.59rem;
+    line-height: 1.18;
+  }
+
+  .feature-machine-strip small {
+    font-size: 0.5rem;
+    line-height: 1.22;
+  }
+
+  .feature-machine-band .film-button {
+    min-height: 44px;
+    padding-block: 6px;
+  }
+}
+
+@media (min-width: 901px) and (max-height: 760px) {
+  .feature-panel {
+    min-height: 0;
+    row-gap: clamp(8px, 1.2svh, 11px);
+    padding-block: clamp(20px, 2.8svh, 24px);
+    scroll-margin-top: calc(var(--film-bar) + 12px);
+  }
+
+  .feature-panel__ordinal {
+    top: 4px;
+  }
+
+  .feature-panel > .film-title {
+    font-size: clamp(2.15rem, min(3.8vw, 7svh), 3.4rem);
+  }
+
+  .feature-panel .feature-copy p {
+    font-size: clamp(0.78rem, 0.9vw, 0.84rem);
+    line-height: 1.46;
+  }
+
+  .feature-panel .feature-copy .feature-hook {
+    font-size: clamp(0.94rem, 1.08vw, 1.02rem);
+    line-height: 1.36;
+  }
+
+  .feature-panel .feature-copy .feature-detail-copy {
+    font-size: clamp(0.68rem, 0.8vw, 0.73rem);
+    line-height: 1.43;
+  }
+
+  .feature-machine-band {
+    padding-top: 10px;
+  }
+
+  .visual-caption {
+    margin-top: 5px;
+    padding-top: 4px;
+    font-size: 0.53rem;
+    line-height: 1.25;
+  }
 }

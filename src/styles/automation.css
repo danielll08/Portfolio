@@ -1007,11 +1007,14 @@ body:has(.film-dialog[open]) { overflow: hidden; }
 
   .film-chapter--automation {
     padding-top: calc(var(--film-bar) + clamp(18px, 3svh, 46px));
-    padding-bottom: calc(var(--film-bar) + clamp(20px, 3.2svh, 50px));
+    /* The archive chapter carries its own entrance clearance. Repeating a full
+       bottom film-bar here left a long empty water tail after the closing
+       statement, so the handoff uses a shorter cinematic breath instead. */
+    padding-bottom: clamp(34px, 5.4svh, 54px);
   }
 
   .automation-observatory--sequence {
-    gap: clamp(14px, 2.4svh, 30px);
+    gap: clamp(10px, 1.8svh, 22px);
   }
 
   .automation-sequence-controls {
@@ -1041,12 +1044,16 @@ body:has(.film-dialog[open]) { overflow: hidden; }
     font-size: 0.52rem;
   }
 
+  .film-automation-intro {
+    margin-top: clamp(14px, 3svh, 28px);
+  }
+
   .automation-flow-sequence {
-    gap: clamp(38px, 6svh, 78px);
+    gap: clamp(26px, 4.2svh, 56px);
   }
 
   .automation-system-panel {
-    padding: clamp(48px, 4vw, 58px);
+    padding: clamp(38px, 3.6vw, 50px) clamp(48px, 4vw, 58px);
     scroll-margin-top: calc(var(--film-bar) + 78px);
   }
 
@@ -1108,7 +1115,7 @@ body:has(.film-dialog[open]) { overflow: hidden; }
 @media (min-width: 721px) and (max-height: 760px) {
 
   .automation-system-panel {
-    padding-block: 48px;
+    padding-block: 38px;
   }
 
   .automation-system-panel .automation-node {

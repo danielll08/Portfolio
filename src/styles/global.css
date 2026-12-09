@@ -900,6 +900,136 @@ html:has([data-booting]) { overflow: hidden; }
 
 .film-chapter--boot .film-chapter-inner { text-align: center; }
 
+/* Post-intro surface gate: the replay frame is a quiet depth instrument, not an empty viewport. */
+.cinematic-shell:not([data-booting]) .film-chapter--boot {
+  background:
+    radial-gradient(ellipse 46% 38% at 50% 44%, rgb(23 88 140 / 0.28), transparent 68%),
+    radial-gradient(ellipse 72% 44% at 50% 112%, rgb(0 4 11 / 0.72), transparent 72%),
+    linear-gradient(180deg, #031525 0%, #020f1c 54%, #010914 100%);
+}
+
+.cinematic-shell:not([data-booting]) .film-chapter--boot::before,
+.cinematic-shell:not([data-booting]) .film-chapter--boot::after {
+  position: absolute;
+  inset: var(--film-bar) 0;
+  z-index: 0;
+  content: '';
+  pointer-events: none;
+}
+
+.cinematic-shell:not([data-booting]) .film-chapter--boot::before {
+  background:
+    linear-gradient(102deg, transparent 0 41%, rgb(111 200 255 / 0.055) 45%, rgb(231 245 255 / 0.1) 48%, transparent 56%),
+    linear-gradient(258deg, transparent 0 48%, rgb(111 200 255 / 0.045) 53%, transparent 63%),
+    repeating-linear-gradient(90deg, transparent 0 95px, rgb(111 200 255 / 0.08) 96px, transparent 97px);
+  mask-image: linear-gradient(180deg, transparent, #000 18%, #000 82%, transparent);
+  opacity: 0.72;
+}
+
+.cinematic-shell:not([data-booting]) .film-chapter--boot::after {
+  background:
+    repeating-radial-gradient(circle at 50% 50%, transparent 0 53px, rgb(111 200 255 / 0.11) 54px 55px, transparent 56px 108px),
+    radial-gradient(circle at 50% 50%, rgb(111 200 255 / 0.12), transparent 31%),
+    linear-gradient(90deg, transparent calc(50% - 0.5px), rgb(138 184 255 / 0.2) calc(50% - 0.5px) calc(50% + 0.5px), transparent calc(50% + 0.5px));
+  mask-image: radial-gradient(circle at 50% 50%, #000 0 52%, transparent 74%);
+  opacity: 0.78;
+}
+
+.cinematic-shell:not([data-booting]) .film-chapter--boot .film-chapter-inner {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: clamp(18px, 4svh, 34px);
+  text-align: center;
+}
+
+.cinematic-shell:not([data-booting]) .film-chapter--boot .film-chapter-inner::before,
+.cinematic-shell:not([data-booting]) .film-chapter--boot .film-chapter-inner::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: -1;
+  content: '';
+  border-radius: 50%;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
+.cinematic-shell:not([data-booting]) .film-chapter--boot .film-chapter-inner::before {
+  width: min(62vmin, 520px);
+  aspect-ratio: 1;
+  background:
+    radial-gradient(circle, transparent 0 41%, rgb(111 200 255 / 0.24) 41.5% 42%, transparent 42.5%),
+    repeating-conic-gradient(from -8deg, rgb(231 245 255 / 0.24) 0 0.45deg, transparent 0.45deg 9deg);
+  mask-image: radial-gradient(circle, transparent 0 27%, #000 28% 70%, transparent 71%);
+  opacity: 0.8;
+}
+
+.cinematic-shell:not([data-booting]) .film-chapter--boot .film-chapter-inner::after {
+  width: min(36vmin, 300px);
+  aspect-ratio: 1;
+  background: radial-gradient(circle, rgb(111 200 255 / 0.12), rgb(111 200 255 / 0.045) 42%, transparent 69%);
+  filter: blur(10px);
+}
+
+.cinematic-shell:not([data-booting]) .film-chapter--boot #boot-title {
+  position: static !important;
+  display: flex !important;
+  width: auto !important;
+  height: auto !important;
+  align-items: center;
+  gap: 12px;
+  padding: 0 !important;
+  margin: 0;
+  overflow: visible !important;
+  clip: auto !important;
+  clip-path: none !important;
+  color: var(--text-secondary);
+  font: 500 0.68rem/1.5 var(--font-mono);
+  letter-spacing: 0.22em;
+  text-align: center;
+  text-transform: uppercase;
+  white-space: normal !important;
+  border: 0 !important;
+}
+
+.cinematic-shell:not([data-booting]) .film-chapter--boot #boot-title::before,
+.cinematic-shell:not([data-booting]) .film-chapter--boot #boot-title::after {
+  width: clamp(28px, 5vw, 64px);
+  height: 1px;
+  content: '';
+  background: linear-gradient(90deg, transparent, rgb(111 200 255 / 0.48));
+}
+
+.cinematic-shell:not([data-booting]) .film-chapter--boot #boot-title::after {
+  transform: scaleX(-1);
+}
+
+.cinematic-shell:not([data-booting]) .film-chapter--boot .film-button {
+  position: relative;
+  z-index: 1;
+  min-height: 52px;
+  padding-inline: 18px;
+  color: var(--aurora-ice, #e7f5ff);
+  border-color: rgb(111 200 255 / 0.48);
+  background: linear-gradient(180deg, rgb(12 45 72 / 0.74), rgb(2 13 24 / 0.72));
+  box-shadow: 0 16px 42px rgb(0 0 0 / 0.32), 0 0 28px rgb(111 200 255 / 0.14), inset 0 1px 0 rgb(242 248 255 / 0.1);
+}
+
+@media (max-width: 720px) {
+  .cinematic-shell:not([data-booting]) .film-chapter--boot .film-chapter-inner::before {
+    width: min(88vw, 390px);
+  }
+
+  .cinematic-shell:not([data-booting]) .film-chapter--boot #boot-title {
+    gap: 8px;
+    font-size: 0.58rem;
+    letter-spacing: 0.17em;
+  }
+}
+
 .film-hud-mobile-menu { background: #071b2df5; }
 
 .film-chapter--blueprint, .film-chapter--hero {
@@ -1124,7 +1254,7 @@ html:has([data-booting]) { overflow: hidden; }
   display: grid;
   place-items: center;
   width: 46px;
-  height: 44px;
+  height: clamp(48px, 8svh, 64px);
   color: var(--text-muted);
 }
 
@@ -1138,28 +1268,38 @@ html:has([data-booting]) { overflow: hidden; }
   transition: transform 170ms ease, background-color 170ms ease, box-shadow 170ms ease;
 }
 
+/* Rail copy stays inside the 46px instrument column: horizontal labels used to
+   project left over whatever chapter content was passing beneath. The ordinal
+   and chapter name become two quiet vertical registers flanking the node, so
+   even long bilingual labels can never enter the content lane. */
 .chapter-rail button span,
 .chapter-rail button em {
   position: absolute;
-  right: calc(100% + 8px);
+  top: 50%;
+  right: auto;
+  bottom: auto;
   opacity: 0;
   pointer-events: none;
-  transform: translateX(6px);
+  writing-mode: vertical-rl;
+  text-orientation: sideways;
+  white-space: nowrap;
+  transform: translateY(calc(-50% + 5px));
   transition: opacity 160ms ease, transform 160ms ease;
 }
 
 .chapter-rail button span {
-  top: 6px;
+  left: 6px;
   color: var(--accent);
-  font-size: 0.52rem;
+  font-size: 0.45rem;
+  letter-spacing: 0.04em;
 }
 
 .chapter-rail button em {
-  bottom: 5px;
+  right: 6px;
   color: var(--film-white);
-  font: 600 0.61rem/1.2 var(--font-display);
+  font: 600 0.5rem/1.1 var(--font-display);
   font-style: normal;
-  white-space: nowrap;
+  letter-spacing: 0.015em;
 }
 
 .chapter-rail button:is(:hover, :focus-visible, [data-active]) i {
@@ -1171,7 +1311,7 @@ html:has([data-booting]) { overflow: hidden; }
 .chapter-rail button:is(:hover, :focus-visible, [data-active]) span,
 .chapter-rail button:is(:hover, :focus-visible, [data-active]) em {
   opacity: 1;
-  transform: translateX(0);
+  transform: translateY(-50%);
 }
 
 @media (max-width: 860px) {

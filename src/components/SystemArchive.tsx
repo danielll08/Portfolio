@@ -125,6 +125,13 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
     const copyBlur = settledLayerBlur({ depth: 0.28, lag: 0.8 }, chapter, frame, 0.3);
     const detailBlur = settledLayerBlur({ depth: 0.72, lag: 1 }, chapter, frame, 0.44);
     const detailStage = waterOut(clamp01((chapter.enter - 0.14) / 0.72));
+    // Match the shared chain-item entrance opacity, then dissolve the command
+    // card decisively during the chapter exit. Without this exit term the card
+    // remained fully opaque while the scroll geometry clipped it to a broken
+    // strip under the top HUD during the contact handoff.
+    const detailItemProgress = clamp01((chapter.enter - 0.31) * 2.15);
+    const detailExitFade = waterOut(clamp01((exit - 0.08) / 0.68));
+    const detailOpacity = clamp01((0.28 + detailItemProgress * 0.72) * (1 - detailExitFade));
     // The detail card sinks into place from below; cap the sink so its command never runs under the bottom HUD.
     const detailElement = section.querySelector<HTMLElement>('.archive-command') ?? section.querySelector<HTMLElement>('.system-archive__detail');
     const bottomHudTop = document.querySelector('[data-hud-bottom]')?.getBoundingClientRect().top ?? window.innerHeight;
@@ -132,7 +139,7 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
     const detailRoom = detailElement
       ? Math.max(-12, bottomHudTop - 5 - (detailElement.getBoundingClientRect().bottom - appliedDetailY))
       : Infinity;
-    const detailY = Math.min(((1 - detailStage) * 108 - exit * 42 + detailLag + momentum * 12) * spaceScale, detailRoom);
+    const detailY = Math.min(((1 - detailStage) * 68 - exit * 42 + detailLag + momentum * 12) * spaceScale, detailRoom);
 
     setSceneVars(section, {
       '--archive-scene-enter': cssNumber(enter),
@@ -141,15 +148,16 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
       '--archive-scene-clarity': cssNumber(clarity),
       '--archive-scene-velocity': cssNumber(velocity),
       '--archive-scene-speed': cssNumber(speed),
-      '--archive-scene-copy-y': cssPx((entering * 48 - exit * 22 + copyLag + momentum * 4.5) * spaceScale),
+      '--archive-scene-copy-y': cssPx((entering * 30 - exit * 22 + copyLag + momentum * 4.5) * spaceScale),
       '--archive-scene-copy-scale': cssNumber(1 + clarity * 0.01, 4),
       '--archive-scene-copy-blur': cssPx(depthBlurEase(clarity) * 1.8 + copyBlur),
-      '--archive-scene-ledger-y': cssPx((entering * 64 - exit * 30 + ledgerLag + momentum * 8) * spaceScale),
+      '--archive-scene-ledger-y': cssPx((entering * 38 - exit * 30 + ledgerLag + momentum * 8) * spaceScale),
       '--archive-scene-ledger-scale': cssNumber(0.962 + detailStage * 0.038, 4),
       '--archive-scene-detail-y': cssPx(detailY),
       '--archive-scene-detail-scale': cssNumber(0.972 + detailStage * 0.028, 4),
       '--archive-scene-detail-blur': cssPx(depthBlurEase(clarity) * 2.8 + detailBlur),
       '--archive-scene-detail-open': cssNumber(detailStage),
+      '--archive-scene-detail-opacity': cssNumber(detailOpacity),
       '--archive-scene-detail-rotate': cssNumber((1 - detailStage) * 4.8, 3),
       '--archive-scene-scan-x': `${(-24 + enter * 142).toFixed(2)}%`,
       '--archive-scene-scan-opacity': cssNumber(clamp01(0.06 + enter * 0.42 + speed * 0.18)),
@@ -159,11 +167,11 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
     });
 
     section.querySelectorAll<HTMLElement>('.archive-row').forEach((row, index) => {
-      const rowIn = waterOut(clamp01((chapter.enter * 1.08 - index * 0.055) / 0.76));
+      const rowIn = waterOut(clamp01((chapter.enter * 1.08 - index * 0.036) / 0.7));
       const buoyancy = waterFloat(rowIn);
       const direction = index % 2 === 0 ? -1 : 1;
-      const rowY = ((1 - buoyancy) * (48 + index * 4.8) - exit * 16 + momentum * (2.2 + index * 0.5)) * laneSpaceScale;
-      const rowX = (1 - buoyancy) * direction * 18 * laneSpaceScale;
+      const rowY = ((1 - buoyancy) * (30 + index * 3.1) - exit * 16 + momentum * (2.2 + index * 0.5)) * laneSpaceScale;
+      const rowX = (1 - buoyancy) * direction * 12 * laneSpaceScale;
       const telemetryWave = waterOut(clamp01((chapter.enter * 1.42 - 0.12 - index * 0.105) / 0.62));
       const rowLight = clamp01(buoyancy * 0.5 + telemetryWave * 0.38 + focus * 0.18 + speed * 0.18);
       row.style.setProperty('--archive-row-x', cssPx(rowX));
