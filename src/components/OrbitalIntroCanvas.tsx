@@ -6,6 +6,7 @@ import { projects } from '../content/projects';
 import type { ProjectContent } from '../content/types';
 import { ProjectArt } from './ProjectArt';
 import { useScrollCinematicEngine, depthBlurEase } from './scroll-engine';
+import { clamp01, introCameraAt, introChoreographyAt } from './intro-timeline';
 
 const CinematicSignal = lazy(() => import('../scene/CinematicSignal'));
 
@@ -125,6 +126,7 @@ const abyssMotes = makeIntroMotes(24, 15.8);
 const currentStreaks = makeIntroStreaks(24, 21.6);
 const nearCameraMotes = makeIntroNearMotes(22, 31.4);
 const densityWaves = makeIntroDensityWaves(7, 39.2);
+const passageSurge = makeIntroStreaks(26, 57.7);
 
 function introMoteStyle(mote: IntroMoteSpec): CSSProperties {
   return {
@@ -207,6 +209,9 @@ uniform float uProgress;
 uniform float uEnergy;
 uniform float uSignedFlow;
 uniform float uFlowPhase;
+uniform vec3 uZones;
+uniform vec4 uPulses;
+uniform vec4 uFinale;
 out vec4 outColor;
 
 float hash(vec2 p) {
@@ -408,9 +413,11 @@ void main() {
   surface.r += normal.x * 0.018;
   surface.b += normal.y * 0.025;
 
-  float sunZone = 1.0 - smoothstep(0.25, 0.38, descent);
-  float midnightZone = smoothstep(0.6, 0.73, descent);
-  float twilightZone = smoothstep(0.25, 0.38, descent) * (1.0 - midnightZone);
+  float sunZone = uZones.x;
+  float twilightZone = uZones.y;
+  float midnightZone = uZones.z;
+  float passage = uPulses.z;
+  float passagePhase = uFinale.w;
   vec3 sunlitShallows = vec3(0.006, 0.145, 0.285);
   vec3 twilightWater = vec3(0.002, 0.052, 0.128);
   vec3 midnightWater = vec3(0.0002, 0.004, 0.016);
@@ -425,8 +432,8 @@ void main() {
   float shaftC = exp(-pow((uv.x - 0.78 + uv.y * 0.24 + (rayNoise - 0.5) * (0.035 + uEnergy * 0.026) + uSignedFlow * uEnergy * 0.02) * 28.0, 2.0));
   float shaftD = exp(-pow((uv.x - 0.36 + uv.y * 0.14 + sin(t * 0.19) * 0.016 + (rayNoise2 - 0.5) * 0.032) * 38.0, 2.0));
   float shaftE = exp(-pow((uv.x - 0.66 + uv.y * 0.21 - cos(t * 0.15) * 0.018 + (rayNoise - 0.5) * 0.036) * 35.0, 2.0));
-  float shallowTransition = exp(-pow((descent - 0.315) * 13.0, 2.0));
-  float midnightTransition = exp(-pow((descent - 0.665) * 14.0, 2.0));
+  float shallowTransition = uPulses.x;
+  float midnightTransition = uPulses.y;
   float rayPresence = sunZone + twilightZone * 0.38 + shallowTransition * 0.26;
   float rayFade = pow(max(uv.y, 0.0), 1.15) * rayPresence;
   float rayFlicker = 0.7 + 0.3 * noise(vec2(t * 0.08 + uFlowPhase * 0.05, uv.x * 2.0));
@@ -438,16 +445,19 @@ void main() {
   rays += vec3(0.56, 0.88, 1.0) * (shaftD * 0.22 + shaftE * 0.18) * pow(max(uv.y, 0.0), 1.65) * (sunZone * 0.65 + shallowTransition * 0.45) * rayFlicker;
 
   float causticTime = t * 0.42 + uFlowPhase * (0.34 + uEnergy * 0.62);
-  float causticWarp = fbm(p * (6.4 + uEnergy * 1.6) + vec2(causticTime * 0.105 + uSignedFlow * uEnergy * 0.34, -causticTime * 0.072)) * (1.1 + uEnergy * 0.52);
-  float causticLineA = pow(1.0 - abs(sin((p.x * (16.5 + uEnergy * 4.0) + causticWarp) + causticTime * 1.12)), 16.0 - uEnergy * 5.0);
-  float causticLineB = pow(1.0 - abs(sin((p.x * 0.52 + p.y * 0.85) * (20.0 + uEnergy * 5.0) - causticWarp - causticTime * 0.86)), 17.0 - uEnergy * 5.5);
-  float causticLineC = pow(1.0 - abs(sin((p.x * -0.34 + p.y * 1.08) * (27.0 + uEnergy * 6.0) + causticWarp * 1.45 + causticTime * 1.34)), 18.0 - uEnergy * 5.0);
-  float causticPresence = sunZone + twilightZone * 0.24 + shallowTransition * 0.28;
+  float causticMorph = shallowTransition + midnightTransition * 0.7 + passage * 0.32;
+  float morphAngle = causticMorph * 0.55;
+  vec2 causticP = mat2(cos(morphAngle), -sin(morphAngle), sin(morphAngle), cos(morphAngle)) * p * (1.0 + causticMorph * 0.38);
+  float causticWarp = fbm(causticP * (6.4 + uEnergy * 1.6 + causticMorph * 2.6) + vec2(causticTime * 0.105 + uSignedFlow * uEnergy * 0.34, -causticTime * 0.072)) * (1.1 + uEnergy * 0.52);
+  float causticLineA = pow(1.0 - abs(sin((causticP.x * (16.5 + uEnergy * 4.0) + causticWarp) + causticTime * 1.12)), 16.0 - uEnergy * 5.0);
+  float causticLineB = pow(1.0 - abs(sin((causticP.x * 0.52 + causticP.y * 0.85) * (20.0 + uEnergy * 5.0) - causticWarp - causticTime * 0.86)), 17.0 - uEnergy * 5.5);
+  float causticLineC = pow(1.0 - abs(sin((causticP.x * -0.34 + causticP.y * 1.08) * (27.0 + uEnergy * 6.0) + causticWarp * 1.45 + causticTime * 1.34)), 18.0 - uEnergy * 5.0);
+  float causticPresence = sunZone + twilightZone * 0.24 + shallowTransition * 0.42 + midnightTransition * 0.16 + passage * 0.1;
   float caustics = min(causticLineA + causticLineB + causticLineC * 0.72 + causticLineA * causticLineB * 0.7, 1.55) * causticPresence * (1.0 + uEnergy * 0.42);
   water += vec3(0.12, 0.5, 0.9) * caustics * 0.18;
   water += vec3(0.54, 0.82, 1.0) * causticLineC * shallowTransition * 0.055;
 
-  float particles = particleLayer(p, 22.0, 0.018, 1.25, 3.0, 0.78) * 0.36;
+  float particles = particleLayer(p, 22.0, 0.018, 1.25, 3.0, 0.78) * 0.36 * (1.0 + passage * 0.8);
   particles += particleLayer(p, 34.0, 0.026, 1.85, 13.0, 0.72) * 0.28;
   particles += particleLayer(p, 51.0, 0.038, 2.5, 29.0, 0.66) * 0.2;
   float snowPresence = sunZone * 0.18 + twilightZone + midnightZone * 0.34;
@@ -461,9 +471,14 @@ void main() {
   bioluminescence *= twilightZone * (1.0 - midnightZone * 0.38) + midnightZone * 0.22;
   microPlankton *= twilightZone * 0.85 + midnightZone * 0.72 + midnightTransition * 0.45;
   float nearLife = nearLifeLayer(p, 5.8, 0.009, 1.7, 229.0, 0.72);
-  nearLife *= 0.2 + sunZone * 0.16 + twilightZone * 0.54 + midnightZone * 0.34 + uEnergy * 0.22;
+  nearLife *= 0.2 + sunZone * 0.16 + twilightZone * 0.54 + midnightZone * 0.34 + uEnergy * 0.22 + passage * 0.36;
   float densitySheet = pow(max(0.0, sin((uv.y * 9.5 - descent * 15.0) + noise(vec2(uv.x * 3.0, descent * 5.0)) * 2.4)), 8.0);
   densitySheet *= 0.18 + shallowTransition * 0.34 + midnightTransition * 0.42 + twilightZone * 0.18;
+  float passageSheet = pow(max(0.0, sin(uv.y * 13.0 - passagePhase * 11.0 + noise(vec2(uv.x * 2.4, passagePhase * 3.0)) * 1.8)), 10.0) * passage;
+  // Zone boundaries rise past the descending camera; the water below the front is already re-graded.
+  float sweepY = -0.18 + uFinale.z * 1.36;
+  float gradeBand = exp(-pow((uv.y - sweepY) * 4.2, 2.0));
+  float gradeBehind = 1.0 - smoothstep(sweepY - 0.16, sweepY + 0.08, uv.y);
   float zoneBloomRadius = length(p * vec2(0.88, 1.15));
   float shallowBloom = exp(-abs(zoneBloomRadius - (0.34 + shallowTransition * 0.18)) * 9.5) * shallowTransition;
   float midnightBloom = exp(-abs(zoneBloomRadius - (0.28 + midnightTransition * 0.22)) * 10.5) * midnightTransition;
@@ -478,6 +493,11 @@ void main() {
   water += vec3(0.34, 0.78, 1.0) * shallowBloom * 0.22;
   water += vec3(0.18, 0.56, 1.0) * midnightBloom * 0.2;
   water += vec3(0.28, 0.72, 1.0) * thermoclineRibbon * 0.14;
+  water += vec3(0.3, 0.66, 1.0) * passageSheet * (0.07 + sunZone * 0.04 + twilightZone * 0.03);
+  water = mix(water, water * vec3(0.62, 0.8, 1.32) + vec3(0.004, 0.03, 0.09) * gradeBand, gradeBehind * shallowTransition * 0.55);
+  water += vec3(0.16, 0.5, 1.0) * gradeBand * shallowTransition * 0.16;
+  water *= 1.0 - gradeBehind * midnightTransition * 0.42;
+  water += vec3(0.1, 0.42, 1.0) * gradeBand * midnightTransition * 0.13;
   water += rays;
 
   float abyssCore = exp(-dot(p * vec2(1.05, 1.32), p * vec2(1.05, 1.32)) * 2.4);
@@ -497,7 +517,7 @@ void main() {
   color += vec3(0.32, 0.74, 1.0) * interference * 0.18;
   color += vec3(0.06, 0.24, 0.5) * exp(-r * 3.6) * exp(-impactTime * 0.32) * 0.34;
 
-  float crescendo = smoothstep(0.82, 0.94, uProgress);
+  float crescendo = uFinale.x;
   vec2 convergenceP = p * vec2(1.0, 1.24);
   float convergenceDistance = length(convergenceP);
   float instrumentBloom = exp(-convergenceDistance * convergenceDistance * 3.4) * crescendo;
@@ -506,7 +526,10 @@ void main() {
   float inrushMask = exp(-convergenceDistance * convergenceDistance * 2.15);
   float inrush = 0.0;
   if (crescendo > 0.001) inrush = nearLifeLayer(p * 1.35, 10.0, 0.036, 3.8, 277.0, 0.62) * crescendo * inrushMask;
-  float handoffIris = exp(-pow((uProgress - 0.965) * 42.0, 2.0));
+  float handoffIris = uFinale.y;
+  float radianceRing = exp(-abs(convergenceDistance - (0.08 + passagePhase * 0.95)) * 12.0) * passage;
+  color += vec3(0.46, 0.82, 1.0) * exp(-convergenceDistance * convergenceDistance * 2.6) * uPulses.w * 0.2;
+  color += vec3(0.3, 0.7, 1.0) * radianceRing * (0.05 + uPulses.w * 0.12);
   color += vec3(0.08, 0.36, 0.92) * instrumentBloom * 0.38;
   color += vec3(0.18, 0.62, 1.0) * bloomRingA * 0.2;
   color += vec3(0.56, 0.82, 1.0) * bloomRingB * 0.13;
@@ -596,6 +619,9 @@ function OceanDepthCanvas({ onUnavailable, motionRef }: {
     const energyUniform = context.getUniformLocation(programInUse, 'uEnergy');
     const signedFlowUniform = context.getUniformLocation(programInUse, 'uSignedFlow');
     const flowPhaseUniform = context.getUniformLocation(programInUse, 'uFlowPhase');
+    const zonesUniform = context.getUniformLocation(programInUse, 'uZones');
+    const pulsesUniform = context.getUniformLocation(programInUse, 'uPulses');
+    const finaleUniform = context.getUniformLocation(programInUse, 'uFinale');
     const start = performance.now();
     let lastRender = start;
     let flowPhase = 0;
@@ -632,6 +658,10 @@ function OceanDepthCanvas({ onUnavailable, motionRef }: {
       context.uniform1f(energyUniform, motion.energy);
       context.uniform1f(signedFlowUniform, Math.max(-1, Math.min(1, motion.flowVelocity / 2.2)));
       context.uniform1f(flowPhaseUniform, flowPhase);
+      const choreo = introChoreographyAt(elapsed);
+      context.uniform3f(zonesUniform, choreo.sun, choreo.twilight, choreo.midnight);
+      context.uniform4f(pulsesUniform, Math.max(choreo.shallowPulse, choreo.shallowFlare), Math.max(choreo.midnightPulse, choreo.midnightFlare), choreo.passage, choreo.radiance);
+      context.uniform4f(finaleUniform, choreo.crescendo, choreo.handoffIris, choreo.zoneSweep, choreo.passagePhase);
       context.drawArrays(context.TRIANGLES, 0, 3);
       if (elapsed < introDurationMs / 1000) frame = requestAnimationFrame(render);
     }
@@ -658,40 +688,6 @@ function OceanDepthCanvas({ onUnavailable, motionRef }: {
   }, [onUnavailable]);
 
   return <canvas className="ocean-depth-canvas" ref={canvasRef} aria-hidden="true" />;
-}
-
-function continuityEase(value: number) {
-  return value - Math.sin(value * Math.PI * 2) * 0.0875;
-}
-
-function clamp01(value: number) {
-  return Math.max(0, Math.min(1, value));
-}
-
-function smooth01(value: number) {
-  const x = clamp01(value);
-  return x * x * (3 - 2 * x);
-}
-
-const leadingDepthTimes = [0.92, 2.45, 3.45];
-const projectDepthTimes = introProjectStops.map((stop) => (stop.start + stop.end) / 2);
-const trailingDepthTimes = [11.05, 12.22, 13.32, 14.35];
-const depthTimes = [...leadingDepthTimes, ...projectDepthTimes, ...trailingDepthTimes];
-
-function introCameraAt(seconds: number) {
-  const total = introDurationMs / 1000;
-  const dwellRatio = 0.44;
-  if (seconds <= depthTimes[0]) return -0.18 + continuityEase(seconds / depthTimes[0]) * 0.18;
-  for (let index = 0; index < depthTimes.length - 1; index += 1) {
-    if (seconds <= depthTimes[index + 1]) {
-      const local = (seconds - depthTimes[index]) / (depthTimes[index + 1] - depthTimes[index]);
-      if (local <= dwellRatio) return index;
-      const travel = (local - dwellRatio) / (1 - dwellRatio);
-      return index + continuityEase(travel);
-    }
-  }
-  const last = depthTimes.at(-1) ?? total;
-  return depthTimes.length - 1 + continuityEase(Math.min((seconds - last) / Math.max(total - last, 0.001), 1)) * 0.18;
 }
 
 function projectFocusAt(seconds: number) {
@@ -846,17 +842,14 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
       const signedFlow = flowVelocity === 0 ? 0 : flowVelocity / Math.max(Math.abs(flowVelocity), 0.001);
       const currentY = Math.max(-18, Math.min(18, flowVelocity * 7.5));
       const currentTilt = Math.max(-2.2, Math.min(2.2, flowVelocity * 0.72));
-      const immersionIn = smooth01((progress - 0.065) / 0.085);
-      const immersionOut = smooth01((progress - 0.86) / 0.11);
-      const immersion = clamp01(immersionIn * (1 - immersionOut));
-      const sunZone = 1 - smooth01((progress - 0.25) / 0.13);
-      const midnightZone = smooth01((progress - 0.6) / 0.13);
-      const twilightZone = smooth01((progress - 0.25) / 0.13) * (1 - midnightZone);
-      const shallowTransition = smooth01(1 - clamp01(Math.abs(progress - 0.315) / 0.055));
-      const midnightTransition = smooth01(1 - clamp01(Math.abs(progress - 0.665) / 0.06));
+      const choreo = introChoreographyAt(elapsedSeconds);
+      const { immersion, crescendo, handoffBloom } = choreo;
+      const sunZone = choreo.sun;
+      const twilightZone = choreo.twilight;
+      const midnightZone = choreo.midnight;
+      const shallowTransition = choreo.shallowPulse;
+      const midnightTransition = choreo.midnightPulse;
       const zoneTransitionPulse = Math.max(shallowTransition, midnightTransition);
-      const crescendo = smooth01((progress - 0.82) / 0.12);
-      const handoffBloom = smooth01((progress - 0.915) / 0.065);
       const nextZone = midnightZone > 0.55 ? 'midnight-deep' : twilightZone > 0.42 ? 'twilight' : 'sunlit-shallows';
       if (element.getAttribute('data-depth-zone') !== nextZone) element.setAttribute('data-depth-zone', nextZone);
       const depthMeters = Math.round(progress * 860);
@@ -883,14 +876,23 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
       element.style.setProperty('--zone-midnight-pulse', midnightTransition.toFixed(3));
       element.style.setProperty('--intro-crescendo', crescendo.toFixed(3));
       element.style.setProperty('--intro-handoff-bloom', handoffBloom.toFixed(3));
+      element.style.setProperty('--intro-passage', choreo.passage.toFixed(3));
+      element.style.setProperty('--intro-passage-phase', choreo.passagePhase.toFixed(3));
+      element.style.setProperty('--intro-radiance', choreo.radiance.toFixed(3));
+      element.style.setProperty('--zone-grade-sweep', choreo.zoneSweep.toFixed(3));
+      element.style.setProperty('--zone-shallow-flare', choreo.shallowFlare.toFixed(3));
+      element.style.setProperty('--zone-midnight-flare', choreo.midnightFlare.toFixed(3));
+      element.style.setProperty('--strata-near', `${choreo.strataNear.toFixed(2)}vh`);
+      element.style.setProperty('--strata-mid', `${choreo.strataMid.toFixed(2)}vh`);
+      element.style.setProperty('--strata-far', `${choreo.strataFar.toFixed(2)}vh`);
       element.style.setProperty('--caustic-strength', (sunZone * 0.42 + twilightZone * 0.16 + shallowTransition * 0.18).toFixed(3));
       element.style.setProperty('--current-opacity', (0.08 + energy * 0.64 + twilightZone * 0.05).toFixed(3));
       element.toggleAttribute('data-intro-immersed', immersion > 0.72);
       element.toggleAttribute('data-intro-current', energy > 0.22);
       shell?.style.setProperty('--intro-immersion', immersion.toFixed(3));
       shell?.toggleAttribute('data-intro-immersed', immersion > 0.72);
-      const instrumentIn = continuityEase(clamp01((progress - 0.64) / 0.27));
-      const abyssGlow = smooth01((progress - 0.58) / 0.16);
+      const instrumentIn = choreo.instrumentIn;
+      const abyssGlow = choreo.abyssGlow;
       const instrumentOpacity = clamp01(Math.max(instrumentIn, abyssGlow * 0.28));
       element.style.setProperty('--instrument-opacity', instrumentOpacity.toFixed(3));
       element.style.setProperty('--instrument-scale', String((0.68 + instrumentIn * 0.32 + energy * 0.018).toFixed(3)));
@@ -911,7 +913,8 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
           opacity = isNearestProject ? Math.max(opacity, 0.84 - Math.min(distance, 1) * 0.05) : Math.min(opacity, 0.1);
           copyLegibility = isNearestProject ? 1 : 0;
         }
-        const rawBlur = Math.pow(distance, 1.45) * (ahead ? 4.5 : 7);
+        // Depth haze only softens panels that are already fading; any panel bright enough to read stays crisp mid-glide.
+        const rawBlur = Math.pow(Math.max(0, distance - 0.3), 1.45) * (ahead ? 6 : 9);
         const blur = isProjectStop ? 0 : Math.min(9, rawBlur);
         const brightness = ahead ? Math.max(isProjectStop ? 0.68 : 0.5, 1 - z * 0.18) : Math.max(0.68, 1 + z * 0.1);
         const layerMomentum = Math.max(-1.6, Math.min(1.6, flowVelocity));
@@ -970,6 +973,8 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
         <div className="intro-zone-light intro-zone-light--twilight"><i /><i /></div>
         <div className="intro-zone-light intro-zone-light--midnight"><i /></div>
       </div>
+      <div className="intro-grade-sweep" aria-hidden="true"><i /><i /></div>
+      <div className="intro-passage-strata" aria-hidden="true"><i /><i /><i /></div>
       <div className="intro-caustic-field" aria-hidden="true"><i /><i /></div>
       <div className="intro-velocity-shimmer" aria-hidden="true"><i /><i /></div>
       <div className="intro-current-streaks" aria-hidden="true">
@@ -988,6 +993,9 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
         {nearCameraMotes.map((mote, index) => <i key={index} style={introNearMoteStyle(mote)} />)}
       </div>
       <div className="intro-zone-transition" aria-hidden="true"><i /><i /></div>
+      <div className="intro-passage-surge" aria-hidden="true">
+        {passageSurge.map((streak, index) => <i key={index} style={introStreakStyle(streak)} />)}
+      </div>
       <div className="intro-lamp-field" aria-hidden="true"><i /><i /><i /></div>
       <div className="intro-plankton" aria-hidden="true">{Array.from({ length: 14 }, (_, index) => <i key={index} />)}</div>
       <div className="intro-depth-gauge film-mono" aria-hidden="true">

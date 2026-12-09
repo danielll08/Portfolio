@@ -9,7 +9,7 @@
  * auto-complete.
  */
 
-export const introDurationMs = 14_800;
+export const introDurationMs = 21_600;
 
 export type IntroCut = 'cut' | 'flash' | 'leak' | 'iris';
 
@@ -38,7 +38,7 @@ export const introScenes: IntroSceneContract[] = [
     titleVi: 'Mở máy',
     titleEn: 'Roll',
     start: 2,
-    end: 2.9,
+    end: 3.5,
     cut: 'cut',
     purpose: 'Near-black opening, sparse aurora bokeh/particles and one precise signal ping; establish cinematic quiet before information appears.',
   },
@@ -46,8 +46,8 @@ export const introScenes: IntroSceneContract[] = [
     id: 'orbital-blueprint',
     titleVi: 'Bản vẽ quỹ đạo',
     titleEn: 'Orbital blueprint',
-    start: 2.9,
-    end: 4,
+    start: 3.5,
+    end: 5,
     cut: 'flash',
     purpose: 'Large Vietnamese typography on the left and a precise orbital measurement instrument on the right; typography carries the scene.',
   },
@@ -55,8 +55,8 @@ export const introScenes: IntroSceneContract[] = [
     id: 'project-reel-one',
     titleVi: 'Hệ thống một',
     titleEn: 'Systems I',
-    start: 4,
-    end: 7.2,
+    start: 5,
+    end: 10.7,
     cut: 'cut',
     purpose: 'Project-first depth-pass: Control Desk, DuoSync and Reel Desk each receive one readable focal stop inside the continuous descent.',
   },
@@ -64,8 +64,8 @@ export const introScenes: IntroSceneContract[] = [
     id: 'project-reel-two',
     titleVi: 'Hệ thống hai',
     titleEn: 'Systems II',
-    start: 7.2,
-    end: 10.4,
+    start: 10.7,
+    end: 16.4,
     cut: 'leak',
     purpose: 'Second depth-pass for Tern, LexiNote and PaintCode Finder; the camera continues through z-depth without lateral sliding.',
   },
@@ -73,8 +73,8 @@ export const introScenes: IntroSceneContract[] = [
     id: 'automation-flow',
     titleVi: 'Tự động hóa',
     titleEn: 'Automation',
-    start: 10.4,
-    end: 11.7,
+    start: 16.4,
+    end: 17.9,
     cut: 'leak',
     purpose: 'Input → process → output becomes a spatial network with labeled nodes, moving packets and a controlled light leak.',
   },
@@ -82,8 +82,8 @@ export const introScenes: IntroSceneContract[] = [
     id: 'system-index',
     titleVi: 'Chỉ mục',
     titleEn: 'Systems index',
-    start: 11.7,
-    end: 12.75,
+    start: 17.9,
+    end: 19.4,
     cut: 'cut',
     purpose: 'A compressed six-system ledger plus constellation/index geometry; dense but still readable.',
   },
@@ -91,8 +91,8 @@ export const introScenes: IntroSceneContract[] = [
     id: 'converge',
     titleVi: 'Hội tụ',
     titleEn: 'Converge',
-    start: 12.75,
-    end: 13.9,
+    start: 19.4,
+    end: 20.7,
     cut: 'flash',
     purpose: 'Particles, project nodes and scan arcs converge into the Daniel signal core; the wordmark assembles late, not at the start.',
   },
@@ -100,8 +100,8 @@ export const introScenes: IntroSceneContract[] = [
     id: 'handoff',
     titleVi: 'Trao tay',
     titleEn: 'Handoff',
-    start: 13.9,
-    end: 14.8,
+    start: 20.7,
+    end: 21.6,
     cut: 'iris',
     purpose: 'A final white/cyan flash or iris resolves into the hero; the intro must feel continuous with the page rather than a separate poster.',
   },
@@ -121,12 +121,12 @@ export interface IntroProjectStopContract {
  * the public intro clock while making one project focal at a time.
  */
 export const introProjectStops: IntroProjectStopContract[] = [
-  { projectId: 'control-desk', sceneId: 'project-reel-one', start: 4, end: 5.0667 },
-  { projectId: 'duosync', sceneId: 'project-reel-one', start: 5.0667, end: 6.1333 },
-  { projectId: 'reel-desk', sceneId: 'project-reel-one', start: 6.1333, end: 7.2 },
-  { projectId: 'tern', sceneId: 'project-reel-two', start: 7.2, end: 8.2667 },
-  { projectId: 'lexinote', sceneId: 'project-reel-two', start: 8.2667, end: 9.3333 },
-  { projectId: 'paintcode-finder', sceneId: 'project-reel-two', start: 9.3333, end: 10.4 },
+  { projectId: 'control-desk', sceneId: 'project-reel-one', start: 5, end: 6.9 },
+  { projectId: 'duosync', sceneId: 'project-reel-one', start: 6.9, end: 8.8 },
+  { projectId: 'reel-desk', sceneId: 'project-reel-one', start: 8.8, end: 10.7 },
+  { projectId: 'tern', sceneId: 'project-reel-two', start: 10.7, end: 12.6 },
+  { projectId: 'lexinote', sceneId: 'project-reel-two', start: 12.6, end: 14.5 },
+  { projectId: 'paintcode-finder', sceneId: 'project-reel-two', start: 14.5, end: 16.4 },
 ];
 
 export const introSceneCount = introScenes.length;
@@ -147,18 +147,18 @@ export const introDepthZones: IntroDepthZoneContract[] = [
   {
     id: 'sunlit-shallows',
     start: 0,
-    end: 0.38,
+    end: 0.48,
     purpose: 'Brightest azure water, surface god-rays and active caustics carry the impact, opening copy and first descent beats.',
   },
   {
     id: 'twilight',
-    start: 0.25,
-    end: 0.73,
+    start: 0.38,
+    end: 0.74,
     purpose: 'Light cools and dims while dense marine snow and bioluminescent motes drift past the middle project depth-stops.',
   },
   {
     id: 'midnight-deep',
-    start: 0.6,
+    start: 0.64,
     end: 1,
     purpose: 'Near-black blue pressure darkness; the orbital instrument becomes the dominant discovery light for convergence, DANIEL and handoff.',
   },

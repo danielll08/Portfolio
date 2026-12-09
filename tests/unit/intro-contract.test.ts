@@ -16,8 +16,8 @@ describe('Aurora Orbital Cinema intro contract', () => {
     ]);
   });
 
-  it('keeps the sequence contiguous and approximately 14.8 seconds', () => {
-    expect(introDurationMs).toBe(14_800);
+  it('keeps the sequence contiguous and deliberately paced at 21.6 seconds', () => {
+    expect(introDurationMs).toBe(21_600);
     expect(introScenes[0].start).toBe(0);
     for (let index = 0; index < introScenes.length; index += 1) {
       const scene = introScenes[index];

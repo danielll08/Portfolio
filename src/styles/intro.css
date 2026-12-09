@@ -3013,3 +3013,128 @@
     opacity: 0.55;
   }
 }
+
+/* Passage choreography: every depth glide carries strata, a particle surge and a
+   radiance pulse; zone crossings add a rising colour-grade front. All positions
+   come from the deterministic intro clock (see intro-timeline.ts). */
+.intro-grade-sweep,
+.intro-passage-strata {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.intro-grade-sweep i {
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  top: 0;
+  height: 46vh;
+  transform: translate3d(0, calc(118vh - var(--zone-grade-sweep, 0) * 178vh), 0);
+  filter: blur(18px);
+  will-change: transform, opacity;
+}
+
+.intro-grade-sweep i:nth-child(1) {
+  opacity: calc(var(--zone-shallow-pulse, 0) * .9);
+  background: linear-gradient(180deg, transparent, rgb(150 222 255 / .22) 34%, rgb(186 236 255 / .3) 48%, rgb(58 108 232 / .24) 64%, rgb(14 40 110 / .2) 100%);
+  mix-blend-mode: screen;
+}
+
+.intro-grade-sweep i:nth-child(2) {
+  height: 76vh;
+  opacity: calc(var(--zone-midnight-pulse, 0) * .92);
+  background: linear-gradient(180deg, transparent, rgb(86 160 255 / .2) 18%, rgb(4 18 44 / .46) 46%, rgb(0 4 11 / .64) 100%);
+}
+
+.intro-grade-sweep::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: calc(var(--intro-radiance, 0) * .62);
+  background: radial-gradient(ellipse 62% 54% at 50% 46%, rgb(196 236 255 / .3), rgb(111 200 255 / .12) 38%, transparent 66%);
+  transform: scale(calc(.86 + var(--intro-radiance, 0) * .2));
+}
+
+.intro-passage-strata {
+  opacity: calc(var(--intro-passage, 0) * .95 + var(--zone-transition-pulse, 0) * .3);
+  mix-blend-mode: screen;
+}
+
+.intro-passage-strata i {
+  position: absolute;
+  left: -14%;
+  right: -14%;
+  top: 0;
+  border-radius: 50%;
+  will-change: transform;
+}
+
+.intro-passage-strata i:nth-child(1) {
+  height: 20vh;
+  background: linear-gradient(180deg, transparent, rgb(150 215 255 / .12) 36%, rgb(160 222 255 / .24) 50%, rgb(111 200 255 / .1) 64%, transparent);
+  filter: blur(9px);
+  transform: translate3d(0, var(--strata-near, 130vh), 0) rotate(-2.2deg);
+}
+
+.intro-passage-strata i:nth-child(2) {
+  height: 11vh;
+  background:
+    repeating-linear-gradient(180deg, transparent 0 7px, rgb(140 205 255 / .16) 8px, transparent 10px),
+    linear-gradient(180deg, transparent, rgb(90 170 255 / .14) 50%, transparent);
+  filter: blur(3px);
+  transform: translate3d(0, var(--strata-mid, 130vh), 0) rotate(1.4deg);
+}
+
+.intro-passage-strata i:nth-child(3) {
+  height: 5vh;
+  background: linear-gradient(180deg, transparent, rgb(190 232 255 / .2) 50%, transparent);
+  filter: blur(1.5px);
+  transform: translate3d(0, var(--strata-far, 130vh), 0) rotate(-.6deg);
+}
+
+.intro-caustic-field {
+  scale: calc(1 + var(--zone-transition-pulse, 0) * .14 + var(--intro-passage, 0) * .04);
+  rotate: calc(var(--zone-transition-pulse, 0) * 5deg);
+}
+
+.intro-passage-surge {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: var(--intro-passage, 0);
+  mix-blend-mode: screen;
+  -webkit-mask-image: linear-gradient(90deg, #000 0 12%, transparent 26% 74%, #000 88%);
+  mask-image: linear-gradient(90deg, #000 0 12%, transparent 26% 74%, #000 88%);
+}
+
+.intro-passage-surge i {
+  position: absolute;
+  left: var(--streak-x);
+  top: var(--streak-y);
+  width: 2px;
+  height: calc(var(--streak-length) * (.6 + var(--intro-passage, 0) * 1.3));
+  border-radius: 2px;
+  opacity: calc(.3 + var(--streak-alpha));
+  background: linear-gradient(180deg, transparent, rgb(206 238 255 / .8), transparent);
+  filter: blur(.6px);
+  transform: translate3d(0, calc(var(--intro-passage-phase, 0) * -72vh * (.55 + var(--streak-alpha))), 0);
+  will-change: transform;
+}
+
+@media (max-width: 720px) {
+  .intro-passage-surge {
+    -webkit-mask-image: linear-gradient(90deg, #000 0 6%, transparent 14% 86%, #000 94%);
+    mask-image: linear-gradient(90deg, #000 0 6%, transparent 14% 86%, #000 94%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-grade-sweep,
+  .intro-passage-strata,
+  .intro-passage-surge { display: none; }
+}

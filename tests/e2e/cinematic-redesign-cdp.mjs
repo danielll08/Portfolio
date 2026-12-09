@@ -135,8 +135,8 @@ function validateIntroContract(contract) {
   if (contract.scenes.length !== 9 || JSON.stringify(ids) !== JSON.stringify(expectedIntroSceneIds)) {
     throw new Error(`Aurora intro scene contract mismatch: expected ${expectedIntroSceneIds.join(' → ')}, got ${ids.join(' → ')}`);
   }
-  if (contract.durationMs < 14_300 || contract.durationMs > 15_300) {
-    throw new Error(`Aurora intro duration ${contract.durationMs}ms is outside the approximately-14.8s contract band`);
+  if (contract.durationMs < 19_000 || contract.durationMs > 22_500) {
+    throw new Error(`Aurora intro duration ${contract.durationMs}ms is outside the deliberate 19-22s contract band`);
   }
   if (contract.scenes[0]?.start !== 0) throw new Error('Aurora intro contract must start at 0s');
   for (let index = 0; index < contract.scenes.length; index += 1) {
@@ -182,7 +182,7 @@ function validateIntroContract(contract) {
     if (stop.start < scene.start - 0.001 || stop.end > scene.end + 0.001 || !(stop.end > stop.start)) {
       throw new Error(`depth stop ${stop.projectId} is outside its scene clock: ${JSON.stringify({ stop, scene })}`);
     }
-    if (stop.end - stop.start < 0.75 || stop.end - stop.start > 1.45) {
+    if (stop.end - stop.start < 1.5 || stop.end - stop.start > 2.4) {
       throw new Error(`depth stop ${stop.projectId} is too short/long for a readable focal moment: ${(stop.end - stop.start).toFixed(3)}s`);
     }
     const previous = contract.projectStops[index - 1];
@@ -2793,7 +2793,7 @@ async function testDirectedIntroSequence(cdp, results, info, screenshots, label,
     const earliest = introContract.durationMs - 1700;
     const latest = introContract.durationMs + 2200;
     if (completionMs < earliest || completionMs > latest) {
-      throw new Error(`intro auto-completion measured ${Math.round(completionMs)}ms, outside the approximately-14.8s band ${earliest}-${latest}ms`);
+      throw new Error(`intro auto-completion measured ${Math.round(completionMs)}ms, outside the expected auto-completion band ${earliest}-${latest}ms`);
     }
     if (/bỏ qua intro|skip intro/i.test(completion.state.hudText)) {
       throw new Error(`bottom HUD action still says skip intro after boot handoff: ${completion.state.hudText}`);
