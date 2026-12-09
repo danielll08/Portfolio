@@ -122,16 +122,8 @@ export function ProjectFeature({ projects, project, onSelect, onOpen }: {
         const captureScale = 1.08 + Math.min(0.16, Math.abs(y) * 0.0015);
         const laneX = kind === 'artifact' ? (entering * 18 - chapter.exit * 12) * spaceScale : 0;
         for (const item of panel.querySelectorAll<HTMLElement>(`[data-motion-item='${kind}']`)) {
-          let layerY = y;
-          if (kind === 'artifact' && window.innerWidth > 900) {
-            const layoutTop = item.getBoundingClientRect().top;
-            const dock = window.innerHeight * 0.14;
-            const stick = chapter.enter * (1 - chapter.exit);
-            const buoy = Math.max(0, (dock - layoutTop) * 0.72) * stick;
-            layerY = y + buoy;
-          }
           item.style.setProperty('--scene-layer-x', `${laneX.toFixed(2)}px`);
-          item.style.setProperty('--scene-layer-y', `${layerY.toFixed(2)}px`);
+          item.style.setProperty('--scene-layer-y', `${y.toFixed(2)}px`);
           item.style.setProperty('--scene-layer-scale', scale.toFixed(4));
           item.style.setProperty('--scene-layer-opacity', opacity.toFixed(3));
           item.style.setProperty('--scene-layer-blur', `${blur.toFixed(2)}px`);

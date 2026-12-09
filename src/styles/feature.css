@@ -2399,3 +2399,75 @@
     inset 0 1px 0 color-mix(in srgb, var(--panel-accent) 30%, transparent),
     inset 0 -28px 70px rgb(0 5 13 / 0.16);
 }
+
+/* Side-by-side machine room: capture and information share one row so the
+   artifact never leaves the copy behind (user direction round 5). Desktop only;
+   mobile keeps the stacked composition. */
+@media (min-width: 901px) {
+  .feature-panel {
+    display: grid;
+    grid-template-columns: minmax(300px, 34%) minmax(0, 1fr);
+    column-gap: clamp(18px, 2.4vw, 40px);
+    align-content: center;
+  }
+  .feature-panel .feature-details { display: contents; }
+  .feature-panel .feature-copy {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: center;
+    position: relative;
+    z-index: 2;
+  }
+  .feature-panel .feature-readout {
+    grid-column: 1;
+    grid-row: 2;
+    align-self: start;
+    margin-top: clamp(10px, 1.8svh, 20px);
+  }
+  .feature-panel .feature-stage {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    min-height: clamp(300px, 56svh, 560px);
+  }
+  .feature-panel .feature-machine-strip {
+    grid-column: 1 / 3;
+    grid-row: 3;
+    margin-top: clamp(12px, 2.2svh, 24px);
+  }
+  .feature-panel .feature-details .film-button,
+  .feature-panel > .film-button,
+  .feature-panel .film-button[data-motion-item='action'] {
+    grid-column: 2;
+    grid-row: 3;
+    justify-self: end;
+    align-self: center;
+    margin-top: clamp(12px, 2.2svh, 24px);
+  }
+  .feature-panel .feature-copy .feature-detail-copy { -webkit-line-clamp: 3; }
+  .feature-panel .feature-stage { position: relative; }
+  /* Flow sizing, no positioning games: the artifact stretches to the stage
+     column width and aspect-ratio gives it height. Rock solid. */
+  .feature-panel .feature-artifact-motion {
+    position: static;
+    inset: auto;
+    width: 100%;
+    align-self: center;
+    z-index: 1;
+  }
+  .feature-panel .feature-artifact-motion .project-visual { display: contents; }
+  .feature-panel .feature-artifact-motion .artifact-window {
+    position: relative;
+    inset: auto;
+    width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    aspect-ratio: 16 / 10 !important;
+  }
+  .feature-panel .feature-artifact-motion .artifact-window > .artifact-realshot,
+  .feature-panel .feature-artifact-motion .artifact-window img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .feature-panel .feature-stage .film-title { position: relative; z-index: 2; }
+}
