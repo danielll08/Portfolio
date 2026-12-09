@@ -321,3 +321,5 @@ User sequencing: "sau khi làm intro thì làm tiếp mấy cái bên trong gi�
 - Heavy checks still serialize through `~/.cache/orca-heavy-check.lock`; measure RAM first and keep temporary profiles under `.tmp/`.
 
 - 09/12: user: "sao không sài ultra luôn" — default model đổi sang swe-2-1-max-lightning (Ultrafast Max, per-token đã được user cho phép) trong ~/.config/devin/config.json; intro session hiện tại đã switch qua --model khi resume; mọi session cloud sau này mặc định Ultrafast Max.
+
+- 09/12 (wave visual repair): user "xấu quá chia nhiều worker ra làm đi test đi test lại" — 5 local worker subagents (cloud hết quota) + 3 tester rounds độc lập. Commit 3fd33a8: 19/21 defects fixed verified (feature panel editorial redesign, desktop panels 538px fit HUD, mobile 740-778px, archive detail restored 158px, rail vertical labels zero collision, hero/boot handoff mượt). Final acceptance gate 10/10 PASS. P2 còn lại next wave: transient caption/role collision mobile sau instant jump; #10 dead band 21px.
