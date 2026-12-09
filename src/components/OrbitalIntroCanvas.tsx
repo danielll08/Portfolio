@@ -6,7 +6,7 @@ import { projects } from '../content/projects';
 import type { ProjectContent } from '../content/types';
 import { ProjectArt } from './ProjectArt';
 import { useScrollCinematicEngine, depthBlurEase } from './scroll-engine';
-import { clamp01, introCameraAt, introChoreographyAt } from './intro-timeline';
+import { clamp01, createIntroChoreography, introCameraAt, introChoreographyInto } from './intro-timeline';
 
 const CinematicSignal = lazy(() => import('../scene/CinematicSignal'));
 
@@ -195,11 +195,13 @@ void main() { gl_Position = vec4(position, 0.0, 1.0); }
 `;
 
 /*
- * High-frequency water is the opening image of the portfolio, so the shader
- * intentionally keeps the full impact/foam/caustic model on capable GPUs;
- * devices that cannot supply performant WebGL are routed to the complete
- * static exhibition before this canvas is mounted. The micro-ripple field is
- * visible in the final color rather than being discarded after computation.
+ * Cost model (per fragment). Value noise is one bilinear fetch from a 256²
+ * R8 lattice texture instead of four ALU hashes; the surface model (wave
+ * normals, foam, glints) only runs until the dive completes and the water
+ * model only once it begins, so no frame pays for both outside the 1.2s
+ * plunge. High-frequency detail uses 3-octave fbm, and zone-specific layers
+ * (caustics, bioluminescence, signature events) are skipped by uniform
+ * branches when their weight is zero.
  */
 const oceanFragmentShader = `#version 300 es
 precision highp float;
@@ -212,6 +214,10 @@ uniform float uFlowPhase;
 uniform vec3 uZones;
 uniform vec4 uPulses;
 uniform vec4 uFinale;
+uniform sampler2D uNoise;
+uniform vec4 uSigA;
+uniform vec4 uSigB;
+uniform vec4 uBurst;
 out vec4 outColor;
 
 float hash(vec2 p) {
@@ -223,7 +229,7 @@ float noise(vec2 p) {
   vec2 i = floor(p);
   vec2 f = fract(p);
   vec2 u = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+  return textureLod(uNoise, (i + u + 0.5) / 256.0, 0.0).r;
 }
 float fbm(vec2 p) {
   float value = 0.0;
@@ -234,6 +240,13 @@ float fbm(vec2 p) {
     amplitude *= 0.5;
   }
   return value;
+}
+float fbm3(vec2 p) {
+  float value = noise(p) * 0.52;
+  p = mat2(1.62, 1.18, -1.18, 1.62) * p;
+  value += noise(p) * 0.26;
+  p = mat2(1.62, 1.18, -1.18, 1.62) * p;
+  return value + noise(p) * 0.13 + 0.0975;
 }
 
 float impactRadius(vec2 p) {
@@ -256,8 +269,8 @@ float waveHeight(vec2 p, float t) {
   swell += sin(dot(q, vec2(0.9, 0.44)) * 2.9 - t * 0.28 + 1.7) * 0.045;
   swell += sin(dot(q, vec2(-0.72, 0.69)) * 4.8 + t * 0.55 + 4.2) * 0.018;
   float detail = (fbm(q * 4.2 + vec2(t * 0.035, t * 0.018)) - 0.5) * 0.035;
-  detail += (fbm(q * 10.5 + vec2(-t * 0.08, t * 0.05)) - 0.5) * 0.016;
-  detail += (fbm(q * 24.0 + vec2(t * 0.12, -t * 0.09)) - 0.5) * 0.007;
+  detail += (fbm3(q * 10.5 + vec2(-t * 0.08, t * 0.05)) - 0.5) * 0.016;
+  detail += (fbm3(q * 24.0 + vec2(t * 0.12, -t * 0.09)) - 0.5) * 0.007;
   return swell + detail + ring * 0.82;
 }
 float particleLayer(vec2 p, float scale, float speed, float drift, float seed, float density) {
@@ -330,6 +343,21 @@ float nearLifeLayer(vec2 p, float scale, float speed, float drift, float seed, f
   return (core * (0.42 + rnd * 0.5) + halo * (0.12 + uEnergy * 0.14)) * step(max(0.24, density - uEnergy * 0.08), rnd) * pulse;
 }
 
+float bubbleLayer(vec2 p, float scale, float rise, float seed, float burst) {
+  vec2 q = vec2(p.x * scale + sin(p.y * 6.0 + seed) * 0.22, (p.y - rise) * scale);
+  vec2 id = floor(q);
+  vec2 local = fract(q) - 0.5;
+  float rnd = hash(id + seed);
+  vec2 jitter = (vec2(hash(id + seed + 1.7), hash(id + seed + 6.1)) - 0.5) * 0.56;
+  vec2 o = local - jitter;
+  o.y /= 1.0 + burst * 1.4;
+  float radius = 0.07 + rnd * 0.13;
+  float d = length(o);
+  float rim = smoothstep(radius, radius * 0.8, d) - smoothstep(radius * 0.76, radius * 0.46, d) * 0.78;
+  float glint = smoothstep(radius * 0.34, 0.0, length(o - vec2(-radius * 0.34, radius * 0.38)));
+  return (rim + glint * 0.85) * step(1.0 - burst * 0.6, rnd);
+}
+
 float surfaceGlints(vec2 p, float t) {
   float total = 0.0;
   for (int layer = 0; layer < 2; layer++) {
@@ -354,6 +382,11 @@ void main() {
   float dive = smoothstep(1.52, 2.72, t);
   float descent = smoothstep(0.025, 0.96, uProgress);
 
+  float impactTime = max(t - 1.22, 0.0);
+  float r = impactRadius(p);
+  float front = impactTime * 0.44;
+  vec3 surface = vec3(0.0);
+  if (dive < 0.999) {
   float e = 0.014;
   float h = waveHeight(p, t);
   float hx = waveHeight(p + vec2(e, 0.0), t) - h;
@@ -366,9 +399,6 @@ void main() {
   float glitter = pow(max(dot(normal, halfVector), 0.0), 42.0);
   float fresnel = pow(1.0 - max(dot(normal, viewDir), 0.0), 2.0);
 
-  float impactTime = max(t - 1.22, 0.0);
-  float r = impactRadius(p);
-  float front = impactTime * 0.44;
   float ringMask = exp(-pow((r - front) * 16.0, 2.0));
   float trailingMask = exp(-pow((r - front * 0.68) * 21.0, 2.0));
   float foamNoise = fbm(p * 22.0 + vec2(t * 0.18, -t * 0.13));
@@ -393,7 +423,7 @@ void main() {
 
   vec3 deepNavy = vec3(0.0012, 0.012, 0.032);
   vec3 surfaceBlue = vec3(0.004, 0.056, 0.118);
-  vec3 surface = mix(deepNavy, surfaceBlue, clamp(0.18 + h * 0.9 + horizonGlow * 0.18, 0.0, 1.0));
+  surface = mix(deepNavy, surfaceBlue, clamp(0.18 + h * 0.9 + horizonGlow * 0.18, 0.0, 1.0));
   float refractionGlint = pow(max(0.0, sin((p.x + h * 2.8) * 7.0) * sin((p.y - h * 2.1) * 8.0)), 3.0) * 0.055;
   surface += vec3(0.06, 0.24, 0.48) * crestPattern * 0.34;
   surface += vec3(0.1, 0.38, 0.72) * ripplePattern * (0.42 + reflectionColumn * 0.72);
@@ -412,16 +442,22 @@ void main() {
   surface += vec3(0.78, 0.93, 1.0) * foam * 0.68;
   surface.r += normal.x * 0.018;
   surface.b += normal.y * 0.025;
+  }
 
   float sunZone = uZones.x;
   float twilightZone = uZones.y;
   float midnightZone = uZones.z;
   float passage = uPulses.z;
   float passagePhase = uFinale.w;
+  float shallowTransition = uPulses.x;
+  float midnightTransition = uPulses.y;
+  float shockD = length(p * vec2(1.0, 1.15)) - uSigB.x * 1.55;
+  vec3 water = vec3(0.0);
+  if (dive > 0.001) {
   vec3 sunlitShallows = vec3(0.006, 0.145, 0.285);
   vec3 twilightWater = vec3(0.002, 0.052, 0.128);
   vec3 midnightWater = vec3(0.0002, 0.004, 0.016);
-  vec3 water = sunlitShallows * sunZone + twilightWater * twilightZone + midnightWater * midnightZone;
+  water = sunlitShallows * sunZone + twilightWater * twilightZone + midnightWater * midnightZone;
   water += vec3(0.025, 0.14, 0.27) * pow(max(uv.y, 0.0), 1.5) * sunZone * 0.34;
   water += vec3(0.008, 0.052, 0.13) * pow(max(uv.y, 0.0), 1.25) * twilightZone * 0.1;
 
@@ -432,8 +468,6 @@ void main() {
   float shaftC = exp(-pow((uv.x - 0.78 + uv.y * 0.24 + (rayNoise - 0.5) * (0.035 + uEnergy * 0.026) + uSignedFlow * uEnergy * 0.02) * 28.0, 2.0));
   float shaftD = exp(-pow((uv.x - 0.36 + uv.y * 0.14 + sin(t * 0.19) * 0.016 + (rayNoise2 - 0.5) * 0.032) * 38.0, 2.0));
   float shaftE = exp(-pow((uv.x - 0.66 + uv.y * 0.21 - cos(t * 0.15) * 0.018 + (rayNoise - 0.5) * 0.036) * 35.0, 2.0));
-  float shallowTransition = uPulses.x;
-  float midnightTransition = uPulses.y;
   float rayPresence = sunZone + twilightZone * 0.38 + shallowTransition * 0.26;
   float rayFade = pow(max(uv.y, 0.0), 1.15) * rayPresence;
   float rayFlicker = 0.7 + 0.3 * noise(vec2(t * 0.08 + uFlowPhase * 0.05, uv.x * 2.0));
@@ -444,33 +478,78 @@ void main() {
   vec3 rays = rayColor * (shaftA * 0.95 + shaftB * 0.68 + shaftC * 0.54 + shaftD * 0.42 + shaftE * 0.36) * rayFade * rayFlicker * (1.36 + sunZone * 0.54 + shallowTransition * 0.34 + uEnergy * 0.24);
   rays += vec3(0.56, 0.88, 1.0) * (shaftD * 0.22 + shaftE * 0.18) * pow(max(uv.y, 0.0), 1.65) * (sunZone * 0.65 + shallowTransition * 0.45) * rayFlicker;
 
+  // Eclipse signature: whale silhouette far overhead, its shadow column sweeping through the rays.
+  float eclipse = uSigA.y;
+  float whale = 0.0;
+  float shadowColumn = 0.0;
+  if (eclipse > 0.001) {
+    float aspect = uResolution.x / uResolution.y;
+    float span = 0.46 * min(1.0, aspect * 0.95);
+    float cx = mix(aspect * 0.5 + span * 1.3, -aspect * 0.5 - span * 1.3, uSigA.x);
+    float cy = 0.4;
+    vec2 q = (p - vec2(cx, cy)) / span;
+    float sway = sin(t * 1.6) * 0.06;
+    q.y -= sway * q.x * q.x * step(0.0, q.x);
+    float bx = clamp(q.x, -1.0, 0.92);
+    float halfHeight = 0.17 * sqrt(max(0.0, 1.0 - pow((bx + 0.08) / 1.02, 2.0))) * mix(1.0, 0.3, smoothstep(-0.1, 0.92, bx));
+    float body = smoothstep(0.04, -0.02, abs(q.y + 0.02 * q.x) - halfHeight) * smoothstep(1.0, 0.94, q.x) * smoothstep(-1.08, -0.98, q.x);
+    float fx = q.x - 0.9;
+    float fluke = smoothstep(0.03, -0.02, abs(q.y - sway * 1.6) - fx * 0.95) * smoothstep(0.0, 0.03, fx) * smoothstep(0.22, 0.17, fx);
+    float fin = smoothstep(1.0, 0.7, length((q - vec2(-0.36, -0.17)) * vec2(4.2, 11.0)));
+    whale = clamp(max(max(body, fluke), fin), 0.0, 1.0) * eclipse;
+    float leanX = p.x - (cy - p.y) * 0.16 - cx;
+    shadowColumn = smoothstep(span * 0.95, span * 0.3, abs(leanX)) * smoothstep(cy + 0.06, cy - 0.14, p.y) * eclipse;
+  }
+  rays *= 1.0 - shadowColumn * 0.85 - uBurst.z * 0.32;
+
   float causticTime = t * 0.42 + uFlowPhase * (0.34 + uEnergy * 0.62);
+  float collapse = uSigA.z;
+  float reform = uSigA.w;
+  float reformDist = length(p * vec2(1.0, 1.1));
+  float reforming = step(0.001, reform) * step(reform, 0.999);
+  float reformMask = mix(1.0, smoothstep(reform * 1.5 + 0.02, reform * 1.5 - 0.16, reformDist), reforming);
+  float reformRim = exp(-pow((reformDist - reform * 1.5) * 12.0, 2.0)) * (1.0 - reform) * reforming;
+  float collapseCore = exp(-reformDist * 7.0) * collapse;
+  float causticPresence = sunZone + twilightZone * 0.24 + shallowTransition * 0.42 + midnightTransition * 0.16 + passage * 0.1;
+  causticPresence = causticPresence * (1.0 - collapse * 0.8) * reformMask + reformRim * 1.1 + collapseCore * 1.4;
+  float caustics = 0.0;
+  float causticLineC = 0.0;
+  vec3 causticColor = mix(vec3(0.12, 0.5, 0.9), vec3(0.3, 0.34, 1.0), clamp(twilightZone + midnightZone, 0.0, 1.0));
+  if (causticPresence > 0.01) {
   float causticMorph = shallowTransition + midnightTransition * 0.7 + passage * 0.32;
   float morphAngle = causticMorph * 0.55;
-  vec2 causticP = mat2(cos(morphAngle), -sin(morphAngle), sin(morphAngle), cos(morphAngle)) * p * (1.0 + causticMorph * 0.38);
-  float causticWarp = fbm(causticP * (6.4 + uEnergy * 1.6 + causticMorph * 2.6) + vec2(causticTime * 0.105 + uSignedFlow * uEnergy * 0.34, -causticTime * 0.072)) * (1.1 + uEnergy * 0.52);
+  vec2 causticP = mat2(cos(morphAngle), -sin(morphAngle), sin(morphAngle), cos(morphAngle)) * p * (1.0 + causticMorph * 0.38 + collapse * 2.4);
+  float causticWarp = fbm3(causticP * (6.4 + uEnergy * 1.6 + causticMorph * 2.6) + vec2(causticTime * 0.105 + uSignedFlow * uEnergy * 0.34, -causticTime * 0.072)) * (1.1 + uEnergy * 0.52);
   float causticLineA = pow(1.0 - abs(sin((causticP.x * (16.5 + uEnergy * 4.0) + causticWarp) + causticTime * 1.12)), 16.0 - uEnergy * 5.0);
   float causticLineB = pow(1.0 - abs(sin((causticP.x * 0.52 + causticP.y * 0.85) * (20.0 + uEnergy * 5.0) - causticWarp - causticTime * 0.86)), 17.0 - uEnergy * 5.5);
-  float causticLineC = pow(1.0 - abs(sin((causticP.x * -0.34 + causticP.y * 1.08) * (27.0 + uEnergy * 6.0) + causticWarp * 1.45 + causticTime * 1.34)), 18.0 - uEnergy * 5.0);
-  float causticPresence = sunZone + twilightZone * 0.24 + shallowTransition * 0.42 + midnightTransition * 0.16 + passage * 0.1;
-  float caustics = min(causticLineA + causticLineB + causticLineC * 0.72 + causticLineA * causticLineB * 0.7, 1.55) * causticPresence * (1.0 + uEnergy * 0.42);
-  water += vec3(0.12, 0.5, 0.9) * caustics * 0.18;
+  causticLineC = pow(1.0 - abs(sin((causticP.x * -0.34 + causticP.y * 1.08) * (27.0 + uEnergy * 6.0) + causticWarp * 1.45 + causticTime * 1.34)), 18.0 - uEnergy * 5.0);
+  caustics = min(causticLineA + causticLineB + causticLineC * 0.72 + causticLineA * causticLineB * 0.7, 1.55) * causticPresence * (1.0 + uEnergy * 0.42);
+  }
+  water += causticColor * caustics * 0.18;
   water += vec3(0.54, 0.82, 1.0) * causticLineC * shallowTransition * 0.055;
+  water += vec3(0.42, 0.46, 1.0) * reformRim * 0.16 + vec3(0.5, 0.86, 1.0) * collapseCore * 0.2;
 
-  float particles = particleLayer(p, 22.0, 0.018, 1.25, 3.0, 0.78) * 0.36 * (1.0 + passage * 0.8);
-  particles += particleLayer(p, 34.0, 0.026, 1.85, 13.0, 0.72) * 0.28;
-  particles += particleLayer(p, 51.0, 0.038, 2.5, 29.0, 0.66) * 0.2;
+  float shockRing = exp(-pow(shockD * 16.0, 2.0)) * uSigB.y;
+  vec2 pw = p + p / max(length(p), 0.001) * shockRing * 0.045;
+
+  float particles = particleLayer(pw, 22.0, 0.018, 1.25, 3.0, 0.78) * 0.36 * (1.0 + passage * 0.8);
+  particles += particleLayer(pw, 34.0, 0.026, 1.85, 13.0, 0.72) * 0.28;
+  particles += particleLayer(pw, 51.0, 0.038, 2.5, 29.0, 0.66) * 0.2;
   float snowPresence = sunZone * 0.18 + twilightZone + midnightZone * 0.34;
-  float marineSnow = marineSnowLayer(p, 13.0, 0.022, 1.9, 101.0, 0.42, 1.2) * 0.62;
-  marineSnow += marineSnowLayer(p, 21.0, 0.034, 2.8, 113.0, 0.36, 0.95) * 0.5;
-  marineSnow += marineSnowLayer(p, 33.0, 0.052, 3.8, 131.0, 0.31, 0.72) * 0.38;
+  float marineSnow = marineSnowLayer(pw, 13.0, 0.022, 1.9, 101.0, 0.42, 1.2) * 0.62;
+  marineSnow += marineSnowLayer(pw, 21.0, 0.034, 2.8, 113.0, 0.36, 0.95) * 0.5;
+  marineSnow += marineSnowLayer(pw, 33.0, 0.052, 3.8, 131.0, 0.31, 0.72) * 0.38;
   marineSnow *= snowPresence;
-  float bioluminescence = bioluminescentLayer(p, 15.0, 0.012, 2.15, 173.0, 0.78) * 0.9;
-  bioluminescence += bioluminescentLayer(p, 26.0, 0.019, 3.1, 197.0, 0.84) * 0.7;
-  float microPlankton = bioluminescentLayer(p, 42.0, 0.014, 2.6, 251.0, 0.86) * 0.55;
+  float bioluminescence = 0.0;
+  float microPlankton = 0.0;
+  if (twilightZone + midnightZone > 0.001) {
+    bioluminescence = bioluminescentLayer(pw, 15.0, 0.012, 2.15, 173.0, 0.78) * 0.9;
+    bioluminescence += bioluminescentLayer(pw, 26.0, 0.019, 3.1, 197.0, 0.84) * 0.7;
+    microPlankton = bioluminescentLayer(pw, 42.0, 0.014, 2.6, 251.0, 0.86) * 0.55;
+  }
   bioluminescence *= twilightZone * (1.0 - midnightZone * 0.38) + midnightZone * 0.22;
   microPlankton *= twilightZone * 0.85 + midnightZone * 0.72 + midnightTransition * 0.45;
-  float nearLife = nearLifeLayer(p, 5.8, 0.009, 1.7, 229.0, 0.72);
+  float nearLife = nearLifeLayer(pw, 5.8, 0.009, 1.7, 229.0, 0.72);
   nearLife *= 0.2 + sunZone * 0.16 + twilightZone * 0.54 + midnightZone * 0.34 + uEnergy * 0.22 + passage * 0.36;
   float densitySheet = pow(max(0.0, sin((uv.y * 9.5 - descent * 15.0) + noise(vec2(uv.x * 3.0, descent * 5.0)) * 2.4)), 8.0);
   densitySheet *= 0.18 + shallowTransition * 0.34 + midnightTransition * 0.42 + twilightZone * 0.18;
@@ -498,19 +577,34 @@ void main() {
   water += vec3(0.16, 0.5, 1.0) * gradeBand * shallowTransition * 0.16;
   water *= 1.0 - gradeBehind * midnightTransition * 0.42;
   water += vec3(0.1, 0.42, 1.0) * gradeBand * midnightTransition * 0.13;
+  float burst = uBurst.x;
+  if (burst > 0.01) {
+    float bubbles = bubbleLayer(pw, 6.5, uBurst.y, 311.0, burst) * 0.9;
+    bubbles += bubbleLayer(pw, 12.0, uBurst.y * 0.62, 337.0, burst) * 0.55;
+    bubbles += bubbleLayer(pw, 22.0, uBurst.y * 0.38, 359.0, burst) * 0.34;
+    water += vec3(0.62, 0.88, 1.0) * bubbles * burst * (0.5 + sunZone * 0.22 + twilightZone * 0.08);
+  }
+  water *= 1.0 - shadowColumn * 0.4 - uBurst.z * 0.24;
   water += rays;
+  water = mix(water, vec3(0.0012, 0.016, 0.042), whale * 0.88);
 
   float abyssCore = exp(-dot(p * vec2(1.05, 1.32), p * vec2(1.05, 1.32)) * 2.4);
   float abyssRing = exp(-abs(length(p * vec2(1.0, 1.28)) - 0.34) * 9.0);
   float instrumentBreath = 0.82 + 0.18 * sin(t * 1.17);
   water += vec3(0.05, 0.32, 0.78) * abyssCore * midnightZone * 0.34 * instrumentBreath;
   water += vec3(0.16, 0.58, 1.0) * abyssRing * midnightZone * 0.085;
+  }
 
   float plunge = exp(-pow((t - 1.78) * 2.3, 2.0));
-  float plumeNoise = fbm(vec2(p.x * 12.0, p.y * 8.0 + t * 1.4));
-  float plume = plunge * smoothstep(0.34, 0.82, plumeNoise) * exp(-abs(p.x) * 2.2) * exp(-abs(p.y + 0.04) * 1.35);
-  float bubbleColumn = particleLayer(vec2(p.x * 0.8, p.y + 0.12), 16.0, 0.12, 0.8, 47.0, 0.58) * plunge;
-  float reboundSpray = particleLayer(vec2(p.x * 1.35, p.y - plunge * 0.18), 29.0, 0.34, 0.5, 83.0, 0.72) * plunge;
+  float plume = 0.0;
+  float bubbleColumn = 0.0;
+  float reboundSpray = 0.0;
+  if (plunge > 0.002) {
+    float plumeNoise = fbm(vec2(p.x * 12.0, p.y * 8.0 + t * 1.4));
+    plume = plunge * smoothstep(0.34, 0.82, plumeNoise) * exp(-abs(p.x) * 2.2) * exp(-abs(p.y + 0.04) * 1.35);
+    bubbleColumn = particleLayer(vec2(p.x * 0.8, p.y + 0.12), 16.0, 0.12, 0.8, 47.0, 0.58) * plunge;
+    reboundSpray = particleLayer(vec2(p.x * 1.35, p.y - plunge * 0.18), 29.0, 0.34, 0.5, 83.0, 0.72) * plunge;
+  }
   float interference = pow(max(0.0, sin((r - front * 0.82) * 118.0) * sin((r - front * 0.54) * 74.0)), 2.0) * exp(-impactTime * 0.7) * exp(-r * 1.8);
   vec3 color = mix(surface, water, dive);
   color += vec3(0.62, 0.88, 1.0) * (plume * 0.48 + bubbleColumn * 0.55 + reboundSpray * 0.42);
@@ -536,6 +630,21 @@ void main() {
   color += vec3(0.5, 0.78, 1.0) * inrush * 0.18;
   color += vec3(0.4, 0.74, 1.0) * handoffIris * exp(-convergenceDistance * 3.4) * 0.18;
 
+  // Shockwave signature: inhale (light pulled to the centre) → ring with chromatic split + flood → settle.
+  float inhale = uSigB.w;
+  if (inhale > 0.001) {
+    color *= 1.0 - inhale * 0.42 * (0.35 + 0.65 * smoothstep(0.05, 0.75, length(p)));
+    color += vec3(0.28, 0.66, 1.0) * exp(-dot(p, p) * 16.0) * inhale * 0.42;
+  }
+  float shock = uSigB.y;
+  if (shock > 0.001) {
+    color.r += exp(-pow((shockD + 0.014) * 15.0, 2.0)) * shock * 0.34;
+    color.g += exp(-pow(shockD * 15.0, 2.0)) * shock * 0.62;
+    color.b += exp(-pow((shockD - 0.014) * 15.0, 2.0)) * shock * 0.9;
+    color += vec3(0.08, 0.3, 0.72) * smoothstep(0.0, -0.45, shockD) * shock * 0.2;
+  }
+  color += vec3(0.36, 0.7, 1.0) * uSigB.z * (0.36 + 0.3 * exp(-dot(p, p) * 2.0));
+
   float pressureVignette = 1.0 - smoothstep(0.28, 1.32, length(p * vec2(0.76, 1.0)));
   float shadowFloor = mix(0.64, 0.36, midnightZone);
   float centerLift = mix(0.48, 0.66, midnightZone);
@@ -545,6 +654,23 @@ void main() {
   outColor = vec4(color, 1.0);
 }
 `;
+
+const noiseSize = 256;
+const maxCanvasDpr = 1;
+const maxCanvasPixels = 1_300_000;
+const minRenderScale = 0.6;
+
+function makeNoiseLattice() {
+  const lattice = new Uint8Array(noiseSize * noiseSize);
+  let state = 0x9e3779b9;
+  for (let index = 0; index < lattice.length; index += 1) {
+    state ^= state << 13;
+    state ^= state >>> 17;
+    state ^= state << 5;
+    lattice[index] = (state >>> 0) & 0xff;
+  }
+  return lattice;
+}
 
 function compileShader(gl: WebGL2RenderingContext, type: number, source: string) {
   const shader = gl.createShader(type);
@@ -573,6 +699,7 @@ function OceanDepthCanvas({ onUnavailable, motionRef }: {
     let gl: WebGL2RenderingContext | null = null;
     let program: WebGLProgram | null = null;
     let buffer: WebGLBuffer | null = null;
+    let noiseTexture: WebGLTexture | null = null;
     let failed = false;
 
     function fail() {
@@ -605,6 +732,15 @@ function OceanDepthCanvas({ onUnavailable, motionRef }: {
       gl.enableVertexAttribArray(position);
       gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
       gl.useProgram(program);
+      noiseTexture = gl.createTexture();
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, noiseTexture);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, noiseSize, noiseSize, 0, gl.RED, gl.UNSIGNED_BYTE, makeNoiseLattice());
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
     } catch (error) {
       console.warn(error);
       fail();
@@ -622,53 +758,100 @@ function OceanDepthCanvas({ onUnavailable, motionRef }: {
     const zonesUniform = context.getUniformLocation(programInUse, 'uZones');
     const pulsesUniform = context.getUniformLocation(programInUse, 'uPulses');
     const finaleUniform = context.getUniformLocation(programInUse, 'uFinale');
+    const sigAUniform = context.getUniformLocation(programInUse, 'uSigA');
+    const sigBUniform = context.getUniformLocation(programInUse, 'uSigB');
+    const burstUniform = context.getUniformLocation(programInUse, 'uBurst');
+    context.uniform1i(context.getUniformLocation(programInUse, 'uNoise'), 0);
     const start = performance.now();
+    const totalSeconds = introDurationMs / 1000;
+    const choreo = createIntroChoreography();
     let lastRender = start;
     let flowPhase = 0;
+    let cssWidth = canvas.clientWidth;
+    let cssHeight = canvas.clientHeight;
+    let pixelWidth = 0;
+    let pixelHeight = 0;
+    // Adaptive resolution: water is soft, text is DOM, so the backing store can drop
+    // in steps when frames are sustained-slow without touching legibility.
+    let renderScale = 1;
+    let frameEma = 16.7;
+    let slowFrames = 0;
     const handleContextLost = (event: Event) => {
       event.preventDefault();
       fail();
     };
     canvas.addEventListener('webglcontextlost', handleContextLost);
 
-    function resize() {
+    function applySize() {
       if (!context || !canvas) return;
-      const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
-      const width = Math.max(2, Math.floor(canvas.clientWidth * ratio));
-      const height = Math.max(2, Math.floor(canvas.clientHeight * ratio));
-      if (canvas.width !== width || canvas.height !== height) {
-        canvas.width = width;
-        canvas.height = height;
-        context.viewport(0, 0, width, height);
+      const ratio = Math.min(window.devicePixelRatio || 1, maxCanvasDpr) * renderScale;
+      let width = cssWidth * ratio;
+      let height = cssHeight * ratio;
+      const budget = maxCanvasPixels * renderScale * renderScale;
+      if (width * height > budget) {
+        const shrink = Math.sqrt(budget / (width * height));
+        width *= shrink;
+        height *= shrink;
+      }
+      const nextWidth = Math.max(2, Math.floor(width));
+      const nextHeight = Math.max(2, Math.floor(height));
+      if (nextWidth !== pixelWidth || nextHeight !== pixelHeight) {
+        pixelWidth = nextWidth;
+        pixelHeight = nextHeight;
+        canvas.width = nextWidth;
+        canvas.height = nextHeight;
+        context.viewport(0, 0, nextWidth, nextHeight);
+        context.uniform2f(resolution, nextWidth, nextHeight);
+        canvas.dataset.renderScale = renderScale.toFixed(2);
       }
     }
 
     function render(now: number) {
       if (!context) return;
-      resize();
-      const elapsed = Math.min((now - start) / 1000, introDurationMs / 1000);
-      const dt = Math.max(0.001, Math.min(0.05, (now - lastRender) / 1000));
+      const interval = now - lastRender;
+      const elapsed = Math.min((now - start) / 1000, totalSeconds);
+      // Animation is a pure function of elapsed time; dt only integrates the
+      // input-driven flow phase, so a dropped frame never changes choreography.
+      const dt = Math.max(0, Math.min(0.1, interval / 1000));
       lastRender = now;
+      if (elapsed > 0.6 && renderScale > minRenderScale) {
+        frameEma += (interval - frameEma) * (1 - Math.exp(-interval / 250));
+        slowFrames = frameEma > 21 ? slowFrames + 1 : 0;
+        if (slowFrames > 24) {
+          renderScale = Math.max(minRenderScale, renderScale * 0.84);
+          slowFrames = 0;
+          frameEma = 16.7;
+          applySize();
+        }
+      }
       const motion = motionRef.current;
       flowPhase += dt * (0.72 + motion.energy * 4.6);
-      context.useProgram(programInUse);
-      context.uniform2f(resolution, canvas!.width, canvas!.height);
       context.uniform1f(timeUniform, elapsed);
-      context.uniform1f(progressUniform, elapsed / (introDurationMs / 1000));
+      context.uniform1f(progressUniform, elapsed / totalSeconds);
       context.uniform1f(energyUniform, motion.energy);
       context.uniform1f(signedFlowUniform, Math.max(-1, Math.min(1, motion.flowVelocity / 2.2)));
       context.uniform1f(flowPhaseUniform, flowPhase);
-      const choreo = introChoreographyAt(elapsed);
+      introChoreographyInto(elapsed, choreo);
       context.uniform3f(zonesUniform, choreo.sun, choreo.twilight, choreo.midnight);
       context.uniform4f(pulsesUniform, Math.max(choreo.shallowPulse, choreo.shallowFlare), Math.max(choreo.midnightPulse, choreo.midnightFlare), choreo.passage, choreo.radiance);
       context.uniform4f(finaleUniform, choreo.crescendo, choreo.handoffIris, choreo.zoneSweep, choreo.passagePhase);
+      context.uniform4f(sigAUniform, choreo.eclipsePath, choreo.eclipse, choreo.causticCollapse, choreo.causticReform);
+      context.uniform4f(sigBUniform, choreo.shockRadius, choreo.shock, choreo.flood, choreo.inhale);
+      context.uniform4f(burstUniform, choreo.burst, choreo.burstRise, choreo.eclipseDim, 0);
       context.drawArrays(context.TRIANGLES, 0, 3);
-      if (elapsed < introDurationMs / 1000) frame = requestAnimationFrame(render);
+      if (elapsed < totalSeconds) frame = requestAnimationFrame(render);
     }
 
-    resizeObserver = new ResizeObserver(resize);
+    // Size comes from the observer, never from per-frame layout reads.
+    resizeObserver = new ResizeObserver((entries) => {
+      const box = entries[entries.length - 1]?.contentRect;
+      if (!box) return;
+      cssWidth = box.width;
+      cssHeight = box.height;
+      applySize();
+    });
     resizeObserver.observe(canvas);
-    resize();
+    applySize();
     frame = requestAnimationFrame(render);
 
     return () => {
@@ -677,6 +860,7 @@ function OceanDepthCanvas({ onUnavailable, motionRef }: {
       canvas.removeEventListener('webglcontextlost', handleContextLost);
       if (context) {
         if (buffer) context.deleteBuffer(buffer);
+        if (noiseTexture) context.deleteTexture(noiseTexture);
         if (programInUse) context.deleteProgram(programInUse);
         // In development StrictMode intentionally remounts this effect on the
         // same canvas; forcing loss there would make the remount race context
@@ -817,10 +1001,20 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
     let index = 0;
     let focus = -1;
     let frame = 0;
-    let lastCamera = -0.18;
     let lastTick = start;
-    let cameraRate = 0;
     let renderedDepthMeters = -1;
+    const choreo = createIntroChoreography();
+    // Only touch inline styles when a value actually changes: every custom
+    // property written on the intro root invalidates style for its subtree.
+    const rootStyles = new Map<string, string>();
+    const shellStyles = new Map<string, string>();
+    const panelStyles = panels.map(() => new Map<string, string>());
+    const write = (target: HTMLElement, cache: Map<string, string>, name: string, value: string) => {
+      if (cache.get(name) === value) return;
+      cache.set(name, value);
+      target.style.setProperty(name, value);
+    };
+    const rateStep = 1 / 120;
 
     function tick(now: number) {
       if (!element) return;
@@ -828,10 +1022,10 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
       const elapsedSeconds = elapsedMs / 1000;
       const progress = elapsedMs / introDurationMs;
       const camera = introCameraAt(elapsedSeconds);
-      const dtSeconds = Math.max(0.012, Math.min(0.08, (now - lastTick) / 1000));
-      const instantaneousRate = (camera - lastCamera) / dtSeconds;
-      cameraRate = cameraRate * 0.78 + instantaneousRate * 0.22;
-      lastCamera = camera;
+      const dtSeconds = Math.max(0.001, Math.min(0.1, (now - lastTick) / 1000));
+      // Analytic camera velocity: identical at 30, 60 or 144 Hz.
+      const rateFrom = Math.max(0, elapsedSeconds - rateStep);
+      const cameraRate = (introCameraAt(elapsedSeconds + rateStep) - introCameraAt(rateFrom)) / (elapsedSeconds + rateStep - rateFrom);
       lastTick = now;
       inputImpulseRef.current *= Math.exp(-dtSeconds * 3.65);
       if (Math.abs(inputImpulseRef.current) < 0.004) inputImpulseRef.current = 0;
@@ -842,7 +1036,8 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
       const signedFlow = flowVelocity === 0 ? 0 : flowVelocity / Math.max(Math.abs(flowVelocity), 0.001);
       const currentY = Math.max(-18, Math.min(18, flowVelocity * 7.5));
       const currentTilt = Math.max(-2.2, Math.min(2.2, flowVelocity * 0.72));
-      const choreo = introChoreographyAt(elapsedSeconds);
+      introChoreographyInto(elapsedSeconds, choreo);
+      if ((element.dataset.introSignature ?? '') !== choreo.signature) element.dataset.introSignature = choreo.signature;
       const { immersion, crescendo, handoffBloom } = choreo;
       const sunZone = choreo.sun;
       const twilightZone = choreo.twilight;
@@ -857,47 +1052,48 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
         depthReading.textContent = `${depthMeters}M`;
         renderedDepthMeters = depthMeters;
       }
-      element.style.setProperty('--intro-progress', String(progress));
-      element.style.setProperty('--intro-depth-percent', `${(progress * 100).toFixed(2)}%`);
-      element.style.setProperty('--intro-immersion', immersion.toFixed(3));
-      element.style.setProperty('--zone-sunlight', sunZone.toFixed(3));
-      element.style.setProperty('--zone-twilight', twilightZone.toFixed(3));
-      element.style.setProperty('--zone-midnight', midnightZone.toFixed(3));
-      element.style.setProperty('--intro-flow-energy', energy.toFixed(3));
-      element.style.setProperty('--intro-flow-signed', signedFlow.toFixed(3));
-      element.style.setProperty('--intro-current-y', `${currentY.toFixed(2)}px`);
-      element.style.setProperty('--intro-current-tilt', `${currentTilt.toFixed(2)}deg`);
-      element.style.setProperty('--intro-streak-scale', (0.78 + energy * 1.9).toFixed(3));
-      element.style.setProperty('--intro-gauge-energy', (1 + energy * 0.38).toFixed(3));
-      element.style.setProperty('--intro-gauge-glow', `${(10 + energy * 18).toFixed(1)}px`);
-      element.style.setProperty('--intro-gauge-y', `${(currentY * 0.18).toFixed(2)}px`);
-      element.style.setProperty('--zone-transition-pulse', zoneTransitionPulse.toFixed(3));
-      element.style.setProperty('--zone-shallow-pulse', shallowTransition.toFixed(3));
-      element.style.setProperty('--zone-midnight-pulse', midnightTransition.toFixed(3));
-      element.style.setProperty('--intro-crescendo', crescendo.toFixed(3));
-      element.style.setProperty('--intro-handoff-bloom', handoffBloom.toFixed(3));
-      element.style.setProperty('--intro-passage', choreo.passage.toFixed(3));
-      element.style.setProperty('--intro-passage-phase', choreo.passagePhase.toFixed(3));
-      element.style.setProperty('--intro-radiance', choreo.radiance.toFixed(3));
-      element.style.setProperty('--zone-grade-sweep', choreo.zoneSweep.toFixed(3));
-      element.style.setProperty('--zone-shallow-flare', choreo.shallowFlare.toFixed(3));
-      element.style.setProperty('--zone-midnight-flare', choreo.midnightFlare.toFixed(3));
-      element.style.setProperty('--strata-near', `${choreo.strataNear.toFixed(2)}vh`);
-      element.style.setProperty('--strata-mid', `${choreo.strataMid.toFixed(2)}vh`);
-      element.style.setProperty('--strata-far', `${choreo.strataFar.toFixed(2)}vh`);
-      element.style.setProperty('--caustic-strength', (sunZone * 0.42 + twilightZone * 0.16 + shallowTransition * 0.18).toFixed(3));
-      element.style.setProperty('--current-opacity', (0.08 + energy * 0.64 + twilightZone * 0.05).toFixed(3));
+      write(element, rootStyles, '--intro-progress', String(progress));
+      write(element, rootStyles, '--intro-depth-percent', `${(progress * 100).toFixed(2)}%`);
+      write(element, rootStyles, '--intro-immersion', immersion.toFixed(3));
+      write(element, rootStyles, '--zone-sunlight', sunZone.toFixed(3));
+      write(element, rootStyles, '--zone-twilight', twilightZone.toFixed(3));
+      write(element, rootStyles, '--zone-midnight', midnightZone.toFixed(3));
+      write(element, rootStyles, '--intro-flow-energy', energy.toFixed(3));
+      write(element, rootStyles, '--intro-flow-signed', signedFlow.toFixed(3));
+      write(element, rootStyles, '--intro-current-y', `${currentY.toFixed(2)}px`);
+      write(element, rootStyles, '--intro-current-tilt', `${currentTilt.toFixed(2)}deg`);
+      write(element, rootStyles, '--intro-streak-scale', (0.78 + energy * 1.9).toFixed(3));
+      write(element, rootStyles, '--intro-gauge-energy', (1 + energy * 0.38).toFixed(3));
+      write(element, rootStyles, '--intro-gauge-glow', `${(10 + energy * 18).toFixed(1)}px`);
+      write(element, rootStyles, '--intro-gauge-y', `${(currentY * 0.18).toFixed(2)}px`);
+      write(element, rootStyles, '--zone-transition-pulse', zoneTransitionPulse.toFixed(3));
+      write(element, rootStyles, '--zone-shallow-pulse', shallowTransition.toFixed(3));
+      write(element, rootStyles, '--zone-midnight-pulse', midnightTransition.toFixed(3));
+      write(element, rootStyles, '--intro-crescendo', crescendo.toFixed(3));
+      write(element, rootStyles, '--intro-handoff-bloom', handoffBloom.toFixed(3));
+      write(element, rootStyles, '--intro-passage', choreo.passage.toFixed(3));
+      write(element, rootStyles, '--intro-passage-phase', choreo.passagePhase.toFixed(3));
+      write(element, rootStyles, '--intro-radiance', choreo.radiance.toFixed(3));
+      write(element, rootStyles, '--zone-grade-sweep', choreo.zoneSweep.toFixed(3));
+      write(element, rootStyles, '--zone-shallow-flare', choreo.shallowFlare.toFixed(3));
+      write(element, rootStyles, '--zone-midnight-flare', choreo.midnightFlare.toFixed(3));
+      write(element, rootStyles, '--strata-near', `${choreo.strataNear.toFixed(2)}vh`);
+      write(element, rootStyles, '--strata-mid', `${choreo.strataMid.toFixed(2)}vh`);
+      write(element, rootStyles, '--strata-far', `${choreo.strataFar.toFixed(2)}vh`);
+      write(element, rootStyles, '--caustic-strength', (sunZone * 0.42 + twilightZone * 0.16 + shallowTransition * 0.18).toFixed(3));
+      write(element, rootStyles, '--current-opacity', (0.08 + energy * 0.64 + twilightZone * 0.05).toFixed(3));
       element.toggleAttribute('data-intro-immersed', immersion > 0.72);
       element.toggleAttribute('data-intro-current', energy > 0.22);
-      shell?.style.setProperty('--intro-immersion', immersion.toFixed(3));
+      if (shell) write(shell, shellStyles, '--intro-immersion', immersion.toFixed(3));
       shell?.toggleAttribute('data-intro-immersed', immersion > 0.72);
       const instrumentIn = choreo.instrumentIn;
       const abyssGlow = choreo.abyssGlow;
       const instrumentOpacity = clamp01(Math.max(instrumentIn, abyssGlow * 0.28));
-      element.style.setProperty('--instrument-opacity', instrumentOpacity.toFixed(3));
-      element.style.setProperty('--instrument-scale', String((0.68 + instrumentIn * 0.32 + energy * 0.018).toFixed(3)));
-      element.style.setProperty('--abyss-glow', abyssGlow.toFixed(3));
-      for (const [panelIndex, panel] of panels.entries()) {
+      write(element, rootStyles, '--instrument-opacity', instrumentOpacity.toFixed(3));
+      write(element, rootStyles, '--instrument-scale', String((0.68 + instrumentIn * 0.32 + energy * 0.018).toFixed(3)));
+      write(element, rootStyles, '--abyss-glow', abyssGlow.toFixed(3));
+      for (let panelIndex = 0; panelIndex < panels.length; panelIndex += 1) {
+        const panel = panels[panelIndex];
         const z = panelIndex - camera;
         const ahead = z >= 0;
         const distance = Math.abs(z);
@@ -918,22 +1114,25 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
         const blur = isProjectStop ? 0 : Math.min(9, rawBlur);
         const brightness = ahead ? Math.max(isProjectStop ? 0.68 : 0.5, 1 - z * 0.18) : Math.max(0.68, 1 + z * 0.1);
         const layerMomentum = Math.max(-1.6, Math.min(1.6, flowVelocity));
-        panel.style.opacity = opacity.toFixed(3);
-        panel.style.setProperty('--stop-copy-opacity', copyLegibility.toFixed(2));
-        panel.style.setProperty('--copy-drift', `${(-z * 1.24 - layerMomentum * 0.52).toFixed(2)}vh`);
-        panel.style.setProperty('--copy-z', `${(54 + clarity * 46).toFixed(1)}px`);
-        panel.style.setProperty('--artifact-drift', `${(z * 2.58 + layerMomentum * 1.42).toFixed(2)}vh`);
-        panel.style.setProperty('--artifact-z', `${(-112 + clarity * 62).toFixed(1)}px`);
-        panel.style.setProperty('--depth-drift', `${(z * 0.72 + layerMomentum * 0.38).toFixed(2)}vh`);
-        panel.style.setProperty('--depth-z', `${(80 + clarity * 38).toFixed(1)}px`);
-        panel.style.setProperty('--rail-drift', `${(z * 3.72 + layerMomentum * 0.98).toFixed(2)}vh`);
-        panel.style.setProperty('--rail-z', `${(-52 + clarity * 30).toFixed(1)}px`);
-        panel.style.setProperty('--artifact-blur', `${(depthBlurEase(clarity) * 2.2).toFixed(2)}px`);
-        panel.style.setProperty('--stop-focus', clarity.toFixed(3));
-        panel.style.setProperty('--stop-energy', energy.toFixed(3));
-        panel.style.transform = `translate(-50%, -50%) translate3d(0, ${y.toFixed(2)}vh, ${zPx.toFixed(1)}px) rotateX(${(-z * 1.15).toFixed(2)}deg)`;
-        panel.style.filter = isProjectStop ? `brightness(${brightness.toFixed(3)})` : `blur(${blur.toFixed(2)}px) brightness(${brightness.toFixed(3)})`;
-        panel.style.visibility = 'visible';
+        write(panel, panelStyles[panelIndex], 'opacity', opacity.toFixed(3));
+        write(panel, panelStyles[panelIndex], '--stop-copy-opacity', copyLegibility.toFixed(2));
+        write(panel, panelStyles[panelIndex], '--copy-drift', `${(-z * 1.24 - layerMomentum * 0.52).toFixed(2)}vh`);
+        write(panel, panelStyles[panelIndex], '--copy-z', `${(54 + clarity * 46).toFixed(1)}px`);
+        write(panel, panelStyles[panelIndex], '--artifact-drift', `${(z * 2.58 + layerMomentum * 1.42).toFixed(2)}vh`);
+        write(panel, panelStyles[panelIndex], '--artifact-z', `${(-112 + clarity * 62).toFixed(1)}px`);
+        write(panel, panelStyles[panelIndex], '--depth-drift', `${(z * 0.72 + layerMomentum * 0.38).toFixed(2)}vh`);
+        write(panel, panelStyles[panelIndex], '--depth-z', `${(80 + clarity * 38).toFixed(1)}px`);
+        write(panel, panelStyles[panelIndex], '--rail-drift', `${(z * 3.72 + layerMomentum * 0.98).toFixed(2)}vh`);
+        write(panel, panelStyles[panelIndex], '--rail-z', `${(-52 + clarity * 30).toFixed(1)}px`);
+        write(panel, panelStyles[panelIndex], '--artifact-blur', `${(depthBlurEase(clarity) * 2.2).toFixed(2)}px`);
+        write(panel, panelStyles[panelIndex], '--stop-focus', clarity.toFixed(3));
+        write(panel, panelStyles[panelIndex], '--stop-energy', energy.toFixed(3));
+        write(panel, panelStyles[panelIndex], 'transform', `translate(-50%, -50%) translate3d(0, ${y.toFixed(2)}vh, ${zPx.toFixed(1)}px) rotateX(${(-z * 1.15).toFixed(2)}deg)`);
+        write(panel, panelStyles[panelIndex], 'filter', isProjectStop ? `brightness(${brightness.toFixed(3)})` : `blur(${blur.toFixed(2)}px) brightness(${brightness.toFixed(3)})`);
+        // Invisible panels skip paint entirely; faint ones drop their backdrop blur.
+        write(panel, panelStyles[panelIndex], 'visibility', opacity < 0.004 ? 'hidden' : 'visible');
+        const far = opacity < 0.2;
+        if (panel.hasAttribute('data-depth-far') !== far) panel.toggleAttribute('data-depth-far', far);
       }
       const next = introScenes.findIndex(({ end }) => elapsedMs < end * 1000);
       if (next !== -1 && next !== index) {

@@ -3138,3 +3138,9 @@
   .intro-passage-strata,
   .intro-passage-surge { display: none; }
 }
+
+/* Faint depth panels (opacity < .2) drop backdrop blur: each one re-blurs the animated water every frame. */
+.intro-cinema--ocean [data-depth-panel][data-depth-far],
+.intro-cinema--ocean [data-depth-panel][data-depth-far] * {
+  backdrop-filter: none !important;
+}

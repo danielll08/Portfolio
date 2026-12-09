@@ -8,18 +8,18 @@ function smooth01(value) {
 }
 
 // Mirrors src/components/intro-timeline.ts: each zone crossing is a 2s blend centred on
-// the camera glide into Reel Desk (9.21s) and PaintCode Finder (14.91s) of the 21.6s intro.
-const introSeconds = 21.6;
+// the camera glide into Reel Desk (7.76s) and PaintCode Finder (12.26s) of the 17.8s intro.
+const introSeconds = 17.8;
 export function expectedDepthZoneWeights(progress) {
   const seconds = progress * introSeconds;
-  const midnight = smooth01((seconds - 13.91) / 2);
-  const sunlight = 1 - smooth01((seconds - 8.21) / 2);
-  const twilight = smooth01((seconds - 8.21) / 2) * (1 - midnight);
+  const midnight = smooth01((seconds - 11.26) / 2);
+  const sunlight = 1 - smooth01((seconds - 6.76) / 2);
+  const twilight = smooth01((seconds - 6.76) / 2) * (1 - midnight);
   return {
     sunlight,
     twilight,
     midnight,
-    abyssGlow: smooth01((seconds - 13.51) / 2.6),
+    abyssGlow: smooth01((seconds - 10.86) / 2.6),
   };
 }
 
