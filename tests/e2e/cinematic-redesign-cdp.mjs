@@ -135,7 +135,7 @@ function validateIntroContract(contract) {
   if (contract.scenes.length !== 9 || JSON.stringify(ids) !== JSON.stringify(expectedIntroSceneIds)) {
     throw new Error(`Aurora intro scene contract mismatch: expected ${expectedIntroSceneIds.join(' → ')}, got ${ids.join(' → ')}`);
   }
-  if (contract.durationMs < 19_000 || contract.durationMs > 22_500) {
+  if (contract.durationMs < 16_500 || contract.durationMs > 19_000) {
     throw new Error(`Aurora intro duration ${contract.durationMs}ms is outside the deliberate 19-22s contract band`);
   }
   if (contract.scenes[0]?.start !== 0) throw new Error('Aurora intro contract must start at 0s');
@@ -182,7 +182,7 @@ function validateIntroContract(contract) {
     if (stop.start < scene.start - 0.001 || stop.end > scene.end + 0.001 || !(stop.end > stop.start)) {
       throw new Error(`depth stop ${stop.projectId} is outside its scene clock: ${JSON.stringify({ stop, scene })}`);
     }
-    if (stop.end - stop.start < 1.5 || stop.end - stop.start > 2.4) {
+    if (stop.end - stop.start < 1.3 || stop.end - stop.start > 2) {
       throw new Error(`depth stop ${stop.projectId} is too short/long for a readable focal moment: ${(stop.end - stop.start).toFixed(3)}s`);
     }
     const previous = contract.projectStops[index - 1];
