@@ -1103,11 +1103,13 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
         const isProjectStop = panel.hasAttribute('data-project-stop');
         let opacity = clamp01(1 - distance * (isProjectStop ? 1.36 : 1.62));
         let copyLegibility = 1;
-        if (isProjectStop && camera >= firstProjectPanel - 0.15 && camera <= lastProjectPanel + 0.15) {
+        if (isProjectStop) {
           const nearestProjectPanel = Math.max(firstProjectPanel, Math.min(lastProjectPanel, Math.round(camera)));
           const isNearestProject = panelIndex === nearestProjectPanel;
-          opacity = isNearestProject ? Math.max(opacity, 0.84 - Math.min(distance, 1) * 0.05) : Math.min(opacity, 0.1);
           copyLegibility = isNearestProject ? 1 : 0;
+          if (camera >= firstProjectPanel - 0.15 && camera <= lastProjectPanel + 0.15) {
+            opacity = isNearestProject ? Math.max(opacity, 0.84 - Math.min(distance, 1) * 0.05) : Math.min(opacity, 0.1);
+          }
         }
         // Depth haze only softens panels that are already fading; any panel bright enough to read stays crisp mid-glide.
         const rawBlur = Math.pow(Math.max(0, distance - 0.3), 1.45) * (ahead ? 6 : 9);
@@ -1129,8 +1131,8 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
         write(panel, panelStyles[panelIndex], '--stop-energy', energy.toFixed(3));
         write(panel, panelStyles[panelIndex], 'transform', `translate(-50%, -50%) translate3d(0, ${y.toFixed(2)}vh, ${zPx.toFixed(1)}px) rotateX(${(-z * 1.15).toFixed(2)}deg)`);
         write(panel, panelStyles[panelIndex], 'filter', isProjectStop ? `brightness(${brightness.toFixed(3)})` : `blur(${blur.toFixed(2)}px) brightness(${brightness.toFixed(3)})`);
-        // Invisible panels skip paint entirely; faint ones drop their backdrop blur.
-        write(panel, panelStyles[panelIndex], 'visibility', opacity < 0.004 ? 'hidden' : 'visible');
+        write(panel, panelStyles[panelIndex], 'visibility', 'visible');
+        // Faint panels drop their backdrop blur, the costliest compositor effect.
         const far = opacity < 0.2;
         if (panel.hasAttribute('data-depth-far') !== far) panel.toggleAttribute('data-depth-far', far);
       }

@@ -136,7 +136,7 @@ function validateIntroContract(contract) {
     throw new Error(`Aurora intro scene contract mismatch: expected ${expectedIntroSceneIds.join(' → ')}, got ${ids.join(' → ')}`);
   }
   if (contract.durationMs < 16_500 || contract.durationMs > 19_000) {
-    throw new Error(`Aurora intro duration ${contract.durationMs}ms is outside the deliberate 19-22s contract band`);
+    throw new Error(`Aurora intro duration ${contract.durationMs}ms is outside the deliberate 17-18s contract band`);
   }
   if (contract.scenes[0]?.start !== 0) throw new Error('Aurora intro contract must start at 0s');
   for (let index = 0; index < contract.scenes.length; index += 1) {
