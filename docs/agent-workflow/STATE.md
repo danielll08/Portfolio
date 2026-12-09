@@ -319,3 +319,5 @@ User sequencing: "sau khi làm intro thì làm tiếp mấy cái bên trong gi�
 - No copied Phong assets or implementation may ship. Similarity must come from independently implemented layout, pacing, typography, color and interaction patterns.
 - 3D/canvas effects must remain within the weak-laptop budget: reduced-motion/no-WebGL fallback, capped DPR, no heavy postprocessing.
 - Heavy checks still serialize through `~/.cache/orca-heavy-check.lock`; measure RAM first and keep temporary profiles under `.tmp/`.
+
+- 09/12: user: "sao không sài ultra luôn" — default model đổi sang swe-2-1-max-lightning (Ultrafast Max, per-token đã được user cho phép) trong ~/.config/devin/config.json; intro session hiện tại đã switch qua --model khi resume; mọi session cloud sau này mặc định Ultrafast Max.
