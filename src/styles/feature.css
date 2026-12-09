@@ -65,10 +65,9 @@
 .feature-plane {
   position: absolute;
   inset: 3% 4% 14% 7%;
-  border: 1px solid #6fc8ff4a;
   transform: skewY(-3deg);
   background: repeating-linear-gradient(0deg, transparent 0 39px, #6fc8ff13 40px 41px);
-  mask-image: linear-gradient(130deg, #000, #000 40%, transparent 88%);
+  mask-image: radial-gradient(closest-side, #000 28%, transparent);
 }
 
 .feature-stage::before {
@@ -2334,7 +2333,7 @@
 .feature-panel .feature-artifact-motion .artifact-window {
   height: auto;
   aspect-ratio: var(--capture-aspect, 16 / 10);
-  max-height: calc(100svh - var(--film-bar) * 2 - 96px);
+  max-height: calc(100svh - var(--film-bar) * 2 - 62px);
 }
 
 .feature-panel .artifact-window > .artifact-realshot {
@@ -2349,6 +2348,7 @@
   height: 100%;
   min-height: 0;
   object-fit: cover;
+  object-position: 50% 0;
   object-position: 50% 0%;
   transform-origin: 50% 0%;
   animation-name: feature-capture-drift;
@@ -2376,3 +2376,26 @@
 
 /* Title and capture travel past the stage box; the panel (overflow: clip, padded) is the clipping edge. */
 .feature-panel .feature-stage { overflow: visible; }
+
+/* Feature panels read as lit depth, not as an outlined box: no 1px frame around the stage;
+   the accent arrives as a top light and an ambient glow. */
+.feature-panel,
+.feature-panel[data-active] {
+  border-color: transparent;
+}
+
+.feature-panel {
+  box-shadow:
+    0 34px 95px rgb(0 0 0 / 0.34),
+    0 8px 28px rgb(0 0 0 / 0.24),
+    inset 0 1px 0 color-mix(in srgb, var(--panel-accent) 18%, transparent),
+    inset 0 -28px 70px rgb(0 5 13 / 0.16);
+}
+
+.feature-panel[data-active] {
+  box-shadow:
+    0 34px 95px rgb(0 0 0 / 0.34),
+    0 0 46px color-mix(in srgb, var(--panel-accent) 10%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--panel-accent) 30%, transparent),
+    inset 0 -28px 70px rgb(0 5 13 / 0.16);
+}
