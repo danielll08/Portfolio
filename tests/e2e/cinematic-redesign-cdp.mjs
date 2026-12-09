@@ -5079,7 +5079,7 @@ async function testEnglishIntroBuilderStatement(cdp, results, label) {
       cdp,
       `document.querySelector('[data-intro-scene]')?.getAttribute('data-intro-scene') === 'handoff'`,
       'English intro handoff scene',
-      16500,
+      introContract.durationMs + 1700,
     );
     const state = await evaluate(cdp, `(() => ({
       lang: document.documentElement.lang,
