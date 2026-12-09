@@ -3746,6 +3746,9 @@ html {
 
   .film-chapter--systems .system-archive__console {
     padding-bottom: 6px;
+  }
+}
+
 /* Archive luminous telemetry enrichment: ambient caustic field, depth ticks, active sonar pulse & detail meniscus. */
 .system-archive {
   --archive-scene-caustic-x: 0%;
