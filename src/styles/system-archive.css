@@ -3746,5 +3746,126 @@ html {
 
   .film-chapter--systems .system-archive__console {
     padding-bottom: 6px;
+/* Archive luminous telemetry enrichment: ambient caustic field, depth ticks, active sonar pulse & detail meniscus. */
+.system-archive {
+  --archive-scene-caustic-x: 0%;
+  --archive-scene-shimmer-y: 0px;
+  position: relative;
+  isolation: isolate;
+}
+
+.system-archive__frame {
+  position: relative;
+  z-index: 1;
+}
+
+.system-archive__atmosphere {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: calc(0.32 + var(--archive-scene-glow, 0.56) * 0.68);
+}
+
+.system-archive__atmosphere i,
+.system-archive__atmosphere b {
+  position: absolute;
+  pointer-events: none;
+}
+
+.system-archive__atmosphere i:nth-child(1) {
+  inset: -14% -10%;
+  background:
+    radial-gradient(ellipse at 18% 22%, rgb(111 200 255 / 0.12), transparent 46%),
+    radial-gradient(ellipse at 82% 76%, rgb(72 150 255 / 0.11), transparent 48%),
+    repeating-linear-gradient(
+      114deg,
+      transparent 0 64px,
+      rgb(111 200 255 / 0.036) 68px 72px,
+      transparent 76px 156px
+    );
+  mix-blend-mode: screen;
+  filter: blur(2px);
+  transform: translate3d(var(--archive-scene-caustic-x), 0, 0);
+  animation: archive-caustic-drift 20s ease-in-out infinite alternate;
+}
+
+.system-archive__atmosphere i:nth-child(2) {
+  inset: 0;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      transparent 0 26px,
+      rgb(111 200 255 / 0.065) 27px,
+      transparent 28px 54px
+    );
+  mask-image: linear-gradient(90deg, #000 0%, transparent 11%, transparent 89%, #000 100%);
+  opacity: calc(0.32 + var(--archive-scene-enter, 1) * 0.42);
+}
+
+.system-archive__atmosphere i:nth-child(3) {
+  left: -6%;
+  right: -6%;
+  top: 48%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgb(111 200 255 / 0.16) 24%, rgb(231 245 255 / 0.3) 50%, rgb(111 200 255 / 0.16) 76%, transparent);
+  box-shadow: 0 0 24px rgb(111 200 255 / 0.24);
+  mix-blend-mode: screen;
+  opacity: calc(0.18 + var(--archive-scene-speed, 0) * 0.62 + var(--archive-scene-focus, 1) * 0.16);
+  transform: translate3d(0, var(--archive-scene-shimmer-y), 0);
+}
+
+.system-archive__atmosphere b {
+  left: 12%;
+  right: 12%;
+  bottom: 2%;
+  height: 220px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 80%, rgb(111 200 255 / 0.14), rgb(47 123 255 / 0.06) 44%, transparent 72%);
+  filter: blur(18px);
+  mix-blend-mode: screen;
+  opacity: calc(0.28 + var(--archive-scene-detail-open, 1) * 0.56);
+}
+
+@keyframes archive-caustic-drift {
+  0% { transform: translate3d(calc(var(--archive-scene-caustic-x) - 2%), -1%, 0); }
+  100% { transform: translate3d(calc(var(--archive-scene-caustic-x) + 2%), 1.5%, 0); }
+}
+
+.archive-row[aria-selected="true"] .archive-row__signal {
+  position: relative;
+}
+
+.archive-row[aria-selected="true"] .archive-row__signal::after {
+  position: absolute;
+  inset: -6px;
+  content: '';
+  border: 1px solid rgb(111 200 255 / 0.45);
+  border-radius: 50%;
+  pointer-events: none;
+  animation: archive-signal-sonar 2.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+@keyframes archive-signal-sonar {
+  0% { opacity: 0.72; transform: scale(0.55); }
+  100% { opacity: 0; transform: scale(1.95); }
+}
+
+.system-archive__detail {
+  box-shadow:
+    inset 0 1px 0 rgb(231 245 255 / 0.14),
+    0 24px 64px rgb(0 0 0 / 0.42),
+    0 0 36px rgb(111 200 255 / 0.09);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .system-archive__atmosphere i,
+  .archive-row[aria-selected="true"] .archive-row__signal::after {
+    animation: none !important;
+  }
+
+  .system-archive__atmosphere {
+    opacity: 0.22 !important;
   }
 }

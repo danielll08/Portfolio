@@ -154,6 +154,8 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
       '--archive-scene-scan-x': `${(-24 + enter * 142).toFixed(2)}%`,
       '--archive-scene-scan-opacity': cssNumber(clamp01(0.06 + enter * 0.42 + speed * 0.18)),
       '--archive-scene-glow': cssNumber(clamp01(0.24 + focus * 0.48 + speed * 0.18)),
+      '--archive-scene-caustic-x': `${(-12 + enter * 24 + velocity * 4.5).toFixed(2)}%`,
+      '--archive-scene-shimmer-y': cssPx((enter - 0.5) * 38 + momentum * 9),
     });
 
     section.querySelectorAll<HTMLElement>('.archive-row').forEach((row, index) => {
@@ -209,6 +211,9 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
 
   return (
     <section className="system-archive" id="system-archive" aria-labelledby={`${idPrefix}-title`}>
+      <div className="system-archive__atmosphere" aria-hidden="true">
+        <i /><i /><i /><b />
+      </div>
       <div className="system-archive__frame" data-motion-panel="archive">
         <header className="system-archive__header" data-motion-item="copy">
           <div className="system-archive__heading-copy">

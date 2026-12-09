@@ -23,7 +23,18 @@ function motes(count: number, salt: number) {
 }
 
 const snow = motes(44, 4.7);
+const fineSilt = motes(32, 19.3);
 const embers = motes(22, 11.2);
+const bokeh = Array.from({ length: 12 }, (_, index) => ({
+  x: 4 + unit(index + 1, 27.4) * 92,
+  y: 6 + unit(index + 1, 29.8) * 88,
+  size: 5.5 + unit(index + 1, 32.1) * 9.5,
+  alpha: 0.14 + unit(index + 1, 34.7) * 0.28,
+  duration: 16 + unit(index + 1, 37.2) * 14,
+  delay: -unit(index + 1, 39.6) * 24,
+  drift: -4.5 + unit(index + 1, 41.9) * 9,
+  blur: 2.2 + unit(index + 1, 44.3) * 3.4,
+}));
 const oceanChapterIds = ['hero', 'project-index', 'project-feature', 'automation', 'systems', 'contact'] as const;
 const oceanDepthStops = [0.16, 0.31, 0.47, 0.62, 0.78, 0.94] as const;
 
@@ -36,6 +47,19 @@ function moteStyle(mote: (typeof snow)[number]): CSSProperties {
     '--mote-duration': `${mote.duration}s`,
     '--mote-delay': `${mote.delay}s`,
     '--mote-drift': `${mote.drift}vw`,
+  } as CSSProperties;
+}
+
+function bokehStyle(mote: (typeof bokeh)[number]): CSSProperties {
+  return {
+    '--mote-x': `${mote.x}%`,
+    '--mote-y': `${mote.y}%`,
+    '--mote-size': `${mote.size}px`,
+    '--mote-alpha': String(mote.alpha),
+    '--mote-duration': `${mote.duration}s`,
+    '--mote-delay': `${mote.delay}s`,
+    '--mote-drift': `${mote.drift}vw`,
+    '--mote-blur': `${mote.blur.toFixed(1)}px`,
   } as CSSProperties;
 }
 
@@ -69,12 +93,19 @@ export function InteriorOcean() {
     const depth = waterFloat(clamp01(chapterDepth * 0.78 + globalDepth * 0.22));
     const velocity = sceneVelocity(frame, 1.9);
     const speed = sceneSpeed(frame, 1.9);
-    const rayLight = clamp01(0.9 - depth * 0.58 + speed * 0.1);
-    const causticLight = clamp01(0.5 - depth * 0.36 + speed * 0.06);
-    const snowDensity = clamp01(0.48 + depth * 0.52 + speed * 0.1);
-    const biolumeDensity = clamp01(0.16 + depth * 0.78 + speed * 0.14);
-    const hazeDensity = clamp01(0.26 + depth * 0.56);
-    const currentEnergy = clamp01(0.3 + speed * 0.58 + depth * 0.24);
+    const rayLight = clamp01(0.92 - depth * 0.52 + speed * 0.14);
+    const causticLight = clamp01(0.58 - depth * 0.32 + speed * 0.12);
+    const snowDensity = clamp01(0.56 + depth * 0.44 + speed * 0.12);
+    const biolumeDensity = clamp01(0.26 + depth * 0.72 + speed * 0.16);
+    const hazeDensity = clamp01(0.28 + depth * 0.54);
+    const currentEnergy = clamp01(0.36 + speed * 0.58 + depth * 0.22);
+    let zoneBloom = 0;
+    for (let i = 1; i < oceanDepthStops.length - 1; i += 1) {
+      const dist = (depth - oceanDepthStops[i]) / 0.065;
+      zoneBloom = Math.max(zoneBloom, Math.exp(-dist * dist));
+    }
+    const bloomOpacity = clamp01(zoneBloom * (0.48 + speed * 0.36) + speed * 0.14);
+    const shimmerOpacity = clamp01(0.14 + speed * 0.58 + zoneBloom * 0.24);
 
     setSceneVars(root, {
       '--ocean-depth': cssNumber(depth),
@@ -91,11 +122,15 @@ export function InteriorOcean() {
       '--ocean-current-shift-inverse': cssPx(velocity * -42),
       '--ocean-ray-shift': cssPx(velocity * -22),
       '--ocean-snow-shift': cssPx(velocity * 34),
+      '--ocean-silt-shift': cssPx(velocity * 16),
+      '--ocean-bokeh-shift': cssPx(velocity * 58),
       '--ocean-falloff': cssNumber(clamp01(0.34 + depth * 0.62)),
       '--ocean-ray-scale': cssNumber(1.06 - depth * 0.12, 4),
       '--ocean-haze-blur': cssPx(depth * 3.4),
       '--ocean-snow-scale': cssNumber(0.9 + depth * 0.32, 4),
       '--ocean-depth-gradient': cssNumber(clamp01(0.18 + depth * 0.82)),
+      '--ocean-zone-bloom': cssNumber(bloomOpacity),
+      '--ocean-shimmer-opacity': cssNumber(shimmerOpacity),
     });
   }, []);
 
@@ -106,11 +141,16 @@ export function InteriorOcean() {
       <div className="interior-ocean__depth" />
       <div className="interior-ocean__pressure" />
       <div className="interior-ocean__falloff"><i /><i /></div>
-      <div className="interior-ocean__rays"><i /><i /><i /></div>
-      <div className="interior-ocean__caustics"><i /><i /></div>
+      <div className="interior-ocean__rays"><i /><i /><i /><i /><i /></div>
+      <div className="interior-ocean__caustics"><i /><i /><i /></div>
+      <div className="interior-ocean__bloom"><i /><i /></div>
       <div className="interior-ocean__current"><i /><i /><i /></div>
+      <div className="interior-ocean__shimmer"><i /><i /></div>
+      <div className="interior-ocean__silt">{fineSilt.map((mote, index) => <i key={index} style={moteStyle(mote)} />)}</div>
       <div className="interior-ocean__snow">{snow.map((mote, index) => <i key={index} style={moteStyle(mote)} />)}</div>
       <div className="interior-ocean__biolume">{embers.map((mote, index) => <i key={index} style={moteStyle(mote)} />)}</div>
+      <div className="interior-ocean__bokeh">{bokeh.map((mote, index) => <i key={index} style={bokehStyle(mote)} />)}</div>
+      <div className="interior-ocean__grain" />
     </div>
   );
 }
