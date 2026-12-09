@@ -382,7 +382,7 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
         const exitShift = Math.max(0, Math.min(window.innerHeight * 0.26, copyRoom, (window.innerHeight - heroRect.bottom) * 0.52));
         const exitProgress = Math.max(0, Math.min(1, exitShift / Math.max(1, window.innerHeight * 0.26)));
         heroNode.style.setProperty('--hero-exit-y', `${exitShift.toFixed(2)}px`);
-        heroNode.style.setProperty('--hero-exit-scale', (1 - exitProgress * 0.065).toFixed(4));
+        heroNode.style.setProperty('--hero-exit-scale', (1 - exitProgress * 0.04).toFixed(4));
         heroNode.style.setProperty('--hero-exit-opacity', (1 - exitProgress * 0.42).toFixed(3));
         heroNode.style.setProperty('--hero-exit-blur', `${(exitProgress * 3.8).toFixed(2)}px`);
         heroNode.style.setProperty('--hero-instrument-opacity', (1 - exitProgress * 0.3).toFixed(3));
