@@ -2508,7 +2508,7 @@
     width: 100% !important;
     height: auto !important;
     max-height: none !important;
-    aspect-ratio: 16 / 10 !important;
+    aspect-ratio: var(--capture-aspect, 16 / 10) !important;
   }
   .feature-panel .feature-artifact-motion .artifact-window > .artifact-realshot,
   .feature-panel .feature-artifact-motion .artifact-window img {
@@ -2562,7 +2562,7 @@
   }
 
   .feature-panel .feature-artifact-motion .artifact-window {
-    aspect-ratio: 16 / 9 !important;
+    aspect-ratio: var(--capture-aspect, 16 / 9) !important;
   }
 
   .visual-caption {
@@ -3048,9 +3048,12 @@
 
 /* No more box around the artifact: the figure loses its fill, border and
    padding inside feature panels — the capture is the object, not a frame
-   around the object. */
+   around the object. (The even-panel path is needed too: the legacy mobile
+   rule carried a higher-specificity even-panel padding that otherwise
+   survived only on even panels, narrowing their captures by 8px.) */
 .feature-panel .aurora-artifact,
-.feature-panel .feature-stage .aurora-artifact {
+.feature-panel .feature-stage .aurora-artifact,
+.feature-sequence > li:nth-child(even) .feature-panel .feature-stage .aurora-artifact {
   padding: 0;
   border: 0;
   background: none;
@@ -3199,7 +3202,7 @@
   }
 
   .feature-panel .feature-artifact-motion {
-    width: 94% !important;
+    width: 88% !important;
     margin-inline: auto;
     justify-self: center !important;
   }
@@ -3224,6 +3227,129 @@
     right: 10%;
     top: calc(100% - 28px);
     height: 42px;
+  }
+
+  /* —— H2. HUD-clear compression (round 7 fix) ————————————————————
+     With the capture's own aspect ratio honoured (DuoSync reads 1.347 tall
+     instead of the forced 16/9), the stacked panel grew past the point where
+     its machine band and action can clear the fixed bottom HUD at centred
+     reading positions. The composition is compressed rhythm-only: tighter
+     row gaps and padding, a single-line caption, slightly denser copy
+     leading, a slimmer machine ledger whose three cards fit the width
+     instead of hiding 66px in an invisible horizontal scroll, and a capture
+     at 88% of the lane. No content is removed. */
+  .feature-panel {
+    row-gap: clamp(6px, 0.8svh, 8px);
+    padding-block: clamp(12px, 1.5svh, 16px);
+  }
+
+  .feature-panel .feature-stage,
+  .feature-sequence > li:nth-child(even) .feature-panel .feature-stage {
+    gap: 5px;
+    /* The capture drifts vertically with the scroll-linked water motion
+       (measured excursions reach ~6px above the stage box at some scroll
+       phases). The editorial header is meant to overlap nothing, so the
+       lane keeps a separation floor the drift cannot cross. */
+    margin-top: 7px;
+  }
+
+  /* The caption returns to one quiet row — the two notes fit the measure at
+     phone width, so the second line was buying nothing but height. The full
+     path is needed: the legacy stage-scoped caption rule carries .65rem
+     type and 8px of padding that the unqualified selector cannot override. */
+  .feature-panel .feature-stage .visual-caption {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 8px;
+    margin-top: 2px;
+    padding: 2px 2px 0;
+    font-size: 0.5rem;
+    line-height: 1.3;
+  }
+
+  .feature-panel .feature-stage .visual-caption > span {
+    min-width: 0;
+    flex: 0 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .feature-panel .feature-copy {
+    gap: clamp(6px, 0.8svh, 8px);
+  }
+
+  .feature-panel .feature-copy p {
+    line-height: 1.46;
+  }
+
+  .feature-panel .feature-copy .feature-hook {
+    line-height: 1.34;
+  }
+
+  .feature-panel .feature-copy .feature-detail-copy {
+    line-height: 1.42;
+  }
+
+  .feature-panel .feature-readout {
+    gap: 4px 8px;
+  }
+
+  .feature-tech-tags {
+    gap: 2px;
+  }
+
+  .feature-tech-tags > span {
+    min-height: 16px;
+    padding: 0 4px;
+  }
+
+  .feature-machine-band {
+    gap: 6px;
+    padding-top: 7px;
+  }
+
+  /* The aurora grid's single auto column sized itself to the capture's
+     max-content, which the aspect-ratio/percentage cycle inflated well past
+     the lane (capture boxes measured 301-359px wide inside a 290px lane,
+     overflowing into the copy measure and inflating every capture height).
+     Pinning the track to the lane width makes the capture width — and so the
+     capture height under its honoured source ratio — deterministic. */
+  .feature-panel .aurora-artifact {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .feature-panel .artifact-float {
+    width: 100%;
+  }
+
+  /* All three ledger cards fit the width — no hidden horizontal scroll.
+     Cards stay typographically calm at the narrower measure: short words,
+     dense but even leading. */
+  .feature-panel .feature-machine-band .feature-machine-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+    overflow-x: visible;
+  }
+
+  .feature-panel .feature-machine-strip li {
+    padding: 4px 5px;
+    gap: 1px;
+  }
+
+  .feature-panel .feature-machine-strip span {
+    font-size: 0.42rem;
+    line-height: 1.1;
+  }
+
+  .feature-panel .feature-machine-strip strong {
+    font-size: 0.52rem;
+    line-height: 1.15;
+  }
+
+  .feature-panel .feature-machine-strip small {
+    font-size: 0.45rem;
+    line-height: 1.18;
   }
 }
 
