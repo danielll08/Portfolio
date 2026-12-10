@@ -1,0 +1,25 @@
+/* Signature fish-school transition layer. The canvas sits above the ocean/noise
+   and project surfaces, but below the film cut, sticky controls and HUD chrome. */
+.fish-school-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  opacity: 0.94;
+  contain: strict;
+}
+
+@media (max-width: 720px) {
+  .fish-school-canvas {
+    opacity: 0.86;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fish-school-canvas {
+    display: none;
+  }
+}

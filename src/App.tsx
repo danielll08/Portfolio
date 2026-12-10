@@ -7,6 +7,7 @@ import { AutomationObservatory, automationSystemPanelId, scrollToAutomationSyste
 import { ProjectDialog, ProjectFeature, ProjectIndex, orderLabel, projectFeaturePanelId, scrollToProjectFeaturePanel } from './components/CinematicProjects';
 import { OrbitalCursor } from './components/OrbitalCursor';
 import { InteriorOcean } from './components/InteriorOcean';
+import { FishSchool } from './components/FishSchool';
 import { LanguageToggle } from './components/LanguageToggle';
 import { SceneErrorBoundary } from './components/SceneErrorBoundary';
 import { StaticExhibition } from './components/StaticExhibition';
@@ -38,6 +39,8 @@ const heroSnow = Array.from({ length: 28 }, (_, index) => ({
   delay: -(index * 1.13),
   alpha: 0.18 + (index % 5) * 0.08,
 }));
+
+const fishSchoolProjectIds = projects.map((project) => project.id);
 
 function Chapter({ id, title, children }: { id: CinematicChapterId; title: string; children: ReactNode }) {
   return (
@@ -436,6 +439,7 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
     <div data-cinematic-shell data-active-chapter={cinematicChapters[currentChapter].id} data-booting={showBoot ? '' : undefined} className="cinematic-shell" style={auroraColors}>
       <div key={currentChapter} className="film-cut" aria-hidden="true" />
       <InteriorOcean />
+      <FishSchool projectIds={fishSchoolProjectIds} />
       <OrbitalCursor />
       <FilmHud chapter={cinematicChapters[currentChapter]} progress={progress} booting={showBoot} onSkip={skipIntro} onNavigate={navigateFromMenu} />
       <ChapterRail currentChapter={currentChapter} progress={progress} booting={showBoot} onNavigate={navigateFromMenu} />
