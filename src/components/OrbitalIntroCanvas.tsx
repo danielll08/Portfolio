@@ -885,9 +885,11 @@ function ProjectGlimpse({ project }: { project: ProjectContent }) {
   if (!project.visualAsset) {
     return <div className="intro-project-procedural"><ProjectArt project={project} /></div>;
   }
+  const captureStyle = {
+    '--capture-aspect': `${project.visualAsset.width} / ${project.visualAsset.height}`,
+  } as CSSProperties;
   return (
-    <div className="intro-project-capture">
-      <div className="intro-project-capture__chrome" aria-hidden="true"><i /><i /><i /><span>{project.shortName.toLowerCase()} / capture</span></div>
+    <div className="intro-project-capture" style={captureStyle}>
       <img src={project.visualAsset.src} width={project.visualAsset.width} height={project.visualAsset.height} alt="" loading="eager" decoding="async" />
       <span className="intro-capture-volume intro-capture-volume--sun" aria-hidden="true" />
       <span className="intro-capture-volume intro-capture-volume--twilight" aria-hidden="true" />
@@ -910,6 +912,9 @@ function ProjectDepthStop({ project, stopIndex, focusIndex }: {
   return (
     <div className="intro-project-stop">
       <div className="intro-stop-lightfield" aria-hidden="true"><i /><i /><i /></div>
+      <span className="intro-stop-caustics" aria-hidden="true" />
+      <span className="intro-stop-particles intro-stop-particles--behind" aria-hidden="true" />
+      <span className="intro-project-signature" aria-hidden="true"><i /><i /><i /><b /></span>
       <span className="intro-project-zonewash intro-project-zonewash--twilight" aria-hidden="true" />
       <span className="intro-project-zonewash intro-project-zonewash--midnight" aria-hidden="true" />
       <div className="intro-project-depth film-mono" aria-hidden="true">
@@ -917,15 +922,16 @@ function ProjectDepthStop({ project, stopIndex, focusIndex }: {
         <span>{copy.intro.depthStop} · {depthMeters}M</span>
       </div>
       <div className="intro-project-copy">
-        <span className="film-mono">{project.technologies.slice(0, 3).join(' / ')}</span>
-        <h3>{project.name}</h3>
+        <h3 data-text={project.name}><span>{project.name}</span></h3>
         <p>{localize(project.hook)}</p>
+        <span className="intro-project-tech film-mono">{project.technologies.slice(0, 3).join(' / ')}</span>
         <p className="intro-project-chain film-mono">{project.machine.map((step) => localize(step.title)).join(' → ')}</p>
       </div>
       <div className="intro-project-artifact">
         <ProjectGlimpse project={project} />
         <span className="intro-project-glimpse-label film-mono">{project.visualAsset ? copy.intro.glimpseReal : copy.intro.glimpseSimulated}</span>
       </div>
+      <span className="intro-stop-particles intro-stop-particles--front" aria-hidden="true" />
       <ol className="intro-reel-index" aria-hidden="true">
         {projects.map((item, index) => (
           <li key={item.id} data-active={index === focusIndex || index === focusIndex - 1 ? '' : undefined} data-current={index === focusIndex ? '' : undefined}>{item.name}</li>
@@ -1059,6 +1065,8 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
       write(element, rootStyles, '--zone-twilight', twilightZone.toFixed(3));
       write(element, rootStyles, '--zone-midnight', midnightZone.toFixed(3));
       write(element, rootStyles, '--intro-flow-energy', energy.toFixed(3));
+      // Legacy depth-material layers read the shorter alias; keep it in sync without a second state source.
+      write(element, rootStyles, '--intro-energy', energy.toFixed(3));
       write(element, rootStyles, '--intro-flow-signed', signedFlow.toFixed(3));
       write(element, rootStyles, '--intro-current-y', `${currentY.toFixed(2)}px`);
       write(element, rootStyles, '--intro-current-tilt', `${currentTilt.toFixed(2)}deg`);
@@ -1119,13 +1127,19 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
         write(panel, panelStyles[panelIndex], 'opacity', opacity.toFixed(3));
         write(panel, panelStyles[panelIndex], '--stop-copy-opacity', copyLegibility.toFixed(2));
         write(panel, panelStyles[panelIndex], '--copy-drift', `${(-z * 1.24 - layerMomentum * 0.52).toFixed(2)}vh`);
-        write(panel, panelStyles[panelIndex], '--copy-z', `${(54 + clarity * 46).toFixed(1)}px`);
+        write(panel, panelStyles[panelIndex], '--copy-z', `${(68 + clarity * 46).toFixed(1)}px`);
         write(panel, panelStyles[panelIndex], '--artifact-drift', `${(z * 2.58 + layerMomentum * 1.42).toFixed(2)}vh`);
-        write(panel, panelStyles[panelIndex], '--artifact-z', `${(-112 + clarity * 62).toFixed(1)}px`);
+        write(panel, panelStyles[panelIndex], '--artifact-z', `${(-126 + clarity * 68).toFixed(1)}px`);
         write(panel, panelStyles[panelIndex], '--depth-drift', `${(z * 0.72 + layerMomentum * 0.38).toFixed(2)}vh`);
-        write(panel, panelStyles[panelIndex], '--depth-z', `${(80 + clarity * 38).toFixed(1)}px`);
+        write(panel, panelStyles[panelIndex], '--depth-z', `${(98 + clarity * 44).toFixed(1)}px`);
         write(panel, panelStyles[panelIndex], '--rail-drift', `${(z * 3.72 + layerMomentum * 0.98).toFixed(2)}vh`);
-        write(panel, panelStyles[panelIndex], '--rail-z', `${(-52 + clarity * 30).toFixed(1)}px`);
+        write(panel, panelStyles[panelIndex], '--rail-z', `${(-68 + clarity * 32).toFixed(1)}px`);
+        if (isProjectStop) {
+          write(panel, panelStyles[panelIndex], '--copy-x', `${(-z * 0.92 - layerMomentum * 0.24).toFixed(2)}vw`);
+          write(panel, panelStyles[panelIndex], '--artifact-x', `${(z * 1.64 + layerMomentum * 0.46).toFixed(2)}vw`);
+          write(panel, panelStyles[panelIndex], '--depth-x', `${(-z * 0.46 - layerMomentum * 0.12).toFixed(2)}vw`);
+          write(panel, panelStyles[panelIndex], '--rail-x', `${(z * 0.82 + layerMomentum * 0.18).toFixed(2)}vw`);
+        }
         write(panel, panelStyles[panelIndex], '--artifact-blur', `${(depthBlurEase(clarity) * 2.2).toFixed(2)}px`);
         write(panel, panelStyles[panelIndex], '--stop-focus', clarity.toFixed(3));
         write(panel, panelStyles[panelIndex], '--stop-energy', energy.toFixed(3));
@@ -1223,7 +1237,7 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
           <div className="intro-blueprint"><h3>{copy.intro.blueprintTitleTop}<br />{copy.intro.blueprintTitleBottom}</h3></div>
         </section>
         {projectStops.map(({ project, index }) => (
-          <section key={project.id} className="intro-depth-panel intro-depth-panel--project" data-depth-panel data-panel={`project-${project.id}`} data-project-stop={project.id} data-focus={index === projectFocus ? '' : undefined}>
+          <section key={project.id} className="intro-depth-panel intro-depth-panel--project" data-depth-panel data-panel={`project-${project.id}`} data-project-stop={project.id} data-material={project.material} data-focus={index === projectFocus ? '' : undefined}>
             <ProjectDepthStop project={project} stopIndex={index} focusIndex={projectFocus} />
           </section>
         ))}

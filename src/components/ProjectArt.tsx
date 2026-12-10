@@ -123,32 +123,35 @@ export function ProjectArt({ project, featured = false }: { project: ProjectCont
   const ui = artifactInterfaceCopy[project.id];
   return (
     <figure className="project-visual aurora-artifact" data-artifact={project.id} data-tilt data-sheen>
-      <div className="artifact-window" aria-hidden="true"
-        style={project.visualAsset ? { '--capture-aspect': `${project.visualAsset.width} / ${project.visualAsset.height}` } as CSSProperties : undefined}>
-        {project.visualAsset ? (
-          <div className="artifact-realshot">
-            <img src={project.visualAsset.src} width={project.visualAsset.width} height={project.visualAsset.height}
-              alt={localized(project.visualAsset.alt, language)} loading="lazy" decoding="async" />
-            <span className="artifact-realshot__scan" aria-hidden="true" />
-            <span className="artifact-realshot__glint" aria-hidden="true" />
+      <div className="artifact-float">
+        <div className="artifact-window" aria-hidden="true"
+          style={project.visualAsset ? { '--capture-aspect': `${project.visualAsset.width} / ${project.visualAsset.height}` } as CSSProperties : undefined}>
+          {project.visualAsset ? (
+            <div className="artifact-realshot">
+              <img src={project.visualAsset.src} width={project.visualAsset.width} height={project.visualAsset.height}
+                alt={localized(project.visualAsset.alt, language)} loading="lazy" decoding="async" />
+              <span className="artifact-realshot__scan" aria-hidden="true" />
+              <span className="artifact-realshot__glint" aria-hidden="true" />
+            </div>
+          ) : <ArtifactPanel project={project} language={language} />}
+          <span className="artifact-caustics" aria-hidden="true" />
+          <div className="artifact-chrome">
+            <span className="artifact-lights"><i /><i /><i /></span>
+            <span className="artifact-address">{localized(ui.route, language)}</span>
+            <span className="artifact-window-indicator">{project.visualAsset ? 'REAL' : 'SIM'}</span>
           </div>
-        ) : <ArtifactPanel project={project} language={language} />}
-        <div className="artifact-chrome">
-          <span className="artifact-lights"><i /><i /><i /></span>
-          <span className="artifact-address">{localized(ui.route, language)}</span>
-          <span className="artifact-window-indicator">{project.visualAsset ? 'REAL' : 'SIM'}</span>
-        </div>
-        <div className="artifact-workspace">
-          <div className="artifact-rail">{ui.tabs.map((tab) => <span key={tab.en}>{localized(tab, language)}</span>)}</div>
-          <div className="artifact-content">
-            <strong className="artifact-heading">{localized(ui.title, language)}</strong>
-            <div className="artifact-rows">
-              {ui.rows.map((row, index) => <div key={row.en}><span>{localized(row, language)}</span><small>{localized(ui.status[index], language)}</small></div>)}
+          <div className="artifact-workspace">
+            <div className="artifact-rail">{ui.tabs.map((tab) => <span key={tab.en}>{localized(tab, language)}</span>)}</div>
+            <div className="artifact-content">
+              <strong className="artifact-heading">{localized(ui.title, language)}</strong>
+              <div className="artifact-rows">
+                {ui.rows.map((row, index) => <div key={row.en}><span>{localized(row, language)}</span><small>{localized(ui.status[index], language)}</small></div>)}
+              </div>
             </div>
           </div>
         </div>
+        {featured && <figcaption className="visual-caption"><span>{project.visualAsset ? `${project.shortName} / capture` : copy.common.systemSimulation}</span>{project.visualAsset && <span className="visual-caption__privacy">{project.visualAsset.caption[language]}</span>}</figcaption>}
       </div>
-      {featured && <figcaption className="visual-caption"><span>{project.visualAsset ? `${project.shortName} / capture` : copy.common.systemSimulation}</span>{project.visualAsset && <span className="visual-caption__privacy">{project.visualAsset.caption[language]}</span>}</figcaption>}
     </figure>
   );
 }

@@ -733,11 +733,9 @@
   pointer-events: none;
 }
 
-.feature-panel[data-active]::after,
-.feature-panel[data-sequence-inview]::after {
-  opacity: 0.86;
-  transform: translateX(0);
-}
+/* Round 7 note: the active-state sheen boost that lived here was retired —
+   the panel ::after is now the near marine-snow dust layer whose opacity is
+   driven by --scene-energy, not by the active flag. */
 
 .feature-panel[data-active] {
   border-color: color-mix(in srgb, var(--panel-accent) 42%, rgb(138 184 255 / 0.18));
@@ -1226,7 +1224,7 @@
 }
 
 .feature-panel .feature-stage::before {
-  opacity: 0.92;
+  opacity: 0.34;
   filter: drop-shadow(0 0 18px rgb(111 200 255 / 0.08));
 }
 
@@ -2821,5 +2819,434 @@
     padding-top: 4px;
     font-size: 0.53rem;
     line-height: 1.25;
+  }
+}
+
+/* ============================================================================
+   Round 7 — frameless underwater machine rooms.
+   ----------------------------------------------------------------------------
+   User direction (09/12/2026): "bỏ hẳn khung viền — content nổi trong nước,
+   tách biệt bằng ánh sáng/độ sâu/đổ bóng thay vì hộp" and "khung và cỡ chữ
+   quá to ... bên trong làm vừa vặn mức trung bình lại".
+
+   The visible panel rectangle is gone: no fill, no border, no box shadow on
+   the panel itself. Each panel is a volume of water — separation comes from
+   a surface-light falloff at the top, a depth darkening at the bottom, a
+   soft accent pool behind the capture lane, god-ray shafts and marine snow.
+   All of these are horizontally uniform or radially faded long before the
+   panel edge, so no rectangle can be perceived.
+
+   Content inside is scaled to a balanced medium: the editorial title drops
+   to roughly 60% of its previous scale, the capture floats moderately
+   smaller inside its lane with intentional water around it, and copy stays
+   calm. The capture is a living object: it bobs and rolls gently, caustic
+   light plays across its surface and a depth shadow breathes beneath it.
+   The film title carries a caustic shimmer that sweeps the letterforms and
+   settles crisp (no blur at reading moment — the scroll engine's blur still
+   resolves to 0 through depthBlurEase).
+   ============================================================================ */
+
+/* —— A. The panel stops being a box ———————————————————————————————— */
+
+.feature-panel,
+.feature-panel[data-active] {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* The water column itself: light from the surface above, depth below, and a
+   soft accent pool behind the capture lane. Every gradient either spans the
+   full width uniformly (no vertical edges) or fades radially well inside the
+   panel, so the eye never finds a rectangle. */
+.feature-panel::before {
+  inset: 0;
+  z-index: -1;
+  content: '';
+  /* One elliptical pool of lit water behind the capture lane, plus a softer
+     answering glow behind the copy column. Every lobe reaches alpha zero
+     before the panel's edges, so nothing can draw the rectangle. The global
+     water column (surface light above, depth below) lives on the chapter
+     background, which is continuous behind all panels and never clipped. */
+  background:
+    radial-gradient(ellipse 54% 66% at 68% 44%, color-mix(in srgb, var(--panel-accent) 9%, transparent), transparent 62%),
+    radial-gradient(ellipse 42% 58% at 22% 40%, rgb(111 200 255 / 0.045), transparent 66%),
+    radial-gradient(ellipse 76% 42% at 50% 108%, rgb(0 5 13 / 0.4), transparent 68%);
+  opacity: calc(0.72 + var(--scene-focus, 0) * 0.28);
+  transform: none;
+  mask-image: none;
+  animation: none;
+  pointer-events: none;
+}
+
+/* Near dust drifting in front of everything — sparse, tiny, faint. This is
+   the layer that makes the water read as a volume rather than a backdrop. */
+.feature-panel::after {
+  inset: -7% -4%;
+  z-index: 3;
+  content: '';
+  background-image:
+    radial-gradient(circle at 22% 30%, rgb(231 245 255 / 0.5) 0 1px, transparent 1.7px),
+    radial-gradient(circle at 64% 62%, rgb(231 245 255 / 0.42) 0 1.2px, transparent 2px),
+    radial-gradient(circle at 84% 18%, rgb(111 200 255 / 0.46) 0 1px, transparent 1.8px),
+    radial-gradient(circle at 42% 82%, rgb(231 245 255 / 0.34) 0 1px, transparent 1.9px);
+  background-size: 340px 340px, 430px 430px, 290px 290px, 520px 520px;
+  opacity: calc(0.24 + var(--scene-energy, 0) * 0.4);
+  transform: translate3d(calc(var(--scene-velocity, 0) * -8px), 0, 0);
+  animation: feature-dust-drift 30s ease-in-out infinite alternate;
+  transition: none;
+  pointer-events: none;
+}
+
+@keyframes feature-dust-drift {
+  from { translate: -14px 10px; }
+  to { translate: 16px -14px; }
+}
+
+/* —— B. The water inside the panel: god rays + marine snow motes ——————————— */
+
+.feature-panel-water {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  mask-image: radial-gradient(ellipse 88% 86% at 50% 46%, #000 52%, transparent 88%);
+  pointer-events: none;
+}
+
+.feature-panel-rays {
+  position: absolute;
+  inset: -14% -8%;
+  background:
+    linear-gradient(112deg, transparent 28%, rgb(111 200 255 / 0.1) 39%, rgb(231 245 255 / 0.066) 45%, transparent 58%),
+    linear-gradient(99deg, transparent 54%, rgb(111 200 255 / 0.075) 66%, transparent 80%),
+    repeating-linear-gradient(104deg, transparent 0 52px, rgb(111 200 255 / 0.08) 56px 58px, transparent 63px 108px),
+    repeating-linear-gradient(99deg, transparent 0 67px, rgb(111 200 255 / 0.05) 73px 75px, transparent 82px 151px),
+    repeating-linear-gradient(69deg, transparent 0 74px, rgb(231 245 255 / 0.05) 79px 81px, transparent 87px 142px),
+    repeating-linear-gradient(64deg, transparent 0 43px, rgb(231 245 255 / 0.032) 48px 49px, transparent 55px 97px);
+  filter: blur(5px);
+  opacity: 0.9;
+  transform-origin: 50% 0;
+  animation: feature-rays-breathe 12s ease-in-out infinite alternate;
+}
+
+@keyframes feature-rays-breathe {
+  from { transform: translate3d(-1.8%, -0.7%, 0) skewX(-1deg) rotate(-0.6deg); opacity: 0.56; }
+  to { transform: translate3d(2%, 1%, 0) skewX(1.2deg) rotate(0.7deg); opacity: 0.98; }
+}
+
+.feature-panel-snow {
+  position: absolute;
+  inset: 0;
+  opacity: calc(0.6 + var(--scene-energy, 0) * 0.4);
+  transform: translate3d(calc(var(--scene-velocity, 0) * -13px), calc(var(--scene-velocity, 0) * 4px), 0);
+}
+
+.feature-panel-snow i {
+  position: absolute;
+  left: var(--mote-x);
+  top: var(--mote-y);
+  width: var(--mote-size, 2px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: rgb(218 240 255 / 0.85);
+  box-shadow: 0 0 6px rgb(176 221 255 / 0.45);
+  opacity: 0;
+  animation: feature-mote-drift var(--mote-duration, 17s) linear infinite;
+  animation-delay: var(--mote-delay, 0s);
+  will-change: transform, opacity;
+}
+
+@keyframes feature-mote-drift {
+  0% { opacity: 0; transform: translate3d(0, 9vh, 0) scale(0.8); }
+  12% { opacity: var(--mote-alpha, 0.5); }
+  76% { opacity: calc(var(--mote-alpha, 0.5) * 0.66); }
+  100% { opacity: 0; transform: translate3d(var(--mote-sway, 12px), -30vh, 0) scale(1.06); }
+}
+
+.feature-panel-snow i:nth-child(1) { --mote-x: 8%; --mote-y: 62%; --mote-size: 1.6px; --mote-duration: 19s; --mote-delay: -4s; --mote-alpha: 0.5; --mote-sway: 16px; }
+.feature-panel-snow i:nth-child(2) { --mote-x: 18%; --mote-y: 84%; --mote-size: 2.2px; --mote-duration: 15s; --mote-delay: -11s; --mote-alpha: 0.42; --mote-sway: -12px; }
+.feature-panel-snow i:nth-child(3) { --mote-x: 27%; --mote-y: 38%; --mote-size: 1.4px; --mote-duration: 23s; --mote-delay: -8s; --mote-alpha: 0.38; --mote-sway: 10px; }
+.feature-panel-snow i:nth-child(4) { --mote-x: 36%; --mote-y: 71%; --mote-size: 2.6px; --mote-duration: 14s; --mote-delay: -2s; --mote-alpha: 0.5; --mote-sway: -18px; }
+.feature-panel-snow i:nth-child(5) { --mote-x: 45%; --mote-y: 55%; --mote-size: 1.5px; --mote-duration: 21s; --mote-delay: -15s; --mote-alpha: 0.36; --mote-sway: 14px; }
+.feature-panel-snow i:nth-child(6) { --mote-x: 54%; --mote-y: 88%; --mote-size: 2px; --mote-duration: 16s; --mote-delay: -6s; --mote-alpha: 0.48; --mote-sway: -10px; }
+.feature-panel-snow i:nth-child(7) { --mote-x: 63%; --mote-y: 44%; --mote-size: 1.7px; --mote-duration: 18s; --mote-delay: -13s; --mote-alpha: 0.44; --mote-sway: 20px; }
+.feature-panel-snow i:nth-child(8) { --mote-x: 71%; --mote-y: 76%; --mote-size: 2.4px; --mote-duration: 13.5s; --mote-delay: -9s; --mote-alpha: 0.52; --mote-sway: -14px; }
+.feature-panel-snow i:nth-child(9) { --mote-x: 79%; --mote-y: 58%; --mote-size: 1.4px; --mote-duration: 22s; --mote-delay: -1s; --mote-alpha: 0.36; --mote-sway: 12px; }
+.feature-panel-snow i:nth-child(10) { --mote-x: 87%; --mote-y: 81%; --mote-size: 2.1px; --mote-duration: 15.5s; --mote-delay: -17s; --mote-alpha: 0.46; --mote-sway: -16px; }
+.feature-panel-snow i:nth-child(11) { --mote-x: 93%; --mote-y: 34%; --mote-size: 1.5px; --mote-duration: 20s; --mote-delay: -5s; --mote-alpha: 0.4; --mote-sway: 8px; }
+.feature-panel-snow i:nth-child(12) { --mote-x: 14%; --mote-y: 22%; --mote-size: 1.8px; --mote-duration: 17.5s; --mote-delay: -12.5s; --mote-alpha: 0.42; --mote-sway: -8px; }
+
+/* The rectilinear survey plane and the scan-ring/conic instrument glows
+   belonged to the boxed instrument era; the water layers replace their job.
+   (The rings drew circular enclosure lines around the capture — enclosure is
+   exactly what this round removes.) */
+.feature-panel .feature-plane { display: none; }
+
+.feature-panel .feature-stage::before,
+.feature-panel .feature-stage::after {
+  content: none;
+  opacity: 0;
+}
+
+/* —— C. Medium-scale typography: the caustic film title ———————————————————— */
+
+.feature-panel > .film-title {
+  font-size: clamp(1.5rem, min(2.2vw, 4.3svh), 2.3rem);
+  line-height: 1;
+  letter-spacing: -0.028em;
+  color: #f3faff;
+  text-shadow:
+    0 1px 2px rgb(0 6 13 / 0.58),
+    0 8px 30px rgb(0 5 13 / 0.46),
+    0 0 20px color-mix(in srgb, var(--panel-accent) 38%, transparent),
+    0 0 52px color-mix(in srgb, var(--panel-accent) 20%, transparent);
+}
+
+/* The caustic light-play: a copy of the title text painted only where soft
+   underwater light bands pass. The base text stays solid pearl underneath,
+   so the title is crisp and readable at every moment — the shimmer is light
+   travelling across the letterforms, not a restyle of the type. */
+.feature-panel > .film-title::before {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  color: transparent;
+  /* Continuous caustic light-play: a tiled web of soft diagonal light lines
+     drifts slowly through the letterforms (always present, never a scanner
+     sweep), while a panel-accent bloom breathes in from the upper left like
+     light filtering down from the surface. The pearl base text underneath
+     keeps every letter crisp and readable. */
+  background-image:
+    repeating-linear-gradient(108deg, transparent 0 30px, rgb(231 245 255 / 0.44) 34px 37px, transparent 43px 78px),
+    repeating-linear-gradient(76deg, transparent 0 46px, rgb(111 200 255 / 0.34) 51px 54px, transparent 60px 104px),
+    radial-gradient(ellipse 74% 100% at 24% 0%, color-mix(in srgb, var(--panel-accent) 44%, transparent), transparent 64%);
+  background-size: 210% 100%, 260% 100%, 100% 100%;
+  background-position: 0 0, 0 0, 0 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  opacity: 0.66;
+  animation: feature-title-shimmer 9.2s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+@keyframes feature-title-shimmer {
+  from { background-position: 0 0, 0 0, 0 0; opacity: 0.52; }
+  50% { opacity: 0.78; }
+  to { background-position: 9% 0, -7% 0, 0 0; opacity: 0.6; }
+}
+
+/* The copy column floats calmly beside the artifact. A whisper of azure in
+   the role line ties it to the same water as the capture. */
+.feature-panel .feature-copy {
+  text-shadow: 0 1px 2px rgb(0 6 13 / 0.72), 0 0 18px rgb(1 12 23 / 0.66);
+}
+
+/* —— D. The capture floats free of its frame ———————————————————————— */
+
+/* No more box around the artifact: the figure loses its fill, border and
+   padding inside feature panels — the capture is the object, not a frame
+   around the object. */
+.feature-panel .aurora-artifact,
+.feature-panel .feature-stage .aurora-artifact {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* The float wrapper is transparent to layout everywhere else (the project
+   index keeps its own composition), but inside feature panels it is the
+   bobbing body: the capture drifts like a loose object in the water column. */
+.artifact-float { display: contents; }
+
+.feature-panel .artifact-float {
+  position: relative;
+  display: block;
+  animation: artifact-bob 7.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+.feature-sequence > li:nth-child(2) .artifact-float { animation-delay: -1.4s; }
+.feature-sequence > li:nth-child(3) .artifact-float { animation-delay: -2.9s; }
+.feature-sequence > li:nth-child(4) .artifact-float { animation-delay: -4.2s; }
+.feature-sequence > li:nth-child(5) .artifact-float { animation-delay: -5.6s; }
+.feature-sequence > li:nth-child(6) .artifact-float { animation-delay: -6.7s; }
+
+@keyframes artifact-bob {
+  0%, 100% { transform: translate3d(0, 1.6px, 0) rotate(-0.34deg); }
+  33% { transform: translate3d(1.7px, -3.8px, 0) rotate(0.3deg); }
+  66% { transform: translate3d(-1.3px, -0.5px, 0) rotate(0.04deg); }
+}
+
+/* The depth shadow cast beneath the floating object: a soft dark pool with
+   an azure scatter rim, breathing counter-phase with the bob so the object
+   reads as suspended rather than stuck to the page. */
+.feature-panel .artifact-float::after {
+  content: '';
+  position: absolute;
+  left: 5%;
+  right: 5%;
+  top: calc(100% - 22px);
+  z-index: -1;
+  height: 52px;
+  background:
+    radial-gradient(ellipse at 50% 36%, rgb(0 4 10 / 0.62), rgb(1 9 19 / 0.26) 50%, transparent 72%),
+    radial-gradient(ellipse at 50% 24%, color-mix(in srgb, var(--panel-accent) 14%, transparent), transparent 56%);
+  opacity: 0.9;
+  transform: translate3d(0, 4px, 0) scaleX(0.97);
+  animation: artifact-shadow-breathe 7.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.feature-sequence > li:nth-child(2) .artifact-float::after { animation-delay: -1.4s; }
+.feature-sequence > li:nth-child(3) .artifact-float::after { animation-delay: -2.9s; }
+.feature-sequence > li:nth-child(4) .artifact-float::after { animation-delay: -4.2s; }
+.feature-sequence > li:nth-child(5) .artifact-float::after { animation-delay: -5.6s; }
+.feature-sequence > li:nth-child(6) .artifact-float::after { animation-delay: -6.7s; }
+
+@keyframes artifact-shadow-breathe {
+  0%, 100% { opacity: 0.9; transform: translate3d(0, 4px, 0) scaleX(0.98); }
+  33% { opacity: 0.62; transform: translate3d(1px, 8px, 0) scaleX(0.93); }
+  66% { opacity: 0.78; transform: translate3d(-1px, 5px, 0) scaleX(0.96); }
+}
+
+/* The capture window as a lit object: edge light rather than a drawn border,
+   deep cast shadow, gentle inner top light. */
+.feature-panel .artifact-window,
+.feature-panel .feature-artifact-motion .artifact-window {
+  border-color: rgb(111 200 255 / 0.14);
+  box-shadow:
+    0 30px 68px rgb(0 0 0 / 0.5),
+    0 6px 18px rgb(0 0 0 / 0.3),
+    0 0 44px color-mix(in srgb, var(--panel-accent) 12%, transparent),
+    inset 0 1px 0 rgb(242 248 255 / 0.1);
+}
+
+/* Caustic light playing across the capture surface — the signature of being
+   underwater. Strongest toward the top of the object, where it faces the
+   surface, and always drifting. */
+.artifact-caustics {
+  position: absolute;
+  inset: -6% -4%;
+  z-index: 4;
+  border-radius: inherit;
+  background:
+    repeating-linear-gradient(101deg, transparent 0 38px, rgb(111 200 255 / 0.1) 42px 44px, transparent 49px 86px),
+    repeating-linear-gradient(97deg, transparent 0 52px, rgb(111 200 255 / 0.07) 57px 59px, transparent 64px 121px),
+    repeating-linear-gradient(74deg, transparent 0 58px, rgb(231 245 255 / 0.08) 63px 65px, transparent 71px 116px),
+    repeating-linear-gradient(70deg, transparent 0 31px, rgb(231 245 255 / 0.05) 35px 36px, transparent 41px 83px);
+  filter: blur(2.8px);
+  mix-blend-mode: screen;
+  opacity: 0.55;
+  mask-image: linear-gradient(180deg, #000 0 52%, transparent 96%);
+  animation: artifact-caustic-play 11s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+@keyframes artifact-caustic-play {
+  from { transform: translate3d(-1.7%, -1%, 0) scale(1); opacity: 0.42; }
+  to { transform: translate3d(1.9%, 1.5%, 0) scale(1.045); opacity: 0.66; }
+}
+
+/* —— E. Medium-scale capture: water around the object ———————————————— */
+
+@media (min-width: 901px) {
+  /* The capture no longer fills its lane edge-to-edge: it floats at ~88%,
+     centred, with water on every side. The lane itself is unchanged, so the
+     editorial grid and its air are preserved. */
+  .feature-panel .feature-artifact-motion {
+    width: 88% !important;
+    max-width: none;
+    margin-inline: auto;
+    justify-self: center !important;
+  }
+}
+
+/* —— F. Machine band: quiet ledger, lighter boxes ———————————————————— */
+
+.feature-panel .feature-machine-strip li {
+  border-color: rgb(138 184 255 / 0.09);
+  background: linear-gradient(180deg, rgb(10 36 58 / 0.34), rgb(1 7 17 / 0.2));
+  box-shadow: none;
+}
+
+.feature-panel .feature-machine-strip li::before {
+  opacity: 0.42;
+}
+
+/* —— G. Chapter water: the backdrop the panels float in ———————————————— */
+
+.film-chapter--project-feature {
+  background:
+    radial-gradient(ellipse at 78% 5%, rgb(111 200 255 / 0.06), transparent 34%),
+    radial-gradient(ellipse at 10% 58%, rgb(138 184 255 / 0.05), transparent 42%),
+    linear-gradient(180deg, rgb(4 26 44 / 0.3), transparent 16% 84%, rgb(0 4 10 / 0.4)),
+    var(--bg);
+}
+
+/* —— H. Small viewports ———————————————————————————————————————— */
+
+@media (max-width: 900px) {
+  .feature-panel > .film-title,
+  .feature-panel .feature-stage .film-title,
+  .feature-sequence > li:nth-child(even) .feature-stage .film-title {
+    font-size: clamp(1.4rem, 5.8vw, 1.85rem);
+    line-height: 1;
+    letter-spacing: -0.022em;
+  }
+
+  .feature-panel .feature-artifact-motion {
+    width: 94% !important;
+    margin-inline: auto;
+    justify-self: center !important;
+  }
+
+  /* Fewer, simpler layers on phones: the far motes thin out, rays narrow,
+     and the bob softens so the small capture never crowds its neighbours. */
+  .feature-panel-snow i:nth-child(n+8) { display: none; }
+
+  .feature-panel-rays {
+    inset: -10% -16%;
+    opacity: 0.66;
+  }
+
+  @keyframes artifact-bob {
+    0%, 100% { transform: translate3d(0, 1px, 0) rotate(-0.22deg); }
+    33% { transform: translate3d(1px, -2.4px, 0) rotate(0.18deg); }
+    66% { transform: translate3d(-0.8px, -0.3px, 0) rotate(0.02deg); }
+  }
+
+  .feature-panel .artifact-float::after {
+    left: 10%;
+    right: 10%;
+    top: calc(100% - 28px);
+    height: 42px;
+  }
+}
+
+/* —— I. Reduced motion: the water stills ———————————————————————————— */
+
+@media (prefers-reduced-motion: reduce) {
+  .feature-panel .artifact-float,
+  .feature-panel .artifact-float::after,
+  .artifact-caustics,
+  .feature-panel-rays,
+  .feature-panel-snow i,
+  .feature-panel-water,
+  .feature-panel::after,
+  .feature-panel > .film-title::before {
+    animation: none !important;
+  }
+
+  .feature-panel-snow,
+  .feature-panel-rays {
+    transform: none !important;
+  }
+
+  .feature-panel > .film-title::before {
+    opacity: 0.35;
   }
 }

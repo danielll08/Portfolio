@@ -194,7 +194,13 @@ export function ProjectFeature({ projects, project, onSelect, onOpen }: {
               aria-labelledby={projectFeatureTitleId(item.id)}
             >
               <span className="feature-panel__ordinal film-mono" aria-hidden="true">{orderLabel(itemIndex + 1)} / {orderLabel(projects.length)}</span>
-              <h3 id={projectFeatureTitleId(item.id)} className="film-title" tabIndex={-1} data-sequence-focus data-motion-item="title">{item.name}</h3>
+              <div className="feature-panel-water" aria-hidden="true">
+                <span className="feature-panel-rays" />
+                <span className="feature-panel-snow">
+                  {Array.from({ length: 12 }, (_, moteIndex) => <i key={moteIndex} />)}
+                </span>
+              </div>
+              <h3 id={projectFeatureTitleId(item.id)} className="film-title" tabIndex={-1} data-sequence-focus data-motion-item="title" data-text={item.name}>{item.name}</h3>
               <div className="feature-stage">
                 <div className="feature-plane" aria-hidden="true" />
                 <div className="feature-artifact-motion" data-motion-item="artifact"><ProjectArt project={item} featured /></div>
