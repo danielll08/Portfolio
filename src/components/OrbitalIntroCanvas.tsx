@@ -6,7 +6,8 @@ import { projects } from '../content/projects';
 import type { ProjectContent } from '../content/types';
 import { ProjectArt } from './ProjectArt';
 import { useScrollCinematicEngine, depthBlurEase } from './scroll-engine';
-import { clamp01, createIntroChoreography, introCameraAt, introChoreographyInto } from './intro-timeline';
+import { clamp01, createIntroChoreography, introCameraAt, introCeremonyDurationSeconds, introCeremonyEventName, introCeremonyStartSeconds, introChoreographyInto } from './intro-timeline';
+import type { IntroCeremonyDetail } from './intro-timeline';
 
 const CinematicSignal = lazy(() => import('../scene/CinematicSignal'));
 
@@ -998,6 +999,9 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
     const shell = element.closest<HTMLElement>('[data-cinematic-shell]');
     const panels = Array.from(element.querySelectorAll<HTMLElement>('[data-depth-panel]'));
     const depthReading = element.querySelector<HTMLElement>('[data-depth-reading]');
+    const originArtifacts = Array.from(element.querySelectorAll<HTMLElement>('[data-intro-origin]'));
+    const convergeScene = introScenes.find(({ id }) => id === 'converge');
+    const handoffScene = introScenes.find(({ id }) => id === 'handoff');
     const projectPanelIndexes = panels
       .map((panel, index) => (panel.hasAttribute('data-project-stop') ? index : -1))
       .filter((index) => index >= 0);
@@ -1009,23 +1013,74 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
     let frame = 0;
     let lastTick = start;
     let renderedDepthMeters = -1;
+    let ceremonyNotified = false;
+    let originDelaysLocked = false;
     const choreo = createIntroChoreography();
     // Only touch inline styles when a value actually changes: every custom
     // property written on the intro root invalidates style for its subtree.
     const rootStyles = new Map<string, string>();
     const shellStyles = new Map<string, string>();
     const panelStyles = panels.map(() => new Map<string, string>());
+    const originStyles = originArtifacts.map(() => new Map<string, string>());
     const write = (target: HTMLElement, cache: Map<string, string>, name: string, value: string) => {
       if (cache.get(name) === value) return;
       cache.set(name, value);
       target.style.setProperty(name, value);
     };
+    const notifyCeremony = (now: number) => {
+      if (ceremonyNotified) return;
+      ceremonyNotified = true;
+      const detail: IntroCeremonyDetail = {
+        // Dispatch time, not the theoretical timestamp on the intro timeline:
+        // if a heavily loaded first paint observes the threshold late, the
+        // fish ceremony genuinely starts now rather than in the past.
+        ceremonyStartAt: now,
+        introEndAt: start + introDurationMs,
+        durationSeconds: introCeremonyDurationSeconds,
+      };
+      window.dispatchEvent(new CustomEvent<IntroCeremonyDetail>(introCeremonyEventName, { detail }));
+    };
+    // The handoff is a timed ceremony, not a side effect of a fortunate rAF.
+    // Registering its timer before the completion timer also preserves ordering
+    // when a heavily loaded or background tab fires both callbacks late: the
+    // school is born before the intro is allowed to unmount. Skipping unmounts
+    // this effect and clears the timer, so an early skip still creates no fish.
+    const ceremonyTimer = window.setTimeout(() => {
+      const now = performance.now();
+      // A shader-compile or GC stall can starve rAF precisely around the
+      // metamorphosis. Before measuring artifact rectangles, advance the
+      // imperative intro scene to the same clock the timer used; otherwise the
+      // fish could be born from stale pre-convergence geometry.
+      tick(now);
+      notifyCeremony(now);
+    }, introCeremonyStartSeconds * 1000);
     const rateStep = 1 / 120;
 
     function tick(now: number) {
       if (!element) return;
       const elapsedMs = Math.min(introDurationMs, now - start);
       const elapsedSeconds = elapsedMs / 1000;
+      // CSS animations begin when the React scene attribute reaches the DOM.
+      // On a slow or shader-compiling first paint that can happen after the
+      // deterministic intro clock has already entered the converge scene.
+      // Feed each artifact a signed delay instead: positive while it waits,
+      // negative when the scene activation is late, so the constellation is
+      // always seeked to the same frame of the compressed review before fish
+      // birth. Six tiny cached writes exist only around the handoff window.
+      if (!originDelaysLocked && convergeScene && handoffScene && elapsedSeconds > convergeScene.start - 0.24 && elapsedSeconds < handoffScene.end + 0.24) {
+        const sceneElapsedMs = (elapsedSeconds - convergeScene.start) * 1000;
+        originArtifacts.forEach((artifact, artifactIndex) => {
+          const delayMs = Math.round(artifactIndex * 34 - sceneElapsedMs);
+          write(artifact, originStyles[artifactIndex], '--origin-delay', `${delayMs}ms`);
+        });
+        // Freeze the seek once either animation-bearing scene is actually in
+        // the DOM. A continuously changing delay could re-time an already-
+        // running CSS animation; one final signed value only corrects the late
+        // start. Handoff is included for heavily starved frames that jump
+        // straight past the converge scene.
+        if (element.dataset.introScene === 'converge' || element.dataset.introScene === 'handoff') originDelaysLocked = true;
+      }
+      if (!ceremonyNotified && elapsedSeconds >= introCeremonyStartSeconds) notifyCeremony(now);
       const progress = elapsedMs / introDurationMs;
       const camera = introCameraAt(elapsedSeconds);
       const dtSeconds = Math.max(0.001, Math.min(0.1, (now - lastTick) / 1000));
@@ -1167,6 +1222,7 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
     const timeout = window.setTimeout(onComplete, introDurationMs);
     return () => {
       cancelAnimationFrame(frame);
+      window.clearTimeout(ceremonyTimer);
       window.clearTimeout(timeout);
       shell?.style.removeProperty('--intro-immersion');
       shell?.removeAttribute('data-intro-immersed');
@@ -1260,6 +1316,18 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
         <section className="intro-depth-panel" data-depth-panel data-panel="converge">
           <div className="intro-convergence">
             <div className="intro-crescendo" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /><i /></div>
+            <div className="intro-constellation" aria-hidden="true">
+              {projects.map((project) => (
+                <figure key={project.id} data-intro-origin={project.id}>
+                  {project.visualAsset ? (
+                    <img src={project.visualAsset.src} width={project.visualAsset.width} height={project.visualAsset.height} alt="" loading="eager" decoding="async" />
+                  ) : (
+                    <span className="intro-origin-sigil">{project.name.slice(0, 1)}</span>
+                  )}
+                  <figcaption>{project.name}</figcaption>
+                </figure>
+              ))}
+            </div>
             <div className="intro-beacons">{projects.map((project) => <i key={project.id} />)}</div>
             <div className="intro-lockframe" />
             <strong>DANIEL<em>.</em></strong>

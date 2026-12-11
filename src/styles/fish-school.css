@@ -1,20 +1,191 @@
-/* Signature fish-school transition layer. The canvas sits above the ocean/noise
-   and project surfaces, but below the film cut, sticky controls and HUD chrome. */
+/* Grand intro-to-interior fish layer. The canvas sits above the ocean/noise,
+   intro convergence, project surfaces and the brief film-cut veil, but below
+   sticky controls and HUD chrome. It sits above that veil because the
+   school itself is the metamorphosis, not a background behind one. It is active
+   only for the single ceremonial handoff; there are no project-boundary fish
+   layers in normal scrolling. */
+
+/* Registered lengths/numbers let the instrument pulse compose with its
+   existing pointer-energy and scroll-blur filter instead of replacing it. */
+@property --fish-instrument-blur {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --fish-instrument-brightness {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --fish-instrument-saturate {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --fish-instrument-opacity {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}
+
 .fish-school-canvas {
   position: fixed;
   inset: 0;
-  z-index: 5;
+  z-index: 7;
   display: block;
   width: 100vw;
   height: 100vh;
   pointer-events: none;
+  visibility: hidden;
   opacity: 0.94;
   contain: strict;
+}
+
+/* A transparent full-viewport canvas should not occupy the compositor for the
+   whole portfolio session. The controller exposes it only for the ceremony. */
+.fish-school-canvas[data-fish-running='running'] {
+  visibility: visible;
+}
+
+/* As the school reaches the hero, the interior answers it: the wordmark,
+   instrument and copy brighten out of a brief underwater blur. These keyframes
+   intentionally touch opacity/filter only, leaving the existing scroll-driven
+   transform choreography on .film-hero-copy untouched. */
+.cinematic-shell:not([data-booting]) .fish-school-canvas[data-fish-active='grand-handoff'] ~ main .film-chapter--hero .daniel-wordmark,
+.cinematic-shell:not([data-booting]) .fish-school-canvas[data-fish-active='grand-handoff'] ~ main .film-chapter--hero .film-hero-caption,
+.cinematic-shell:not([data-booting]) .fish-school-canvas[data-fish-active='grand-handoff'] ~ main .film-chapter--hero .hero-tech-belt {
+  animation: fish-hero-condense 1.34s cubic-bezier(.16,.72,.22,1) backwards;
+}
+
+.cinematic-shell:not([data-booting]) .fish-school-canvas[data-fish-active='grand-handoff'] ~ main .film-chapter--hero .hero-instrument-stage {
+  animation: fish-instrument-condense 1.42s cubic-bezier(.16,.72,.22,1) backwards;
+}
+
+.cinematic-shell:not([data-booting]) .fish-school-canvas[data-fish-active='grand-handoff'] ~ main .film-chapter--hero .film-hero-caption {
+  animation-delay: 110ms;
+}
+
+.cinematic-shell:not([data-booting]) .fish-school-canvas[data-fish-active='grand-handoff'] ~ main .film-chapter--hero .hero-tech-belt {
+  animation-delay: 190ms;
+}
+
+.cinematic-shell:not([data-booting]) .fish-school-canvas[data-fish-active='grand-handoff'] ~ main .film-chapter--hero .hero-instrument-stage {
+  animation-delay: 60ms;
+}
+
+/* A second, shorter answer when the school actually reaches the interior. The
+   first pass makes the hero inhabitable immediately after the intro handoff;
+   this pulse is the moment the fish visibly become its light and instrumentation. */
+.cinematic-shell:not([data-booting]) .fish-school-canvas[data-fish-phase='arrival'] ~ main .film-chapter--hero .daniel-wordmark,
+.cinematic-shell:not([data-booting]) .fish-school-canvas[data-fish-phase='arrival'] ~ main .film-chapter--hero .film-hero-caption,
+.cinematic-shell:not([data-booting]) .fish-school-canvas[data-fish-phase='arrival'] ~ main .film-chapter--hero .hero-tech-belt {
+  animation: fish-hero-arrival 1.08s cubic-bezier(.2,.72,.24,1) backwards;
+}
+
+.cinematic-shell:not([data-booting]) .fish-school-canvas[data-fish-phase='arrival'] ~ main .film-chapter--hero .hero-instrument-stage {
+  animation: fish-instrument-arrival 1.16s cubic-bezier(.2,.72,.24,1) backwards;
+}
+
+/* Compose the ceremonial brightening with the instrument's normal
+   pointer-energy brightness and scroll-driven blur. Animating `filter` itself
+   would freeze those live cues for the whole handoff. */
+.cinematic-shell:not([data-booting]) .fish-school-canvas[data-fish-active='grand-handoff'] ~ main .film-chapter--hero .hero-instrument-stage,
+.cinematic-shell:not([data-booting]) .fish-school-canvas[data-fish-phase='arrival'] ~ main .film-chapter--hero .hero-instrument-stage {
+  --fish-instrument-room-opacity: 1;
+  opacity: calc(var(--hero-instrument-opacity, 1) * var(--fish-instrument-opacity, 1) * var(--fish-instrument-room-opacity, 1));
+  filter:
+    saturate(calc(1.2 + var(--fish-instrument-saturate, 0)))
+    brightness(calc(1 + var(--pointer-energy, 0) * .12 + var(--fish-instrument-brightness, 0)))
+    blur(calc(var(--hero-instrument-blur, 0px) + var(--fish-instrument-blur, 0px)));
+}
+
+@keyframes fish-hero-arrival {
+  0% {
+    opacity: 1;
+    filter: blur(0) brightness(1) saturate(1);
+  }
+  34% {
+    opacity: 1;
+    filter: blur(1.4px) brightness(1.58) saturate(1.34);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0) brightness(1) saturate(1);
+  }
+}
+
+@keyframes fish-instrument-arrival {
+  0% {
+    --fish-instrument-blur: 0px;
+    --fish-instrument-brightness: 0;
+    --fish-instrument-saturate: 0;
+    --fish-instrument-opacity: 1;
+  }
+  36% {
+    --fish-instrument-blur: 2px;
+    --fish-instrument-brightness: .62;
+    --fish-instrument-saturate: .28;
+    --fish-instrument-opacity: 1;
+  }
+  100% {
+    --fish-instrument-blur: 0px;
+    --fish-instrument-brightness: 0;
+    --fish-instrument-saturate: 0;
+    --fish-instrument-opacity: 1;
+  }
+}
+
+@keyframes fish-hero-condense {
+  0% {
+    opacity: .2;
+    filter: blur(13px) brightness(1.72) saturate(1.42);
+  }
+  38% {
+    opacity: .86;
+    filter: blur(3.5px) brightness(1.34) saturate(1.24);
+  }
+  68% {
+    opacity: 1;
+    filter: blur(.8px) brightness(1.12) saturate(1.1);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0) brightness(1) saturate(1);
+  }
+}
+
+@keyframes fish-instrument-condense {
+  0% {
+    --fish-instrument-blur: 15px;
+    --fish-instrument-brightness: .68;
+    --fish-instrument-saturate: .26;
+    --fish-instrument-opacity: .28;
+  }
+  42% {
+    --fish-instrument-blur: 4px;
+    --fish-instrument-brightness: .32;
+    --fish-instrument-saturate: .14;
+    --fish-instrument-opacity: .92;
+  }
+  100% {
+    --fish-instrument-blur: 0px;
+    --fish-instrument-brightness: 0;
+    --fish-instrument-saturate: 0;
+    --fish-instrument-opacity: 1;
+  }
 }
 
 @media (max-width: 720px) {
   .fish-school-canvas {
     opacity: 0.86;
+  }
+
+  .cinematic-shell:not([data-booting]) .fish-school-canvas[data-fish-active='grand-handoff'] ~ main .film-chapter--hero .hero-instrument-stage,
+  .cinematic-shell:not([data-booting]) .fish-school-canvas[data-fish-phase='arrival'] ~ main .film-chapter--hero .hero-instrument-stage {
+    --fish-instrument-room-opacity: .8;
   }
 }
 
