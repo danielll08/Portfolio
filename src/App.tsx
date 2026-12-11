@@ -20,12 +20,20 @@ import { profile } from './content/profile';
 import { projects } from './content/projects';
 import type { CinematicChapterId, ProjectId } from './content/types';
 
+import { jumpToCinematicShot, useScrollDirector } from './components/scroll-director';
+import './styles/scroll-director.css';
+
 const CinematicSignal = lazy(() => import('./scene/CinematicSignal'));
 const motionQuery = '(prefers-reduced-motion: reduce)';
 const descentChapterIds = [
   'blueprint', 'hero', 'project-index', ...projects.map((project) => projectFeaturePanelId(project.id)),
   'automation', 'systems', 'contact',
 ] as const;
+
+const directorShotIds = [
+  ...descentChapterIds.slice(0, -2), ...projects.map((item) => automationSystemPanelId(item.id)), 'automation-summary',
+  'systems', 'contact',
+];
 
 const heroSatellites = Array.from({ length: 12 }, (_, index) => ({
   angle: index * 30 + (index % 2 ? 9 : -6),
@@ -228,7 +236,7 @@ function Blueprint({ onUnavailable }: { onUnavailable(): void }) {
       <div className="film-blueprint-label">
         <h2 id="blueprint-title" tabIndex={-1}>{copy.blueprint.title}</h2>
       </div>
-      <a className="film-next film-mono" href="#hero" onClick={(event) => { event.preventDefault(); document.getElementById('hero')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>{copy.blueprint.next} <FilmIcon name="down" /></a>
+      <a className="film-next film-mono" href="#hero">{copy.blueprint.next} <FilmIcon name="down" /></a>
     </Chapter>
   );
 }
@@ -243,7 +251,7 @@ function Automation({ onUnavailable }: { onUnavailable(): void }) {
         </div>
         <AutomationObservatory projects={projects} />
       </figure>
-      <div className="film-automation-intro">
+      <div id="automation-summary" className="film-automation-intro">
         <h2 id="automation-title">{copy.automation.title}</h2>
       </div>
     </Chapter>
@@ -282,21 +290,29 @@ function StaticRoute() {
   );
 }
 
+function restoringNavigation() {
+  const entry = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+  return entry?.type === 'reload' || entry?.type === 'back_forward';
+}
+
 function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
   useScrollMotionSystem();
-  const [showBoot, setShowBoot] = useState(() => window.location.hash === '' || window.location.hash === '#boot');
+  const [showBoot, setShowBoot] = useState(() => (window.location.hash === '' || window.location.hash === '#boot') && !restoringNavigation());
   const [currentChapter, setCurrentChapter] = useState(0);
   const [progress, setProgress] = useState(0);
   const [projectId, setProjectId] = useState<ProjectId>(projects[0].id);
   const [dialogProject, setDialogProject] = useState<ProjectId | null>(null);
+  const restorePosition = useRef(restoringNavigation());
   const afterBoot = useRef<{ id: CinematicChapterId; headingId?: string }>({ id: 'hero' });
   const { copy, localize } = useLanguage();
   const project = projects.find((item) => item.id === projectId)!;
 
+  useScrollDirector(directorShotIds, showBoot, !!dialogProject);
+
   const goToChapter = useCallback((id: CinematicChapterId, headingId?: string) => {
     const target = document.getElementById(id);
     setCurrentChapter(cinematicChapters.findIndex((chapter) => chapter.id === id));
-    target?.scrollIntoView({ behavior: 'instant' });
+    if (!jumpToCinematicShot(id)) target?.scrollIntoView({ behavior: 'instant' });
     if (headingId) document.getElementById(headingId)?.focus({ preventScroll: true });
   }, []);
 
@@ -313,6 +329,7 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
 
   const skipIntro = useCallback(() => {
     afterBoot.current = { id: 'hero', headingId: 'hero-title' };
+    restorePosition.current = false;
     setShowBoot(false);
   }, []);
 
@@ -334,11 +351,12 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
     const focused = document.activeElement;
     const focusRemoved = focused?.hasAttribute('data-skip-intro');
     afterBoot.current = { id: 'hero', headingId: focusRemoved ? 'hero-title' : undefined };
+    restorePosition.current = false;
     setShowBoot(false);
   }, []);
 
   useLayoutEffect(() => {
-    if (showBoot) return;
+    if (showBoot || restorePosition.current) return;
     const hash = window.location.hash.slice(1);
     const featureProject = projects.find((item) => projectFeaturePanelId(item.id) === hash);
     if (featureProject) {
@@ -349,6 +367,10 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
     const automationProject = projects.find((item) => automationSystemPanelId(item.id) === hash);
     if (automationProject) {
       scrollToAutomationSystemPanel(automationProject.id, 'instant', false);
+      return;
+    }
+    if (hash === 'system-archive' || hash === 'automation-summary') {
+      jumpToCinematicShot(hash);
       return;
     }
     const requested = cinematicChapters.find(({ id }) => id === hash && id !== 'boot');
@@ -439,7 +461,7 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
   }
 
   return (
-    <div data-cinematic-shell data-active-chapter={cinematicChapters[currentChapter].id} data-booting={showBoot ? '' : undefined} className="cinematic-shell" style={auroraColors}>
+    <div data-cinematic-shell data-scroll-director={!showBoot && !dialogProject ? '' : undefined} data-active-chapter={cinematicChapters[currentChapter].id} data-booting={showBoot ? '' : undefined} className="cinematic-shell" style={auroraColors}>
       <InteriorOcean chapterIds={descentChapterIds} />
       <FishSchool booting={showBoot} />
       <IntroConstellation />

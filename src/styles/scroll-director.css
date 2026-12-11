@@ -1,0 +1,5 @@
+@media (prefers-reduced-motion: no-preference) and (pointer: coarse) {
+  html:has([data-scroll-director]) {
+    overscroll-behavior-y: none;
+  }
+}

@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { jumpToCinematicShot } from './scroll-director';
 
 interface ScrollElementOptions {
   behavior?: ScrollBehavior;
@@ -8,11 +9,9 @@ interface ScrollElementOptions {
 export function scrollElementIntoView(id: string, { behavior = 'smooth', focus = false }: ScrollElementOptions = {}) {
   const target = document.getElementById(id);
   if (!target) return false;
-  const root = document.documentElement;
-  const previousScrollBehavior = root.style.scrollBehavior;
-  if (behavior === 'instant') root.style.scrollBehavior = 'auto';
-  target.scrollIntoView({ behavior: behavior === 'instant' ? 'auto' : behavior, block: 'start', inline: 'nearest' });
-  if (behavior === 'instant') root.style.scrollBehavior = previousScrollBehavior;
+  if (!jumpToCinematicShot(id)) {
+    target.scrollIntoView({ behavior, block: 'start', inline: 'nearest' });
+  }
   if (focus) {
     const focusTarget = target.querySelector<HTMLElement>('[data-sequence-focus]') ?? target;
     focusTarget.focus({ preventScroll: true });
