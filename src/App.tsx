@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, MouseEvent, ReactNode } from 'react';
 import OrbitalIntroCanvas, { auroraColors } from './components/OrbitalIntroCanvas';
+import { IntroConstellation } from './components/IntroConstellation';
 import { FilmIcon } from './components/FilmIcon';
 import { AboutClosing } from './components/AboutClosing';
 import { AutomationObservatory, automationSystemPanelId, scrollToAutomationSystemPanel } from './components/AutomationObservatory';
@@ -438,6 +439,7 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
       <div key={currentChapter} className="film-cut" aria-hidden="true" />
       <InteriorOcean />
       <FishSchool booting={showBoot} />
+      <IntroConstellation />
       <OrbitalCursor />
       <FilmHud chapter={cinematicChapters[currentChapter]} progress={progress} booting={showBoot} onSkip={skipIntro} onNavigate={navigateFromMenu} />
       <ChapterRail currentChapter={currentChapter} progress={progress} booting={showBoot} onNavigate={navigateFromMenu} />

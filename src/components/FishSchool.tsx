@@ -60,7 +60,7 @@ interface Boid {
   arrivalU: number;
   arrivalV: number;
   arrivalZone: number;
-  wagOffset: number;
+  wagPhase: number;
   pathTx: number;
   pathTy: number;
 }
@@ -77,6 +77,7 @@ type CeremonyPhase = 'dormant' | 'gather' | 'handoff' | 'swim' | 'arrival' | 'co
 const TAU = Math.PI * 2;
 const MAX_BOIDS = 128;
 const SPRITE_FRAME_COUNT = 15;
+const TAIL_BEATS_AT_REST = 1.08;
 const SPRITE_WIDTH = 128;
 const SPRITE_HEIGHT = 64;
 const ceremonyScrollChapters = ['hero', 'blueprint'] as const;
@@ -114,10 +115,6 @@ function lerp(a: number, b: number, t: number) {
 function unit(index: number, salt: number) {
   const value = Math.sin(index * 12.9898 + salt * 78.233) * 43758.5453;
   return value - Math.floor(value);
-}
-
-function positiveModulo(value: number, divisor: number) {
-  return ((value % divisor) + divisor) % divisor;
 }
 
 function angleDelta(target: number, current: number) {
@@ -441,7 +438,7 @@ class FishSchoolController {
         arrivalU: unit(index + 1, 37.4),
         arrivalV: unit(index + 1, 41.2),
         arrivalZone: Math.floor(unit(index + 1, 43.9) * 3),
-        wagOffset: unit(index + 1, 47.1) * SPRITE_FRAME_COUNT,
+        wagPhase: 0,
         pathTx: 1,
         pathTy: 0,
       });
@@ -492,18 +489,14 @@ class FishSchoolController {
   }
 
   setBooting(booting: boolean) {
-    // Replaying the intro is a new ceremony. Skipping or completing simply lets
-    // any already-born school finish; importantly, a skip before convergence
-    // never creates a forced ceremony in front of the interior.
     const wasBooting = this.booting;
     this.booting = booting;
     if (booting && this.ceremonyActive) this.cancelCeremony();
     if (wasBooting && !booting && this.ceremonyActive && !this.interiorNotified) {
       this.interiorNotified = true;
       this.canvas.dataset.fishInterior = 'arriving';
-      // A skip may reveal the hero earlier than the natural intro-end timeout.
-      // Measure at the real reveal moment rather than relying only on the
-      // deterministic clock scheduled when the ceremony began.
+      // The hero has just taken its scroll position. Recheck after its entry
+      // transforms settle, before using its elements as arrival targets.
       this.clearHeroMeasureTimers();
       this.measureHeroAnchors();
       this.heroMeasureTimers.push(
@@ -515,7 +508,11 @@ class FishSchoolController {
 
   handleEngineFrame(frame: ScrollEngineFrame) {
     this.scrollVelocity = frame.velocity;
-    if (frame.reducedMotion && this.ceremonyActive) this.cancelCeremony();
+    const hero = frame.chapters.hero;
+    const pastHero = !this.booting && hero && hero.bottom <= frame.viewportHeight * 0.15;
+    if (this.ceremonyActive && (frame.reducedMotion || pastHero)) {
+      this.cancelCeremony();
+    }
   }
 
   beginCeremony(detail: IntroCeremonyDetail) {
@@ -534,6 +531,7 @@ class FishSchoolController {
     this.costSamples = 0;
     this.visibleCount = 0;
     this.captureOrigins();
+    this.canvas.dataset.fishPhase = 'gather';
     this.canvas.dataset.fishRunning = 'running';
     // Keep the master path stable from birth. Hero rectangles are measured at
     // the real reveal, more than two seconds before arrival; using their
@@ -554,6 +552,7 @@ class FishSchoolController {
       boid.release = 0;
       boid.arrivalMix = 0;
       boid.bank = 0;
+      boid.wagPhase = unit(index + 1, 47.1) * SPRITE_FRAME_COUNT;
       boid.roll = 0;
       boid.rollTarget = 0;
       boid.fx = 0;
@@ -1017,6 +1016,10 @@ class FishSchoolController {
       else if (forwardness > 0.22) boid.rollTarget = 0;
       const rollTarget = clamp(boid.rollTarget + Math.abs(boid.bank) * 0.24, 0, Math.PI);
       boid.roll += (rollTarget - boid.roll) * Math.min(1, dt * 2.65);
+      const effort = clamp01(speed / 300);
+      // Integrate frequency so speeding up changes the next stroke gradually.
+      const tailBeats = TAIL_BEATS_AT_REST + effort * 1.42 + boid.seed * 0.24;
+      boid.wagPhase = (boid.wagPhase + tailBeats * dt * SPRITE_FRAME_COUNT) % SPRITE_FRAME_COUNT;
     }
   }
 
@@ -1080,11 +1083,7 @@ class FishSchoolController {
         visible += 1;
 
         const length = boid.size * boid.depth * viewportScale;
-        const speed = Math.hypot(boid.vx, boid.vy);
-        const speedRatio = clamp01(speed / 300);
-        const wagFrequency = 1.08 + speedRatio * 1.42 + boid.seed * 0.24;
-        const wagCycle = time * wagFrequency * SPRITE_FRAME_COUNT + boid.wagOffset;
-        const frameIndex = Math.floor(positiveModulo(wagCycle, SPRITE_FRAME_COUNT));
+        const frameIndex = Math.floor(boid.wagPhase);
         const sprite = (near ? this.sprites.near : this.sprites.far)[frameIndex];
         const drawWidth = length * 1.46;
         const drawHeight = length * 0.78;
@@ -1149,16 +1148,14 @@ class FishSchoolController {
     // ceremony clock. On a normal 30–144 Hz display the two clocks are the
     // same. During a shader-compile or scroll-compositor hitch the school
     // continues from its last pose in slow motion instead of teleporting down
-    // the path, while the proportional catch-up below keeps the artifact
-    // dissolve and hero handoff from drifting permanently out of sync. The
-    // first frame may seek to the wall clock: no fish were visible before it,
-    // so that seek cannot create a visible snap.
+    // the path. Limit catch-up so a late first frame cannot skip the release
+    // pose or appear halfway across the viewport.
     const wallTime = Math.max(0, (nowMs - this.ceremonyStartAt) / 1000);
     const firstFrame = !this.lastTime;
     const dt = firstFrame ? 1 / 60 : clamp((nowMs - this.lastTime) / 1000, 0.001, 0.04);
     this.lastTime = nowMs;
     if (firstFrame) {
-      this.ceremonyTime = Math.min(wallTime, this.duration);
+      this.ceremonyTime = Math.min(wallTime, dt);
     } else {
       this.ceremonyTime += dt;
       const lag = wallTime - this.ceremonyTime;

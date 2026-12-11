@@ -101,29 +101,13 @@ export const signatureEvents = {
 const convergeStart = sceneStart('converge');
 const handoffStart = sceneStart('handoff');
 
-/**
- * Grand intro→interior metamorphosis contract.
- *
- * The fish ceremony is deliberately hybrid rather than scrubbed: the intro
- * clock triggers it once, then the school flows autonomously across the
- * handoff. Scroll input only bends the current around that autonomous swim;
- * it never reverses the creatures like a video wipe and never blocks the
- * skip control. The first part overlaps the intro convergence so the fish
- * can visibly be born out of the six project constellation nodes before the
- * intro unmounts. It starts once those artifacts have assembled (their entry
- * motion holds from roughly 0.32s to 0.60s after the scene begins), so their
- * dissolve overlaps the fish births instead of the school appearing beside
- * still-moving panels.
- */
-export const introCeremonyStartSeconds = convergeStart + 0.52;
+// The constellation reviews the lineup during the intro. The fish clock starts at completion.
 export const introCeremonyDurationSeconds = 5.35;
 export const introCeremonyEventName = 'portfolio:intro-grand-handoff';
 
 export interface IntroCeremonyDetail {
   /** performance.now() timestamp at which the metamorphosis clock started. */
   ceremonyStartAt: number;
-  /** performance.now() timestamp at which the intro component is scheduled to hand off. */
-  introEndAt: number;
   durationSeconds: number;
 }
 
