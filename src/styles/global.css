@@ -2339,3 +2339,10 @@ body {
     animation: none !important;
   }
 }
+
+/* Hide the native cursor only while the orbital cursor choreography is live,
+   so a failed init never leaves the user pointer-less. */
+html[data-orbital-cursor],
+html[data-orbital-cursor] * {
+  cursor: none !important;
+}

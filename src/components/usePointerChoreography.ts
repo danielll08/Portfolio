@@ -103,6 +103,7 @@ export function usePointerChoreography(
     if (!cursorNode) return undefined;
     const cursor: HTMLDivElement = cursorNode;
     if (!matchMedia(finePointerQuery).matches || matchMedia(reducedMotionQuery).matches) return undefined;
+    document.documentElement.dataset.orbitalCursor = '';
 
     let targetX = window.innerWidth / 2;
     let targetY = window.innerHeight / 2;
@@ -385,6 +386,7 @@ export function usePointerChoreography(
     window.addEventListener('resize', schedule);
 
     return () => {
+      delete document.documentElement.dataset.orbitalCursor;
       document.removeEventListener('pointermove', onPointerMove);
       document.removeEventListener('pointerdown', onPointerMove);
       document.documentElement.removeEventListener('mouseleave', hideCursor);
