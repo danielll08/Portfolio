@@ -7,6 +7,7 @@ import { FilmIcon } from './FilmIcon';
 import { ProjectArt } from './ProjectArt';
 import { scrollElementIntoView, useScrollCinematicEngine, useScrollSequenceActive } from './useScrollSequence';
 import { depthBlurEase } from './scroll-engine';
+import { depthDissolve, waterFloat } from './interior-scroll-choreography';
 
 export function orderLabel(order: number) {
   return String(order).padStart(2, '0');
@@ -95,7 +96,7 @@ export function ProjectFeature({ projects, project, onSelect, onOpen }: {
       // exit, with no extra velocity lag. The previous upward enter/exit plus
       // velocity carried its moving box through the ordinal zone on narrow panels.
       title: { depth: 0, enter: 34, exit: 24, cap: 58, scale: 0.972, blur: 1.6 },
-      artifact: { depth: 0.62, enter: 84, exit: -64, cap: 88, scale: 0.99, blur: 3 },
+      artifact: { depth: 0.62, enter: 84, exit: 12, cap: 88, scale: 0.99, blur: 3 },
       copy: { depth: 0.26, enter: 46, exit: 30, cap: 50, scale: 0.972, blur: 1.4 },
       tags: { depth: 0.36, enter: 55, exit: 26, cap: 66, scale: 0.968, blur: 1.2 },
       chain: { depth: 0.48, enter: 67, exit: 20, cap: 78, scale: 0.958, blur: 1.5 },
@@ -103,6 +104,7 @@ export function ProjectFeature({ projects, project, onSelect, onOpen }: {
     };
     const spaceScale = window.innerWidth <= 720 ? 0.68 : 1;
     for (const chapter of Object.values(frame.chapters)) {
+      if (chapter.bottom <= 0 || chapter.top >= frame.viewportHeight) continue;
       const panel = document.getElementById(chapter.id);
       if (!panel) continue;
       const energy = Math.min(1, Math.abs(frame.velocity) / 1.45);
@@ -115,17 +117,17 @@ export function ProjectFeature({ projects, project, onSelect, onOpen }: {
       panel.style.setProperty('--scene-scan-duration', `${(6.4 - energy * 3.15).toFixed(2)}s`);
       panel.style.setProperty('--scene-glint-duration', `${Math.max(1.8, 4.7 - energy * 2.4).toFixed(2)}s`);
       const entering = 1 - chapter.enter;
+      const { sink, haze } = depthDissolve(chapter);
+      panel.style.setProperty('--descent-panel-light', (waterFloat(chapter.enter) * (1 - chapter.exit * 0.85)).toFixed(3));
       for (const [kind, spec] of Object.entries(layers)) {
         const velocityY = Math.max(-14, Math.min(14, frame.velocity * spec.depth * 18 * chapter.clarity));
-        const positionalY = (entering * spec.enter + chapter.exit * spec.exit) * spaceScale;
+        const positionalY = (entering * spec.enter + chapter.exit * spec.exit + sink) * spaceScale;
         const y = Math.max(-spec.cap, Math.min(spec.cap, positionalY + velocityY));
         const scaleFloor = kind === 'artifact' && window.innerWidth <= 720 ? 1 : spec.scale;
         const scale = Math.min(1.012, scaleFloor + chapter.clarity * (1 - scaleFloor));
-        const opacity = Math.min(1, 0.78 + Math.pow(chapter.clarity, 0.72) * 0.22);
-        // Resolve the depth blur roughly a fifth earlier than the shared
-        // default: boundary panels keep their travel/scale choreography, but
-        // readable content is already crisp instead of crossing as a smear.
-        const blur = depthBlurEase(Math.min(1, chapter.clarity * 1.24)) * spec.blur;
+        const opacity = 1 - haze * (kind === 'artifact' ? 0.82 : 0.73);
+        // Keep the established readable window, with extra scatter in the haze.
+        const blur = depthBlurEase(Math.min(1, chapter.clarity * 1.24)) * (spec.blur + haze * 2.1);
         const captureScale = 1.08 + Math.min(0.16, Math.abs(y) * 0.0015);
         const laneX = kind === 'artifact' ? (entering * 18 - chapter.exit * 12) * spaceScale : 0;
         for (const item of panel.querySelectorAll<HTMLElement>(`[data-motion-item='${kind}']`)) {

@@ -61,3 +61,32 @@ export function settledLayerBlur(depth: ScrollLayerDepth, chapter: ScrollChapter
   const layer = createScrollLayerFrame(depth, chapter, frame);
   return layer.blur * strength;
 }
+
+
+export function depthSeam(frame: ScrollEngineFrame, chapterIds: readonly string[]) {
+  // The swell tracks the seam through the water column, so reversing the
+  // scroll retraces the same transition and never starts a second timer.
+  let distance = 1;
+  let position = 1;
+  for (const id of chapterIds) {
+    const chapter = frame.chapters[id];
+    if (!chapter) continue;
+    const top = chapter.top / frame.viewportHeight;
+    const offset = Math.abs(top - 0.53) / 0.31;
+    if (offset >= distance) continue;
+    position = top;
+    distance = offset;
+  }
+
+  const proximity = 1 - distance;
+  return { position, strength: proximity * proximity * (3 - 2 * proximity) };
+}
+
+export function depthDissolve(chapter: ScrollChapterStage) {
+  const emergence = clamp01((0.72 - chapter.enter) / 0.72);
+  const submergence = clamp01(chapter.exit / 0.78);
+  return {
+    sink: 28 * emergence ** 2 + 54 * submergence ** 2,
+    haze: Math.max(emergence ** 1.6 * 0.58, submergence ** 1.7),
+  };
+}

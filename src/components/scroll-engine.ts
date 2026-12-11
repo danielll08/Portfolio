@@ -26,6 +26,9 @@ export interface ScrollChapterStage {
 export interface ScrollEngineFrame {
   scrollY: number;
   viewportHeight: number;
+  /** Time since the previous sample, in ms, including any idle gap. */
+  elapsed?: number;
+  scrollRange?: number;
   /** Smoothed native-scroll velocity in px/ms. Positive means scrolling down. */
   velocity: number;
   direction: ScrollDirection;
@@ -38,6 +41,7 @@ export interface ScrollCinematicEngineOptions {
   root?: ParentNode;
   onFrame?: (frame: ScrollEngineFrame) => void;
   reducedMotionQuery?: string;
+  measureScrollRange?: boolean;
 }
 
 export interface ScrollCinematicEngineController {
@@ -136,6 +140,9 @@ export function createScrollCinematicEngine(options: ScrollCinematicEngineOption
   let frameHandle = 0;
   let running = false;
   let media: MediaQueryList | null = null;
+  let rangeObserver: ResizeObserver | undefined;
+  let rangeDirty = true;
+  let scrollRange: number | undefined;
   let reducedMotion = matchMedia(motionQuery).matches;
   let lastY = window.scrollY;
   let lastT = performance.now();
@@ -158,7 +165,8 @@ export function createScrollCinematicEngine(options: ScrollCinematicEngineOption
   function measure(now = performance.now()) {
     frameHandle = 0;
     const y = window.scrollY;
-    const dt = Math.max(12, now - lastT);
+    const previousSampleTime = lastT;
+    const dt = Math.max(12, now - previousSampleTime);
     const instantaneous = (y - lastY) / dt;
     velocity = velocity * 0.82 + instantaneous * 0.18;
     if (Math.abs(velocity) < 0.006 && instantaneous === 0) velocity = 0;
@@ -166,6 +174,10 @@ export function createScrollCinematicEngine(options: ScrollCinematicEngineOption
     lastT = now;
 
     const viewportHeight = Math.max(1, window.innerHeight);
+    if (options.measureScrollRange && rangeDirty) {
+      scrollRange = Math.max(1, document.documentElement.scrollHeight - viewportHeight);
+      rangeDirty = false;
+    }
     const chapters: Record<string, ScrollChapterStage> = {};
     for (const element of elements) {
       const rect = element.getBoundingClientRect();
@@ -192,6 +204,8 @@ export function createScrollCinematicEngine(options: ScrollCinematicEngineOption
     frame = {
       scrollY: y,
       viewportHeight,
+      elapsed: now - previousSampleTime,
+      scrollRange,
       velocity: reducedMotion ? 0 : velocity,
       direction: reducedMotion || Math.abs(velocity) < 0.006 ? 0 : velocity > 0 ? 1 : -1,
       reducedMotion,
@@ -212,6 +226,11 @@ export function createScrollCinematicEngine(options: ScrollCinematicEngineOption
     if (running && !frameHandle) frameHandle = requestAnimationFrame(measure);
   }
 
+  function markRangeDirty() {
+    rangeDirty = true;
+    schedule();
+  }
+
   function start() {
     if (running) return;
     running = true;
@@ -220,8 +239,12 @@ export function createScrollCinematicEngine(options: ScrollCinematicEngineOption
     reducedMotion = media.matches;
     media.addEventListener('change', handleMotionChange);
     window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', schedule);
-    schedule();
+    window.addEventListener('resize', markRangeDirty);
+    if (options.measureScrollRange && typeof ResizeObserver !== 'undefined') {
+      rangeObserver = new ResizeObserver(markRangeDirty);
+      rangeObserver.observe(document.body);
+    }
+    markRangeDirty();
   }
 
   function stop() {
@@ -230,7 +253,8 @@ export function createScrollCinematicEngine(options: ScrollCinematicEngineOption
     frameHandle = 0;
     media?.removeEventListener('change', handleMotionChange);
     window.removeEventListener('scroll', schedule);
-    window.removeEventListener('resize', schedule);
+    window.removeEventListener('resize', markRangeDirty);
+    rangeObserver?.disconnect();
   }
 
   return {
@@ -247,7 +271,7 @@ export function createScrollCinematicEngine(options: ScrollCinematicEngineOption
 }
 
 /** React lifecycle wrapper for createScrollCinematicEngine. */
-export function useScrollCinematicEngine(chapterIds: readonly string[], onFrame?: (frame: ScrollEngineFrame) => void) {
+export function useScrollCinematicEngine(chapterIds: readonly string[], onFrame?: (frame: ScrollEngineFrame) => void, measureScrollRange = false) {
   const idsKey = chapterIds.join('|');
   const callbackRef = useRef(onFrame);
   useEffect(() => {
@@ -259,9 +283,10 @@ export function useScrollCinematicEngine(chapterIds: readonly string[], onFrame?
     if (ids.length === 0) return;
     const engine = createScrollCinematicEngine({
       chapterIds: ids,
+      measureScrollRange,
       onFrame: (frame) => callbackRef.current?.(frame),
     });
     engine.start();
     return () => engine.stop();
-  }, [idsKey]);
+  }, [idsKey, measureScrollRange]);
 }

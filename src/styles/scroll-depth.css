@@ -1,0 +1,135 @@
+@media (prefers-reduced-motion: no-preference) {
+  .scroll-depth {
+    --descent-density: 1;
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    overflow: clip;
+    pointer-events: none;
+  }
+
+  .cinematic-shell[data-booting] .scroll-depth {
+    visibility: hidden;
+  }
+
+  .scroll-depth > div {
+    position: absolute;
+    inset: 0;
+  }
+
+  .scroll-depth__surface {
+    background: radial-gradient(ellipse at 48% -15%, rgb(40 130 136 / 0.27), transparent 70%);
+    opacity: var(--descent-shallows, 0);
+  }
+
+  .scroll-depth__pressure {
+    background: radial-gradient(ellipse at 50% 45%, transparent 41%, rgb(1 6 17 / 0.53) 83%, rgb(1 5 14 / 0.75));
+    opacity: var(--descent-pressure, 0);
+  }
+
+  .scroll-depth .scroll-depth__veil,
+  .scroll-depth .scroll-depth__light {
+    inset: -21vh 0 auto;
+    height: 42vh;
+    transform: translate3d(0, var(--descent-band-y, 0px), 0);
+  }
+
+  .scroll-depth__veil {
+    background:
+      radial-gradient(ellipse 92% 45% at 50% 63%, rgb(1 8 22 / 0.75), transparent),
+      radial-gradient(ellipse 81% 22% at 55% 56%, rgb(31 89 132 / 0.28), transparent);
+    opacity: calc(var(--descent-seam, 0) * 0.8);
+  }
+
+  .scroll-depth__light {
+    /* Light fans into the incoming scene underneath the darker leading edge. */
+    background:
+      radial-gradient(ellipse 68% 17% at 52% 60%, rgb(94 194 227 / 0.36), transparent),
+      radial-gradient(ellipse 48% 28% at 68% 72%, rgb(42 141 188 / 0.38), transparent),
+      conic-gradient(from 156deg at 68% 52%,
+        transparent 0deg, rgb(86 184 217 / 0.24) 10deg 13deg, transparent 17deg 27deg,
+        rgb(102 190 228 / 0.20) 34deg 41deg, transparent 45deg 58deg,
+        rgb(71 159 201 / 0.20) 64deg 69deg, transparent 75deg);
+    mask-image: radial-gradient(ellipse 85% 55% at 55% 68%, #000 18%, transparent 83%);
+    opacity: calc(var(--descent-seam, 0) * (0.78 - var(--descent-pressure, 0) * 0.22) + var(--descent-rush, 0) * 0.28);
+  }
+
+  .scroll-depth .scroll-depth__foreground,
+  .scroll-depth .scroll-depth__fine {
+    bottom: auto;
+    height: 200dvh;
+    background-size: 100% 50%;
+    background-repeat: repeat-y;
+  }
+
+  .scroll-depth__foreground {
+    opacity: calc((var(--descent-speed, 0) * 0.58 + var(--descent-rush, 0) * 0.42) * var(--descent-density));
+    transform-origin: center top;
+    transform: translate3d(0, var(--descent-foreground-y, 0px), 0) scaleY(var(--descent-stretch, 1));
+  }
+
+  .scroll-depth__fine {
+    opacity: calc((var(--descent-speed, 0) * 0.32 + var(--descent-rush, 0) * 0.53) * var(--descent-fine, 1));
+    transform: translate3d(0, var(--descent-fine-y, 0px), 0);
+  }
+
+  .scroll-depth[data-lite] .scroll-depth__fine {
+    visibility: hidden;
+  }
+
+  .scroll-depth__edge {
+    background:
+      radial-gradient(ellipse 11% 71% at -2% 48%, rgb(68 191 219 / 0.27), transparent),
+      radial-gradient(ellipse 8% 68% at 102% 48%, rgb(126 153 231 / 0.3), transparent);
+    opacity: calc(var(--descent-speed, 0) * 0.6 + var(--descent-rush, 0) * 0.4);
+  }
+
+  .feature-panel .feature-panel-rays {
+    /* Let the rays resolve ahead of the text and capture. */
+    visibility: visible;
+    animation: none;
+    opacity: var(--descent-panel-light, 0.9);
+  }
+
+  .cinematic-shell :is(#blueprint, #hero, #project-index, #automation, #systems, #contact) > .film-chapter-inner {
+    translate: var(--descent-sink, none);
+    opacity: var(--descent-content-opacity, 1);
+  }
+
+  /* Filter small headings only. A filtered section would rasterize the full
+     automation sequence and take sticky controls out of their native lane. */
+  .cinematic-shell :is(#project-index, #automation, #systems, #contact) > .film-chapter-inner
+    :is(.film-title, .system-archive__title, .about-closing-title) {
+    filter: blur(var(--descent-content-blur, 0px));
+  }
+
+  @media (min-width: 1100px) and (max-height: 800px) {
+    .feature-panel > .film-title {
+      /* Clear the adjacent copy in the compact desktop grid. */
+      translate: 0 -7px;
+    }
+  }
+
+  @media (max-width: 720px) {
+    .scroll-depth {
+      --descent-density: 0.72;
+    }
+
+    .scroll-depth__edge,
+    .scroll-depth .scroll-depth__fine {
+      display: none;
+    }
+
+    .cinematic-shell {
+      --descent-distance: 0.6;
+    }
+
+    /* Keep the floating capture clear of the stacked title and copy. */
+    .feature-panel > .film-title { translate: 0 -6px; }
+    .feature-panel .feature-artifact-motion[data-motion-item] { translate: 0 -8px; }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scroll-depth { display: none; }
+}

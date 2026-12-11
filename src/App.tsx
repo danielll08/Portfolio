@@ -22,6 +22,10 @@ import type { CinematicChapterId, ProjectId } from './content/types';
 
 const CinematicSignal = lazy(() => import('./scene/CinematicSignal'));
 const motionQuery = '(prefers-reduced-motion: reduce)';
+const descentChapterIds = [
+  'blueprint', 'hero', 'project-index', ...projects.map((project) => projectFeaturePanelId(project.id)),
+  'automation', 'systems', 'contact',
+] as const;
 
 const heroSatellites = Array.from({ length: 12 }, (_, index) => ({
   angle: index * 30 + (index % 2 ? 9 : -6),
@@ -436,8 +440,7 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
 
   return (
     <div data-cinematic-shell data-active-chapter={cinematicChapters[currentChapter].id} data-booting={showBoot ? '' : undefined} className="cinematic-shell" style={auroraColors}>
-      <div key={currentChapter} className="film-cut" aria-hidden="true" />
-      <InteriorOcean />
+      <InteriorOcean chapterIds={descentChapterIds} />
       <FishSchool booting={showBoot} />
       <IntroConstellation />
       <OrbitalCursor />
