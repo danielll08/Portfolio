@@ -281,8 +281,39 @@ function createScrollDirector(shell: HTMLElement, ids: readonly string[]) {
     jump(shot);
   }
 
+  function rememberPosition() {
+    try {
+      sessionStorage.setItem(`portfolio-scroll:${location.href}`, String(window.scrollY));
+    } catch {
+      // Storage can be disabled. Native history restoration still runs.
+    }
+  }
+
+  const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+  let restorationFrame = 0;
+  let positionTimer = 0;
+  let savedY = 0;
+  if (navigation?.type === 'reload') {
+    try {
+      savedY = Number(sessionStorage.getItem(`portfolio-scroll:${location.href}`));
+    } catch {
+      // Native restoration owns this entry when storage is unavailable.
+    }
+  }
+  if (savedY > 0 && Number.isFinite(savedY)) {
+    // A client-rendered page may have no height when the browser restores.
+    restorationFrame = requestAnimationFrame(() => {
+      restorationFrame = requestAnimationFrame(() => {
+        restorationFrame = 0;
+        if (enabled() && window.scrollY === 0 && !move) instantScroll(savedY);
+      });
+    });
+  }
+
   function handleExternalScroll() {
     if (move && Math.abs(window.scrollY - move.lastY) > 3) cancelMove();
+    clearTimeout(positionTimer);
+    positionTimer = window.setTimeout(rememberPosition, 120);
   }
 
   function refresh() {
@@ -314,6 +345,7 @@ function createScrollDirector(shell: HTMLElement, ids: readonly string[]) {
   window.addEventListener('click', handleLink);
   window.addEventListener(jumpEvent, handleJump);
   window.addEventListener('scroll', handleExternalScroll, { passive: true });
+  window.addEventListener('pagehide', rememberPosition);
   window.addEventListener('popstate', cancelMove);
   window.addEventListener('hashchange', cancelMove);
   window.addEventListener('resize', refresh);
@@ -322,6 +354,8 @@ function createScrollDirector(shell: HTMLElement, ids: readonly string[]) {
   return () => {
     cancelMove();
     cancelAnimationFrame(layoutFrame);
+    cancelAnimationFrame(restorationFrame);
+    clearTimeout(positionTimer);
     observer.disconnect();
     shell.removeEventListener('touchstart', handleTouchStart);
     shell.removeEventListener('touchmove', handleTouchMove);
@@ -333,6 +367,7 @@ function createScrollDirector(shell: HTMLElement, ids: readonly string[]) {
     window.removeEventListener('click', handleLink);
     window.removeEventListener(jumpEvent, handleJump);
     window.removeEventListener('scroll', handleExternalScroll);
+    window.removeEventListener('pagehide', rememberPosition);
     window.removeEventListener('popstate', cancelMove);
     window.removeEventListener('hashchange', cancelMove);
     window.removeEventListener('resize', refresh);
