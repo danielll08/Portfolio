@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { auroraIntroPalette, introDurationMs, introGlitchHits, introProjectStops, introReducedMotionPath, introScenes } from '../../src/content/intro-sequence';
+import introCss from '../../src/styles/intro.css?raw';
 
 describe('Aurora Orbital Cinema intro contract', () => {
   it('defines nine directed scenes in the approved order', () => {
@@ -55,6 +56,19 @@ describe('Aurora Orbital Cinema intro contract', () => {
       expect(hit.at).toBeGreaterThanOrEqual(previousEnd);
       previousEnd = hit.at + hit.durationMs / 1000;
     }
+  });
+
+  it('keeps glitch-hit rendering out of full-stage filter and backdrop-filter paths', () => {
+    const css = introCss;
+    const start = css.indexOf('B · Glitch Reel (R2)');
+    const end = css.indexOf('/* Grand handoff origin constellation', start);
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(end).toBeGreaterThan(start);
+    const glitchCss = css.slice(start, end);
+    expect(glitchCss).not.toMatch(/^\s*(?:backdrop-)?filter\s*:/m);
+    expect(glitchCss).not.toContain('drop-shadow(');
+    expect(glitchCss).toContain('.intro-project-glitch-chroma');
+    expect(glitchCss).toContain('.intro-project-copy h3::after');
   });
 
   it('documents the stricter reduced-motion static-exhibition path explicitly', () => {

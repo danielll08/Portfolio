@@ -930,6 +930,7 @@ function ProjectDepthStop({ project, stopIndex, focusIndex }: {
       </div>
       <div className="intro-project-artifact">
         <ProjectGlimpse project={project} />
+        <span className="intro-project-glitch-chroma" aria-hidden="true" />
         <span className="intro-project-glimpse-label film-mono">{project.visualAsset ? copy.intro.glimpseReal : copy.intro.glimpseSimulated}</span>
       </div>
       <span className="intro-stop-particles intro-stop-particles--front" aria-hidden="true" />
