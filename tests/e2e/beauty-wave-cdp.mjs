@@ -200,6 +200,23 @@ async function run(width, height, mode) {
       detail, detailTitle: state.archive?.detailTitle, selected: selected[0]?.name, actions,
     });
   };
+  const archiveGeometryProbe = `(() => [...document.querySelectorAll('.archive-row')].map((row) => {
+    const rect = row.getBoundingClientRect();
+    const meta = row.querySelector('.archive-row__meta')?.getBoundingClientRect();
+    const main = row.querySelector('.archive-row__main')?.getBoundingClientRect();
+    return [rect.height, meta ? meta.bottom - rect.bottom : 0, main ? main.bottom - rect.bottom : 0]
+      .map((value) => value.toFixed(1)).join(':');
+  }).join('|'))()`;
+  const waitForArchiveGeometry = async () => {
+    let previous = await evaluate(cdp, archiveGeometryProbe);
+    for (let attempt = 0; attempt < 12; attempt += 1) {
+      await sleep(250);
+      const next = await evaluate(cdp, archiveGeometryProbe);
+      if (next === previous) return true;
+      previous = next;
+    }
+    return false;
+  };
   const rectCenter = rect => ({ cx: rect.x + rect.width / 2, cy: rect.y + rect.height / 2 });
   const rectOverlapArea = (a, b) => {
     const x = Math.min(a.right, b.right) - Math.max(a.x, b.x);
@@ -417,6 +434,7 @@ async function run(width, height, mode) {
     await clickSelector(cdp, hero.menuButton?.width ? '#film-mobile-nav a[href="#systems"]' : '.film-hud-nav a[href="#systems"]');
     await current('systems');
     await sleep(900);
+    await waitForArchiveGeometry();
     const systems = await frame('systems-en');
     archiveCheck('systems-en', systems);
     await clickSelector(cdp, '.archive-row', 1);
