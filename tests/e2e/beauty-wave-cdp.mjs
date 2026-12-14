@@ -186,6 +186,22 @@ async function run(width, height, mode) {
     }
     return false;
   };
+  const waitForHeroMapGeometry = async () => {
+    const probe = `(() => [...document.querySelectorAll('#hero .hero-map-link')].map((link) => {
+      const rect = link.getBoundingClientRect();
+      return [rect.left, rect.top, rect.width, rect.height].map((value) => value.toFixed(1)).join(':');
+    }).join('|'))()`;
+    let previous = await evaluate(cdp, probe);
+    let stable = 0;
+    for (let attempt = 0; attempt < 28; attempt += 1) {
+      await sleep(150);
+      const next = await evaluate(cdp, probe);
+      stable = next === previous ? stable + 1 : 0;
+      if (stable >= 2) return true;
+      previous = next;
+    }
+    return false;
+  };
   const archiveCheck = (label, state) => {
     const rows = state.archive?.rows ?? [];
     const selected = rows.filter(row => row.selected);
@@ -516,6 +532,7 @@ async function run(width, height, mode) {
     await clickSelector(cdp, '.film-brand');
     await current('hero');
     await waitForScrollIdle();
+    await waitForHeroMapGeometry();
     const heroMapHit = await evaluate(cdp, `(() => {
       const link = [...document.querySelectorAll('#hero .hero-map-link')][5];
       if (!link) return { pass: false, reason: 'missing-link' };
@@ -531,46 +548,10 @@ async function run(width, height, mode) {
       };
     })()`);
     check('hero map final station hit target is direct', heroMapHit.pass, heroMapHit);
-    await evaluate(cdp, `(() => {
-      window.__heroClickDebug = [];
-      const record = (phase) => (event) => {
-        if (window.__heroClickDebug.length > 12) return;
-        const link = event.target instanceof Element ? event.target.closest('a[href^="#"]') : null;
-        const finalLink = [...document.querySelectorAll('#hero .hero-map-link')][5];
-        const finalRect = finalLink?.getBoundingClientRect();
-        const hitAtEvent = document.elementFromPoint(event.clientX, event.clientY);
-        window.__heroClickDebug.push({
-          phase,
-          type: event.type,
-          button: event.button,
-          detail: event.detail,
-          clientX: event.clientX,
-          clientY: event.clientY,
-          defaultPrevented: event.defaultPrevented,
-          scrollY: window.scrollY,
-          finalRect: finalRect ? { left: finalRect.left, top: finalRect.top, width: finalRect.width, height: finalRect.height } : null,
-          hitAtEvent: hitAtEvent ? {
-            tag: hitAtEvent.tagName,
-            className: hitAtEvent.className?.baseVal ?? hitAtEvent.className,
-            text: hitAtEvent.textContent?.trim().slice(0, 80),
-          } : null,
-          target: event.target instanceof Element ? {
-            tag: event.target.tagName,
-            className: event.target.className?.baseVal ?? event.target.className,
-            text: event.target.textContent?.trim().slice(0, 80),
-          } : null,
-          link: link?.getAttribute('href') ?? null,
-        });
-      };
-      window.addEventListener('click', record('capture'), true);
-      window.addEventListener('click', record('bubble'), false);
-      return true;
-    })()`);
     await clickSelector(cdp, '#hero .hero-map-link', 5, { scrollIntoView: false });
     await sleep(250);
     const projectHash = await evaluate(cdp, 'location.hash');
-    const heroClickDebug = await evaluate(cdp, 'window.__heroClickDebug ?? []');
-    check('hero map click commits PaintCode hash', projectHash === '#project-feature-paintcode-finder', { projectHash, heroMapHit, heroClickDebug });
+    check('hero map click commits PaintCode hash', projectHash === '#project-feature-paintcode-finder', { projectHash, heroMapHit });
     await current('project-feature');
     await sleep(900);
     const feature = await frame('last-station-en');
