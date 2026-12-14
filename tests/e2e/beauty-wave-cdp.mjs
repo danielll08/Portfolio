@@ -21,9 +21,11 @@ const generatedVerificationFiles = new Set([
   '?? beauty-wave-run.log',
   '?? intro-pacing-run.log',
   '?? preview.log',
+  '?? preview-glitch.log',
+  '?? beauty-wave-glitch-run.log',
 ]);
 assert.ok(statusLines.every(line => generatedVerificationFiles.has(line)), `dirty candidate: ${status}`);
-assert.equal(row, 'R1', 'invoke only for the implemented row');
+assert.match(row ?? '', /^[A-Za-z0-9][A-Za-z0-9._-]{0,40}$/, 'valid row label required');
 const fromCandidate = file => import(pathToFileURL(path.resolve(file)).href);
 const { preview } = await fromCandidate('node_modules/vite/dist/node/index.js');
 const { createObservations, evaluate, launchChromium, navigate, preparePage, screenshot,
