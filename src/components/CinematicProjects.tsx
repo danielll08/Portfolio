@@ -83,7 +83,8 @@ export function ProjectFeature({ projects, project, onSelect, onOpen }: {
 
   const activateProject = useCallback((projectId: ProjectId) => {
     onSelect(projectId);
-    scrollToProjectFeaturePanel(projectId, 'smooth', false);
+    const behavior: ScrollBehavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+    scrollToProjectFeaturePanel(projectId, behavior, false);
   }, [onSelect]);
 
   const handleSequenceActive = useCallback((elementId: string) => {
