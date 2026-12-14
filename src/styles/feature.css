@@ -2996,6 +2996,10 @@
 }
 
 /* One exhibit opens the index. The other vessels form a readable manifest. */
+.film-chapter--project-index {
+  overflow: clip;
+}
+
 #project-index {
   background: radial-gradient(ellipse at 23% 48%, #123b56 0, #062035 38%, #031523 73%, #02121e);
 }
