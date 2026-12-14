@@ -532,6 +532,13 @@ async function run(width, height, mode) {
     await clickSelector(cdp, '.film-brand');
     await current('hero');
     await waitForScrollIdle();
+    await waitFor(cdp, `(() => {
+      const content = ${query('#hero')}?.querySelector('.film-chapter-inner');
+      if (!content) return false;
+      const inline = content.style.getPropertyValue('--descent-sink');
+      const computed = getComputedStyle(content).translate;
+      return inline === 'none' || computed === 'none' || computed === '0px' || computed === '0px 0px';
+    })()`, 'hero depth settle', 12000);
     await waitForHeroMapGeometry();
     const heroMapHit = await evaluate(cdp, `(() => {
       const link = [...document.querySelectorAll('#hero .hero-map-link')][5];

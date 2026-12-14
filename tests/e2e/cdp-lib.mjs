@@ -316,6 +316,9 @@ export function rectExpression(selector, index = 0, scrollIntoView = true) {
 
 export async function clickPoint(cdp, x, y) {
   await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+  // Real pointer input dwells briefly after moving before the press; this also
+  // lets post-scroll compositor hit testing observe the same geometry the DOM probe measured.
+  await sleep(60);
   await cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: 1 });
   await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', buttons: 0, clickCount: 1 });
 }
