@@ -233,6 +233,27 @@ async function run(width, height, mode) {
       selected: selectedSystems.archive.rows.filter(row => row.selected).map(row => row.name),
       detailTitle: selectedSystems.archive.detailTitle,
     });
+    await evaluate(cdp, `(() => {
+      const chapter = ${query('#systems')};
+      if (!chapter) return false;
+      const bottom = chapter.getBoundingClientRect().bottom + scrollY;
+      window.scrollTo({ top: Math.max(0, bottom - innerHeight + 1), behavior: 'instant' });
+      return true;
+    })()`);
+    await sleep(500);
+    const systemsEnd = await frame('systems-end-en');
+    archiveCheck('systems-end-en', systemsEnd);
+    const endRows = systemsEnd.archive.rows;
+    const endDetail = systemsEnd.archive.detail;
+    const bottomChromeY = systemsEnd.bottom?.y ?? height;
+    check('archive end stop clears fixed bottom chrome', endRows.length === projects.length
+      && Math.max(...endRows.map(row => row.bottom)) <= bottomChromeY - 2
+      && !!endDetail && endDetail.bottom <= bottomChromeY - 2, {
+      bottomChromeY,
+      lastRowBottom: endRows.length ? Math.max(...endRows.map(row => row.bottom)) : null,
+      detailBottom: endDetail?.bottom,
+      scroll: systemsEnd.scroll,
+    });
     if (hero.menuButton?.width) await clickSelector(cdp, menu);
     await clickSelector(cdp, hero.menuButton?.width ? '#film-mobile-nav a[href="#contact"]' : '.film-hud-nav a[href="#contact"]');
     await current('contact');
