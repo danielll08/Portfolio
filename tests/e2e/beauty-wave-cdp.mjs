@@ -174,6 +174,18 @@ async function run(width, height, mode) {
   const query = s => `document.querySelector(${JSON.stringify(s)})`;
   const menu = '[aria-controls="film-mobile-nav"]';
   const current = id => waitFor(cdp, `${query('[data-cinematic-shell]')}?.dataset.activeChapter === ${JSON.stringify(id)}`, id, 10000);
+  const waitForScrollIdle = async () => {
+    let previous = await evaluate(cdp, 'scrollY');
+    let stable = 0;
+    for (let attempt = 0; attempt < 30; attempt += 1) {
+      await sleep(150);
+      const next = await evaluate(cdp, 'scrollY');
+      stable = Math.abs(next - previous) < 1 ? stable + 1 : 0;
+      if (stable >= 2) return true;
+      previous = next;
+    }
+    return false;
+  };
   const archiveCheck = (label, state) => {
     const rows = state.archive?.rows ?? [];
     const selected = rows.filter(row => row.selected);
@@ -503,7 +515,7 @@ async function run(width, height, mode) {
     }
     await clickSelector(cdp, '.film-brand');
     await current('hero');
-    await sleep(400);
+    await waitForScrollIdle();
     await clickSelector(cdp, '#hero .hero-map-link', 5, { scrollIntoView: false });
     await current('project-feature');
     await sleep(900);
