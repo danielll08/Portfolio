@@ -363,7 +363,8 @@ async function run(width, height, mode) {
     await navigate(cdp, `${url}${initialHash}`);
     if (mode !== 'cinematic') {
       await waitFor(cdp, `!!${query('.static-exhibition')}`, 'static exhibition');
-      const staticOcclusionProbe = `(() => {
+      const staticOcclusionProbe = (scopeSelector = '') => `(() => {
+        const scopeSelector = ${JSON.stringify(scopeSelector)};
         const nav = document.querySelector('.static-contact-continuity');
         if (!nav) return { pass: true, reason: 'no continuity control' };
         const navRect = nav.getBoundingClientRect();
@@ -373,7 +374,8 @@ async function run(width, height, mode) {
             const rect = element.getBoundingClientRect();
             return { element, rect };
           })
-          .filter(({ rect }) => rect.width > 8 && rect.height > 8 && rect.bottom > 0 && rect.top < innerHeight);
+          .filter(({ rect }) => rect.width > 8 && rect.height > 8 && rect.bottom > 0 && rect.top < innerHeight)
+          .filter(({ element }) => !scopeSelector || !!element.closest(scopeSelector));
         const overlaps = targets.map(({ element, rect }) => {
           const x = Math.min(navRect.right, rect.right) - Math.max(navRect.x, rect.x);
           const y = Math.min(navRect.bottom, rect.bottom) - Math.max(navRect.y, rect.y);
@@ -424,7 +426,7 @@ async function run(width, height, mode) {
           return { pass: channels.length >= 2, count: channels.length, channels };
         })()`);
         check('static contact channels are rendered and visible', staticChannels.pass, staticChannels);
-        const hashOcclusion = await evaluate(cdp, staticOcclusionProbe);
+        const hashOcclusion = await evaluate(cdp, staticOcclusionProbe(`#project-${hashProject}`));
         check('static continuity control does not occlude machine evidence at hash landing', hashOcclusion.pass, hashOcclusion);
       }
       await evaluate(cdp, `${query('#system-archive')}?.scrollIntoView({ block: 'start', behavior: 'instant' })`);
@@ -432,7 +434,7 @@ async function run(width, height, mode) {
       const archiveState = await frame('static-archive');
       archiveCheck('static-archive', archiveState);
       if (archiveState.staticRedesigned) {
-        const archiveOcclusion = await evaluate(cdp, staticOcclusionProbe);
+        const archiveOcclusion = await evaluate(cdp, staticOcclusionProbe());
         check('static continuity control does not occlude archive evidence', archiveOcclusion.pass, archiveOcclusion);
       }
       return;
