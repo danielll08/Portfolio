@@ -209,9 +209,9 @@ export function ProjectFeature({ projects, project, onSelect, onOpen }: {
               <h3 id={projectFeatureTitleId(item.id)} className="film-title" tabIndex={-1} data-sequence-focus data-motion-item="title" data-text={item.name}>{item.name}</h3>
               <div className="feature-stage">
                 <div className="feature-plane" aria-hidden="true" />
-                <div className="feature-artifact-motion" data-motion-item="artifact"><ProjectArt project={item} featured /></div>
+                <div className="feature-artifact-motion" data-feature-artifact-stage data-motion-item="artifact"><ProjectArt project={item} featured /></div>
               </div>
-              <div className="feature-copy" data-motion-item="copy">
+              <div className="feature-copy" data-feature-copy-region data-motion-item="copy">
                 <p className="feature-panel__role">{localize(item.role)}</p>
                 <p className="feature-hook">{localize(item.hook)}</p>
                 <p>{localize(item.summary)}</p>
