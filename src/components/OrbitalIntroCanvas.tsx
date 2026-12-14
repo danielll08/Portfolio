@@ -1148,7 +1148,7 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
         ? firstProjectPanel + focus
         : -1;
       const compositeGlitchVisibility = Math.max(glitch.rgbAlpha, glitch.ghostAlpha, glitch.repeat);
-      const compositeGlitchOpacity = Math.min(0.84, compositeGlitchVisibility * 1.04);
+      const compositeGlitchOpacity = Math.min(0.84, compositeGlitchVisibility * 1.14);
       const compositeGlitchCopyLegibility = Math.min(0.72, compositeGlitchVisibility * 0.82);
       for (let panelIndex = 0; panelIndex < panels.length; panelIndex += 1) {
         const panel = panels[panelIndex];
