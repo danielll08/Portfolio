@@ -113,6 +113,8 @@ function snapshot() {
     contact: all('#contact a[href]').map(box),
     contactControls: all('#contact :is(a[href],button)').map(box),
     contactRedesigned: !!q('[data-contact-redesigned="signal-handshake"]'),
+    contactStatement: box(q('#contact .about-statement')),
+    contactHandshake: box(q('#contact .about-facts.contact-handshake')),
     contactEmail: box(q('[data-contact-channel="email"]')),
     contactCopy: box(q('[data-contact-action="copy-email"]')),
     contactGithub: box(q('[data-contact-channel="github"]')),
@@ -655,6 +657,15 @@ async function run(width, height, mode) {
       check('mobile contact starts before the lower void', height > 1000 || !contact.contactEmail || contact.contactEmail.y < height * 0.68, {
         emailY: contact.contactEmail?.y, viewportHeight: height,
       });
+      if (width <= 980 && height >= 1000) {
+        const internalGap = contactEnd.contactStatement && contactEnd.contactHandshake
+          ? contactEnd.contactHandshake.y - contactEnd.contactStatement.bottom
+          : null;
+        const maximumGap = Math.max(96, height * 0.07);
+        check('tall contact composition avoids internal void', internalGap !== null && internalGap >= 24 && internalGap <= maximumGap, {
+          internalGap, maximumGap, statementBottom: contactEnd.contactStatement?.bottom, handshakeY: contactEnd.contactHandshake?.y, viewport: [width, height],
+        });
+      }
       check('giant email backdrop removed or subordinated', !contactEnd.contactBackdrop
         || Number.parseFloat(contactEnd.contactBackdrop.opacity) <= 0.22
         || contactEnd.contactBackdrop.height <= height * 0.28, contactEnd.contactBackdrop);
