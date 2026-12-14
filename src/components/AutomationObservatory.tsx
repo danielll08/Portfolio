@@ -33,6 +33,7 @@ function FlowConnector({ edge, projectId, label }: { edge: FlowConnectorEdge; pr
       role="img"
       aria-label={label}
       viewBox="0 0 120 120"
+      preserveAspectRatio="none"
     >
       <defs>
         <marker id={markerId} markerWidth="9" markerHeight="9" refX="7.2" refY="4.5" orient="auto" color="#6fc8ff">
@@ -64,7 +65,6 @@ export function scrollToAutomationSystemPanel(projectId: ProjectId, behavior: Sc
 export function AutomationObservatory({ projects }: { projects: ProjectContent[] }) {
   const { copy, localize } = useLanguage();
   const [selectedId, setSelectedId] = useState<ProjectId>(projects[0].id);
-  const rootRef = useRef<HTMLDivElement | null>(null);
   const tabRefs = useRef<Partial<Record<ProjectId, HTMLButtonElement | null>>>({});
   const tabListRef = useRef<HTMLDivElement | null>(null);
   const selected = projects.find((project) => project.id === selectedId) ?? projects[0];
@@ -74,17 +74,6 @@ export function AutomationObservatory({ projects }: { projects: ProjectContent[]
 
   // An explicit pick (click/arrow key) wins over the panels the smooth scroll passes on its way there.
   const pendingSelectionRef = useRef<{ id: ProjectId; until: number } | null>(null);
-
-  useEffect(() => {
-    const carrier = rootRef.current?.closest('figure[data-automation-flow]');
-    if (!carrier) return;
-    const previous = carrier.getAttribute('data-automation-flow');
-    carrier.setAttribute('data-automation-flow', 'redesigned');
-    return () => {
-      if (previous === null) carrier.removeAttribute('data-automation-flow');
-      else carrier.setAttribute('data-automation-flow', previous);
-    };
-  }, []);
 
   const activateProject = useCallback((projectId: ProjectId, focusPanel = false) => {
     pendingSelectionRef.current = { id: projectId, until: performance.now() + 2400 };
@@ -223,7 +212,7 @@ export function AutomationObservatory({ projects }: { projects: ProjectContent[]
 
   return (
     <>
-      <div ref={rootRef} className="automation-observatory automation-observatory--sequence" data-automation-flow="redesigned">
+      <div className="automation-observatory automation-observatory--sequence" data-automation-flow="redesigned">
         <div className="automation-sequence-controls">
           <div
             ref={tabListRef}
@@ -294,7 +283,8 @@ export function AutomationObservatory({ projects }: { projects: ProjectContent[]
                       <strong>{project.name}</strong>
                       <span>{formatCopy(copy.projects.indexSystems, { count: formatOrder(projects.length) })} · {formatCopy(copy.projects.indexSteps, { count: formatOrder(totalSteps) })}</span>
                     </p>
-                    <div className="automation-flow-stage clear-water-stage" data-motion-item="artifact">
+                    <div className="automation-flow-stage automation-flow-cards clear-water-stage" data-motion-item="artifact">
+                      <span className="automation-flow-cards__current" aria-hidden="true"><i /><i /><i /></span>
                       <div className="automation-flow-lane">
                         <article className="automation-node automation-node--input" data-flow-node="input">
                           <span className="film-mono">01 / {copy.common.input}</span>
