@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { CSSProperties, MouseEvent, ReactNode } from 'react';
+import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, MouseEvent, ReactNode } from 'react';
 import OrbitalIntroCanvas, { auroraColors } from './components/OrbitalIntroCanvas';
 import { IntroConstellation } from './components/IntroConstellation';
 import { FilmIcon } from './components/FilmIcon';
@@ -13,6 +13,7 @@ import { LanguageToggle } from './components/LanguageToggle';
 import { SceneErrorBoundary } from './components/SceneErrorBoundary';
 import { StaticExhibition } from './components/StaticExhibition';
 import { SystemArchive } from './components/SystemArchive';
+import { jumpToCinematicShot, useScrollDirector } from './components/scroll-director';
 import { useScrollMotionSystem } from './components/useScrollSequence';
 import { cinematicChapters } from './content/cinematic';
 import { formatCopy, useLanguage } from './content/language';
@@ -20,7 +21,6 @@ import { profile } from './content/profile';
 import { projects } from './content/projects';
 import type { CinematicChapterId, ProjectId } from './content/types';
 
-import { jumpToCinematicShot, useScrollDirector } from './components/scroll-director';
 import './styles/scroll-director.css';
 
 const CinematicSignal = lazy(() => import('./scene/CinematicSignal'));
@@ -35,23 +35,15 @@ const directorShotIds = [
   'systems', 'contact',
 ];
 
-const heroSatellites = Array.from({ length: 12 }, (_, index) => ({
-  angle: index * 30 + (index % 2 ? 9 : -6),
-  radius: 35 + (index % 4) * 5,
-  size: 3 + (index % 3),
-  delay: -(index * 1.7),
-  duration: 18 + (index % 5) * 3.5,
-}));
+const quickChapters = ['project-index', 'systems', 'contact'] as const;
 
-const heroSnow = Array.from({ length: 28 }, (_, index) => ({
-  x: (index * 37) % 100,
-  y: (index * 53) % 100,
-  size: 1.4 + (index % 4) * 0.55,
-  drift: ((index % 7) - 3) * 8,
-  duration: 15 + (index % 6) * 3,
-  delay: -(index * 1.13),
-  alpha: 0.18 + (index % 5) * 0.08,
-}));
+function followLink(event: MouseEvent<HTMLAnchorElement>, navigate: () => void) {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  const { hash } = event.currentTarget;
+  if (window.location.hash !== hash) window.history.pushState(null, '', hash);
+  navigate();
+}
 
 function Chapter({ id, title, children }: { id: CinematicChapterId; title: string; children: ReactNode }) {
   return (
@@ -78,55 +70,66 @@ function DanielMark() {
   );
 }
 
-function ChapterRail({ currentChapter, progress, booting, onNavigate }: {
-  currentChapter: number;
-  progress: number;
-  booting: boolean;
-  onNavigate(id: CinematicChapterId): void;
-}) {
-  const { copy, localize } = useLanguage();
-  return (
-    <nav className="chapter-rail" aria-label={copy.hud.chapterRailAria} inert={booting}>
-      <span className="chapter-rail__line" style={{ '--chapter-progress': progress } as CSSProperties} aria-hidden="true" />
-      {cinematicChapters.map((chapter, index) => (
-        <button
-          key={chapter.id}
-          type="button"
-          data-active={index === currentChapter ? '' : undefined}
-          aria-current={index === currentChapter ? 'location' : undefined}
-          aria-label={`${orderLabel(chapter.order)} — ${localize(chapter.label)}`}
-          onClick={() => onNavigate(chapter.id)}
-        >
-          <i aria-hidden="true" />
-          <span className="film-mono">{orderLabel(chapter.order)}</span>
-          <em>{localize(chapter.label)}</em>
-        </button>
-      ))}
-    </nav>
-  );
-}
-
-function FilmHud({ chapter, booting, progress, onSkip, onNavigate }: {
+function FilmHud({ chapter, booting, progress, onNavigate }: {
   chapter: typeof cinematicChapters[number];
   booting: boolean;
   progress: number;
-  onSkip(): void;
   onNavigate(id: CinematicChapterId): void;
 }) {
   const [elapsed, setElapsed] = useState(0);
   const [sound, setSound] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const menu = useRef<HTMLDivElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
-  const { copy, localize } = useLanguage();
-
-  function followMenuLink(event: MouseEvent<HTMLAnchorElement>, id: CinematicChapterId) {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    setMenuOpen(false);
-    onNavigate(id);
-  }
   const audio = useRef<AudioContext | null>(null);
   const lastSoundChapter = useRef(chapter.order);
+  const { copy } = useLanguage();
+  const { chapters } = copy.hud;
+  const next = cinematicChapters[chapter.order]?.id ?? 'hero';
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    function closeOutside(event: Event) {
+      if (event.target instanceof Node && !menu.current?.contains(event.target)) setMenuOpen(false);
+    }
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      event.preventDefault();
+      setMenuOpen(false);
+      menuButton.current?.focus({ preventScroll: true });
+    }
+    document.addEventListener('pointerdown', closeOutside);
+    document.addEventListener('focusin', closeOutside);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside);
+      document.removeEventListener('focusin', closeOutside);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [menuOpen]);
+
+  function followChapter(id: CinematicChapterId) {
+    return (event: MouseEvent<HTMLAnchorElement>) => followLink(event, () => {
+      setMenuOpen(false);
+      onNavigate(id);
+    });
+  }
+
+  function handleMenuKey(event: ReactKeyboardEvent<HTMLDivElement>) {
+    if (!menuOpen || event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
+    const links = [...event.currentTarget.querySelectorAll('a')];
+    const index = links.findIndex((link) => link === document.activeElement);
+    let nextLink: HTMLAnchorElement;
+    switch (event.key) {
+      case 'Home': nextLink = links[0]; break;
+      case 'End': nextLink = links[links.length - 1]; break;
+      case 'ArrowDown': nextLink = links[(index + 1) % links.length]; break;
+      case 'ArrowUp': nextLink = links[index > 0 ? index - 1 : links.length - 1]; break;
+      default: return;
+    }
+    event.preventDefault();
+    nextLink.focus();
+  }
 
   const playCue = useCallback((order: number) => {
     const context = audio.current;
@@ -177,48 +180,47 @@ function FilmHud({ chapter, booting, progress, onSkip, onNavigate }: {
 
   return (
     <>
-      <header className="film-hud film-hud--top" data-hud-top>
-        <a className="film-brand" href="#hero" aria-label={copy.hud.brandIntro} onClick={booting ? (event) => { event.preventDefault(); onSkip(); } : undefined}>
+      <header className="film-hud film-hud--top" data-hud-top inert={booting}>
+        <a className="film-brand" href="#hero" aria-label={copy.hud.brandIntro} onClick={followChapter('hero')}>
           <DanielMark />
-          <span>{booting ? 'ORBITAL' : 'DANIEL'}</span>
+          <span>DANIEL</span>
         </a>
-        <nav className="film-hud-nav" aria-label={copy.hud.navAria} inert={booting}>
-          <a href="#project-index">{copy.hud.projects}</a>
-          <a href="#systems">{copy.hud.systems}</a>
-          <a href="#contact">{copy.hud.contact}</a>
+        <nav className="film-hud-nav" aria-label={copy.hud.navAria}>
+          {quickChapters.map((id) => (
+            <a key={id} href={`#${id}`} aria-current={id === chapter.id ? 'location' : undefined} onClick={followChapter(id)}>{chapters[id]}</a>
+          ))}
         </nav>
-        <div className="film-hud-menu" onKeyDown={(event) => {
-          if (!menuOpen || event.key !== 'Escape' || event.defaultPrevented) return;
-          event.preventDefault();
-          setMenuOpen(false);
-          menuButton.current?.focus();
-        }}>
+        <div className="film-hud-counter">
+          <span>{chapters[chapter.id]}</span>
+          <span>{chapter.totalOrderLabel}</span>
+        </div>
+        <div className="film-hud-language"><LanguageToggle /></div>
+        <div className="film-hud-menu" ref={menu} onKeyDown={handleMenuKey}>
           <button ref={menuButton} type="button" className="film-hud-menu-button" aria-expanded={menuOpen} aria-controls="film-mobile-nav"
-            aria-label={menuOpen ? copy.hud.closeMenu : copy.hud.openMenu} disabled={booting}
-            onClick={() => setMenuOpen((open) => !open)}>{copy.hud.menu}</button>
-          <nav id="film-mobile-nav" className="film-hud-mobile-menu" aria-label={copy.hud.mobileNavAria} hidden={!menuOpen} inert={booting}>
-            {cinematicChapters.filter((item) => item.id !== 'boot').map((item) => (
-              <a key={item.id} href={`#${item.id}`} data-active={item.id === chapter.id ? '' : undefined} onClick={(event) => followMenuLink(event, item.id)}>
+            aria-label={menuOpen ? copy.hud.closeMenu : copy.hud.openMenu} onClick={() => setMenuOpen((open) => !open)}>
+            <span className="film-menu-glyph" aria-hidden="true" />
+            {menuOpen ? copy.common.close : copy.hud.menu}
+          </button>
+          <nav id="film-mobile-nav" className="film-hud-mobile-menu" data-native-scroll aria-label={copy.hud.chaptersAria} hidden={!menuOpen}>
+            {cinematicChapters.map((item) => (
+              <a key={item.id} href={`#${item.id}`} aria-current={item.id === chapter.id ? 'location' : undefined}
+                onClick={followChapter(item.id)}>
                 <span className="film-mono">{orderLabel(item.order)}</span>
-                <strong>{localize(item.label)}</strong>
+                <strong>{chapters[item.id]}</strong>
+                <FilmIcon name={item.order < chapter.order ? 'upRight' : 'downRight'} />
               </a>
             ))}
           </nav>
         </div>
-        <div className="film-hud-language"><LanguageToggle /></div>
-        <div className="film-hud-counter">
-          <span>{localize(chapter.label)}</span>
-          <span>{chapter.totalOrderLabel}</span>
-        </div>
       </header>
-      <div className="film-hud film-hud--bottom" data-hud-bottom>
+      <div className="film-hud film-hud--bottom" data-hud-bottom inert={booting}>
         <span className="film-hud-meter" style={{ '--film-progress': progress } as CSSProperties} role="progressbar" aria-label={copy.hud.scrollProgress} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)} />
         <span className="film-progress-value film-mono" aria-hidden="true">{orderLabel(Math.round(progress * 100))}%</span>
         <span className="film-clock" aria-hidden="true">{orderLabel(Math.floor(elapsed / 60))}:{orderLabel(elapsed % 60)}</span>
         <span className="film-status"><i aria-hidden="true" />3D<span className="film-status-word"> {copy.hud.running}</span></span>
         <button type="button" className="film-sound" aria-label={copy.hud.soundAria} aria-pressed={sound}
           onClick={toggleSound}><FilmIcon name={sound ? 'sound' : 'muted'} /> <span className="film-sound-label">{copy.hud.sound}</span></button>
-        {!booting && <a className="film-hud-action" href="#project-index">{copy.hud.projectFiles} <FilmIcon name="downRight" /></a>}
+        <a className="film-hud-action" href={`#${next}`} onClick={followChapter(next)}>{chapters[next]} <FilmIcon name={chapter.id === 'contact' ? 'upRight' : 'down'} /></a>
       </div>
     </>
   );
@@ -238,6 +240,85 @@ function Blueprint({ onUnavailable }: { onUnavailable(): void }) {
       </div>
       <a className="film-next film-mono" href="#hero">{copy.blueprint.next} <FilmIcon name="down" /></a>
     </Chapter>
+  );
+}
+
+// The chart and its HTML links use the same 600-unit coordinate space.
+const stationColumns = [216, 407, 191, 384, 223, 336];
+const soundings = projects.map((project, index) => ({
+  project,
+  x: stationColumns[index],
+  y: 75 + index * 450 / (projects.length - 1),
+}));
+
+// Project a ribbon around the descent path once, not on each scroll frame.
+const currentLines = Array.from({ length: 36 }, (_, index) => {
+  const t = index / 35;
+  const points = soundings.map(({ x, y }, i) => ({
+    x: x + Math.round((300 - x) * t * (i % 2 ? 0.84 : 0.58)),
+    y: y + Math.round(Math.sin(t * Math.PI + i) * t * 52),
+  }));
+  return points.map(({ x, y }, i) => {
+    const previous = points[i - 1];
+    const bend = Math.round(69 - t * 34);
+    return previous ? `C${previous.x} ${previous.y + bend} ${x} ${y - bend} ${x} ${y}` : `M${x} ${y}`;
+  }).join(' ');
+});
+
+const sonarChart = (
+  <svg className="hero-observatory" aria-hidden="true" viewBox="0 0 600 600" preserveAspectRatio="none" fill="none">
+    <defs>
+      <linearGradient id="current-light" x1="0" y1="0" x2="1" y2="0.12">
+        <stop stopColor="#d8f5ff" />
+        <stop offset=".24" stopColor="#6fc8ff" />
+        <stop offset=".56" stopColor="#397fb9" stopOpacity=".38" />
+        <stop offset=".85" stopColor="#6fc8ff" />
+        <stop offset="1" stopColor="#edfaff" />
+      </linearGradient>
+      <linearGradient id="sounding-axis" gradientUnits="userSpaceOnUse" x1="300" y1="0" x2="300" y2="600">
+        <stop stopColor="#6fc8ff" stopOpacity="0" />
+        <stop offset=".45" stopColor="#6fc8ff" />
+        <stop offset="1" stopColor="#6fc8ff" stopOpacity="0" />
+      </linearGradient>
+    </defs>
+    <g className="hero-sonar-field" stroke="url(#sounding-axis)">
+      <path d="M300 0v600" />
+      <path d="M295 0v600" strokeDasharray="1 9" strokeWidth="5" />
+      <ellipse cx="300" cy="300" rx="233" ry="266" strokeDasharray="1 9" />
+      <ellipse cx="300" cy="300" rx="253" ry="282" strokeDasharray="40 8 2 9 125 52" />
+    </g>
+    <g stroke="url(#current-light)" className="hero-sonar-rings">
+      {soundings.map(({ x, y }) => (
+        <g key={y} transform={`translate(300 ${y}) skewY(-6)`}>
+          <ellipse rx={Math.abs(x - 300) + 52} ry="48" strokeDasharray="2 6" />
+          <ellipse rx={Math.abs(x - 300) + 26} ry="36" />
+          <ellipse rx={Math.abs(x - 300)} ry="27" />
+        </g>
+      ))}
+    </g>
+    <g className="hero-current" stroke="url(#current-light)">
+      {currentLines.map((path, i) => <path key={i} d={path} />)}
+    </g>
+    <path className="hero-route" stroke="url(#current-light)" pathLength="1" d={currentLines[0]} />
+  </svg>
+);
+
+function HeroMap({ onSelect }: { onSelect(id: ProjectId): void }) {
+  const { copy } = useLanguage();
+  return (
+    <nav className="hero-instrument-stage" aria-label={copy.hero.mapAria}>
+      {sonarChart}
+      {soundings.map(({ project, x, y }) => (
+        <a key={project.id} className="hero-map-link" href={`#${projectFeaturePanelId(project.id)}`}
+          style={{ '--station-x': `${x / 6}%`, '--station-y': `${y / 6}%` } as CSSProperties}
+          aria-label={formatCopy(copy.projects.jumpToProject, { name: project.name })}
+          onClick={(event) => followLink(event, () => onSelect(project.id))}>
+          <span className="hero-map-index film-mono">{orderLabel(project.order)}</span>
+          <span className="hero-map-name">{project.name}</span>
+          <i aria-hidden="true" />
+        </a>
+      ))}
+    </nav>
   );
 }
 
@@ -316,14 +397,15 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
     if (headingId) document.getElementById(headingId)?.focus({ preventScroll: true });
   }, []);
 
-  function navigateFromMenu(id: CinematicChapterId) {
-    const hash = `#${id}`;
-    if (window.location.hash !== hash) window.history.pushState(null, '', hash);
+  function navigateToChapter(id: CinematicChapterId) {
     goToChapter(id);
-    const heading = document.getElementById(id)?.querySelector<HTMLElement>('h2:not(.visually-hidden)');
-    if (heading) {
-      heading.tabIndex = -1;
-      heading.focus({ preventScroll: true });
+    const section = document.getElementById(id);
+    const target = section?.querySelector<HTMLElement>(
+      id === 'project-feature' ? '[data-sequence-focus]' : 'h1, h2:not(.visually-hidden), button, a[href]',
+    );
+    if (target) {
+      if (target.matches('h1, h2')) target.tabIndex = -1;
+      target.focus({ preventScroll: true });
     }
   }
 
@@ -399,23 +481,6 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
         const distance = (rect.top + rect.height / 2 - window.innerHeight / 2) / Math.max(1, window.innerHeight);
         node.style.setProperty('--parallax', (distance * Number(node.dataset.parallax ?? 0)).toFixed(2));
       }
-      const heroNode = document.getElementById('hero');
-      if (heroNode) {
-        const heroRect = heroNode.getBoundingClientRect();
-        const heroCopy = heroNode.querySelector<HTMLElement>('.film-hero-copy');
-        let copyBottom = 0;
-        for (let node: HTMLElement | null = heroCopy; node && node !== heroNode; node = node.offsetParent as HTMLElement | null) copyBottom += node.offsetTop;
-        if (heroCopy) copyBottom += heroCopy.offsetHeight;
-        const copyRoom = heroCopy ? Math.max(0, heroNode.clientHeight - copyBottom - 24) : Infinity;
-        const exitShift = Math.max(0, Math.min(window.innerHeight * 0.26, copyRoom, (window.innerHeight - heroRect.bottom) * 0.52));
-        const exitProgress = Math.max(0, Math.min(1, exitShift / Math.max(1, window.innerHeight * 0.26)));
-        heroNode.style.setProperty('--hero-exit-y', `${exitShift.toFixed(2)}px`);
-        heroNode.style.setProperty('--hero-exit-scale', (1 - exitProgress * 0.04).toFixed(4));
-        heroNode.style.setProperty('--hero-exit-opacity', (1 - exitProgress * 0.42).toFixed(3));
-        heroNode.style.setProperty('--hero-exit-blur', `${(exitProgress * 3.8).toFixed(2)}px`);
-        heroNode.style.setProperty('--hero-instrument-opacity', (1 - exitProgress * 0.3).toFixed(3));
-        heroNode.style.setProperty('--hero-instrument-blur', `${(exitProgress * 2.1).toFixed(2)}px`);
-      }
       const active = document.activeElement;
       if (active instanceof HTMLElement && /^(?:hero|blueprint)-title$|^project-feature-title(?:-|$)/.test(active.id)) {
         const rect = active.getBoundingClientRect();
@@ -466,8 +531,7 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
       <FishSchool booting={showBoot} />
       <IntroConstellation />
       <OrbitalCursor />
-      <FilmHud chapter={cinematicChapters[currentChapter]} progress={progress} booting={showBoot} onSkip={skipIntro} onNavigate={navigateFromMenu} />
-      <ChapterRail currentChapter={currentChapter} progress={progress} booting={showBoot} onNavigate={navigateFromMenu} />
+      <FilmHud chapter={cinematicChapters[currentChapter]} progress={progress} booting={showBoot} onNavigate={navigateToChapter} />
       {showBoot && (
         <button type="button" className="intro-skip-control" data-skip-intro onClick={skipIntro}>
           {copy.hud.skipIntro} <FilmIcon name="downRight" />
@@ -489,66 +553,18 @@ function CinematicRoute({ onUnavailable }: { onUnavailable(): void }) {
         <div inert={showBoot}>
           <Blueprint onUnavailable={onUnavailable} />
           <Chapter id="hero" title="hero-title">
-            <div className="hero-observatory" aria-hidden="true">
-              <div className="hero-depth-haze"><i /><i /><i /></div>
-              <div className="hero-godrays"><i /><i /><i /></div>
-              <div className="hero-instrument-stage" data-parallax="-86">
-                <div className="film-hero-orbit">
-                  <Suspense fallback={null}><CinematicSignal variant="blueprint" onUnavailable={onUnavailable} /></Suspense>
-                </div>
-                <div className="hero-instrument-glow" />
-                <div className="hero-orbit-ring hero-orbit-ring--outer"><i /></div>
-                <div className="hero-orbit-ring hero-orbit-ring--middle"><i /></div>
-                <div className="hero-orbit-ring hero-orbit-ring--inner"><i /></div>
-                <div className="hero-scan-sweep" />
-                <div className="hero-satellites">
-                  {heroSatellites.map((satellite, index) => <i key={index} style={{
-                    '--satellite-angle': `${satellite.angle}deg`,
-                    '--satellite-radius': `${satellite.radius}%`,
-                    '--satellite-size': `${satellite.size}px`,
-                    '--satellite-delay': `${satellite.delay}s`,
-                    '--satellite-duration': `${satellite.duration}s`,
-                  } as CSSProperties} />)}
-                </div>
-              </div>
-              <div className="hero-marine-snow">
-                {heroSnow.map((mote, index) => <i key={index} style={{
-                  '--mote-x': `${mote.x}%`,
-                  '--mote-y': `${mote.y}%`,
-                  '--mote-size': `${mote.size}px`,
-                  '--mote-drift': `${mote.drift}px`,
-                  '--mote-duration': `${mote.duration}s`,
-                  '--mote-delay': `${mote.delay}s`,
-                  '--mote-alpha': mote.alpha,
-                } as CSSProperties} />)}
-              </div>
-            </div>
-            <div className="film-hero-copy">
-              <h1 id="hero-title" className="film-title daniel-wordmark" data-word="DANIEL" tabIndex={-1}><span>DANIEL</span><em>.</em></h1>
+            <div className="film-hero-copy clear-water-stage">
+              <h1 id="hero-title" className="film-title daniel-wordmark" tabIndex={-1}>DANIEL<em>.</em></h1>
               <div className="film-hero-caption">
-                <div>
-                  <p>{copy.hero.roleTop}<br />{copy.hero.roleBottom}</p>
-                  <p className="film-mono hero-location">{localize(profile.location)} · {copy.hero.privateConsole}</p>
-                  <p className="hero-thesis">{localize(profile.positioning)}</p>
-                </div>
-                <div className="hero-action-row">
-                  <a className="film-button hero-view-work" href="#project-index" data-cursor={copy.cursor.openProject}>{copy.hero.viewProjects} <FilmIcon name="downRight" /></a>
-                  <span className="hero-action-meta film-mono">{formatCopy(copy.projects.indexSystems, { count: orderLabel(projects.length) })}</span>
-                </div>
-              </div>
-              <div className="hero-tech-belt" aria-label={copy.hero.technologyAria}>
-                <span className="hero-tech-label film-mono">{copy.hero.technologyLabel}</span>
-                <div className="hero-tech-track">
-                  {[false, true].map((duplicate) => (
-                    <ul key={String(duplicate)} aria-hidden={duplicate || undefined}>
-                      {[...new Set(projects.flatMap((item) => item.technologies))].map((technology) => (
-                        <li key={technology}>{technology}</li>
-                      ))}
-                    </ul>
-                  ))}
-                </div>
+                <p className="film-mono hero-location">{localize(profile.location)}</p>
+                <p className="hero-statement">{copy.hero.roleTop}<br />{copy.hero.roleBottom}</p>
+                <a className="film-button hero-view-work" href="#project-index"
+                  onClick={(event) => followLink(event, () => navigateToChapter('project-index'))}>
+                  {formatCopy(copy.hero.viewProjects, { count: projects.length })} <FilmIcon name="down" />
+                </a>
               </div>
             </div>
+            <HeroMap onSelect={inspectProject} />
           </Chapter>
           <Chapter id="project-index" title="project-index-title">
             <ProjectIndex projects={projects} onSelect={inspectProject} />
