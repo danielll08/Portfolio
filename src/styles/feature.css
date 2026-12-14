@@ -3418,3 +3418,42 @@
     opacity: 0.38;
   }
 }
+
+.feature-panel .film-title[data-motion-item],
+.feature-panel .feature-copy[data-motion-item],
+.feature-panel .film-button[data-motion-item] {
+  opacity: max(0.82, var(--scene-layer-opacity, 1));
+  filter: blur(min(var(--scene-layer-blur, 0px), 0.42px));
+}
+
+.feature-panel .feature-artifact-motion .artifact-window {
+  opacity: max(0.68, var(--scene-layer-opacity, 1));
+  filter: blur(min(var(--scene-layer-blur, 0px), 0.5px));
+}
+
+.feature-panel .feature-copy {
+  color: var(--text);
+  text-shadow: 0 1px 2px rgb(0 6 13 / 0.86), 0 0 20px rgb(1 12 23 / 0.78);
+}
+
+.feature-panel .feature-copy .feature-detail-copy {
+  color: var(--text-secondary);
+}
+
+.feature-panel .feature-stage .visual-caption,
+.feature-panel .visual-caption {
+  color: var(--text);
+  font-size: clamp(0.54rem, 0.62vw, 0.62rem);
+  text-shadow: 0 1px 2px rgb(0 6 13 / 0.9), 0 0 14px rgb(1 12 23 / 0.82);
+}
+
+.feature-panel .visual-caption__privacy {
+  color: color-mix(in srgb, var(--panel-accent, var(--accent)) 72%, var(--text));
+}
+
+.feature-panel .feature-machine-band .film-button {
+  border-color: color-mix(in srgb, var(--panel-accent) 72%, #dff4ff);
+  color: color-mix(in srgb, var(--panel-accent) 68%, var(--text));
+  background: rgb(1 7 17 / 0.74);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.3), 0 0 18px color-mix(in srgb, var(--panel-accent) 12%, transparent);
+}
