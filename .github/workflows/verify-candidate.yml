@@ -186,7 +186,8 @@ jobs:
         with:
           name: beauty-${{ inputs.row }}-${{ inputs.sha }}
           path: |
-            .tmp/beauty-tester/
+            .tmp/beauty-tester/**/*.png
+            .tmp/beauty-tester/**/evidence.json
             beauty-wave-run.log
             chromium-bin.txt
             chromium-version.txt

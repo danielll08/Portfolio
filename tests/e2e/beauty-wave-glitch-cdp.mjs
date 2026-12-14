@@ -146,7 +146,7 @@ async function runViewport(width, height) {
   const result = { viewport: name, checks: [], samples: [], frames: [] };
   report.viewports.push(result);
   const check = (name, pass, detail) => result.checks.push({ name, pass: !!pass, detail });
-  const browser = await launchChromium({ name: `glitch-${name}`, tmpDir: output, width, height, extraArgs: ['--use-angle=gl', '--enable-unsafe-swiftshader', '--hide-scrollbars'] });
+  const browser = await launchChromium({ name: `glitch-${name}`, tmpDir: output, width, height, extraArgs: ['--enable-unsafe-swiftshader', '--hide-scrollbars'] });
   const observations = createObservations(browser.cdp);
   try {
     await preparePage(browser.cdp, observations);

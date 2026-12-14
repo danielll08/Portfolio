@@ -103,7 +103,7 @@ async function run(width, height, mode) {
   const evidence = { name, checks: [], frames: {} };
   report.runs.push(evidence);
   const browser = await launchChromium({ name, width, height, tmpDir: output,
-    extraArgs: ['--use-angle=gl', '--enable-unsafe-swiftshader', '--hide-scrollbars'] });
+    extraArgs: ['--enable-unsafe-swiftshader', '--hide-scrollbars'] });
   evidence.browser = browser.browserVersion;
   const { cdp } = browser;
   const obs = createObservations(cdp);
