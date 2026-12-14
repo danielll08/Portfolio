@@ -104,6 +104,11 @@ export function StaticExhibition({ projects, activeProjectId, onSelectProject }:
 
   return (
     <div className="static-exhibition" data-static-continuity="redesigned">
+      <div className="static-continuity-field" aria-hidden="true"><i /><i /><b /><span /></div>
+      <nav className="static-contact-continuity" aria-label={copy.contact.linksAria}>
+        <a href={`mailto:${profile.email}`}>Email</a>
+        <a href={profile.githubUrl} target="_blank" rel="noreferrer">GitHub</a>
+      </nav>
       <header className="static-hero">
         <div className="static-hero__copy">
           <h1 className="static-entry-title">{copy.fallback.title}</h1>
