@@ -92,6 +92,23 @@ function snapshot() {
     languageControl: all('[data-language-toggle] button').map(box), focused: box(document.activeElement),
     nav: all('.film-hud-nav a, #film-mobile-nav a').map(box),
     project: q('[data-project-feature-panel][data-active]')?.dataset.projectFeaturePanel,
+    projectEditorial: q('#project-index')?.getAttribute('data-project-editorial') === 'redesigned'
+      || !!q('#project-index [data-project-editorial="redesigned"]'),
+    projectCards: all('#project-index [data-project-card]').map((element) => ({
+      ...box(element), project: element.getAttribute('data-project-card'), focal: element.getAttribute('data-editorial-focus') === 'true',
+    })),
+    featureEvidenceHooks: !!q('[data-project-feature-panel][data-active] [data-feature-artifact-stage]')
+      && !!q('[data-project-feature-panel][data-active] [data-feature-copy-region]'),
+    featureStage: box(q('[data-project-feature-panel][data-active] [data-feature-artifact-stage]')),
+    featureCopyRegion: box(q('[data-project-feature-panel][data-active] [data-feature-copy-region]')),
+    featureAction: box(q('[data-project-feature-panel][data-active] [data-motion-item="action"]')),
+    automationRedesigned: q('[data-automation-flow]')?.getAttribute('data-automation-flow') === 'redesigned',
+    automationPanel: q('[data-automation-system-panel][data-active]')?.dataset.automationSystemPanel,
+    flowNodes: all('[data-automation-system-panel][data-active] [data-flow-node]').map((element) => ({
+      ...box(element), kind: element.getAttribute('data-flow-node'),
+    })),
+    flowConnectors: all('[data-automation-system-panel][data-active] [data-flow-connector]').map(box),
+    automationTabs: all('.automation-system-tabs button').map(box),
     contact: all('#contact a[href]').map(box),
     contactControls: all('#contact :is(a[href],button)').map(box),
     contactRedesigned: !!q('[data-contact-redesigned="signal-handshake"]'),
@@ -183,6 +200,101 @@ async function run(width, height, mode) {
       detail, detailTitle: state.archive?.detailTitle, selected: selected[0]?.name, actions,
     });
   };
+  const rectCenter = rect => ({ cx: rect.x + rect.width / 2, cy: rect.y + rect.height / 2 });
+  const rectOverlapArea = (a, b) => {
+    const x = Math.min(a.right, b.right) - Math.max(a.x, b.x);
+    const y = Math.min(a.bottom, b.bottom) - Math.max(a.y, b.y);
+    return x > 0 && y > 0 ? x * y : 0;
+  };
+  const projectEditorialCheck = (label, state) => {
+    if (!state.projectEditorial) return;
+    const cards = state.projectCards ?? [];
+    const ids = cards.map(card => card.project);
+    const focal = cards.filter(card => card.focal);
+    check(`${label}: editorial index keeps all six selectable projects`, cards.length === projects.length
+      && new Set(ids).size === projects.length && projects.every(name => cards.some(card => card.text?.includes(name))), {
+      count: cards.length, ids,
+    });
+    check(`${label}: editorial index has exactly one focal exhibit`, focal.length === 1, focal.map(card => card.project));
+    check(`${label}: editorial cards remain tactile and horizontally contained`, cards.length === projects.length
+      && cards.every(card => card.width >= 44 && card.height >= 44 && card.x >= -4 && card.right <= width + 4), cards);
+    if (width >= 1000 || height >= 1200) {
+      const areas = cards.map(card => card.width * card.height).sort((a, b) => a - b);
+      const median = areas[Math.floor(areas.length / 2)] ?? 1;
+      const focalArea = focal[0] ? focal[0].width * focal[0].height : 0;
+      const widthShapes = new Set(cards.map(card => Math.round(card.width / 24)));
+      const heightShapes = new Set(cards.map(card => Math.round(card.height / 24)));
+      check(`${label}: editorial composition is visibly asymmetric`, focalArea >= median * 1.25
+        && (widthShapes.size > 1 || heightShapes.size > 1), {
+        focalProject: focal[0]?.project, focalArea, medianArea: median, widthShapes: [...widthShapes], heightShapes: [...heightShapes],
+      });
+    }
+  };
+  const featureEditorialCheck = (label, state) => {
+    if (!state.projectEditorial) return;
+    const stage = state.featureStage;
+    const copy = state.featureCopyRegion;
+    check(`${label}: feature redesign exposes artifact/copy evidence hooks`, state.featureEvidenceHooks === true, {
+      hooks: state.featureEvidenceHooks, project: state.project,
+    });
+    if (!stage || !copy) return;
+    const overlapX = Math.min(stage.right, copy.right) - Math.max(stage.x, copy.x);
+    const overlapY = Math.min(stage.bottom, copy.bottom) - Math.max(stage.y, copy.y);
+    check(`${label}: feature artifact and copy form a non-overlapping composition`, stage.width > 80 && stage.height > 80
+      && copy.width > 120 && copy.height > 80 && (overlapX <= 4 || overlapY <= 4), {
+      stage, copy, overlapX, overlapY,
+    });
+    check(`${label}: feature artifact is not clipped out of the reading aperture`, stage.x >= -4 && stage.right <= width + 4
+      && stage.y >= state.top.bottom - 4 && stage.bottom <= state.bottom.y + 4, {
+      stage, topBottom: state.top.bottom, chromeY: state.bottom.y,
+    });
+    if (width >= 1100) {
+      check(`${label}: desktop feature uses substantial side-by-side artifact/copy masses`, stage.width >= width * 0.28 && copy.width >= width * 0.24, {
+        stageWidth: stage.width, copyWidth: copy.width, viewportWidth: width,
+      });
+    }
+    if (width < 700) {
+      check(`${label}: mobile feature uses designed full-width stacked masses`, stage.width >= width * 0.72 && copy.width >= width * 0.72, {
+        stageWidth: stage.width, copyWidth: copy.width, viewportWidth: width,
+      });
+    }
+    check(`${label}: feature machine action remains visible and tactile`, !!state.featureAction
+      && state.featureAction.width >= 44 && state.featureAction.height >= 44
+      && state.featureAction.bottom <= state.bottom.y + 2, state.featureAction);
+  };
+  const automationFlowCheck = (label, state) => {
+    if (!state.automationRedesigned) return;
+    const nodes = state.flowNodes ?? [];
+    const byKind = Object.fromEntries(nodes.map(node => [node.kind, node]));
+    const required = ['input', 'process', 'output'];
+    check(`${label}: automation flow exposes factual input/process/output stations`, nodes.length === 3
+      && required.every(kind => byKind[kind] && byKind[kind].width >= 24 && byKind[kind].height >= 24)
+      && required.every(kind => byKind[kind].right > 0 && byKind[kind].x < width), nodes);
+    check(`${label}: automation flow exposes measurable directional connectors`, (state.flowConnectors ?? []).length >= 2
+      && (state.flowConnectors ?? []).every(connector => connector.width >= 0.5 && connector.height >= 0.5
+        && Math.max(connector.width, connector.height) >= 8), state.flowConnectors);
+    if (!required.every(kind => byKind[kind])) return;
+    let overlapFree = true;
+    for (const a of required) for (const b of required) {
+      if (a >= b) continue;
+      if (rectOverlapArea(byKind[a], byKind[b]) > 16) overlapFree = false;
+    }
+    check(`${label}: automation stations do not collapse into each other`, overlapFree, nodes);
+    const input = rectCenter(byKind.input);
+    const process = rectCenter(byKind.process);
+    const output = rectCenter(byKind.output);
+    const dx = output.cx - input.cx;
+    const dy = output.cy - input.cy;
+    const horizontal = Math.abs(dx) >= Math.abs(dy);
+    const axisSpan = horizontal ? Math.abs(dx) : Math.abs(dy);
+    const processBetween = horizontal
+      ? process.cx >= Math.min(input.cx, output.cx) - 4 && process.cx <= Math.max(input.cx, output.cx) + 4
+      : process.cy >= Math.min(input.cy, output.cy) - 4 && process.cy <= Math.max(input.cy, output.cy) + 4;
+    const minimumSpan = width < 700 ? 110 : 150;
+    check(`${label}: automation flow direction is spatially ordered`, processBetween && axisSpan >= minimumSpan, {
+      input, process, output, horizontal, axisSpan, minimumSpan,
+    });
+  };
   try {
     await preparePage(cdp, obs);
     await setViewport(cdp, width, height, width === 390);
@@ -257,11 +369,50 @@ async function run(width, height, mode) {
       check('Escape restores menu focus', await evaluate(cdp,
         `document.activeElement === ${query(menu)} && ${query(menu)}.getAttribute('aria-expanded') === 'false'`));
     }
+    if (hero.menuButton?.width) await clickSelector(cdp, menu);
+    await clickSelector(cdp, hero.menuButton?.width ? '#film-mobile-nav a[href="#project-index"]' : '.film-hud-nav a[href="#project-index"]');
+    await current('project-index');
+    await sleep(900);
+    const projectIndex = await frame('project-index-en');
+    projectEditorialCheck('project-index-en', projectIndex);
+    if (projectIndex.projectEditorial) {
+      await evaluate(cdp, `(() => {
+        const chapter = ${query('#project-index')};
+        if (!chapter) return false;
+        const bottom = chapter.getBoundingClientRect().bottom + scrollY;
+        window.scrollTo({ top: Math.max(0, bottom - innerHeight + 1), behavior: 'instant' });
+        return true;
+      })()`);
+      await sleep(500);
+      const projectIndexEnd = await frame('project-index-end-en');
+      projectEditorialCheck('project-index-end-en', projectIndexEnd);
+      check('project index end keeps exhibit visible', (projectIndexEnd.projectCards ?? []).some(card => card.bottom > projectIndexEnd.top.bottom && card.y < projectIndexEnd.bottom.y), {
+        cards: projectIndexEnd.projectCards, chromeY: projectIndexEnd.bottom.y,
+      });
+    }
+    await clickSelector(cdp, '.film-brand');
+    await current('hero');
+    await sleep(400);
     await clickSelector(cdp, '#hero .hero-map-link', 5, { scrollIntoView: false });
     await current('project-feature');
-    await sleep(500);
+    await sleep(900);
     const feature = await frame('last-station-en');
     check('last station lands on PaintCode', feature.project === 'paintcode-finder', feature.project);
+    featureEditorialCheck('last-station-en', feature);
+    await clickSelector(cdp, '.film-hud-action');
+    await current('automation');
+    await sleep(900);
+    const automation = await frame('automation-en');
+    automationFlowCheck('automation-en', automation);
+    await clickSelector(cdp, '.automation-system-tabs button', 1);
+    await sleep(600);
+    const automationSecond = await frame('automation-second-en');
+    automationFlowCheck('automation-second-en', automationSecond);
+    if (automationSecond.automationRedesigned) {
+      check('automation selection moves to second system', automationSecond.automationPanel === 'duosync', {
+        panel: automationSecond.automationPanel,
+      });
+    }
     if (hero.menuButton?.width) await clickSelector(cdp, menu);
     await clickSelector(cdp, hero.menuButton?.width ? '#film-mobile-nav a[href="#systems"]' : '.film-hud-nav a[href="#systems"]');
     await current('systems');
