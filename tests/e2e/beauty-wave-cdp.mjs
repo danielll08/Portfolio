@@ -93,6 +93,14 @@ function snapshot() {
     nav: all('.film-hud-nav a, #film-mobile-nav a').map(box),
     project: q('[data-project-feature-panel][data-active]')?.dataset.projectFeaturePanel,
     contact: all('#contact a[href]').map(box),
+    contactControls: all('#contact :is(a[href],button)').map(box),
+    contactRedesigned: !!q('[data-contact-redesigned="signal-handshake"]'),
+    contactEmail: box(q('[data-contact-channel="email"]')),
+    contactCopy: box(q('[data-contact-action="copy-email"]')),
+    contactGithub: box(q('[data-contact-channel="github"]')),
+    contactFacts: box(q('[data-contact-facts]')),
+    contactBackdrop: box(q('.contact-email-orbit')),
+    staticRedesigned: !!q('[data-static-continuity="redesigned"]'),
     archive: {
       redesigned: !!q('.archive-row__ordinal'),
       rows: all('.archive-row').map((row) => {
@@ -184,7 +192,8 @@ async function run(width, height, mode) {
       HTMLCanvasElement.prototype.getContext = function(t, ...a) { return t.includes('webgl') ? null : ctx.call(this,t,...a) };
     }` });
     else await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: `(${enableCloudRenderer})()` });
-    await navigate(cdp, url);
+    const initialHash = mode === 'reduced' ? '#project-feature-tern' : mode === 'no-webgl' ? '#project-feature-duosync' : '';
+    await navigate(cdp, `${url}${initialHash}`);
     if (mode !== 'cinematic') {
       await waitFor(cdp, `!!${query('.static-exhibition')}`, 'static exhibition');
       const state = await frame('static');
@@ -192,6 +201,33 @@ async function run(width, height, mode) {
         && state.fallback.every(p => p.summary && p.steps >= 3), state.fallback);
       check('no cinematic/glitch overlay; contact available', await evaluate(cdp,
         `!${query('[data-cinematic-shell], [data-skip-intro]')} && !!${query('a[href^="mailto:"]')} && !!${query('a[href*="github.com/danielll08"]')}`));
+      if (state.staticRedesigned) {
+        const hashProject = mode === 'reduced' ? 'tern' : 'duosync';
+        check('static continuity marks the redesigned fallback', await evaluate(cdp,
+          `!!${query('[data-static-continuity="redesigned"]')}`));
+        check('shared cinematic project hash lands on static project', await evaluate(cdp, `(() => {
+          const canonical = document.querySelector('#project-${hashProject}');
+          const alias = document.querySelector('#project-feature-${hashProject}');
+          const target = canonical || alias;
+          if (!target) return { pass: false, reason: 'missing target', hash: location.hash };
+          const rect = target.getBoundingClientRect();
+          const overlap = Math.min(rect.bottom, innerHeight) - Math.max(rect.top, 0);
+          const duplicateProjectIds = [...document.querySelectorAll('[id]')]
+            .map((element) => element.id)
+            .filter((id, index, ids) => id.startsWith('project') && ids.indexOf(id) !== index);
+          return {
+            pass: overlap > 120 && scrollY > 20 && duplicateProjectIds.length === 0,
+            overlap, scrollY, top: rect.top, bottom: rect.bottom, hash: location.hash,
+            usedAlias: !!alias && !canonical, duplicateProjectIds,
+          };
+        })()`));
+        check('static contact channels are rendered and visible', await evaluate(cdp, `(() => {
+          const channels = [...document.querySelectorAll('a[href^="mailto:"], a[href*="github.com/danielll08"]')]
+            .map((element) => element.getBoundingClientRect())
+            .filter((rect) => rect.width >= 44 && rect.height >= 44 && rect.bottom > 0 && rect.top < innerHeight);
+          return { pass: channels.length >= 2, count: channels.length, channels };
+        })()`));
+      }
       await evaluate(cdp, `${query('#system-archive')}?.scrollIntoView({ block: 'start', behavior: 'instant' })`);
       await sleep(300);
       const archiveState = await frame('static-archive');
@@ -271,9 +307,28 @@ async function run(width, height, mode) {
     if (hero.menuButton?.width) await clickSelector(cdp, menu);
     await clickSelector(cdp, hero.menuButton?.width ? '#film-mobile-nav a[href="#contact"]' : '.film-hud-nav a[href="#contact"]');
     await current('contact');
-    await sleep(500);
+    await sleep(900);
     const contact = await frame('contact-en');
     check('contact vocabulary', contact.counter.text.toLowerCase().includes('contact') && contact.activeMenu === contact.counter.text, [contact.counter.text, contact.activeMenu]);
+    if (contact.contactRedesigned) {
+      const channels = [contact.contactEmail, contact.contactCopy, contact.contactGithub].filter(Boolean);
+      const channelBottom = Math.max(...channels.map((entry) => entry.bottom));
+      const factsBottom = contact.contactFacts?.bottom ?? 0;
+      const contentBottom = Math.max(channelBottom, factsBottom);
+      check('contact signal-handshake channels visible and tactile', channels.length === 3
+        && channels.every((entry) => entry.width >= 44 && entry.height >= 44 && entry.opacity !== '0' && entry.bottom > contact.top.bottom && entry.y < contact.bottom.y), channels);
+      check('contact keeps email primary before GitHub', !!contact.contactEmail && !!contact.contactGithub
+        && contact.contactEmail.y <= contact.contactGithub.y + 2, [contact.contactEmail, contact.contactGithub]);
+      check('contact content clears bottom chrome', contentBottom <= contact.bottom.y - 4, {
+        contentBottom, chromeY: contact.bottom.y, channels, facts: contact.contactFacts,
+      });
+      check('mobile contact starts before the lower void', height > 1000 || !contact.contactEmail || contact.contactEmail.y < height * 0.68, {
+        emailY: contact.contactEmail?.y, viewportHeight: height,
+      });
+      check('giant email backdrop removed or subordinated', !contact.contactBackdrop
+        || Number.parseFloat(contact.contactBackdrop.opacity) <= 0.22
+        || contact.contactBackdrop.height <= height * 0.28, contact.contactBackdrop);
+    }
   } catch (error) {
     check('completed probe', false, String(error));
     try { await frame('failure'); } catch { /* Browser crash is already a failure. */ }
