@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { auroraIntroPalette, introDurationMs, introScenes } from '../../src/content/intro-sequence';
+import { auroraIntroPalette, introDurationMs, introGlitchHits, introProjectStops, introReducedMotionPath, introScenes } from '../../src/content/intro-sequence';
 
 describe('Aurora Orbital Cinema intro contract', () => {
   it('defines nine directed scenes in the approved order', () => {
@@ -26,6 +26,39 @@ describe('Aurora Orbital Cinema intro contract', () => {
       if (next) expect(next.start).toBeCloseTo(scene.end, 3);
     }
     expect(introScenes.at(-1)?.end).toBeCloseTo(introDurationMs / 1000, 3);
+  });
+
+  it('defines seven authored Glitch Reel hits inside the restrained impact vocabulary', () => {
+    expect(introGlitchHits).toHaveLength(7);
+    expect([...new Set(introGlitchHits.flatMap((hit) => hit.techniques))].sort()).toEqual([
+      'frame-repeat',
+      'ghost-echo',
+      'hard-flash',
+      'rgb-split',
+      'slice-jump',
+    ]);
+    for (const hit of introGlitchHits) {
+      expect(hit.durationMs).toBeGreaterThanOrEqual(120);
+      expect(hit.durationMs).toBeLessThanOrEqual(180);
+      expect(hit.techniques.length).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it('anchors every glitch hit to an existing scene or project-stop boundary without overlaps', () => {
+    const boundaries = new Set([
+      ...introScenes.slice(1).map((scene) => scene.start),
+      ...introProjectStops.map((stop) => stop.start),
+    ]);
+    let previousEnd = -Infinity;
+    for (const hit of [...introGlitchHits].sort((a, b) => a.at - b.at)) {
+      expect(boundaries.has(hit.at)).toBe(true);
+      expect(hit.at).toBeGreaterThanOrEqual(previousEnd);
+      previousEnd = hit.at + hit.durationMs / 1000;
+    }
+  });
+
+  it('documents the stricter reduced-motion static-exhibition path explicitly', () => {
+    expect(introReducedMotionPath).toBe('complete-static-exhibition-no-intro-playback');
   });
 
   it('locks the deep-radiance palette contract to ocean black-blue, pearl, azure and steel blue', () => {
