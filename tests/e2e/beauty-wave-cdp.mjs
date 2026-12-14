@@ -208,12 +208,24 @@ async function run(width, height, mode) {
     return [rect.height, meta ? meta.bottom - rect.bottom : 0, main ? main.bottom - rect.bottom : 0]
       .map((value) => value.toFixed(1)).join(':');
   }).join('|'))()`;
+  const archiveRowsReadableProbe = `(() => {
+    const rows = [...document.querySelectorAll('.archive-row')].map((row) => {
+      const rect = row.getBoundingClientRect();
+      const meta = row.querySelector('.archive-row__meta')?.getBoundingClientRect();
+      const main = row.querySelector('.archive-row__main')?.getBoundingClientRect();
+      return rect.width >= 240 && rect.height >= 56
+        && (!main || main.bottom <= rect.bottom + 2)
+        && (!meta || meta.bottom <= rect.bottom + 2);
+    });
+    return rows.length === ${projects.length} && rows.every(Boolean);
+  })()`;
   const waitForArchiveGeometry = async () => {
     let previous = await evaluate(cdp, archiveGeometryProbe);
-    for (let attempt = 0; attempt < 12; attempt += 1) {
+    for (let attempt = 0; attempt < 32; attempt += 1) {
       await sleep(250);
+      if (await evaluate(cdp, archiveRowsReadableProbe)) return true;
       const next = await evaluate(cdp, archiveGeometryProbe);
-      if (next === previous) return true;
+      if (next === previous && attempt >= 12) return true;
       previous = next;
     }
     return false;
