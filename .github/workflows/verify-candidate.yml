@@ -26,6 +26,11 @@ on:
         required: true
         default: false
         type: boolean
+      glitch:
+        description: Run dense Glitch Reel hit-window browser evidence using the tester harness staged from the default branch
+        required: true
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -52,6 +57,17 @@ jobs:
           printf '%s' "$INPUT_SHA" | grep -Eq '^[0-9a-f]{40}$'
           printf '%s' "$INPUT_ROW" | grep -Eq '^[A-Za-z0-9][A-Za-z0-9._-]{0,40}$'
           printf '%s' "$INPUT_VIEWPORTS" | grep -Eq '^[0-9]{3,4}x[0-9]{3,4}(,[0-9]{3,4}x[0-9]{3,4}){0,4}$'
+
+      - name: Stage glitch harness outside candidate
+        if: inputs.glitch
+        run: |
+          harness_dir="$RUNNER_TEMP/beauty-glitch-harness"
+          mkdir -p "$harness_dir"
+          compgen -G 'tests/e2e/beauty-wave-glitch*.mjs' >/dev/null
+          cp tests/e2e/beauty-wave-glitch*.mjs "$harness_dir/"
+          cp tests/e2e/cdp-lib.mjs tests/e2e/png-lib.mjs "$harness_dir/"
+          printf 'staged harness files:\n'
+          ls -la "$harness_dir"
 
       - name: Check out exact candidate
         env:
@@ -108,7 +124,7 @@ jobs:
           NODE
 
       - name: Select Chromium
-        if: inputs.browser || inputs.beauty
+        if: inputs.browser || inputs.beauty || inputs.glitch
         run: |
           chromium="$(command -v chromium || command -v chromium-browser || command -v google-chrome || command -v chrome || true)"
           test -n "$chromium"
@@ -172,6 +188,39 @@ jobs:
           path: |
             .tmp/beauty-tester/
             beauty-wave-run.log
+            chromium-bin.txt
+            chromium-version.txt
+          retention-days: 14
+          if-no-files-found: warn
+          include-hidden-files: true
+
+      - name: Run Glitch Reel hit-window browser evidence
+        if: inputs.glitch
+        env:
+          INPUT_SHA: ${{ inputs.sha }}
+          INPUT_ROW: ${{ inputs.row }}
+        run: |
+          set -o pipefail
+          npm run preview > preview-glitch.log 2>&1 &
+          preview_pid=$!
+          trap 'kill $preview_pid 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:4173/Portfolio/ >/dev/null; then break; fi
+            sleep 0.5
+          done
+          curl -fsS http://127.0.0.1:4173/Portfolio/ >/dev/null
+          env PORTFOLIO_URL=http://127.0.0.1:4173/Portfolio/ \
+            node "$RUNNER_TEMP/beauty-glitch-harness/beauty-wave-glitch-cdp.mjs" "$INPUT_SHA" "$INPUT_ROW" 2>&1 | tee beauty-wave-glitch-run.log
+
+      - name: Upload Glitch Reel browser evidence
+        if: always() && inputs.glitch
+        uses: actions/upload-artifact@v4
+        with:
+          name: glitch-${{ inputs.row }}-${{ inputs.sha }}
+          path: |
+            .tmp/beauty-tester/
+            beauty-wave-glitch-run.log
+            preview-glitch.log
             chromium-bin.txt
             chromium-version.txt
           retention-days: 14
