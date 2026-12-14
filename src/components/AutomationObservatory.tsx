@@ -22,6 +22,38 @@ import {
 
 const formatOrder = (order: number) => String(order).padStart(2, '0');
 
+type FlowConnectorEdge = 'input-process' | 'process-output';
+
+function FlowConnector({ edge, projectId, label }: { edge: FlowConnectorEdge; projectId: ProjectId; label: string }) {
+  const markerId = `flow-arrow-${projectId}-${edge}`;
+  return (
+    <svg
+      className={`automation-flow-connector automation-flow-connector--${edge}`}
+      data-flow-connector={edge}
+      role="img"
+      aria-label={label}
+      viewBox="0 0 120 120"
+      preserveAspectRatio="none"
+    >
+      <defs>
+        <marker id={markerId} markerWidth="9" markerHeight="9" refX="7.2" refY="4.5" orient="auto" color="#6fc8ff">
+          <path d="M0.8 0.8 L8.1 4.5 L0.8 8.2 Z" fill="currentColor" />
+        </marker>
+      </defs>
+      <g className="automation-flow-connector__horizontal">
+        <path className="automation-flow-connector__bed" d="M7 72 C33 32 75 30 113 52" />
+        <path className="automation-flow-connector__stream" d="M7 72 C33 32 75 30 113 52" markerEnd={`url(#${markerId})`} />
+        <path className="automation-flow-connector__datagram" d="M7 72 C33 32 75 30 113 52" />
+      </g>
+      <g className="automation-flow-connector__vertical">
+        <path className="automation-flow-connector__bed" d="M68 7 C34 33 31 75 48 113" />
+        <path className="automation-flow-connector__stream" d="M68 7 C34 33 31 75 48 113" markerEnd={`url(#${markerId})`} />
+        <path className="automation-flow-connector__datagram" d="M68 7 C34 33 31 75 48 113" />
+      </g>
+    </svg>
+  );
+}
+
 export function automationSystemPanelId(projectId: ProjectId) {
   return `automation-system-${projectId}`;
 }
@@ -180,7 +212,7 @@ export function AutomationObservatory({ projects }: { projects: ProjectContent[]
 
   return (
     <>
-      <div className="automation-observatory automation-observatory--sequence">
+      <div className="automation-observatory automation-observatory--sequence" data-automation-flow="redesigned">
         <div className="automation-sequence-controls">
           <div
             ref={tabListRef}
@@ -251,26 +283,38 @@ export function AutomationObservatory({ projects }: { projects: ProjectContent[]
                       <strong>{project.name}</strong>
                       <span>{formatCopy(copy.projects.indexSystems, { count: formatOrder(projects.length) })} · {formatCopy(copy.projects.indexSteps, { count: formatOrder(totalSteps) })}</span>
                     </p>
-                    <div className="automation-flow-cards" data-motion-item="artifact">
+                    <div className="automation-flow-stage automation-flow-cards clear-water-stage" data-motion-item="artifact">
                       <span className="automation-flow-cards__current" aria-hidden="true"><i /><i /><i /></span>
-                      <article className="automation-node automation-node--input">
-                        <span className="film-mono">01 / {copy.common.input}</span>
-                        <strong>{localize(first.input)}</strong>
-                        <p>{localize(first.body)}</p>
-                        <i className="automation-node__core" aria-hidden="true" />
-                      </article>
-                      <article className="automation-node automation-node--process">
-                        <span className="film-mono">02 / {copy.common.process}</span>
-                        <strong>{localize(middle.title)}</strong>
-                        <p>{localize(middle.body)}</p>
-                        <i className="automation-node__core" aria-hidden="true" />
-                      </article>
-                      <article className="automation-node automation-node--output">
-                        <span className="film-mono">03 / {copy.common.output}</span>
-                        <strong>{localize(last.output)}</strong>
-                        <p>{localize(last.body)}</p>
-                        <i className="automation-node__core" aria-hidden="true" />
-                      </article>
+                      <div className="automation-flow-lane">
+                        <article className="automation-node automation-node--input" data-flow-node="input">
+                          <span className="film-mono">01 / {copy.common.input}</span>
+                          <strong>{localize(first.input)}</strong>
+                          <p>{localize(first.body)}</p>
+                          <i className="automation-node__core" aria-hidden="true" />
+                        </article>
+                        <FlowConnector
+                          edge="input-process"
+                          projectId={project.id}
+                          label={`${copy.common.input} → ${copy.common.process}`}
+                        />
+                        <article className="automation-node automation-node--process" data-flow-node="process">
+                          <span className="film-mono">02 / {copy.common.process}</span>
+                          <strong>{localize(middle.title)}</strong>
+                          <p>{localize(middle.body)}</p>
+                          <i className="automation-node__core" aria-hidden="true" />
+                        </article>
+                        <FlowConnector
+                          edge="process-output"
+                          projectId={project.id}
+                          label={`${copy.common.process} → ${copy.common.output}`}
+                        />
+                        <article className="automation-node automation-node--output" data-flow-node="output">
+                          <span className="film-mono">03 / {copy.common.output}</span>
+                          <strong>{localize(last.output)}</strong>
+                          <p>{localize(last.body)}</p>
+                          <i className="automation-node__core" aria-hidden="true" />
+                        </article>
+                      </div>
                     </div>
                     <ol className="automation-chain" data-motion-item="chain" aria-label={formatCopy(copy.automation.chainAria, { name: project.name })}>
                       {project.machine.map((step, index) => (

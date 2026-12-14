@@ -1459,3 +1459,264 @@ body:has(.film-dialog[open]) { overflow: hidden; }
   position: relative;
   top: auto;
 }
+
+.automation-flow-stage.automation-flow-cards {
+  position: relative;
+  display: block;
+  isolation: isolate;
+  margin-top: clamp(4px, 1svh, 10px);
+  padding: clamp(14px, 2vw, 24px) clamp(12px, 2.2vw, 28px);
+  overflow: clip;
+  border: 1px solid rgb(111 200 255 / 0.14);
+  border-radius: var(--radius-xl);
+  background:
+    radial-gradient(ellipse at 9% 50%, rgb(111 200 255 / 0.1), transparent 34%),
+    radial-gradient(ellipse at 50% 48%, rgb(138 184 255 / 0.08), transparent 42%),
+    radial-gradient(ellipse at 91% 50%, rgb(231 245 255 / 0.08), transparent 32%),
+    linear-gradient(115deg, rgb(5 22 38 / 0.66), rgb(1 9 19 / 0.44) 58%, rgb(5 20 35 / 0.58));
+  box-shadow: inset 0 1px 0 rgb(242 248 255 / 0.05), 0 24px 58px rgb(0 0 0 / 0.22);
+}
+
+.automation-flow-stage.automation-flow-cards::before,
+.automation-flow-stage.automation-flow-cards::after {
+  top: 50%;
+  right: 4%;
+  left: 4%;
+  z-index: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgb(111 200 255 / 0.62) 18%, rgb(231 245 255 / 0.76) 50%, rgb(138 184 255 / 0.56) 82%, transparent);
+  opacity: calc(var(--scene-flow-energy, 1) * 0.42);
+  transform: translateY(-50%) scaleX(var(--scene-flow-scale, 1));
+}
+
+.automation-flow-stage.automation-flow-cards::after {
+  height: 24px;
+  background: linear-gradient(90deg, transparent, rgb(111 200 255 / 0.25) 28%, rgb(231 245 255 / 0.2) 50%, rgb(111 200 255 / 0.22) 72%, transparent);
+  filter: blur(15px);
+  opacity: calc((0.24 + var(--scene-speed, 0) * 0.5) * var(--scene-flow-energy, 1));
+}
+
+.automation-flow-stage.automation-flow-cards .automation-flow-cards__current {
+  z-index: 0;
+  inset: 18% 4%;
+  opacity: calc(var(--scene-flow-energy, 1) * 0.72);
+  pointer-events: none;
+}
+
+.automation-flow-lane {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(44px, 6vw, 88px) minmax(0, 1fr) clamp(44px, 6vw, 88px) minmax(0, 1fr);
+  gap: clamp(10px, 1.4vw, 18px);
+  align-items: stretch;
+}
+
+.automation-flow-lane .automation-node {
+  align-content: start;
+  min-height: clamp(150px, 23svh, 208px);
+  padding: clamp(17px, 1.9vw, 24px);
+  gap: clamp(8px, 1.1svh, 12px);
+  border-color: rgb(111 200 255 / 0.22);
+  border-radius: 22px;
+  background:
+    linear-gradient(180deg, rgb(8 29 49 / 0.6), rgb(2 12 24 / 0.5)),
+    radial-gradient(circle at 50% 0%, rgb(111 200 255 / 0.12), transparent 58%);
+  box-shadow: inset 0 1px 0 rgb(242 248 255 / 0.055), 0 18px 40px rgb(0 0 0 / 0.24);
+}
+
+.automation-flow-lane .automation-node > :not(.automation-node__core) {
+  position: relative;
+  z-index: 2;
+}
+
+.automation-flow-lane .automation-node::before {
+  z-index: 0;
+}
+
+.automation-flow-lane .automation-node::after {
+  z-index: 1;
+  pointer-events: none;
+}
+
+.automation-flow-lane .automation-node strong {
+  overflow: visible;
+  font-size: clamp(0.82rem, 1.18vw, 1.02rem);
+  line-height: 1.22;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+.automation-flow-lane .automation-node p {
+  display: block;
+  overflow: visible;
+  font-size: clamp(0.62rem, 0.78vw, 0.7rem);
+  line-height: 1.52;
+  -webkit-line-clamp: unset;
+}
+
+.automation-flow-lane .automation-node__core {
+  z-index: 2;
+}
+
+.automation-flow-connector {
+  align-self: stretch;
+  justify-self: stretch;
+  width: 100%;
+  height: 100%;
+  min-width: 42px;
+  min-height: 138px;
+  overflow: visible;
+  color: var(--accent);
+  opacity: calc(0.62 + var(--scene-flow-energy, 1) * 0.32);
+}
+
+.automation-flow-connector__vertical {
+  display: none;
+}
+
+.automation-flow-connector__bed,
+.automation-flow-connector__stream,
+.automation-flow-connector__datagram {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.automation-flow-connector__bed {
+  stroke: rgb(111 200 255 / 0.18);
+  stroke-width: 7px;
+}
+
+.automation-flow-connector__stream {
+  stroke: rgb(111 200 255 / 0.82);
+  stroke-width: 1.8px;
+  stroke-dasharray: 9 13;
+  filter: drop-shadow(0 0 4px rgb(111 200 255 / 0.72));
+}
+
+.automation-flow-connector__datagram {
+  stroke: rgb(231 245 255 / 0.92);
+  stroke-width: 3.6px;
+  stroke-dasharray: 1 28;
+  filter: drop-shadow(0 0 7px rgb(111 200 255 / 0.9));
+  animation: automation-connector-pulse var(--scene-packet-duration, 3.15s) linear infinite;
+}
+
+@keyframes automation-connector-pulse {
+  to { stroke-dashoffset: -116; }
+}
+
+.automation-system-panel .automation-flow-stage[data-motion-item='artifact'] {
+  filter: blur(var(--scene-artifact-blur, 0px));
+  transform: translate3d(0, var(--scene-artifact-y, 0px), 0) scale(var(--scene-artifact-scale, 1));
+  transform-origin: 50% 62%;
+  will-change: transform, opacity, filter;
+}
+
+@media (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .automation-flow-lane .automation-node:hover {
+    transform: translate3d(0, var(--scene-input-y, 0px), 0);
+  }
+
+  .automation-flow-lane .automation-node--process:hover {
+    transform: translate3d(0, var(--scene-process-y, 0px), 0);
+  }
+
+  .automation-flow-lane .automation-node--output:hover {
+    transform: translate3d(0, var(--scene-output-y, 0px), 0);
+  }
+}
+
+@media (max-width: 720px) {
+  .automation-flow-stage.automation-flow-cards {
+    padding: 12px 10px 14px;
+    border-radius: 20px;
+  }
+
+  .automation-flow-stage.automation-flow-cards::before,
+  .automation-flow-stage.automation-flow-cards::after {
+    top: 4%;
+    right: auto;
+    bottom: 4%;
+    left: 50%;
+    width: 2px;
+    height: auto;
+    background: linear-gradient(180deg, transparent, rgb(111 200 255 / 0.56) 18%, rgb(231 245 255 / 0.68) 50%, rgb(138 184 255 / 0.5) 82%, transparent);
+    opacity: calc(var(--scene-flow-energy, 1) * 0.28);
+    transform: translateX(-50%) scaleY(var(--scene-flow-scale, 1));
+    transform-origin: center top;
+  }
+
+  .automation-flow-stage.automation-flow-cards::after {
+    width: 22px;
+    height: auto;
+    background: linear-gradient(180deg, transparent, rgb(111 200 255 / 0.22) 30%, rgb(231 245 255 / 0.18) 50%, rgb(111 200 255 / 0.2) 70%, transparent);
+    filter: blur(14px);
+  }
+
+  .automation-flow-stage.automation-flow-cards .automation-flow-cards__current {
+    inset: 5% 42%;
+  }
+
+  .automation-flow-stage.automation-flow-cards .automation-flow-cards__current i {
+    animation-name: automation-packet-flow-vertical;
+  }
+
+  .automation-flow-lane {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .automation-flow-lane .automation-node {
+    min-height: 0;
+    padding: 15px 16px;
+  }
+
+  .automation-flow-lane .automation-node p {
+    font-size: 0.62rem;
+    line-height: 1.48;
+  }
+
+  .automation-flow-connector {
+    width: 92px;
+    height: clamp(54px, 13vw, 72px);
+    min-width: 0;
+    min-height: 54px;
+    justify-self: center;
+  }
+
+  .automation-flow-connector__horizontal {
+    display: none;
+  }
+
+  .automation-flow-connector__vertical {
+    display: block;
+  }
+}
+
+@keyframes automation-packet-flow-vertical {
+  from { top: 0; left: 50%; transform: translateX(-50%) scale(.62); }
+  48% { transform: translateX(-50%) scale(1); }
+  to { top: calc(100% - 7px); left: 50%; transform: translateX(-50%) scale(.72); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .automation-flow-stage.automation-flow-cards,
+  .automation-flow-stage.automation-flow-cards::before,
+  .automation-flow-stage.automation-flow-cards::after,
+  .automation-flow-connector,
+  .automation-flow-connector__datagram,
+  .automation-flow-stage.automation-flow-cards .automation-flow-cards__current,
+  .automation-flow-stage.automation-flow-cards .automation-flow-cards__current i {
+    animation: none !important;
+    filter: none !important;
+    transform: none !important;
+  }
+
+  .automation-flow-stage.automation-flow-cards::before,
+  .automation-flow-stage.automation-flow-cards::after {
+    opacity: 0.18 !important;
+  }
+}
