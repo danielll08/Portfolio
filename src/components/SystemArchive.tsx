@@ -3,6 +3,7 @@ import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { formatCopy, useLanguage } from '../content/language';
 import type { ProjectId } from '../content/types';
 import type { SystemArchiveProps } from './system-archive-contract';
+import { isSystemArchiveProject, orderSystemArchiveProjects, resolveSystemArchiveSelection } from './system-archive-contract';
 import { useScrollCinematicEngine, depthBlurEase } from './scroll-engine';
 import type { ScrollEngineFrame } from './scroll-engine';
 import {
@@ -49,22 +50,22 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
   const { copy, localize } = useLanguage();
   const idPrefix = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const panelId = `${idPrefix}-system-archive-panel`;
-  const orderedProjects = useMemo(() => [...projects].sort((first, second) => first.order - second.order), [projects]);
-  const fallbackProjectId = orderedProjects[0]?.id ?? activeProjectId;
+  const orderedProjects = useMemo(() => orderSystemArchiveProjects(projects), [projects]);
   const [selectedProjectId, setSelectedProjectId] = useState<ProjectId>(() =>
-    orderedProjects.some((project) => project.id === activeProjectId) ? activeProjectId : fallbackProjectId,
+    resolveSystemArchiveSelection(orderedProjects, activeProjectId) ?? activeProjectId,
   );
   const tabRefs = useRef<Partial<Record<ProjectId, HTMLButtonElement | null>>>({});
 
   useEffect(() => {
-    if (orderedProjects.some((project) => project.id === activeProjectId)) {
-      setSelectedProjectId(activeProjectId);
+    const nextSelection = resolveSystemArchiveSelection(orderedProjects, activeProjectId);
+    if (nextSelection) {
+      setSelectedProjectId(nextSelection);
     }
   }, [activeProjectId, orderedProjects]);
 
   const selectProject = useCallback(
     (projectId: ProjectId) => {
-      if (orderedProjects.some((project) => project.id === projectId)) {
+      if (isSystemArchiveProject(orderedProjects, projectId)) {
         setSelectedProjectId(projectId);
       }
     },
@@ -291,10 +292,12 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
                   <span className="archive-row__scan" aria-hidden="true" />
                   <span className="archive-row__pressure" aria-hidden="true" />
                   <span className="archive-row__buoy">
-                    <span className="archive-row__number" aria-hidden="true">
-                      {formatOrder(project.order)}
+                    <span className="archive-row__ordinal" aria-hidden="true">
+                      <span className="archive-row__number">
+                        {formatOrder(project.order)}
+                      </span>
+                      <span className="archive-row__signal" />
                     </span>
-                    <span className="archive-row__signal" aria-hidden="true" />
                     <span className="archive-row__main">
                       <span className="archive-row__name">{project.name}</span>
                       <span className="archive-row__role">{localize(project.role)}</span>
@@ -305,20 +308,22 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
                         </span>
                       ) : null}
                     </span>
-                    <span className="archive-row__technologies" title={project.technologies.join(', ')}>
-                      {visibleTechnologies.map((technology) => (
-                        <span className="archive-row__tech" key={technology}>{technology}</span>
-                      ))}
-                      {hiddenTechnologyCount > 0 ? <span className="archive-row__tech">+{hiddenTechnologyCount}</span> : null}
-                    </span>
-                    <span className="archive-row__steps">
-                      {inAtrium && <span className="archive-row__location">{copy.archive.showing}</span>}
-                      <span className="archive-row__stepmeter" aria-hidden="true">
-                        {project.machine.map((step) => (
-                          <i key={step.id} />
+                    <span className="archive-row__meta">
+                      <span className="archive-row__technologies" title={project.technologies.join(', ')}>
+                        {visibleTechnologies.map((technology) => (
+                          <span className="archive-row__tech" key={technology}>{technology}</span>
                         ))}
+                        {hiddenTechnologyCount > 0 ? <span className="archive-row__tech">+{hiddenTechnologyCount}</span> : null}
                       </span>
-                      <span className="archive-row__stepcount">{formatCopy(copy.archive.stepCount, { count: formatOrder(project.machine.length) })}</span>
+                      <span className="archive-row__steps">
+                        {inAtrium && <span className="archive-row__location">{copy.archive.showing}</span>}
+                        <span className="archive-row__stepmeter" aria-hidden="true">
+                          {project.machine.map((step) => (
+                            <i key={step.id} />
+                          ))}
+                        </span>
+                        <span className="archive-row__stepcount">{formatCopy(copy.archive.stepCount, { count: formatOrder(project.machine.length) })}</span>
+                      </span>
                     </span>
                   </span>
                 </button>
