@@ -11,7 +11,18 @@ assert.match(sha ?? '', /^[a-f0-9]{40}$/);
 assert.equal(git('rev-parse', 'HEAD'), sha, 'wrong candidate');
 const status = git('status', '--porcelain');
 const statusLines = status.split('\n').filter(Boolean);
-assert.ok(statusLines.every(line => line === '?? node_modules' || line === '?? node_modules/'), `dirty candidate: ${status}`);
+const generatedVerificationFiles = new Set([
+  '?? node_modules',
+  '?? node_modules/',
+  '?? verification-input.txt',
+  '?? verification-summary.json',
+  '?? chromium-bin.txt',
+  '?? chromium-version.txt',
+  '?? beauty-wave-run.log',
+  '?? intro-pacing-run.log',
+  '?? preview.log',
+]);
+assert.ok(statusLines.every(line => generatedVerificationFiles.has(line)), `dirty candidate: ${status}`);
 assert.equal(row, 'R1', 'invoke only for the implemented row');
 const fromCandidate = file => import(pathToFileURL(path.resolve(file)).href);
 const { preview } = await fromCandidate('node_modules/vite/dist/node/index.js');
