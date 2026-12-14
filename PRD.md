@@ -13,16 +13,26 @@ Người dùng nói:
 5. “Bạn học theo cái đó nhưng đừng làm giống làm cái kiểu của mình”
 6. “xấu quá học cách làm như phong ấy website portfolio nó phải như vậy”
 7. “https://phonh.io.vn/ Xây dựng cho tôi 1 portfolio giống như này bỏ portfolio cũ lại làm giống như đường link có thể đổi lại xíu nhưng giống gốc.”
+8. “bạn giúp tôi giao việc cho nó bên đó làm đẹp lại cái portfolio đi dùng devin với codex làm không được claude.”
+9. “cái thanh task bar ở trên bị lỗi nữa tôi thấy có nhiều chỗ không đẹp lắm. Bạn kêu nó đưa đường link rồi ghi vô thêm”
+10. “Make lại khúc này nữa trông nó xấu kiểu gì ấy” — nói về system index và contact trong ảnh phone desktop-mode.
+11. “Và thêm 1 xíu intro có nhiều kiểu giật giật ghép lại cho nó xung động lên ấy”
+12. “chắc B đi” — chọn hướng intro **B · Glitch Reel** sau khi xem hai frame-strip options.
 
 Các lựa chọn đã chốt trong hội thoại:
 
 - Mục tiêu chính: **Khoe dự án đẹp**.
-- Thế giới thị giác mới nhất: **Aurora Orbital Cinema** — deep-navy/ice-cyan cinematic observatory, intro dài khoảng 11.8s gồm 8 scene có biên đạo, project-first procedural system cards, film cuts/flash/light-leak/iris handoff, typography lớn và HUD mono tinh gọn. Học sâu pacing/finish của `phonh.io.vn` nhưng không copy và không dùng màu xanh lá hay violet neon lệch.
+- Thế giới thị giác mới nhất: **Aurora Orbital Cinema** — deep-navy/ice-cyan cinematic observatory, intro dài khoảng 17.8s gồm các scene có biên đạo, project-first procedural system cards, film cuts/flash/light-leak/iris handoff, typography lớn và HUD mono tinh gọn. Học sâu pacing/finish của `phonh.io.vn` nhưng không copy và không dùng màu xanh lá hay violet neon lệch.
 - Direction cũ: **close-reference cinematic console** theo `phonh.io.vn` — true-black noisy space, green mono HUD, boot/scan intro, scroll chapters, typography trắng rất lớn, project visual cards và system ledger. Instruction mới nhất của người dùng yêu cầu giống bản gốc hơn, chỉ đổi một chút.
 - Không copy text, screenshot, assets, code hoặc identity của Phong. Điểm giống nằm ở cấu trúc trải nghiệm, nhịp scroll, typography, màu sắc, HUD và cảm giác cinematic; nội dung và visual là của Kiệt.
 - Bỏ cấu trúc tủ kính/bảo tàng nặng nề và bỏ layout black-console hiện tại nếu nó cản trở sự giống reference; dự án chiếm trung tâm bằng cinematic scene/visual lớn.
 - Trải nghiệm chính: boot/intro cinematic ngắn rồi **scroll-driven chapters** qua hero, project showcase, system/automation ledger và contact close.
 - Người dùng cho phép agent phát triển thêm ý tưởng mới dựa trên gợi ý đó.
+
+- Redesign wave 14/12/2026 đã chốt qua consultant: giữ thế giới đại dương sâu/aurora nhưng redesign intro thành hành trình lặn ít noise hơn, hero desktop/mobile riêng với artifact có thông tin, project index/feature theo editorial bất đối xứng và capture color-grade vào thế giới xanh, automation/archive/contact ít hộp và giàu không gian hơn.
+- Top HUD/taskbar là đúng thanh user chê; redesign nhẹ và intentional hơn: language toggle gọn, mobile distribution rõ, mobile có tên chương, vocabulary nhất quán, menu opaque và có trạng thái đóng rõ, top+bottom HUD slim hơn.
+- Intro hit style: user chọn **B · Glitch Reel** — 6–8 hit gồm slice jump, RGB split, frame repeat, hard flash và ghost echo. Guardrails bắt buộc: hit đặt tại scene changes/beat, không che copy đang đọc, water vẫn mượt và không frame-drop thật, pacing ~17.8s, reduced-motion chỉ dùng plain cuts.
+- Staffing wave này binding: chỉ Devin và Codex; không Claude agent và không Claude model bên trong Devin; UI/taste dùng tier non-Claude mạnh nhất khả dụng.
 
 ## 2. Mục tiêu sản phẩm
 
@@ -65,7 +75,7 @@ Thành công tối thiểu:
 
 ### 4.1 Aurora Orbital Cinema home
 
-1. **Directed intro**: khoảng 11.8 giây, tám cảnh có biên đạo theo `src/content/intro-sequence.ts`; mở tín hiệu, orbital blueprint, hai project-reel scenes, automation flow, system index, convergence và handoff vào hero. Có skip pointer/Escape, auto-complete và không bẫy keyboard.
+1. **Directed intro**: khoảng 17.8 giây, các scene có biên đạo theo `src/content/intro-sequence.ts`; mở tín hiệu, orbital blueprint, hai project-reel scenes, automation flow, system index, convergence và handoff vào hero. Có skip pointer/Escape, auto-complete và không bẫy keyboard.
 2. **Cinematic chapter route**: scroll đi qua blueprint, hero Daniel, project index, project feature, automation, system archive và contact; HUD mono giữ chapter counter, timer, trạng thái 3D, âm thanh và điều hướng.
 3. **Project-first presentation**: mỗi project có procedural browser/system card riêng, tên/vai trò/mô tả/công nghệ factual, nút “Xem cách hoạt động” và caption rõ là mô phỏng khi visualize.
 4. **Machine mode**: dialog tập trung giữ chuỗi input → process → output, keyboard operable, Escape đóng và trả focus về trigger.
