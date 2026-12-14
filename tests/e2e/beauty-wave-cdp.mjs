@@ -325,6 +325,34 @@ async function run(width, height, mode) {
     await navigate(cdp, `${url}${initialHash}`);
     if (mode !== 'cinematic') {
       await waitFor(cdp, `!!${query('.static-exhibition')}`, 'static exhibition');
+      const staticOcclusionProbe = `(() => {
+        const nav = document.querySelector('.static-contact-continuity');
+        if (!nav) return { pass: true, reason: 'no continuity control' };
+        const navRect = nav.getBoundingClientRect();
+        if (!navRect.width || !navRect.height) return { pass: true, reason: 'continuity control hidden' };
+        const targets = [...document.querySelectorAll('.fallback-node, .static-machine-steps li, .archive-row, .archive-command')]
+          .map((element) => {
+            const rect = element.getBoundingClientRect();
+            return { element, rect };
+          })
+          .filter(({ rect }) => rect.width > 8 && rect.height > 8 && rect.bottom > 0 && rect.top < innerHeight);
+        const overlaps = targets.map(({ element, rect }) => {
+          const x = Math.min(navRect.right, rect.right) - Math.max(navRect.x, rect.x);
+          const y = Math.min(navRect.bottom, rect.bottom) - Math.max(navRect.y, rect.y);
+          const area = x > 0 && y > 0 ? x * y : 0;
+          return {
+            selector: element.className?.toString().trim().split(/\s+/).slice(0, 2).join('.'),
+            area: Math.round(area), x, y,
+            target: { x: rect.x, y: rect.y, width: rect.width, height: rect.height, bottom: rect.bottom, right: rect.right },
+          };
+        }).filter((entry) => entry.area > 4);
+        return {
+          pass: overlaps.length === 0,
+          overlapCount: overlaps.length,
+          overlaps: overlaps.slice(0, 5),
+          nav: { x: navRect.x, y: navRect.y, width: navRect.width, height: navRect.height, bottom: navRect.bottom, right: navRect.right },
+        };
+      })()`;
       const state = await frame('static');
       check('all six facts and machine steps', JSON.stringify(state.fallback.map(p => p.name)) === JSON.stringify(projects)
         && state.fallback.every(p => p.summary && p.steps >= 3), state.fallback);
@@ -334,7 +362,7 @@ async function run(width, height, mode) {
         const hashProject = mode === 'reduced' ? 'tern' : 'duosync';
         check('static continuity marks the redesigned fallback', await evaluate(cdp,
           `!!${query('[data-static-continuity="redesigned"]')}`));
-        check('shared cinematic project hash lands on static project', await evaluate(cdp, `(() => {
+        const hashLanding = await evaluate(cdp, `(() => {
           const canonical = document.querySelector('#project-${hashProject}');
           const alias = document.querySelector('#project-feature-${hashProject}');
           const target = canonical || alias;
@@ -349,18 +377,26 @@ async function run(width, height, mode) {
             overlap, scrollY, top: rect.top, bottom: rect.bottom, hash: location.hash,
             usedAlias: !!alias && !canonical, duplicateProjectIds,
           };
-        })()`));
-        check('static contact channels are rendered and visible', await evaluate(cdp, `(() => {
+        })()`);
+        check('shared cinematic project hash lands on static project', hashLanding.pass, hashLanding);
+        const staticChannels = await evaluate(cdp, `(() => {
           const channels = [...document.querySelectorAll('a[href^="mailto:"], a[href*="github.com/danielll08"]')]
             .map((element) => element.getBoundingClientRect())
             .filter((rect) => rect.width >= 44 && rect.height >= 44 && rect.bottom > 0 && rect.top < innerHeight);
           return { pass: channels.length >= 2, count: channels.length, channels };
-        })()`));
+        })()`);
+        check('static contact channels are rendered and visible', staticChannels.pass, staticChannels);
+        const hashOcclusion = await evaluate(cdp, staticOcclusionProbe);
+        check('static continuity control does not occlude machine evidence at hash landing', hashOcclusion.pass, hashOcclusion);
       }
       await evaluate(cdp, `${query('#system-archive')}?.scrollIntoView({ block: 'start', behavior: 'instant' })`);
       await sleep(300);
       const archiveState = await frame('static-archive');
       archiveCheck('static-archive', archiveState);
+      if (archiveState.staticRedesigned) {
+        const archiveOcclusion = await evaluate(cdp, staticOcclusionProbe);
+        check('static continuity control does not occlude archive evidence', archiveOcclusion.pass, archiveOcclusion);
+      }
       return;
     }
     await waitFor(cdp, `!!${query('[data-cinematic-shell][data-booting]')} && !!${query('[data-skip-intro]')}`, 'cinematic intro with skip', 10000);
@@ -499,6 +535,10 @@ async function run(width, height, mode) {
         && contactEnd.contactEmail.y <= contactEnd.contactGithub.y + 2, [contactEnd.contactEmail, contactEnd.contactGithub]);
       check('contact end stop clears bottom chrome', contentBottom <= contactEnd.bottom.y - 4, {
         contentBottom, chromeY: contactEnd.bottom.y, channels: endChannels, facts: contactEnd.contactFacts, scroll: contactEnd.scroll,
+      });
+      const lowerVoid = contactEnd.bottom.y - contentBottom;
+      check('contact end keeps lower negative space bounded', lowerVoid <= Math.max(320, height * 0.36), {
+        lowerVoid, maximum: Math.max(320, height * 0.36), contentBottom, chromeY: contactEnd.bottom.y, viewportHeight: height,
       });
       check('mobile contact starts before the lower void', height > 1000 || !contact.contactEmail || contact.contactEmail.y < height * 0.68, {
         emailY: contact.contactEmail?.y, viewportHeight: height,
