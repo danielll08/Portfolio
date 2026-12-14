@@ -101,6 +101,7 @@ function snapshot() {
       && !!q('[data-project-feature-panel][data-active] [data-feature-copy-region]'),
     featureStage: box(q('[data-project-feature-panel][data-active] [data-feature-artifact-stage]')),
     featureCopyRegion: box(q('[data-project-feature-panel][data-active] [data-feature-copy-region]')),
+    featureTitle: box(q('[data-project-feature-panel][data-active] [data-motion-item="title"]')),
     featureAction: box(q('[data-project-feature-panel][data-active] [data-motion-item="action"]')),
     automationRedesigned: !!q('[data-automation-flow="redesigned"]'),
     automationPanel: q('[data-automation-system-panel][data-active]')?.dataset.automationSystemPanel,
@@ -223,6 +224,28 @@ async function run(width, height, mode) {
     const y = Math.min(a.bottom, b.bottom) - Math.max(a.y, b.y);
     return x > 0 && y > 0 ? x * y : 0;
   };
+  const parseCssRgb = (color) => {
+    const match = /rgba?\(([^)]+)\)/.exec(color ?? '');
+    if (!match) return null;
+    const parts = match[1].split(',').map(part => Number.parseFloat(part));
+    return { r: parts[0], g: parts[1], b: parts[2], a: parts.length > 3 ? parts[3] : 1 };
+  };
+  const relativeLuminance = ({ r, g, b }) => {
+    const channel = (value) => {
+      const c = value / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    };
+    return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+  };
+  const contrastRatio = (foreground, background) => {
+    const fg = parseCssRgb(foreground);
+    const bg = parseCssRgb(background);
+    if (!fg) return 0;
+    const bgRgb = bg && bg.a >= 0.2 ? bg : { r: 2, g: 10, b: 18 };
+    const light = Math.max(relativeLuminance(fg), relativeLuminance(bgRgb));
+    const dark = Math.min(relativeLuminance(fg), relativeLuminance(bgRgb));
+    return (light + 0.05) / (dark + 0.05);
+  };
   const projectEditorialCheck = (label, state) => {
     if (!state.projectEditorial) return;
     const cards = state.projectCards ?? [];
@@ -235,6 +258,14 @@ async function run(width, height, mode) {
     check(`${label}: editorial index has exactly one focal exhibit`, focal.length === 1, focal.map(card => card.project));
     check(`${label}: editorial cards remain tactile and horizontally contained`, cards.length === projects.length
       && cards.every(card => card.width >= 44 && card.height >= 44 && card.x >= -4 && card.right <= width + 4), cards);
+    if (height >= 1500 && width >= 700) {
+      const top = Math.min(...cards.map(card => card.y));
+      const bottom = Math.max(...cards.map(card => card.bottom));
+      const verticalCoverage = (bottom - top) / height;
+      check(`${label}: tall desktop-mode editorial uses viewport height deliberately`, verticalCoverage >= 0.3, {
+        top, bottom, span: bottom - top, viewportHeight: height, verticalCoverage,
+      });
+    }
     if (width >= 1000 || height >= 1200) {
       const areas = cards.map(card => card.width * card.height).sort((a, b) => a - b);
       const median = areas[Math.floor(areas.length / 2)] ?? 1;
@@ -275,6 +306,13 @@ async function run(width, height, mode) {
         stageWidth: stage.width, copyWidth: copy.width, viewportWidth: width,
       });
     }
+    const titleOpacity = Number.parseFloat(state.featureTitle?.opacity ?? '0');
+    const actionOpacity = Number.parseFloat(state.featureAction?.opacity ?? '0');
+    const actionContrast = state.featureAction ? contrastRatio(state.featureAction.color, state.featureAction.bg) : 0;
+    check(`${label}: settled feature title and action are legible`, titleOpacity >= 0.82
+      && actionOpacity >= 0.82 && actionContrast >= 4.5 && (state.featureAction?.text ?? '').trim().length >= 4, {
+      title: state.featureTitle, action: state.featureAction, titleOpacity, actionOpacity, actionContrast,
+    });
     check(`${label}: feature machine action remains visible and tactile`, !!state.featureAction
       && state.featureAction.width >= 44 && state.featureAction.height >= 44
       && state.featureAction.bottom <= state.bottom.y + 2, state.featureAction);
