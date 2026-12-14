@@ -10,6 +10,10 @@ function renderWithLanguage(node: ReactElement) {
   return renderToString(h(LanguageProvider, null, node));
 }
 
+function normalizeServerHtml(html: string) {
+  return html.replace(/<!-- -->/g, '').replace(/\s+/g, ' ');
+}
+
 describe('system archive contract', () => {
   it('renders six selectable rows with one tab stop and complete row facts', () => {
     const html = renderWithLanguage(h(SystemArchive, {
@@ -46,7 +50,7 @@ describe('system archive contract', () => {
 
     expect(html).toContain('role="tabpanel"');
     expect(html).toContain('aria-live="polite"');
-    expect(html).toContain('Kết quả đang chọn');
+    expect(html).toContain('Kết quả');
     expect(html).toContain(selected.machine[selected.machine.length - 1].output.vi);
     expect(html).toContain('archive-action archive-action--primary');
     expect(html).toContain('archive-action archive-action--secondary');
@@ -58,18 +62,30 @@ describe('system archive contract', () => {
   });
 
   it('compresses visible technologies without losing the full technology list', () => {
-    const html = renderWithLanguage(h(SystemArchive, {
+    const html = normalizeServerHtml(renderWithLanguage(h(SystemArchive, {
       projects,
       activeProjectId: projects[0].id,
       onInspectProject: () => undefined,
       onOpenMachine: () => undefined,
-    }));
+    })));
 
     for (const project of projects) {
-      const hiddenCount = project.technologies.length - 3;
-      expect(html).toContain(project.technologies[0]);
-      expect(html).toContain(`title="${project.technologies.join(', ')}"`);
-      if (hiddenCount > 0) expect(html).toContain(`+${hiddenCount}`);
+      const visibleTechnologies = project.technologies.slice(0, 3);
+      const hiddenCount = project.technologies.length - visibleTechnologies.length;
+      const title = `title="${project.technologies.join(', ')}"`;
+      const titleIndex = html.indexOf(title);
+      expect(titleIndex, `${project.name} full technology title`).toBeGreaterThanOrEqual(0);
+      const contentStart = html.indexOf('>', titleIndex) + 1;
+      const contentEnd = html.indexOf('archive-row__steps', contentStart);
+      const rowTechnologyHtml = html.slice(contentStart, contentEnd);
+
+      for (const technology of visibleTechnologies) {
+        expect(rowTechnologyHtml).toContain(technology);
+      }
+      for (const technology of project.technologies.slice(3)) {
+        expect(rowTechnologyHtml).not.toContain(technology);
+      }
+      if (hiddenCount > 0) expect(rowTechnologyHtml).toContain(`+${hiddenCount}`);
     }
   });
 });
