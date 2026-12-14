@@ -3160,3 +3160,160 @@
   }
   .editorial-exhibit .aurora-artifact { width: min(88%, 25rem, 46svh); }
 }
+
+
+/* ============================================================================
+   Recovery composition — explicit artifact/copy lanes.
+   ----------------------------------------------------------------------------
+   The feature article is one editorial pairing: factual copy owns the left
+   reading lane on desktop while the truthful capture owns the right artifact
+   lane; on small screens the same order becomes a stacked full-width exhibit.
+   The capture frame keeps the source aspect ratio and the image is never
+   scaled past its frame — motion comes from the floating object and light,
+   not from cropping the evidence.
+   ============================================================================ */
+
+.feature-panel .feature-stage {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+}
+
+.feature-panel .feature-stage::before {
+  position: absolute;
+  inset: 2% -5% -7%;
+  z-index: 0;
+  content: '';
+  background:
+    radial-gradient(ellipse 58% 54% at 50% 42%, color-mix(in srgb, var(--panel-accent) 16%, transparent), transparent 68%),
+    radial-gradient(ellipse 72% 36% at 50% 88%, rgb(0 4 10 / 0.46), transparent 70%);
+  filter: blur(12px);
+  opacity: calc(0.48 + var(--scene-focus, 0) * 0.28);
+  pointer-events: none;
+}
+
+.feature-panel .feature-artifact-motion {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+}
+
+.feature-panel .feature-artifact-motion .artifact-window {
+  width: 100% !important;
+  height: auto !important;
+  max-height: none !important;
+  aspect-ratio: var(--capture-aspect, 16 / 10) !important;
+  overflow: hidden;
+  background: #020b14;
+}
+
+.feature-panel .artifact-window > .artifact-realshot,
+.feature-panel .artifact-window > .artifact-preview {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.feature-panel .artifact-window > .artifact-realshot img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+  object-position: 50% 50%;
+  transform: none !important;
+  animation: feature-capture-grade 11s ease-in-out infinite alternate;
+}
+
+@keyframes feature-capture-grade {
+  0%, 100% { filter: saturate(0.96) contrast(1.04) brightness(0.9); }
+  50% { filter: saturate(1.04) contrast(1.06) brightness(0.94); }
+}
+
+@media (min-width: 901px) {
+  .feature-panel {
+    grid-template-columns: minmax(280px, 34%) minmax(0, 1fr);
+    column-gap: clamp(28px, 3.4vw, 52px);
+  }
+
+  .feature-panel > .film-title {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .feature-panel .feature-copy {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .feature-panel .feature-readout {
+    grid-column: 1;
+    grid-row: 3;
+  }
+
+  .feature-panel .feature-stage {
+    grid-column: 2;
+    grid-row: 1 / 4;
+    align-self: center;
+  }
+
+  .feature-panel .feature-machine-band {
+    grid-column: 1 / -1;
+    grid-row: 4;
+  }
+
+  .feature-panel .feature-artifact-motion {
+    width: 88% !important;
+    max-width: 100%;
+    margin-inline: auto;
+    justify-self: center !important;
+  }
+}
+
+@media (max-width: 900px) {
+  .feature-panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .feature-panel > .film-title,
+  .feature-panel .feature-copy,
+  .feature-panel .feature-readout,
+  .feature-panel .feature-stage,
+  .feature-panel .feature-machine-band {
+    grid-column: 1;
+  }
+
+  .feature-panel .feature-stage {
+    width: 100%;
+    margin-top: 5px;
+  }
+
+  .feature-panel .feature-artifact-motion {
+    width: 100% !important;
+    max-width: 100%;
+    margin-inline: 0;
+    justify-self: stretch !important;
+  }
+
+  .feature-panel .feature-stage::before {
+    inset: -2% -7% -5%;
+    filter: blur(9px);
+  }
+
+  .feature-panel .feature-stage .visual-caption {
+    flex-wrap: wrap;
+    row-gap: 1px;
+    white-space: normal;
+  }
+
+  .feature-panel .feature-stage .visual-caption > span,
+  .feature-panel .feature-stage .visual-caption__privacy {
+    overflow: visible;
+    min-width: 0;
+    text-overflow: clip;
+    white-space: normal;
+  }
+}
