@@ -1,6 +1,7 @@
 /**
  * Shared contract for the Aurora Orbital Cinema intro.
- * Owned by the leader; implementation workers may read but not redefine it.
+ * Owned in this wave by the intro/motion implementer; other workers may read
+ * but not redefine it.
  *
  * The timings are deliberately longer than the previous boot sequence. The
  * sequence is a directed film, not simultaneous decoration: one continuous camera
@@ -128,6 +129,95 @@ export const introProjectStops: IntroProjectStopContract[] = [
   { projectId: 'lexinote', sceneId: 'project-reel-two', start: 10.4, end: 11.9 },
   { projectId: 'paintcode-finder', sceneId: 'project-reel-two', start: 11.9, end: 13.4 },
 ];
+
+export type IntroGlitchTechnique = 'slice-jump' | 'rgb-split' | 'frame-repeat' | 'hard-flash' | 'ghost-echo';
+
+export interface IntroGlitchHitContract {
+  id: string;
+  at: number;
+  durationMs: number;
+  anchor: 'project-stop' | 'reel-break' | 'automation' | 'convergence' | 'handoff';
+  techniques: IntroGlitchTechnique[];
+  purpose: string;
+}
+
+/**
+ * B · Glitch Reel hit map. No scene or project-stop timing changed: every hit
+ * starts exactly on an existing camera-beat boundary and ends inside the first
+ * part of that glide, while the incoming typography is still travelling and
+ * before its readable dwell. The rhythm is intentionally uneven: the first two
+ * project stops establish the reel syntax, Reel Desk and LexiNote are left
+ * clean, the reel break doubles as Tern's entry impact, then PaintCode,
+ * automation, convergence and handoff answer with
+ * stronger impacts. This is the restrained strongest subset, not a hit on
+ * every possible boundary.
+ */
+export const introGlitchHits: IntroGlitchHitContract[] = [
+  {
+    id: 'control-depth-impact',
+    at: 4.4,
+    durationMs: 130,
+    anchor: 'project-stop',
+    techniques: ['slice-jump', 'ghost-echo'],
+    purpose: 'A short horizontal slice and receding echo slam the first project artifact into the reel without covering settled copy.',
+  },
+  {
+    id: 'duosync-frame-split',
+    at: 5.9,
+    durationMs: 140,
+    anchor: 'project-stop',
+    techniques: ['frame-repeat', 'rgb-split'],
+    purpose: 'A quantized repeat with restrained chromatic separation makes the second stop feel machine-assembled rather than smoothly crossfaded.',
+  },
+  {
+    id: 'reel-break-hard-cut',
+    at: 8.9,
+    durationMs: 170,
+    anchor: 'reel-break',
+    techniques: ['hard-flash', 'slice-jump', 'frame-repeat'],
+    purpose: 'The reel-one/reel-two break gets the strongest impact: one hard cyan-white flash, sliced horizontal displacement and a repeated-frame stutter.',
+  },
+  {
+    id: 'paintcode-chroma-echo',
+    at: 11.9,
+    durationMs: 135,
+    anchor: 'project-stop',
+    techniques: ['rgb-split', 'ghost-echo'],
+    purpose: 'PaintCode enters through chromatic separation and a brief ghosted artifact echo, then immediately returns to a clean readable stop.',
+  },
+  {
+    id: 'automation-frame-flash',
+    at: 13.4,
+    durationMs: 150,
+    anchor: 'automation',
+    techniques: ['hard-flash', 'frame-repeat'],
+    purpose: 'The automation chapter starts with a hard machine pulse and stepped frame repeat; the water itself keeps moving underneath.',
+  },
+  {
+    id: 'convergence-chroma-assembly',
+    at: 15.8,
+    durationMs: 175,
+    anchor: 'convergence',
+    techniques: ['rgb-split', 'ghost-echo', 'slice-jump'],
+    purpose: 'The convergence assembly receives one layered chromatic/ghosted slice before the wordmark settles, amplifying the existing flash cut.',
+  },
+  {
+    id: 'handoff-hard-release',
+    at: 16.95,
+    durationMs: 145,
+    anchor: 'handoff',
+    techniques: ['hard-flash', 'slice-jump'],
+    purpose: 'The handoff releases through one final hard flash and slice jump that resolves into the hero rather than freezing the water.',
+  },
+];
+
+/**
+ * Reduced-motion behaviour is intentionally stricter than “plain cuts”: the
+ * application routes those users directly to the complete static exhibition,
+ * so there is no intro playback, no fish ceremony and no glitch hit at all.
+ * Do not add motion to this path merely to satisfy a reduced-motion intro.
+ */
+export const introReducedMotionPath = 'complete-static-exhibition-no-intro-playback' as const;
 
 export const introSceneCount = introScenes.length;
 

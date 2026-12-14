@@ -785,7 +785,7 @@
 
 .intro-cinema--ocean::after {
   z-index: 4;
-  opacity: .16;
+  opacity: .075;
 }
 
 .intro-instrument {
@@ -1850,15 +1850,15 @@
 }
 
 .intro-marine-snow {
-  opacity: calc((var(--zone-twilight) * .72) + (var(--zone-midnight) * .22) + (var(--zone-sunlight) * .08));
+  opacity: calc((var(--zone-twilight) * .54) + (var(--zone-midnight) * .16) + (var(--zone-sunlight) * .06));
 }
 
 .intro-bioluminescence {
-  opacity: calc((var(--zone-twilight) * .92) + (var(--zone-midnight) * .2));
+  opacity: calc((var(--zone-twilight) * .72) + (var(--zone-midnight) * .15));
 }
 
 .intro-abyss-motes {
-  opacity: calc(var(--zone-midnight) * .52);
+  opacity: calc(var(--zone-midnight) * .4);
 }
 
 .intro-marine-snow i,
@@ -2358,7 +2358,7 @@
   pointer-events: none;
   overflow: hidden;
   mix-blend-mode: screen;
-  opacity: calc(.58 + var(--zone-twilight, 0) * .22 + var(--intro-energy, 0) * .22);
+  opacity: calc(.4 + var(--zone-twilight, 0) * .16 + var(--intro-energy, 0) * .15);
 }
 
 .intro-near-field i {
@@ -2939,7 +2939,7 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  opacity: calc(0.28 + var(--zone-sunlight, 1) * 0.24 + var(--zone-twilight, 0) * 0.36 + var(--zone-midnight, 0) * 0.16);
+  opacity: calc(0.18 + var(--zone-sunlight, 1) * 0.16 + var(--zone-twilight, 0) * 0.26 + var(--zone-midnight, 0) * 0.11);
   filter: blur(0.65px);
 }
 
@@ -3317,7 +3317,7 @@
 
 .intro-stop-particles--behind {
   z-index: 1;
-  opacity: calc(0.32 + var(--zone-twilight, 0) * 0.2 + var(--zone-midnight, 0) * 0.12);
+  opacity: calc(0.22 + var(--zone-twilight, 0) * 0.14 + var(--zone-midnight, 0) * 0.08);
   filter: blur(0.8px);
   background-image:
     radial-gradient(circle at 8% 22%, rgb(231 245 255 / 0.72) 0 1.2px, transparent 2.2px),
@@ -3332,7 +3332,7 @@
 
 .intro-stop-particles--front {
   z-index: 7;
-  opacity: calc(0.22 + var(--zone-twilight, 0) * 0.16 + var(--intro-flow-energy, 0) * 0.14);
+  opacity: calc(0.14 + var(--zone-twilight, 0) * 0.1 + var(--intro-flow-energy, 0) * 0.08);
   filter: blur(0.25px);
   background-image:
     radial-gradient(circle at 18% 34%, rgb(242 248 255 / 0.78) 0 1.3px, transparent 2.4px),
@@ -3434,9 +3434,9 @@
   content: '';
   pointer-events: none;
   background:
-    radial-gradient(ellipse 68% 62% at 42% 45%, rgb(0 6 14 / 0.66), rgb(0 7 16 / 0.28) 48%, transparent 74%);
+    radial-gradient(ellipse 68% 62% at 42% 45%, var(--clear-water) 0 27%, rgb(2 15 28 / 0.58) 51%, transparent 76%);
   filter: blur(15px);
-  opacity: calc(0.62 + var(--zone-midnight, 0) * 0.18);
+  opacity: calc(0.72 + var(--zone-midnight, 0) * 0.16);
 }
 
 .intro-project-copy h3 {
@@ -4139,6 +4139,256 @@
 
   .intro-stop-particles--front {
     opacity: 0.1;
+  }
+}
+
+/* ============================================================================
+   B · Glitch Reel (R2)
+   Authored impacts are driven by deterministic intro-clock variables from
+   intro-timeline.ts. The ocean canvas is never frozen or resampled; only the
+   DOM depth layer, its optical overlays and the handoff constellation receive
+   short compositor-level displacements at beat boundaries.
+   ========================================================================== */
+.intro-cinema--ocean {
+  --glitch-stage-x: 0;
+  --glitch-stage-y: 0;
+  --glitch-slice-a: 0;
+  --glitch-slice-b: 0;
+  --glitch-slice-c: 0;
+  --glitch-slice-alpha: 0;
+  --glitch-rgb-offset: 0;
+  --glitch-rgb-alpha: 0;
+  --glitch-ghost-x: 0;
+  --glitch-ghost-y: 0;
+  --glitch-ghost-alpha: 0;
+  --glitch-flash: 0;
+  --glitch-scan: 0;
+  --glitch-repeat: 0;
+}
+
+.intro-cinema--ocean[data-glitch-hit] .intro-depth-stage,
+.intro-cinema--ocean[data-glitch-hit] .intro-instrument {
+  translate: calc(var(--glitch-stage-x, 0) * 1px) calc(var(--glitch-stage-y, 0) * 1px);
+}
+
+/* Project copy, artifact, depth metadata and rail shear by different amounts
+   inside a hit. That internal separation is the readable slice-jump: the frame
+   feels physically torn/reassembled instead of receiving only a decorative
+   scanline overlay. Individual translate composes with the existing 3D
+   transform pipeline, so the rAF-owned inline transforms remain untouched. */
+.intro-cinema--ocean[data-glitch-hit] .intro-depth-panel--project .intro-project-copy {
+  translate: calc(var(--glitch-slice-a, 0) * .22px) calc(var(--glitch-stage-y, 0) * .18px);
+}
+
+.intro-cinema--ocean[data-glitch-hit] .intro-depth-panel--project .intro-project-artifact {
+  translate: calc(var(--glitch-slice-b, 0) * -.2px) calc(var(--glitch-stage-y, 0) * -.14px);
+}
+
+.intro-cinema--ocean[data-glitch-hit] .intro-depth-panel--project .intro-project-depth,
+.intro-cinema--ocean[data-glitch-hit] .intro-depth-panel--project .intro-project-stop .intro-reel-index {
+  translate: calc(var(--glitch-slice-c, 0) * .14px) 0;
+}
+
+/* Chromatic separation is intentionally narrow: duplicated title ink and
+   small artifact-edge/scan overlays, never a full-stage filter. These paint
+   costs stay confined to the incoming project stop for the 130–175ms hit. */
+.intro-cinema--ocean[data-glitch-hit] .intro-depth-panel--project[data-focus] .intro-project-copy h3::after {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  content: attr(data-text);
+  color: transparent;
+  pointer-events: none;
+  opacity: calc(var(--glitch-rgb-alpha, 0) * .78);
+  text-shadow:
+    calc(var(--glitch-rgb-offset, 0) * -.55px) 0 rgb(255 64 92 / .48),
+    calc(var(--glitch-rgb-offset, 0) * .55px) 0 rgb(72 216 255 / .54);
+}
+
+.intro-cinema--ocean[data-glitch-hit] .intro-depth-panel--project[data-focus] .intro-project-artifact::before {
+  opacity: calc(.28 + var(--zone-twilight, 0) * .18 + var(--intro-energy, 0) * .1 + var(--glitch-ghost-alpha, 0) * .34);
+  transform: translate3d(calc(18px + var(--glitch-ghost-x, 0) * .45px), calc(24px + var(--glitch-ghost-y, 0) * .45px), -92px) rotateX(5deg);
+}
+
+.intro-cinema--ocean[data-glitch-hit] .intro-depth-panel--project[data-focus] .intro-project-artifact::after {
+  opacity: calc(.42 + var(--zone-transition-pulse, 0) * .2 + var(--glitch-ghost-alpha, 0) * .18);
+  transform: translate3d(calc(-10px - var(--glitch-ghost-x, 0) * .18px), calc(-13px - var(--glitch-ghost-y, 0) * .18px), -42px) rotateX(-2deg);
+}
+
+.intro-project-glitch-chroma {
+  position: absolute;
+  inset: -1.5% -2%;
+  z-index: 5;
+  overflow: hidden;
+  border-radius: 22px;
+  pointer-events: none;
+  visibility: hidden;
+  opacity: calc(var(--glitch-rgb-alpha, 0) * .62);
+  background:
+    repeating-linear-gradient(0deg, transparent 0 5px, rgb(72 216 255 / .09) 6px, transparent 7px 12px),
+    linear-gradient(90deg, transparent 0 24%, rgb(255 64 92 / .07) 25% 26%, transparent 27% 72%, rgb(72 216 255 / .08) 73% 74%, transparent 75%);
+  mix-blend-mode: screen;
+}
+
+.intro-cinema--ocean[data-glitch-hit] .intro-depth-panel--project[data-focus] .intro-project-glitch-chroma {
+  visibility: visible;
+}
+
+.intro-project-glitch-chroma::before,
+.intro-project-glitch-chroma::after {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 24px;
+  content: '';
+}
+
+.intro-project-glitch-chroma::before {
+  left: -8px;
+  background: linear-gradient(90deg, rgb(255 64 92 / .38), transparent);
+  transform: translate3d(calc(var(--glitch-rgb-offset, 0) * -1px), 0, 0);
+}
+
+.intro-project-glitch-chroma::after {
+  right: -8px;
+  background: linear-gradient(270deg, rgb(72 216 255 / .42), transparent);
+  transform: translate3d(calc(var(--glitch-rgb-offset, 0) * 1px), 0, 0);
+}
+
+.intro-glitch-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  overflow: hidden;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.intro-cinema--ocean[data-glitch-hit] .intro-glitch-layer {
+  visibility: visible;
+}
+
+.intro-glitch-layer i {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+}
+
+.intro-glitch-slice {
+  left: -7%;
+  right: -7%;
+  height: clamp(18px, 5.2vh, 46px);
+  border-block: 1px solid rgb(231 245 255 / .12);
+  opacity: calc(var(--glitch-slice-alpha, 0) * .66);
+  background:
+    linear-gradient(90deg, transparent 0 7%, rgb(231 245 255 / .13) 20%, rgb(111 200 255 / .24) 48%, rgb(255 64 92 / .08) 54%, transparent 82%),
+    repeating-linear-gradient(0deg, rgb(231 245 255 / .045) 0 1px, transparent 1px 4px);
+}
+
+.intro-glitch-slice::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  background: linear-gradient(90deg, transparent 0 12%, rgb(231 245 255 / .18) 15%, transparent 19% 76%, rgb(72 216 255 / .16) 82%, transparent 88%);
+  transform: translateX(18px);
+  opacity: .62;
+}
+
+.intro-glitch-slice--a {
+  top: 15%;
+  transform: translate3d(calc(var(--glitch-slice-a, 0) * 1px), 0, 0);
+}
+
+.intro-glitch-slice--b {
+  top: 43%;
+  height: clamp(12px, 3.6vh, 34px);
+  transform: translate3d(calc(var(--glitch-slice-b, 0) * 1px), 0, 0);
+}
+
+.intro-glitch-slice--c {
+  top: 69%;
+  height: clamp(10px, 3vh, 28px);
+  transform: translate3d(calc(var(--glitch-slice-c, 0) * 1px), 0, 0);
+}
+
+.intro-glitch-echo {
+  inset: 5% -8%;
+  opacity: calc(var(--glitch-ghost-alpha, 0) * .62);
+  background:
+    linear-gradient(104deg, transparent 18%, rgb(231 245 255 / .11) 34%, rgb(111 200 255 / .15) 42%, transparent 58%),
+    radial-gradient(ellipse at 50% 50%, rgb(111 200 255 / .1), transparent 62%);
+}
+
+.intro-glitch-echo--a {
+  transform: translate3d(calc(var(--glitch-ghost-x, 0) * 1px), calc(var(--glitch-ghost-y, 0) * 1px), 0) skewX(-7deg);
+}
+
+.intro-glitch-echo--b {
+  opacity: calc(var(--glitch-ghost-alpha, 0) * .38);
+  transform: translate3d(calc(var(--glitch-ghost-x, 0) * -.55px), calc(var(--glitch-ghost-y, 0) * -.5px), 0) skewX(8deg) scaleY(.92);
+}
+
+.intro-glitch-scan {
+  inset: -2%;
+  opacity: calc(var(--glitch-scan, 0) * .74);
+  background:
+    repeating-linear-gradient(0deg, rgb(231 245 255 / .12) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(90deg, transparent 0 13px, rgb(255 64 92 / .055) 14px, transparent 15px 31px, rgb(72 216 255 / .06) 32px, transparent 33px 56px);
+  transform: translate3d(calc(var(--glitch-stage-x, 0) * -.35px), 0, 0);
+}
+
+.intro-glitch-scan::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  opacity: calc(var(--glitch-repeat, 0) * .72);
+  background:
+    repeating-linear-gradient(0deg, transparent 0 15px, rgb(231 245 255 / .1) 16px 18px, transparent 19px 42px),
+    linear-gradient(90deg, transparent 0 22%, rgb(111 200 255 / .08) 23% 24%, transparent 25% 70%, rgb(255 64 92 / .06) 71% 72%, transparent 73%);
+  transform: translate3d(calc(var(--glitch-stage-x, 0) * .42px), calc(var(--glitch-stage-y, 0) * -1.8px), 0);
+}
+
+.intro-glitch-flash {
+  inset: 0;
+  opacity: calc(var(--glitch-flash, 0) * .74);
+  background:
+    radial-gradient(ellipse at 50% 44%, rgb(242 248 255 / .88), rgb(178 231 255 / .42) 38%, rgb(72 216 255 / .16) 62%, transparent 82%),
+    linear-gradient(180deg, rgb(231 245 255 / .34), rgb(111 200 255 / .12));
+}
+
+/* The convergence constellation lives outside the intro root so the fish can
+   inherit it. Mirror only its short hit displacement there. */
+.cinematic-shell[data-glitch-hit] .intro-constellation {
+  translate: calc(var(--glitch-stage-x, 0) * .65px) calc(var(--glitch-stage-y, 0) * .65px);
+}
+
+@media (max-width: 720px) {
+  .intro-glitch-slice--a { top: 12%; }
+  .intro-glitch-slice--b { top: 48%; }
+  .intro-glitch-slice--c { top: 78%; }
+
+  .intro-glitch-layer {
+    inset: 0 -4%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-glitch-layer,
+  .intro-project-glitch-chroma {
+    display: none !important;
+  }
+
+  .intro-cinema--ocean[data-glitch-hit] .intro-depth-stage,
+  .intro-cinema--ocean[data-glitch-hit] .intro-instrument,
+  .cinematic-shell[data-glitch-hit] .intro-constellation {
+    translate: none !important;
+  }
+
+  .intro-cinema--ocean[data-glitch-hit] .intro-depth-panel--project .intro-project-copy,
+  .intro-cinema--ocean[data-glitch-hit] .intro-depth-panel--project .intro-project-artifact,
+  .intro-cinema--ocean[data-glitch-hit] .intro-depth-panel--project .intro-project-depth,
+  .intro-cinema--ocean[data-glitch-hit] .intro-depth-panel--project .intro-project-stop .intro-reel-index {
+    translate: none !important;
   }
 }
 

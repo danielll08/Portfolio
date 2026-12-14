@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { introDurationMs, introProjectStops } from '../../src/content/intro-sequence';
-import { introCameraAt, introChoreographyAt, introDepthBeats, signatureEvents, zoneCrossings } from '../../src/components/intro-timeline';
+import { introDurationMs, introGlitchHits, introProjectStops } from '../../src/content/intro-sequence';
+import { createIntroGlitchFrame, introCameraAt, introChoreographyAt, introDepthBeats, introGlitchFrameAt, introGlitchFrameInto, introGlitchHitAt, introGlitchRepeatSecondsAt, signatureEvents, zoneCrossings } from '../../src/components/intro-timeline';
 
 const total = introDurationMs / 1000;
 const sample = (step = 0.01) => Array.from({ length: Math.floor(total / step) + 1 }, (_, index) => index * step);
@@ -72,5 +72,71 @@ describe('intro timeline choreography', () => {
       expect(rise).toBeGreaterThanOrEqual(previous - 1e-9);
       previous = rise;
     }
+  });
+
+  it('activates each authored glitch hit only inside its authored window', () => {
+    for (const hit of introGlitchHits) {
+      const end = hit.at + hit.durationMs / 1000;
+      expect(introGlitchHitAt(hit.at - 0.001)).toBeNull();
+      expect(introGlitchHitAt(hit.at + 0.001)?.id).toBe(hit.id);
+      expect(introGlitchHitAt(end - 0.001)?.id).toBe(hit.id);
+      expect(introGlitchHitAt(end + 0.001)).toBeNull();
+    }
+  });
+
+  it('finishes glitch hits during the incoming glide, before copy reaches its readable dwell', () => {
+    for (const hit of introGlitchHits) {
+      const beatIndex = introDepthBeats.findIndex((beat) => Math.abs(beat.start - hit.at) < 0.001);
+      expect(beatIndex).toBeGreaterThanOrEqual(0);
+      const beat = introDepthBeats[beatIndex];
+      const hitEnd = hit.at + hit.durationMs / 1000;
+      expect(hitEnd).toBeLessThanOrEqual(beat.start + beat.travel * 0.32);
+      expect(Math.abs(introCameraAt(hitEnd) - beatIndex)).toBeGreaterThan(0.45);
+    }
+  });
+
+  it('maps the authored techniques into deterministic visual channels', () => {
+    const control = introGlitchFrameAt(4.45);
+    expect(control.hit?.id).toBe('control-depth-impact');
+    expect(control.sliceAlpha).toBeGreaterThan(0.2);
+    expect(control.ghostAlpha).toBeGreaterThan(0.1);
+    expect(control.flash).toBe(0);
+
+    const duosync = introGlitchFrameAt(5.95);
+    expect(duosync.hit?.id).toBe('duosync-frame-split');
+    expect(duosync.repeat).toBeGreaterThan(0.4);
+    expect(duosync.rgbOffset).toBeGreaterThan(0.5);
+
+    const reelBreak = introGlitchFrameAt(8.92);
+    expect(reelBreak.hit?.id).toBe('reel-break-hard-cut');
+    expect(reelBreak.flash).toBeGreaterThan(0.5);
+    expect(reelBreak.scan).toBeGreaterThan(0.3);
+  });
+
+  it('keeps frame-repeat displacement constant inside each authored repeated slice', () => {
+    const first = introGlitchFrameAt(13.405);
+    const second = introGlitchFrameAt(13.415);
+    expect(first.hit?.id).toBe('automation-frame-flash');
+    expect(second.hit?.id).toBe('automation-frame-flash');
+    expect(second.repeat).toBeCloseTo(first.repeat, 6);
+    expect(second.stageX).toBeCloseTo(first.stageX, 6);
+    expect(introGlitchRepeatSecondsAt(13.405)).toBeCloseTo(13.415, 6);
+    expect(introGlitchRepeatSecondsAt(13.415)).toBeCloseTo(13.415, 6);
+    expect(introGlitchRepeatSecondsAt(13.431)).toBeCloseTo(13.445, 6);
+    expect(introGlitchRepeatSecondsAt(4.45)).toBe(4.45);
+  });
+
+  it('returns a fully clean glitch frame outside every hit and supports allocation-free reuse', () => {
+    const frame = createIntroGlitchFrame();
+    introGlitchFrameInto(4.45, frame);
+    expect(frame.hit).not.toBeNull();
+    introGlitchFrameInto(4.8, frame);
+    expect(frame.hit).toBeNull();
+    expect(frame.stageX).toBe(0);
+    expect(frame.sliceAlpha).toBe(0);
+    expect(frame.rgbAlpha).toBe(0);
+    expect(frame.ghostAlpha).toBe(0);
+    expect(frame.flash).toBe(0);
+    expect(frame.scan).toBe(0);
   });
 });

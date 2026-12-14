@@ -6,7 +6,7 @@ import { projects } from '../content/projects';
 import type { ProjectContent } from '../content/types';
 import { ProjectArt } from './ProjectArt';
 import { useScrollCinematicEngine, depthBlurEase } from './scroll-engine';
-import { clamp01, createIntroChoreography, introCameraAt, introCeremonyDurationSeconds, introCeremonyEventName, introChoreographyInto } from './intro-timeline';
+import { clamp01, createIntroChoreography, createIntroGlitchFrame, introCameraAt, introCeremonyDurationSeconds, introCeremonyEventName, introChoreographyInto, introGlitchFrameInto, introGlitchRepeatSecondsAt } from './intro-timeline';
 import type { IntroCeremonyDetail } from './intro-timeline';
 
 const CinematicSignal = lazy(() => import('../scene/CinematicSignal'));
@@ -120,14 +120,14 @@ function makeIntroDensityWaves(count: number, salt: number): IntroDensityWaveSpe
   }));
 }
 
-const marineSnowMotes = makeIntroMotes(48, 3.1);
-const fineSiltMotes = makeIntroMotes(28, 47.3);
-const bioluminescentMotes = makeIntroMotes(32, 9.4);
-const abyssMotes = makeIntroMotes(24, 15.8);
-const currentStreaks = makeIntroStreaks(24, 21.6);
-const nearCameraMotes = makeIntroNearMotes(22, 31.4);
-const densityWaves = makeIntroDensityWaves(7, 39.2);
-const passageSurge = makeIntroStreaks(26, 57.7);
+const marineSnowMotes = makeIntroMotes(34, 3.1);
+const fineSiltMotes = makeIntroMotes(18, 47.3);
+const bioluminescentMotes = makeIntroMotes(24, 9.4);
+const abyssMotes = makeIntroMotes(16, 15.8);
+const currentStreaks = makeIntroStreaks(16, 21.6);
+const nearCameraMotes = makeIntroNearMotes(12, 31.4);
+const densityWaves = makeIntroDensityWaves(4, 39.2);
+const passageSurge = makeIntroStreaks(16, 57.7);
 
 function introMoteStyle(mote: IntroMoteSpec): CSSProperties {
   return {
@@ -352,11 +352,11 @@ float bubbleLayer(vec2 p, float scale, float rise, float seed, float burst) {
   vec2 jitter = (vec2(hash(id + seed + 1.7), hash(id + seed + 6.1)) - 0.5) * 0.56;
   vec2 o = local - jitter;
   o.y /= 1.0 + burst * 1.4;
-  float radius = 0.07 + rnd * 0.13;
+  float radius = 0.05 + rnd * 0.09;
   float d = length(o);
   float rim = smoothstep(radius, radius * 0.8, d) - smoothstep(radius * 0.76, radius * 0.46, d) * 0.78;
   float glint = smoothstep(radius * 0.34, 0.0, length(o - vec2(-radius * 0.34, radius * 0.38)));
-  return (rim + glint * 0.85) * step(1.0 - burst * 0.6, rnd);
+  return (rim + glint * 0.85) * step(1.0 - burst * 0.36, rnd);
 }
 
 float surfaceGlints(vec2 p, float t) {
@@ -526,8 +526,8 @@ void main() {
   causticLineC = pow(1.0 - abs(sin((causticP.x * -0.34 + causticP.y * 1.08) * (27.0 + uEnergy * 6.0) + causticWarp * 1.45 + causticTime * 1.34)), 18.0 - uEnergy * 5.0);
   caustics = min(causticLineA + causticLineB + causticLineC * 0.72 + causticLineA * causticLineB * 0.7, 1.55) * causticPresence * (1.0 + uEnergy * 0.42);
   }
-  water += causticColor * caustics * 0.18;
-  water += vec3(0.54, 0.82, 1.0) * causticLineC * shallowTransition * 0.055;
+  water += causticColor * caustics * 0.12;
+  water += vec3(0.54, 0.82, 1.0) * causticLineC * shallowTransition * 0.035;
   water += vec3(0.42, 0.46, 1.0) * reformRim * 0.16 + vec3(0.5, 0.86, 1.0) * collapseCore * 0.2;
 
   float shockRing = exp(-pow(shockD * 16.0, 2.0)) * uSigB.y;
@@ -551,7 +551,7 @@ void main() {
   bioluminescence *= twilightZone * (1.0 - midnightZone * 0.38) + midnightZone * 0.22;
   microPlankton *= twilightZone * 0.85 + midnightZone * 0.72 + midnightTransition * 0.45;
   float nearLife = nearLifeLayer(pw, 5.8, 0.009, 1.7, 229.0, 0.72);
-  nearLife *= 0.2 + sunZone * 0.16 + twilightZone * 0.54 + midnightZone * 0.34 + uEnergy * 0.22 + passage * 0.36;
+  nearLife *= 0.14 + sunZone * 0.1 + twilightZone * 0.38 + midnightZone * 0.22 + uEnergy * 0.15 + passage * 0.24;
   float densitySheet = pow(max(0.0, sin((uv.y * 9.5 - descent * 15.0) + noise(vec2(uv.x * 3.0, descent * 5.0)) * 2.4)), 8.0);
   densitySheet *= 0.18 + shallowTransition * 0.34 + midnightTransition * 0.42 + twilightZone * 0.18;
   float passageSheet = pow(max(0.0, sin(uv.y * 13.0 - passagePhase * 11.0 + noise(vec2(uv.x * 2.4, passagePhase * 3.0)) * 1.8)), 10.0) * passage;
@@ -563,11 +563,11 @@ void main() {
   float shallowBloom = exp(-abs(zoneBloomRadius - (0.34 + shallowTransition * 0.18)) * 9.5) * shallowTransition;
   float midnightBloom = exp(-abs(zoneBloomRadius - (0.28 + midnightTransition * 0.22)) * 10.5) * midnightTransition;
   float thermoclineRibbon = exp(-pow((uv.y - (0.58 - shallowTransition * 0.14 + sin(uv.x * 5.0 + t * 0.4) * 0.025)) * 11.0, 2.0)) * (shallowTransition * 0.85 + midnightTransition * 0.65);
-  water += vec3(0.5, 0.78, 1.0) * particles * (0.22 + rayFade * 0.9);
-  water += vec3(0.58, 0.78, 0.96) * marineSnow * (0.18 + twilightZone * 0.39 + midnightZone * 0.14);
-  water += vec3(0.12, 0.68, 1.0) * bioluminescence * 0.88;
-  water += vec3(0.58, 0.88, 1.0) * bioluminescence * 0.36;
-  water += vec3(0.32, 0.84, 1.0) * microPlankton * 0.72;
+  water += vec3(0.5, 0.78, 1.0) * particles * (0.18 + rayFade * 0.68);
+  water += vec3(0.58, 0.78, 0.96) * marineSnow * (0.14 + twilightZone * 0.3 + midnightZone * 0.1);
+  water += vec3(0.12, 0.68, 1.0) * bioluminescence * 0.72;
+  water += vec3(0.58, 0.88, 1.0) * bioluminescence * 0.3;
+  water += vec3(0.32, 0.84, 1.0) * microPlankton * 0.54;
   water += vec3(0.42, 0.72, 1.0) * nearLife * (0.34 + midnightZone * 0.16);
   water += vec3(0.12, 0.38, 0.76) * densitySheet * 0.1;
   water += vec3(0.34, 0.78, 1.0) * shallowBloom * 0.22;
@@ -583,7 +583,7 @@ void main() {
     float bubbles = bubbleLayer(pw, 6.5, uBurst.y, 311.0, burst) * 0.9;
     bubbles += bubbleLayer(pw, 12.0, uBurst.y * 0.62, 337.0, burst) * 0.55;
     bubbles += bubbleLayer(pw, 22.0, uBurst.y * 0.38, 359.0, burst) * 0.34;
-    water += vec3(0.62, 0.88, 1.0) * bubbles * burst * (0.5 + sunZone * 0.22 + twilightZone * 0.08);
+    water += vec3(0.62, 0.88, 1.0) * bubbles * burst * (0.34 + sunZone * 0.14 + twilightZone * 0.05);
   }
   water *= 1.0 - shadowColumn * 0.4 - uBurst.z * 0.24;
   water += rays;
@@ -930,6 +930,7 @@ function ProjectDepthStop({ project, stopIndex, focusIndex }: {
       </div>
       <div className="intro-project-artifact">
         <ProjectGlimpse project={project} />
+        <span className="intro-project-glitch-chroma" aria-hidden="true" />
         <span className="intro-project-glimpse-label film-mono">{project.visualAsset ? copy.intro.glimpseReal : copy.intro.glimpseSimulated}</span>
       </div>
       <span className="intro-stop-particles intro-stop-particles--front" aria-hidden="true" />
@@ -1013,6 +1014,7 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
     const reviewStart = introScenes.find(({ id }) => id === 'converge')!.start;
     let reviewing = false;
     const choreo = createIntroChoreography();
+    const glitch = createIntroGlitchFrame();
     // Only touch inline styles when a value actually changes: every custom
     // property written on the intro root invalidates style for its subtree.
     const rootStyles = new Map<string, string>();
@@ -1035,6 +1037,7 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
       }
       const progress = elapsedMs / introDurationMs;
       const camera = introCameraAt(elapsedSeconds);
+      const panelCamera = introCameraAt(introGlitchRepeatSecondsAt(elapsedSeconds));
       const dtSeconds = Math.max(0.001, Math.min(0.1, (now - lastTick) / 1000));
       // Analytic camera velocity: identical at 30, 60 or 144 Hz.
       const rateFrom = Math.max(0, elapsedSeconds - rateStep);
@@ -1050,7 +1053,41 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
       const currentY = Math.max(-18, Math.min(18, flowVelocity * 7.5));
       const currentTilt = Math.max(-2.2, Math.min(2.2, flowVelocity * 0.72));
       introChoreographyInto(elapsedSeconds, choreo);
+      introGlitchFrameInto(elapsedSeconds, glitch);
       if ((element.dataset.introSignature ?? '') !== choreo.signature) element.dataset.introSignature = choreo.signature;
+      const nextGlitchHit = glitch.hit?.id ?? '';
+      if ((element.getAttribute('data-glitch-hit') ?? '') !== nextGlitchHit) {
+        if (nextGlitchHit) element.setAttribute('data-glitch-hit', nextGlitchHit);
+        else element.removeAttribute('data-glitch-hit');
+      }
+      write(element, rootStyles, '--glitch-stage-x', glitch.stageX.toFixed(2));
+      write(element, rootStyles, '--glitch-stage-y', glitch.stageY.toFixed(2));
+      write(element, rootStyles, '--glitch-slice-a', glitch.sliceA.toFixed(2));
+      write(element, rootStyles, '--glitch-slice-b', glitch.sliceB.toFixed(2));
+      write(element, rootStyles, '--glitch-slice-c', glitch.sliceC.toFixed(2));
+      write(element, rootStyles, '--glitch-slice-alpha', glitch.sliceAlpha.toFixed(3));
+      write(element, rootStyles, '--glitch-rgb-offset', glitch.rgbOffset.toFixed(2));
+      write(element, rootStyles, '--glitch-rgb-alpha', glitch.rgbAlpha.toFixed(3));
+      write(element, rootStyles, '--glitch-ghost-x', glitch.ghostX.toFixed(2));
+      write(element, rootStyles, '--glitch-ghost-y', glitch.ghostY.toFixed(2));
+      write(element, rootStyles, '--glitch-ghost-alpha', glitch.ghostAlpha.toFixed(3));
+      write(element, rootStyles, '--glitch-flash', glitch.flash.toFixed(3));
+      write(element, rootStyles, '--glitch-scan', glitch.scan.toFixed(3));
+      write(element, rootStyles, '--glitch-repeat', glitch.repeat.toFixed(3));
+      if (shell) {
+        if ((shell.getAttribute('data-glitch-hit') ?? '') !== nextGlitchHit) {
+          if (nextGlitchHit) shell.setAttribute('data-glitch-hit', nextGlitchHit);
+          else shell.removeAttribute('data-glitch-hit');
+        }
+        write(shell, shellStyles, '--glitch-stage-x', glitch.stageX.toFixed(2));
+        write(shell, shellStyles, '--glitch-stage-y', glitch.stageY.toFixed(2));
+        write(shell, shellStyles, '--glitch-rgb-offset', glitch.rgbOffset.toFixed(2));
+        write(shell, shellStyles, '--glitch-rgb-alpha', glitch.rgbAlpha.toFixed(3));
+        write(shell, shellStyles, '--glitch-ghost-x', glitch.ghostX.toFixed(2));
+        write(shell, shellStyles, '--glitch-ghost-y', glitch.ghostY.toFixed(2));
+        write(shell, shellStyles, '--glitch-ghost-alpha', glitch.ghostAlpha.toFixed(3));
+        write(shell, shellStyles, '--glitch-flash', glitch.flash.toFixed(3));
+      }
       const { immersion, crescendo, handoffBloom } = choreo;
       const sunZone = choreo.sun;
       const twilightZone = choreo.twilight;
@@ -1109,7 +1146,7 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
       write(element, rootStyles, '--abyss-glow', abyssGlow.toFixed(3));
       for (let panelIndex = 0; panelIndex < panels.length; panelIndex += 1) {
         const panel = panels[panelIndex];
-        const z = panelIndex - camera;
+        const z = panelIndex - panelCamera;
         const ahead = z >= 0;
         const distance = Math.abs(z);
         const clarity = clamp01(1 - distance);
@@ -1119,10 +1156,10 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
         let opacity = clamp01(1 - distance * (isProjectStop ? 1.36 : 1.62));
         let copyLegibility = 1;
         if (isProjectStop) {
-          const nearestProjectPanel = Math.max(firstProjectPanel, Math.min(lastProjectPanel, Math.round(camera)));
+          const nearestProjectPanel = Math.max(firstProjectPanel, Math.min(lastProjectPanel, Math.round(panelCamera)));
           const isNearestProject = panelIndex === nearestProjectPanel;
           copyLegibility = isNearestProject ? 1 : 0;
-          if (camera >= firstProjectPanel - 0.15 && camera <= lastProjectPanel + 0.15) {
+          if (panelCamera >= firstProjectPanel - 0.15 && panelCamera <= lastProjectPanel + 0.15) {
             opacity = isNearestProject ? Math.max(opacity, 0.84 - Math.min(distance, 1) * 0.05) : Math.min(opacity, 0.1);
           }
         }
@@ -1185,6 +1222,13 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
       shell?.style.removeProperty('--intro-immersion');
       shell?.removeAttribute('data-intro-immersed');
       shell?.removeAttribute('data-intro-review');
+      shell?.removeAttribute('data-glitch-hit');
+      if (shell) {
+        for (const name of [
+          '--glitch-stage-x', '--glitch-stage-y', '--glitch-rgb-offset', '--glitch-rgb-alpha',
+          '--glitch-ghost-x', '--glitch-ghost-y', '--glitch-ghost-alpha', '--glitch-flash',
+        ]) shell.style.removeProperty(name);
+      }
     };
   }, [onComplete]);
 
@@ -1227,7 +1271,7 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
         {passageSurge.map((streak, index) => <i key={index} style={introStreakStyle(streak)} />)}
       </div>
       <div className="intro-lamp-field" aria-hidden="true"><i /><i /><i /></div>
-      <div className="intro-plankton" aria-hidden="true">{Array.from({ length: 14 }, (_, index) => <i key={index} />)}</div>
+      <div className="intro-plankton" aria-hidden="true">{Array.from({ length: 10 }, (_, index) => <i key={index} />)}</div>
       <div className="intro-depth-gauge film-mono" aria-hidden="true">
         <span data-depth-reading>0M</span>
         <div>
@@ -1288,6 +1332,15 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
             <div className="intro-handoff-scan" />
           </div>
         </section>
+      </div>
+      <div className="intro-glitch-layer" aria-hidden="true">
+        <i className="intro-glitch-echo intro-glitch-echo--a" />
+        <i className="intro-glitch-echo intro-glitch-echo--b" />
+        <i className="intro-glitch-slice intro-glitch-slice--a" />
+        <i className="intro-glitch-slice intro-glitch-slice--b" />
+        <i className="intro-glitch-slice intro-glitch-slice--c" />
+        <i className="intro-glitch-scan" />
+        <i className="intro-glitch-flash" />
       </div>
       <div className="intro-cut" />
       <div className="intro-burst"><i /><i /></div>

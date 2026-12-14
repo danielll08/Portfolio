@@ -1,4 +1,5 @@
-import { introDurationMs, introProjectStops, introScenes } from '../content/intro-sequence';
+import { introDurationMs, introGlitchHits, introProjectStops, introScenes } from '../content/intro-sequence';
+import type { IntroGlitchHitContract } from '../content/intro-sequence';
 
 /*
  * Deterministic clock → choreography for the underwater intro. Every value is a
@@ -109,6 +110,170 @@ export interface IntroCeremonyDetail {
   /** performance.now() timestamp at which the metamorphosis clock started. */
   ceremonyStartAt: number;
   durationSeconds: number;
+}
+
+export interface IntroGlitchFrame {
+  hit: IntroGlitchHitContract | null;
+  progress: number;
+  stageX: number;
+  stageY: number;
+  sliceA: number;
+  sliceB: number;
+  sliceC: number;
+  sliceAlpha: number;
+  rgbOffset: number;
+  rgbAlpha: number;
+  ghostX: number;
+  ghostY: number;
+  ghostAlpha: number;
+  flash: number;
+  scan: number;
+  repeat: number;
+}
+
+function resetIntroGlitchFrame(out: IntroGlitchFrame) {
+  out.hit = null;
+  out.progress = 0;
+  out.stageX = 0;
+  out.stageY = 0;
+  out.sliceA = 0;
+  out.sliceB = 0;
+  out.sliceC = 0;
+  out.sliceAlpha = 0;
+  out.rgbOffset = 0;
+  out.rgbAlpha = 0;
+  out.ghostX = 0;
+  out.ghostY = 0;
+  out.ghostAlpha = 0;
+  out.flash = 0;
+  out.scan = 0;
+  out.repeat = 0;
+}
+
+export function createIntroGlitchFrame(): IntroGlitchFrame {
+  const frame: IntroGlitchFrame = {
+    hit: null,
+    progress: 0,
+    stageX: 0,
+    stageY: 0,
+    sliceA: 0,
+    sliceB: 0,
+    sliceC: 0,
+    sliceAlpha: 0,
+    rgbOffset: 0,
+    rgbAlpha: 0,
+    ghostX: 0,
+    ghostY: 0,
+    ghostAlpha: 0,
+    flash: 0,
+    scan: 0,
+    repeat: 0,
+  };
+  return frame;
+}
+
+function glitchUnit(seed: number, salt: number) {
+  const value = Math.sin(seed * 12.9898 + salt * 78.233) * 43758.5453;
+  return value - Math.floor(value);
+}
+
+function glitchSigned(seed: number, salt: number) {
+  return glitchUnit(seed, salt) * 2 - 1;
+}
+
+export function introGlitchHitAt(seconds: number): IntroGlitchHitContract | null {
+  return introGlitchHits.find((hit) => seconds >= hit.at && seconds < hit.at + hit.durationMs / 1000) ?? null;
+}
+
+export const introGlitchFrameRepeatSteps = 5;
+
+/**
+ * Camera time used only by the DOM depth panels during a frame-repeat hit.
+ * The ocean shader still receives the real clock, so this creates authored
+ * repeated content frames without dropping rAF frames or freezing the water.
+ */
+export function introGlitchRepeatSecondsAt(seconds: number): number {
+  const hit = introGlitchHitAt(seconds);
+  if (!hit?.techniques.includes('frame-repeat')) return seconds;
+  const durationSeconds = hit.durationMs / 1000;
+  const progress = clamp01((seconds - hit.at) / durationSeconds);
+  const stepIndex = Math.min(introGlitchFrameRepeatSteps - 1, Math.floor(progress * introGlitchFrameRepeatSteps));
+  return hit.at + ((stepIndex + 0.5) / introGlitchFrameRepeatSteps) * durationSeconds;
+}
+
+function glitchEnvelope(progress: number) {
+  const attack = smooth01(progress / 0.1);
+  const release = 1 - smooth01((progress - 0.68) / 0.32);
+  return clamp01(attack * release);
+}
+
+/**
+ * Deterministic glitch-reel sampler. It moves only compositor-friendly CSS
+ * variables; the ocean clock and camera clock continue underneath, so the
+ * repeated-frame hits are authored visual repetitions rather than actual rAF
+ * or water freezes.
+ */
+export function introGlitchFrameInto(seconds: number, out: IntroGlitchFrame): IntroGlitchFrame {
+  const hit = introGlitchHitAt(seconds);
+  if (!hit) {
+    resetIntroGlitchFrame(out);
+    return out;
+  }
+
+  const durationSeconds = hit.durationMs / 1000;
+  const progress = clamp01((seconds - hit.at) / durationSeconds);
+  const hitIndex = introGlitchHits.indexOf(hit) + 1;
+  const has = (technique: IntroGlitchHitContract['techniques'][number]) => hit.techniques.includes(technique);
+  const hasSlice = has('slice-jump');
+  const hasRgb = has('rgb-split');
+  const hasRepeat = has('frame-repeat');
+  const hasFlash = has('hard-flash');
+  const hasGhost = has('ghost-echo');
+  const envelope = glitchEnvelope(progress);
+  const stepCount = hasRepeat ? introGlitchFrameRepeatSteps : 4;
+  const stepIndex = Math.min(stepCount - 1, Math.floor(progress * stepCount));
+  const stepCenter = (stepIndex + 0.5) / stepCount;
+  const repeatEnvelope = hasRepeat ? glitchEnvelope(stepCenter) : 0;
+  const slice = hasSlice ? envelope : 0;
+  const rgb = hasRgb ? envelope : 0;
+  const ghost = hasGhost ? envelope : 0;
+  const a = glitchSigned(hitIndex + 2.1, stepIndex + 1.7);
+  const b = glitchSigned(hitIndex + 5.4, stepIndex + 4.2);
+  const c = glitchSigned(hitIndex + 8.8, stepIndex + 7.9);
+  const magnitudeA = 0.72 + glitchUnit(hitIndex + 3.2, stepIndex + 2.9) * 0.46;
+  const magnitudeB = 0.68 + glitchUnit(hitIndex + 6.7, stepIndex + 5.1) * 0.5;
+  const magnitudeC = 0.64 + glitchUnit(hitIndex + 9.3, stepIndex + 8.6) * 0.48;
+  const repeatDirection = stepIndex % 2 === 0 ? 1 : -1;
+
+  out.hit = hit;
+  out.progress = progress;
+  out.stageX = slice * a * 8.8 * magnitudeA + repeatEnvelope * repeatDirection * 2.6;
+  out.stageY = slice * b * 2.1 + repeatEnvelope * (stepIndex === 1 ? -1.1 : stepIndex === 3 ? 0.8 : 0);
+  out.sliceA = slice * a * (22 + glitchUnit(hitIndex + 4.4, stepIndex + 3.3) * 11);
+  out.sliceB = slice * b * -(18 + glitchUnit(hitIndex + 7.1, stepIndex + 5.8) * 10) * magnitudeB;
+  out.sliceC = slice * c * (14 + glitchUnit(hitIndex + 10.6, stepIndex + 8.2) * 9) * magnitudeC;
+  out.sliceAlpha = slice * 0.84;
+  out.rgbOffset = rgb * (2.5 + glitchUnit(hitIndex + 5.9, stepIndex + 2.2) * 1.9);
+  out.rgbAlpha = rgb * (0.54 + glitchUnit(hitIndex + 8.1, stepIndex + 4.9) * 0.22);
+  const ghostDirection = a >= 0 ? 1 : -1;
+  out.ghostX = ghost * ghostDirection * (8.5 + glitchUnit(hitIndex + 3.8, stepIndex + 6.4) * 5.5);
+  out.ghostY = ghost * b * 2.8;
+  out.ghostAlpha = ghost * (0.36 + glitchUnit(hitIndex + 6.2, stepIndex + 9.5) * 0.18);
+
+  let flash = 0;
+  if (hasFlash) {
+    const initial = progress < 0.12 ? 0.92 : Math.max(0, 0.92 * (1 - (progress - 0.12) / 0.34));
+    const snap = progress > 0.43 && progress < 0.52 ? (1 - Math.abs(progress - 0.475) / 0.045) * 0.24 : 0;
+    flash = clamp01(initial + snap);
+  }
+  out.flash = flash;
+  out.repeat = repeatEnvelope;
+  out.scan = clamp01(slice * 0.34 + rgb * 0.42 + repeatEnvelope * 0.5 + flash * 0.18);
+  return out;
+}
+
+export function introGlitchFrameAt(seconds: number): IntroGlitchFrame {
+  return introGlitchFrameInto(seconds, createIntroGlitchFrame());
 }
 
 export interface IntroChoreography {
