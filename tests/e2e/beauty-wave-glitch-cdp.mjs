@@ -17,15 +17,23 @@ const allowedNoise = /^(?:\?\? (?:node_modules\/|dist\/|verification-input\.txt|
 const dirty = git('status', '--porcelain').split('\n').filter(Boolean).filter((line) => !allowedNoise.test(line));
 assert.deepEqual(dirty, [], `dirty candidate checkout: ${dirty.join(', ')}`);
 
-const hits = [
-  { at: 4400, duration: 130, id: 'control-depth-impact', project: 'control-desk', copy: 'Control Desk' },
-  { at: 5900, duration: 140, id: 'duosync-frame-split', project: 'duosync', copy: 'DuoSync' },
-  { at: 8900, duration: 170, id: 'reel-break-hard-cut', project: 'tern', copy: 'Tern' },
-  { at: 11900, duration: 135, id: 'paintcode-chroma-echo', project: 'paintcode-finder', copy: 'PaintCode Finder' },
-  { at: 13400, duration: 150, id: 'automation-frame-flash' },
-  { at: 15800, duration: 175, id: 'convergence-chroma-assembly' },
-  { at: 16950, duration: 145, id: 'handoff-hard-release' },
-];
+const hitMetadata = {
+  'control-depth-impact': { project: 'control-desk', copy: 'Control Desk' },
+  'duosync-frame-split': { project: 'duosync', copy: 'DuoSync' },
+  'reel-break-hard-cut': { project: 'tern', copy: 'Tern' },
+  'paintcode-chroma-echo': { project: 'paintcode-finder', copy: 'PaintCode Finder' },
+  'automation-frame-flash': {},
+  'convergence-chroma-assembly': {},
+  'handoff-hard-release': {},
+};
+const sequenceSource = fs.readFileSync(path.resolve(process.cwd(), 'src/content/intro-sequence.ts'), 'utf8');
+const hits = Object.entries(hitMetadata).map(([id, metadata]) => {
+  const pattern = new RegExp(`id: '${id}',\\s*at: ([\\d.]+),\\s*durationMs: (\\d+),`);
+  const match = pattern.exec(sequenceSource);
+  assert(match, `intro glitch hit ${id} missing from candidate contract`);
+  return { id, ...metadata, at: Number.parseFloat(match[1]) * 1000, duration: Number.parseInt(match[2], 10) };
+}).sort((a, b) => a.at - b.at);
+assert.equal(hits.length, Object.keys(hitMetadata).length, 'glitch hit contract incomplete');
 const glitchVars = ['--glitch-stage-x', '--glitch-stage-y', '--glitch-slice-a', '--glitch-slice-b', '--glitch-slice-c', '--glitch-slice-alpha', '--glitch-rgb-offset', '--glitch-rgb-alpha', '--glitch-ghost-x', '--glitch-ghost-y', '--glitch-ghost-alpha', '--glitch-flash', '--glitch-scan', '--glitch-repeat'];
 const appUrl = process.env.PORTFOLIO_URL ?? 'http://127.0.0.1:4173/Portfolio/';
 const output = path.resolve(process.cwd(), '.tmp/beauty-tester', `${sha.slice(0, 12)}-${row}-glitch`);
