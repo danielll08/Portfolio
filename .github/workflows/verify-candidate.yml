@@ -11,6 +11,16 @@ on:
         description: Wave row label, for example R2 or integrated
         required: true
         type: string
+      viewports:
+        description: Comma-separated dense-intro capture viewports
+        required: true
+        default: 1440x900,390x844
+        type: string
+      browser:
+        description: Run dense intro browser capture and upload frames
+        required: true
+        default: true
+        type: boolean
 
 permissions:
   contents: read
@@ -32,9 +42,11 @@ jobs:
         env:
           INPUT_SHA: ${{ inputs.sha }}
           INPUT_ROW: ${{ inputs.row }}
+          INPUT_VIEWPORTS: ${{ inputs.viewports }}
         run: |
           printf '%s' "$INPUT_SHA" | grep -Eq '^[0-9a-f]{40}$'
           printf '%s' "$INPUT_ROW" | grep -Eq '^[A-Za-z0-9][A-Za-z0-9._-]{0,40}$'
+          printf '%s' "$INPUT_VIEWPORTS" | grep -Eq '^[0-9]{3,4}x[0-9]{3,4}(,[0-9]{3,4}x[0-9]{3,4}){0,4}$'
 
       - name: Check out exact candidate
         env:
@@ -90,7 +102,54 @@ jobs:
           console.log(JSON.stringify(summary, null, 2));
           NODE
 
+      - name: Select Chromium
+        if: inputs.browser
+        run: |
+          chromium="$(command -v chromium || command -v chromium-browser || command -v google-chrome || command -v chrome || true)"
+          test -n "$chromium"
+          echo "CHROMIUM_BIN=$chromium" >> "$GITHUB_ENV"
+          echo "chromium=$chromium" | tee chromium-bin.txt
+          "$chromium" --version | tee chromium-version.txt
+
+      - name: Capture dense intro browser evidence
+        if: inputs.browser
+        env:
+          INPUT_SHA: ${{ inputs.sha }}
+          INPUT_ROW: ${{ inputs.row }}
+          INPUT_VIEWPORTS: ${{ inputs.viewports }}
+        run: |
+          npm run preview > preview.log 2>&1 &
+          preview_pid=$!
+          trap 'kill $preview_pid 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:4173/Portfolio/ >/dev/null; then break; fi
+            sleep 0.5
+          done
+          curl -fsS http://127.0.0.1:4173/Portfolio/ >/dev/null
+          label="$(printf '%s' "$INPUT_ROW" | tr -c 'A-Za-z0-9._-' '-')-$(printf '%s' "$INPUT_SHA" | cut -c1-12)"
+          PACING_LABEL="$label" \
+          PACING_VIEWPORTS="$INPUT_VIEWPORTS" \
+          PACING_FRAME_STEP_MS=250 \
+          PACING_DELTA_STEP_MS=100 \
+          PORTFOLIO_URL=http://127.0.0.1:4173/Portfolio/ \
+          node tests/e2e/intro-pacing-capture.mjs 2>&1 | tee intro-pacing-run.log
+
+      - name: Upload dense browser evidence
+        if: always() && inputs.browser
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-${{ inputs.row }}-${{ inputs.sha }}
+          path: |
+            .tmp/intro-pacing/
+            intro-pacing-run.log
+            preview.log
+            chromium-bin.txt
+            chromium-version.txt
+          retention-days: 14
+          if-no-files-found: warn
+
       - name: Upload verification artifact
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: verify-${{ inputs.row }}-${{ inputs.sha }}
@@ -99,3 +158,4 @@ jobs:
             verification-summary.json
             dist/
           retention-days: 14
+          if-no-files-found: warn
