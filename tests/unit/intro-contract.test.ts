@@ -60,15 +60,16 @@ describe('Aurora Orbital Cinema intro contract', () => {
 
   it('keeps glitch-hit rendering out of full-stage filter and backdrop-filter paths', () => {
     const css = introCss;
-    const start = css.indexOf('B · Glitch Reel (R2)');
-    const end = css.indexOf('/* Grand handoff origin constellation', start);
+    const start = css.search(/--glitch-stage-x\s*:\s*0(?:\D|$)/);
+    const end = css.indexOf('.intro-constellation figure', start);
     expect(start).toBeGreaterThanOrEqual(0);
     expect(end).toBeGreaterThan(start);
     const glitchCss = css.slice(start, end);
-    expect(glitchCss).not.toMatch(/^\s*(?:backdrop-)?filter\s*:/m);
-    expect(glitchCss).not.toContain('drop-shadow(');
-    expect(glitchCss).toContain('.intro-project-glitch-chroma');
-    expect(glitchCss).toContain('.intro-project-copy h3::after');
+    expect(glitchCss).not.toMatch(/(?:^|[;{\s])(?:backdrop-)?filter\s*:/);
+    expect(glitchCss).not.toMatch(/drop-shadow\s*\(/);
+    expect(glitchCss).toContain('.cinematic-shell[data-glitch-hit] .intro-constellation');
+    expect(glitchCss).toMatch(/\.intro-depth-panel--project\[data-focus\]\s+\.intro-project-copy\s+h3::after/);
+    expect(glitchCss).toMatch(/\.intro-depth-panel--project\[data-focus\]\s+\.intro-project-glitch-chroma/);
   });
 
   it('documents the stricter reduced-motion static-exhibition path explicitly', () => {
