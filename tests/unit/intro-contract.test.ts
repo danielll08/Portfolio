@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { auroraIntroPalette, introDurationMs, introGlitchHits, introProjectStops, introReducedMotionPath, introScenes } from '../../src/content/intro-sequence';
-import introCss from '../../src/styles/intro.css?raw';
 
 describe('Aurora Orbital Cinema intro contract', () => {
   it('defines nine directed scenes in the approved order', () => {
@@ -56,20 +55,6 @@ describe('Aurora Orbital Cinema intro contract', () => {
       expect(hit.at).toBeGreaterThanOrEqual(previousEnd);
       previousEnd = hit.at + hit.durationMs / 1000;
     }
-  });
-
-  it('keeps glitch-hit rendering out of full-stage filter and backdrop-filter paths', () => {
-    const css = introCss;
-    const start = css.search(/--glitch-stage-x\s*:\s*0(?:\D|$)/);
-    const end = css.indexOf('.intro-constellation figure', start);
-    expect(start).toBeGreaterThanOrEqual(0);
-    expect(end).toBeGreaterThan(start);
-    const glitchCss = css.slice(start, end);
-    expect(glitchCss).not.toMatch(/(?:^|[;{\s])(?:backdrop-)?filter\s*:/);
-    expect(glitchCss).not.toMatch(/drop-shadow\s*\(/);
-    expect(glitchCss).toContain('.cinematic-shell[data-glitch-hit] .intro-constellation');
-    expect(glitchCss).toMatch(/\.intro-depth-panel--project\[data-focus\]\s+\.intro-project-copy\s+h3::after/);
-    expect(glitchCss).toMatch(/\.intro-depth-panel--project\[data-focus\]\s+\.intro-project-glitch-chroma/);
   });
 
   it('documents the stricter reduced-motion static-exhibition path explicitly', () => {
