@@ -20,7 +20,7 @@ interface Move {
 const jumpEvent = 'cinematic-shot-jump';
 const motionQuery = '(prefers-reduced-motion: reduce)';
 const wheelQuietMs = 170;
-const editable = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
+const nativeInput = 'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [data-native-scroll]';
 
 export function jumpToCinematicShot(id: string) {
   return !window.dispatchEvent(new CustomEvent(jumpEvent, { detail: id, cancelable: true }));
@@ -137,7 +137,7 @@ function createScrollDirector(shell: HTMLElement, ids: readonly string[]) {
     const direction: Direction = event.deltaY < 0 ? -1 : 1;
     if (!enabled() || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey
       || !event.deltaY || Math.abs(event.deltaX) >= Math.abs(event.deltaY)
-      || target?.closest(editable) || nestedScroller(target, direction)) return;
+      || target?.closest(nativeInput) || nestedScroller(target, direction)) return;
 
     if (event.cancelable) event.preventDefault();
     const time = event.timeStamp;
@@ -179,7 +179,7 @@ function createScrollDirector(shell: HTMLElement, ids: readonly string[]) {
   function handleKey(event: KeyboardEvent) {
     if (!enabled() || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
     const target = event.target instanceof Element ? event.target : null;
-    if (target?.closest(editable)) return;
+    if (target?.closest(nativeInput)) return;
     let direction: Direction;
     switch (event.key) {
       case 'ArrowDown': case 'PageDown': direction = 1; break;
@@ -199,7 +199,7 @@ function createScrollDirector(shell: HTMLElement, ids: readonly string[]) {
     touch = undefined;
     const point = event.touches[0];
     const target = event.target;
-    if (enabled() && event.touches.length === 1 && point && target instanceof Element && !target.closest(editable)) {
+    if (enabled() && event.touches.length === 1 && point && target instanceof Element && !target.closest(nativeInput)) {
       touch = { id: point.identifier, x: point.clientX, y: point.clientY, target, consumed: false };
     }
   }

@@ -12,12 +12,11 @@ export function LanguageToggle() {
           <button
             key={option}
             type="button"
-            lang={option}
             aria-label={label}
             aria-pressed={active}
             onClick={() => setLanguage(option)}
           >
-            {option.toUpperCase()}
+            <span lang={option}>{option.toUpperCase()}</span>
           </button>
         );
       })}

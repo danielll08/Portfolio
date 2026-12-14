@@ -6,9 +6,10 @@ const reducedMotionQuery = '(prefers-reduced-motion: reduce)';
 
 const magneticSelector = [
   '.film-button',
-  '.film-hud a',
-  '.film-hud button',
-  '.chapter-rail button',
+  '.film-brand',
+  '.film-sound',
+  '.film-hud-action',
+  '.film-hud-menu-button',
   '.feature-controls button',
   '.automation-system-tabs button',
   '.archive-action',
@@ -190,7 +191,7 @@ export function usePointerChoreography(
       const reach = Math.max(rect.width, rect.height) * 0.48 + 10;
       const proximity = outsideDistance === 0 ? 1 : clamp(1 - outsideDistance / 30, 0, 1);
       const pull = clamp(distance / Math.max(1, reach), 0, 1) * proximity;
-      const compactControl = activeMagnetic.matches('.chapter-rail button, .feature-controls button, .automation-system-tabs button, .language-toggle button');
+      const compactControl = activeMagnetic.matches('.film-hud *, .feature-controls button, .automation-system-tabs button, .language-toggle button');
       const maximumPull = compactControl ? 2.35 : 3;
       const unitX = distance > 0.01 ? deltaX / distance : 0;
       const unitY = distance > 0.01 ? deltaY / distance : 0;
