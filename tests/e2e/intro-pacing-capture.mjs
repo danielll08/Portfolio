@@ -353,7 +353,7 @@ async function controlledPhase(viewport, outDir, timeline, totalMs) {
 
     // Pixel-motion evidence. Fresh page so the clock walks forward monotonically.
     const windows = [];
-    for (const travel of timeline.travels) windows.push({ kind: 'transition', label: `${travel.from}>${travel.to}`, startMs: travel.startMs, endMs: travel.endMs });
+    for (const travel of timeline.travels) windows.push({ kind: 'transition', label: `${travel.from}-to-${travel.to}`, startMs: travel.startMs, endMs: travel.endMs });
     const holdRanges = [];
     for (let index = 0; index < timeline.travels.length - 1; index += 1) {
       const a = timeline.travels[index].endMs;
