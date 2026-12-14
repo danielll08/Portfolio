@@ -4,7 +4,7 @@
 - Leader workspace: `id:b1407c08-34c9-48b3-8520-4c6fe3638d67::/home/daniel/orca/projects/portfolio`, operated from control-desk terminal workspace `id:8d992ec1-8810-4394-8a27-4c19de057260::/home/daniel/orca/projects/control-desk` with Portfolio added as a workspace.
 - Leader terminal: `term_fcbaf99e-3a2e-4e54-8731-a28d63213edc` (Devin). The previously recorded leader `term_d1aba0ae-b493-4768-835d-03bb3bbd31fd` died when the machine rebooted at 01:19Z 14/12/2026, so this direct user session took over.
 - Integration branch: `main`; remote: public GitHub `danielll08/Portfolio`. Deploy means verified `main` pushed and the public Pages site updated.
-- Current main at this checkpoint: `fcc9d1dfb1d173c922c53256f43432e63d172112`; current wave rows and acceptance must be evaluated against the exact SHAs named below rather than branch labels.
+- Product/test-infrastructure main before this bookkeeping update: `fcc9d1dfb1d173c922c53256f43432e63d172112`; later commits on this branch are documentation-only unless a row says otherwise. Current wave rows and acceptance must be evaluated against the exact SHAs named below rather than branch labels.
 - Mode: **Team**. Reason: full-page cinematic replacement across shell, intro/visual system, fallback/archive and browser evidence; too large for Solo. Split: one UI-owner developer for the hot cinematic shell, one supporting developer for fallback/archive/content sections, one tester. UI owner owns hot files; no parallel edits to them.
 - Direction check skipped: the user supplied the exact visual reference and explicitly asked for a close version with only small changes. Assumption recorded below instead of another question round.
 - Policy: `~/.claude/CLAUDE.md` 2026-12-02 revision 12. Project rules: `AGENTS.md`.
