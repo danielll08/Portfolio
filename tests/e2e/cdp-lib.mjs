@@ -115,7 +115,7 @@ export async function launchChromium({ name, tmpDir, chromiumBin = process.env.C
 
   let version = null;
   const started = Date.now();
-  while (Date.now() - started < 10000) {
+  while (Date.now() - started < 30000) {
     if (child.exitCode !== null) break;
     try {
       const response = await fetch(`http://127.0.0.1:${port}/json/version`);
@@ -131,7 +131,7 @@ export async function launchChromium({ name, tmpDir, chromiumBin = process.env.C
 
   if (!version) {
     child.kill('SIGKILL');
-    throw new Error(`Chromium did not expose CDP. stderr tail: ${stderr.slice(-1400)}`);
+    throw new Error(`Chromium did not expose CDP after ${Math.round((Date.now() - started) / 1000)}s (exitCode=${child.exitCode}). stderr tail: ${stderr.slice(-1400)}`);
   }
 
   const targets = await fetch(`http://127.0.0.1:${port}/json/list`).then((response) => response.json());
