@@ -93,6 +93,30 @@ function snapshot() {
     nav: all('.film-hud-nav a, #film-mobile-nav a').map(box),
     project: q('[data-project-feature-panel][data-active]')?.dataset.projectFeaturePanel,
     contact: all('#contact a[href]').map(box),
+    archive: {
+      rows: all('.archive-row').map((row) => {
+        const rect = row.getBoundingClientRect();
+        const main = row.querySelector('.archive-row__main')?.getBoundingClientRect();
+        const meta = row.querySelector('.archive-row__meta')?.getBoundingClientRect();
+        return {
+          name: row.querySelector('.archive-row__name')?.textContent?.trim(),
+          selected: row.getAttribute('aria-selected') === 'true',
+          tabIndex: row.tabIndex,
+          width: rect.width,
+          height: rect.height,
+          top: rect.top,
+          bottom: rect.bottom,
+          mainBottom: main?.bottom ?? null,
+          metaBottom: meta?.bottom ?? null,
+          technologies: [...row.querySelectorAll('.archive-row__tech')].map((item) => item.textContent?.trim()),
+          stepCount: row.querySelector('.archive-row__stepcount')?.textContent?.trim(),
+        };
+      }),
+      detail: box(q('.system-archive__detail')),
+      detailTitle: q('.system-archive__detail h3')?.textContent?.trim(),
+      detailText: q('.system-archive__detail')?.textContent?.replace(/\s+/g, ' ').trim().slice(0, 700),
+      actions: all('.archive-detail__actions button').map(box),
+    },
     fallback: all('.static-project').map(e => ({
       name: e.querySelector('h2')?.textContent, summary: e.querySelector('.static-summary')?.textContent,
       steps: e.querySelectorAll('.static-machine-steps li').length,
@@ -123,6 +147,26 @@ async function run(width, height, mode) {
   const query = s => `document.querySelector(${JSON.stringify(s)})`;
   const menu = '[aria-controls="film-mobile-nav"]';
   const current = id => waitFor(cdp, `${query('[data-cinematic-shell]')}?.dataset.activeChapter === ${JSON.stringify(id)}`, id, 10000);
+  const archiveCheck = (label, state) => {
+    const rows = state.archive?.rows ?? [];
+    const selected = rows.filter(row => row.selected);
+    const rowShape = rows.every(row => row.width >= 240 && row.height >= 56
+      && (row.mainBottom ?? 0) <= row.bottom + 2
+      && (row.metaBottom ?? 0) <= row.bottom + 2);
+    const allProjects = projects.every(name => rows.some(row => row.name === name));
+    const compressedTechnologies = rows.every(row => row.technologies.length >= 3 && row.technologies.length <= 4);
+    const detail = state.archive?.detail;
+    const actions = state.archive?.actions ?? [];
+    check(`${label}: archive rows complete, readable and roving-tabstop`, rows.length === projects.length && allProjects
+      && selected.length === 1 && selected[0].tabIndex === 0 && rows.filter(row => row.tabIndex === -1).length === projects.length - 1
+      && rowShape, rows);
+    check(`${label}: archive rows compress technical noise`, compressedTechnologies, rows.map(row => [row.name, row.technologies]));
+    check(`${label}: archive command detail and actions remain available`, !!detail && detail.width >= 200 && detail.height >= 180
+      && !!state.archive?.detailTitle && !!selected.length && state.archive.detailTitle.includes(selected[0].name)
+      && actions.length >= 2 && actions.every(action => action.width >= 44 && action.height >= 44), {
+      detail, detailTitle: state.archive?.detailTitle, selected: selected[0]?.name, actions,
+    });
+  };
   try {
     await preparePage(cdp, obs);
     await setViewport(cdp, width, height, width === 390);
@@ -140,6 +184,10 @@ async function run(width, height, mode) {
         && state.fallback.every(p => p.summary && p.steps >= 3), state.fallback);
       check('no cinematic/glitch overlay; contact available', await evaluate(cdp,
         `!${query('[data-cinematic-shell], [data-skip-intro]')} && !!${query('a[href^="mailto:"]')} && !!${query('a[href*="github.com/danielll08"]')}`));
+      await evaluate(cdp, `${query('#system-archive')}?.scrollIntoView({ block: 'start', behavior: 'instant' })`);
+      await sleep(300);
+      const archiveState = await frame('static-archive');
+      archiveCheck('static-archive', archiveState);
       return;
     }
     await waitFor(cdp, `!!${query('[data-cinematic-shell][data-booting]')} && !!${query('[data-skip-intro]')}`, 'cinematic intro with skip', 10000);
@@ -170,6 +218,21 @@ async function run(width, height, mode) {
     await sleep(500);
     const feature = await frame('last-station-en');
     check('last station lands on PaintCode', feature.project === 'paintcode-finder', feature.project);
+    if (hero.menuButton?.width) await clickSelector(cdp, menu);
+    await clickSelector(cdp, hero.menuButton?.width ? '#film-mobile-nav a[href="#systems"]' : '.film-hud-nav a[href="#systems"]');
+    await current('systems');
+    await sleep(900);
+    const systems = await frame('systems-en');
+    archiveCheck('systems-en', systems);
+    await clickSelector(cdp, '.archive-row', 1);
+    await sleep(400);
+    const selectedSystems = await frame('systems-selected-en');
+    archiveCheck('systems-selected-en', selectedSystems);
+    check('archive selection updates command detail', selectedSystems.archive.rows[1]?.selected === true
+      && selectedSystems.archive.detailTitle?.includes('DuoSync'), {
+      selected: selectedSystems.archive.rows.filter(row => row.selected).map(row => row.name),
+      detailTitle: selectedSystems.archive.detailTitle,
+    });
     if (hero.menuButton?.width) await clickSelector(cdp, menu);
     await clickSelector(cdp, hero.menuButton?.width ? '#film-mobile-nav a[href="#contact"]' : '.film-hud-nav a[href="#contact"]');
     await current('contact');
