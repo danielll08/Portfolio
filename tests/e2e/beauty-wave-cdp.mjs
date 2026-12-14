@@ -531,10 +531,34 @@ async function run(width, height, mode) {
       };
     })()`);
     check('hero map final station hit target is direct', heroMapHit.pass, heroMapHit);
+    await evaluate(cdp, `(() => {
+      window.__heroClickDebug = [];
+      const record = (phase) => (event) => {
+        if (window.__heroClickDebug.length > 12) return;
+        const link = event.target instanceof Element ? event.target.closest('a[href^="#"]') : null;
+        window.__heroClickDebug.push({
+          phase,
+          type: event.type,
+          button: event.button,
+          detail: event.detail,
+          defaultPrevented: event.defaultPrevented,
+          target: event.target instanceof Element ? {
+            tag: event.target.tagName,
+            className: event.target.className?.baseVal ?? event.target.className,
+            text: event.target.textContent?.trim().slice(0, 80),
+          } : null,
+          link: link?.getAttribute('href') ?? null,
+        });
+      };
+      window.addEventListener('click', record('capture'), true);
+      window.addEventListener('click', record('bubble'), false);
+      return true;
+    })()`);
     await clickSelector(cdp, '#hero .hero-map-link', 5, { scrollIntoView: false });
     await sleep(250);
     const projectHash = await evaluate(cdp, 'location.hash');
-    check('hero map click commits PaintCode hash', projectHash === '#project-feature-paintcode-finder', { projectHash, heroMapHit });
+    const heroClickDebug = await evaluate(cdp, 'window.__heroClickDebug ?? []');
+    check('hero map click commits PaintCode hash', projectHash === '#project-feature-paintcode-finder', { projectHash, heroMapHit, heroClickDebug });
     await current('project-feature');
     await sleep(900);
     const feature = await frame('last-station-en');
