@@ -67,7 +67,9 @@ Mandatory direction:
 
 This amendment is the current authority wherever older sections conflict. It does not reset Aurora Orbital Cinema; it removes the specific failures the user criticized on 14/12: obscured hero content, pasted/boxed project imagery, cramped system index/contact, awkward top chrome and an intro that lacks impact.
 
-**Visual identity card.** The portfolio is a **deep-sea systems expedition**. Three personality keywords: **pressure, signal, momentum**. The visitor should feel they are descending through controlled luminous water while each software system appears as a working vessel/instrument with its own behavior. This is what makes it different from the user's other projects: not a dashboard, not a glass museum, not a generic dark portfolio — a cinematic ocean expedition whose interface chrome is only the diving instrument.
+### Visual identity card — deep-sea systems expedition
+
+The portfolio is a **deep-sea systems expedition**. Three personality keywords: **pressure, signal, momentum**. The visitor should feel they are descending through controlled luminous water while each software system appears as a working vessel/instrument with its own behavior. This is what makes it different from the user's other projects: not a dashboard, not a glass museum, not a generic dark portfolio — a cinematic ocean expedition whose interface chrome is only the diving instrument.
 
 Design laws for this wave:
 1. **Legibility beats atmosphere.** Water, fish, bubbles, caustics, scanlines and noise stay behind the focal plane. Copy and captures receive a calm “clear-water stage”; nothing important is blurred, crossed by fish, or hidden under decorative texture.
