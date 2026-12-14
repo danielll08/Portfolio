@@ -98,6 +98,8 @@ const stateExpression = `(() => {
   const css = getComputedStyle(cinema);
   const vars = Object.fromEntries(${JSON.stringify(glitchVars)}.map((name) => [name, Number.parseFloat(css.getPropertyValue(name)) || 0]));
   const focus = cinema.querySelector('[data-project-stop][data-focus]');
+  const focusStyle = focus ? getComputedStyle(focus) : null;
+  const focusRect = focus?.getBoundingClientRect();
   const copy = focus?.querySelector('.intro-project-copy');
   const visibleText = copy ? [...copy.querySelectorAll('h3,p,span')].map((element) => ({
     text: (element.textContent ?? '').replace(/\\s+/g, ' ').trim(),
@@ -111,6 +113,14 @@ const stateExpression = `(() => {
     scene: cinema.dataset.introScene ?? null,
     zone: cinema.dataset.depthZone ?? null,
     focus: focus?.getAttribute('data-project-stop') ?? null,
+    panel: focus && focusStyle && focusRect ? {
+      opacity: Number.parseFloat(focusStyle.opacity) || 0,
+      visibility: focusStyle.visibility,
+      filter: focusStyle.filter,
+      transform: focusStyle.transform,
+      rect: { x: focusRect.x, y: focusRect.y, width: focusRect.width, height: focusRect.height, bottom: focusRect.bottom, right: focusRect.right },
+      viewport: [innerWidth, innerHeight],
+    } : null,
     copyText: (copy?.innerText ?? '').replace(/\\s+/g, ' ').trim().slice(0, 500),
     visibleText,
     vars,
@@ -164,6 +174,7 @@ async function runViewport(width, height) {
         ['inside-end-20', end - 20],
         ['after', end + 80],
       ];
+      if (hit.project) points.push(['settled', hit.at + 950]);
       const samples = [];
       for (const [label, target] of points) {
         if (target === hit.at - 80) await jump(browser.cdp, target);
@@ -171,13 +182,14 @@ async function runViewport(width, height) {
         const item = await sample(browser.cdp, hit, label, target);
         samples.push(item);
         result.samples.push(item);
-        if (label === 'mid' || label === 'after') {
+        if (label === 'mid' || label === 'after' || label === 'settled') {
           const file = path.join(output, 'frames', `${name}-${hit.id}-${label}.png`);
           await screenshot(browser.cdp, file);
           result.frames.push(path.relative(process.cwd(), file));
         }
       }
       const [before, inside40, mid, insideEnd, after] = samples.map((item) => item.state);
+      const settled = samples.find((item) => item.label === 'settled')?.state ?? null;
       check(`${hit.id}: controlled canvas alive`, samples.every((item) => item.state?.canvas), samples.map((item) => item.state?.canvas));
       check(`${hit.id}: no hit before window`, before && !before.hit && !before.shellHit, before && { hit: before.hit, shellHit: before.shellHit, now: before.now });
       check(`${hit.id}: expected hit inside window`, [inside40, mid, insideEnd].every((state) => state?.hit === hit.id && state?.shellHit === hit.id), [inside40, mid, insideEnd].map((state) => state && { now: state.now, hit: state.hit, shellHit: state.shellHit }));
@@ -185,8 +197,15 @@ async function runViewport(width, height) {
       check(`${hit.id}: glitch variables active inside`, activeVars.every((names) => names.length > 0), activeVars);
       check(`${hit.id}: hit and variables clear after`, after && !after.hit && !after.shellHit && Object.values(after.vars).every((value) => Math.abs(value) < 0.0001), after && { hit: after.hit, shellHit: after.shellHit, vars: after.vars });
       if (hit.project) {
-        const copyFound = after && (after.focus === hit.project || after.copyText.includes(hit.copy));
-        check(`${hit.id}: project copy identifiable after hit`, copyFound, after && { focus: after.focus, copyText: after.copyText, visibleText: after.visibleText });
+        const copyFound = settled && (settled.focus === hit.project || settled.copyText.includes(hit.copy));
+        check(`${hit.id}: project copy identifiable after settle`, copyFound, settled && { focus: settled.focus, copyText: settled.copyText, visibleText: settled.visibleText });
+        const rect = settled?.panel?.rect;
+        const [viewportWidth, viewportHeight] = settled?.panel?.viewport ?? [width, height];
+        const panelReadable = Boolean(settled && rect && settled.panel.opacity >= 0.75
+          && rect.width >= (width < 720 ? 300 : 700) && rect.height >= 180
+          && rect.right > viewportWidth * 0.2 && rect.x < viewportWidth * 0.8
+          && rect.bottom > viewportHeight * 0.2 && rect.y < viewportHeight * 0.8);
+        check(`${hit.id}: incoming project panel visibly settles readable`, panelReadable, settled && { focus: settled.focus, panel: settled.panel });
       }
     }
   } catch (error) {

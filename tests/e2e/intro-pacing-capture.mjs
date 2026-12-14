@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { launchChromium, createObservations, preparePage, evaluate, waitFor, setViewport, sleep } from './cdp-lib.mjs';
 import { comparePngBuffers, decodePng } from './png-lib.mjs';
 
-const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const rootDir = path.resolve(process.env.PACING_ROOT ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'));
 const label = process.env.PACING_LABEL ?? 'after';
 const appUrl = process.env.PORTFOLIO_URL ?? 'http://127.0.0.1:4173/Portfolio/';
 const outRoot = path.join(rootDir, '.tmp', 'intro-pacing', label);

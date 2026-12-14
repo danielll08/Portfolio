@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const [sha, row] = process.argv.slice(2);
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
@@ -27,9 +27,11 @@ const generatedVerificationFiles = new Set([
 assert.ok(statusLines.every(line => generatedVerificationFiles.has(line)), `dirty candidate: ${status}`);
 assert.match(row ?? '', /^[A-Za-z0-9][A-Za-z0-9._-]{0,40}$/, 'valid row label required');
 const fromCandidate = file => import(pathToFileURL(path.resolve(file)).href);
+const harnessRoot = path.dirname(fileURLToPath(import.meta.url));
+const fromHarness = file => import(pathToFileURL(path.join(harnessRoot, file)).href);
 const { preview } = await fromCandidate('node_modules/vite/dist/node/index.js');
 const { createObservations, evaluate, launchChromium, navigate, preparePage, screenshot,
-  setViewport, sleep, waitFor, pressKey, clickSelector } = await fromCandidate('tests/e2e/cdp-lib.mjs');
+  setViewport, sleep, waitFor, pressKey, clickSelector } = await fromHarness('cdp-lib.mjs');
 const viewports = [[390, 844], [1440, 900], [924, 2000], [1366, 768]];
 const projects = ['Control Desk', 'DuoSync', 'Reel Desk', 'Tern', 'LexiNote', 'PaintCode Finder'];
 const digest = file => createHash('sha256').update(fs.readFileSync(file)).digest('hex');

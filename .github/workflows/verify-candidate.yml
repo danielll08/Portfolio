@@ -150,6 +150,7 @@ jobs:
           curl -fsS http://127.0.0.1:4173/Portfolio/ >/dev/null
           label="$(printf '%s' "$INPUT_ROW" | tr -c 'A-Za-z0-9._-' '-')-$(printf '%s' "$INPUT_SHA" | cut -c1-12)"
           PACING_LABEL="$label" \
+          PACING_ROOT="$GITHUB_WORKSPACE" \
           PACING_VIEWPORTS="$INPUT_VIEWPORTS" \
           PACING_FRAME_STEP_MS=250 \
           PACING_DELTA_STEP_MS=100 \
@@ -211,6 +212,7 @@ jobs:
           done
           curl -fsS http://127.0.0.1:4173/Portfolio/ >/dev/null
           env PORTFOLIO_URL=http://127.0.0.1:4173/Portfolio/ \
+            GLITCH_VIEWPORTS=1440x900,390x844 \
             node "$RUNNER_TEMP/beauty-independent-harness/beauty-wave-glitch-cdp.mjs" "$INPUT_SHA" "$INPUT_ROW" 2>&1 | tee beauty-wave-glitch-run.log
 
       - name: Upload Glitch Reel browser evidence
