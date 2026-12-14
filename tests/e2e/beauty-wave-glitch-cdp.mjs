@@ -11,7 +11,7 @@ import { launchChromium, createObservations, preparePage, evaluate, navigate, se
 const [sha, row] = process.argv.slice(2);
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
 assert.match(sha ?? '', /^[a-f0-9]{40}$/);
-assert.equal(row, 'R2', 'this compact harness is scoped to R2');
+assert.match(row ?? '', /^[A-Za-z0-9][A-Za-z0-9._-]{0,40}$/, 'valid row label required');
 assert.equal(git('rev-parse', 'HEAD'), sha, 'wrong candidate checkout');
 const allowedNoise = /^(?:\?\? (?:node_modules\/|dist\/|verification-input\.txt|verification-summary\.json|chromium-bin\.txt|chromium-version\.txt|.*\.log|\.tmp\/))/;
 const dirty = git('status', '--porcelain').split('\n').filter(Boolean).filter((line) => !allowedNoise.test(line));
@@ -28,7 +28,7 @@ const hits = [
 ];
 const glitchVars = ['--glitch-stage-x', '--glitch-stage-y', '--glitch-slice-a', '--glitch-slice-b', '--glitch-slice-c', '--glitch-slice-alpha', '--glitch-rgb-offset', '--glitch-rgb-alpha', '--glitch-ghost-x', '--glitch-ghost-y', '--glitch-ghost-alpha', '--glitch-flash', '--glitch-scan', '--glitch-repeat'];
 const appUrl = process.env.PORTFOLIO_URL ?? 'http://127.0.0.1:4173/Portfolio/';
-const output = path.resolve(process.cwd(), '.tmp/beauty-tester', `${sha.slice(0, 12)}-R2-glitch`);
+const output = path.resolve(process.cwd(), '.tmp/beauty-tester', `${sha.slice(0, 12)}-${row}-glitch`);
 fs.rmSync(output, { recursive: true, force: true });
 fs.mkdirSync(path.join(output, 'frames'), { recursive: true });
 
