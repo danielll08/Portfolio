@@ -5717,7 +5717,8 @@ html {
   }
 
   .film-chapter--contact .about-closing {
-    gap: clamp(92px, 8svh, 168px);
+    align-content: safe center;
+    gap: clamp(48px, 4svh, 80px);
   }
 
   .film-chapter--contact .about-statement h2 {
