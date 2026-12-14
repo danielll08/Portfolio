@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { SystemArchive } from '../../src/components/SystemArchive';
 import { LanguageProvider } from '../../src/content/language';
 import { projects } from '../../src/content/projects';
+import { uiCopy } from '../../src/content/ui-copy';
 
 function renderWithLanguage(node: ReactElement) {
   return renderToString(h(LanguageProvider, null, node));
@@ -28,7 +29,7 @@ describe('system archive contract', () => {
     expect(html.match(/tabindex="0"/g)).toHaveLength(1);
     expect(html.match(/tabindex="-1"/g)).toHaveLength(projects.length - 1);
     expect(html).toContain('role="tablist"');
-    expect(html).toContain('aria-label="Chỉ mục các máy phần mềm"');
+    expect(html).toContain(`aria-label="${uiCopy.vi.archive.ledgerAria}"`);
 
     for (const project of projects) {
       const outcome = project.machine[project.machine.length - 1].output.vi;
@@ -47,15 +48,16 @@ describe('system archive contract', () => {
       onOpenMachine: () => undefined,
     }));
     const selected = projects[1];
+    const archiveCopy = uiCopy.vi.archive;
 
     expect(html).toContain('role="tabpanel"');
     expect(html).toContain('aria-live="polite"');
-    expect(html).toContain('Kết quả');
+    expect(html).toContain(archiveCopy.outcome);
     expect(html).toContain(selected.machine[selected.machine.length - 1].output.vi);
     expect(html).toContain('archive-action archive-action--primary');
     expect(html).toContain('archive-action archive-action--secondary');
-    expect(html).toContain('Mở trong hành trình');
-    expect(html).toContain('Mở cách hoạt động');
+    expect(html).toContain(archiveCopy.inspect);
+    expect(html).toContain(archiveCopy.openMachine);
     for (const step of selected.machine) {
       expect(html).toContain(step.title.vi);
     }
