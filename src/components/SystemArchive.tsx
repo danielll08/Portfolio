@@ -266,6 +266,8 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
               const inAtrium = project.id === activeProjectId;
               const tabId = `${idPrefix}-archive-tab-${project.id}`;
               const outcome = project.machine[project.machine.length - 1]?.output && localize(project.machine[project.machine.length - 1].output);
+              const visibleTechnologies = project.technologies.slice(0, 3);
+              const hiddenTechnologyCount = project.technologies.length - visibleTechnologies.length;
 
               return (
                 <button
@@ -308,9 +310,10 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
                     </span>
                     <span className="archive-row__meta">
                       <span className="archive-row__technologies" title={project.technologies.join(', ')}>
-                        {project.technologies.map((technology) => (
+                        {visibleTechnologies.map((technology) => (
                           <span className="archive-row__tech" key={technology}>{technology}</span>
                         ))}
+                        {hiddenTechnologyCount > 0 ? <span className="archive-row__tech archive-row__tech--more">+{hiddenTechnologyCount}</span> : null}
                       </span>
                       <span className="archive-row__steps">
                         {inAtrium && <span className="archive-row__location">{copy.archive.showing}</span>}
@@ -332,6 +335,7 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
             className="system-archive__detail" data-motion-item="chain"
             id={panelId}
             role="tabpanel"
+            aria-live="polite"
             aria-labelledby={`${idPrefix}-archive-tab-${selectedProject.id}`}
           >
             <div className="archive-detail__inner archive-command" key={selectedProject.id}>
