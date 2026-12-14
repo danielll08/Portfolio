@@ -310,24 +310,33 @@ async function run(width, height, mode) {
     await sleep(900);
     const contact = await frame('contact-en');
     check('contact vocabulary', contact.counter.text.toLowerCase().includes('contact') && contact.activeMenu === contact.counter.text, [contact.counter.text, contact.activeMenu]);
+    await evaluate(cdp, `(() => {
+      const chapter = ${query('#contact')};
+      if (!chapter) return false;
+      const bottom = chapter.getBoundingClientRect().bottom + scrollY;
+      window.scrollTo({ top: Math.max(0, bottom - innerHeight + 1), behavior: 'instant' });
+      return true;
+    })()`);
+    await sleep(700);
+    const contactEnd = await frame('contact-end-en');
     if (contact.contactRedesigned) {
-      const channels = [contact.contactEmail, contact.contactCopy, contact.contactGithub].filter(Boolean);
-      const channelBottom = Math.max(...channels.map((entry) => entry.bottom));
-      const factsBottom = contact.contactFacts?.bottom ?? 0;
+      const endChannels = [contactEnd.contactEmail, contactEnd.contactCopy, contactEnd.contactGithub].filter(Boolean);
+      const channelBottom = Math.max(...endChannels.map((entry) => entry.bottom));
+      const factsBottom = contactEnd.contactFacts?.bottom ?? 0;
       const contentBottom = Math.max(channelBottom, factsBottom);
-      check('contact signal-handshake channels visible and tactile', channels.length === 3
-        && channels.every((entry) => entry.width >= 44 && entry.height >= 44 && entry.opacity !== '0' && entry.bottom > contact.top.bottom && entry.y < contact.bottom.y), channels);
-      check('contact keeps email primary before GitHub', !!contact.contactEmail && !!contact.contactGithub
-        && contact.contactEmail.y <= contact.contactGithub.y + 2, [contact.contactEmail, contact.contactGithub]);
-      check('contact content clears bottom chrome', contentBottom <= contact.bottom.y - 4, {
-        contentBottom, chromeY: contact.bottom.y, channels, facts: contact.contactFacts,
+      check('contact signal-handshake channels visible and tactile at end', endChannels.length === 3
+        && endChannels.every((entry) => entry.width >= 44 && entry.height >= 44 && entry.opacity !== '0' && entry.bottom > contactEnd.top.bottom && entry.y < contactEnd.bottom.y), endChannels);
+      check('contact keeps email primary before GitHub', !!contactEnd.contactEmail && !!contactEnd.contactGithub
+        && contactEnd.contactEmail.y <= contactEnd.contactGithub.y + 2, [contactEnd.contactEmail, contactEnd.contactGithub]);
+      check('contact end stop clears bottom chrome', contentBottom <= contactEnd.bottom.y - 4, {
+        contentBottom, chromeY: contactEnd.bottom.y, channels: endChannels, facts: contactEnd.contactFacts, scroll: contactEnd.scroll,
       });
       check('mobile contact starts before the lower void', height > 1000 || !contact.contactEmail || contact.contactEmail.y < height * 0.68, {
         emailY: contact.contactEmail?.y, viewportHeight: height,
       });
-      check('giant email backdrop removed or subordinated', !contact.contactBackdrop
-        || Number.parseFloat(contact.contactBackdrop.opacity) <= 0.22
-        || contact.contactBackdrop.height <= height * 0.28, contact.contactBackdrop);
+      check('giant email backdrop removed or subordinated', !contactEnd.contactBackdrop
+        || Number.parseFloat(contactEnd.contactBackdrop.opacity) <= 0.22
+        || contactEnd.contactBackdrop.height <= height * 0.28, contactEnd.contactBackdrop);
     }
   } catch (error) {
     check('completed probe', false, String(error));
