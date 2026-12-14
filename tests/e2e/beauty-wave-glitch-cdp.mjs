@@ -205,6 +205,12 @@ async function runViewport(width, height) {
       check(`${hit.id}: glitch variables active inside`, activeVars.every((names) => names.length > 0), activeVars);
       check(`${hit.id}: hit and variables clear after`, after && !after.hit && !after.shellHit && Object.values(after.vars).every((value) => Math.abs(value) < 0.0001), after && { hit: after.hit, shellHit: after.shellHit, vars: after.vars });
       if (hit.project) {
+        const hitPanelOpacity = [inside40, mid, insideEnd].map((state) => state?.panel?.opacity ?? 0);
+        check(`${hit.id}: intended incoming project panel is visibly present during hit`, hitPanelOpacity[0] >= 0.45
+          && hitPanelOpacity[1] >= 0.65 && hitPanelOpacity[2] >= 0.35, {
+          hitPanelOpacity,
+          states: [inside40, mid, insideEnd].map((state) => state && { focus: state.focus, opacity: state.panel?.opacity, vars: state.vars }),
+        });
         const copyFound = settled && (settled.focus === hit.project || settled.copyText.includes(hit.copy));
         check(`${hit.id}: project copy identifiable after settle`, copyFound, settled && { focus: settled.focus, copyText: settled.copyText, visibleText: settled.visibleText });
         const rect = settled?.panel?.rect;
