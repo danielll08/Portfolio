@@ -226,9 +226,15 @@ async function run(width, height, mode) {
   };
   const parseCssRgb = (color) => {
     const match = /rgba?\(([^)]+)\)/.exec(color ?? '');
-    if (!match) return null;
-    const parts = match[1].split(',').map(part => Number.parseFloat(part));
-    return { r: parts[0], g: parts[1], b: parts[2], a: parts.length > 3 ? parts[3] : 1 };
+    if (match) {
+      const parts = match[1].split(',').map(part => Number.parseFloat(part));
+      return { r: parts[0], g: parts[1], b: parts[2], a: parts.length > 3 ? parts[3] : 1 };
+    }
+    const wide = /color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+))?\)/.exec(color ?? '');
+    if (wide) {
+      return { r: Number.parseFloat(wide[1]) * 255, g: Number.parseFloat(wide[2]) * 255, b: Number.parseFloat(wide[3]) * 255, a: wide[4] ? Number.parseFloat(wide[4]) : 1 };
+    }
+    return null;
   };
   const relativeLuminance = ({ r, g, b }) => {
     const channel = (value) => {
