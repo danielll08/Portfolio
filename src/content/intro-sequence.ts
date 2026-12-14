@@ -142,10 +142,12 @@ export interface IntroGlitchHitContract {
 }
 
 /**
- * B · Glitch Reel hit map. No scene or project-stop timing changed: every hit
- * starts exactly on an existing camera-beat boundary and ends inside the first
- * part of that glide, while the incoming typography is still travelling and
- * before its readable dwell. The rhythm is intentionally uneven: the first two
+ * B · Glitch Reel hit map. No scene or project-stop timing changed: most hits
+ * start exactly on an existing camera-beat boundary and end while the incoming
+ * panel is still travelling. DuoSync and PaintCode are offset 240ms into their
+ * 720ms glides (and lightly extended) so their chroma/repeat layers land on a
+ * visible incoming/outgoing composite instead of an opacity-zero panel; every
+ * hit still resolves before readable dwell. The rhythm is intentionally uneven: the first two
  * project stops establish the reel syntax, Reel Desk and LexiNote are left
  * clean, the reel break doubles as Tern's entry impact, then PaintCode,
  * automation, convergence and handoff answer with
@@ -163,11 +165,11 @@ export const introGlitchHits: IntroGlitchHitContract[] = [
   },
   {
     id: 'duosync-frame-split',
-    at: 5.9,
-    durationMs: 140,
+    at: 6.14,
+    durationMs: 150,
     anchor: 'project-stop',
     techniques: ['frame-repeat', 'rgb-split'],
-    purpose: 'A quantized repeat with restrained chromatic separation makes the second stop feel machine-assembled rather than smoothly crossfaded.',
+    purpose: 'A quantized repeat with restrained chromatic separation makes the second stop feel machine-assembled while its artifact joins the visible composite.',
   },
   {
     id: 'reel-break-hard-cut',
@@ -179,11 +181,11 @@ export const introGlitchHits: IntroGlitchHitContract[] = [
   },
   {
     id: 'paintcode-chroma-echo',
-    at: 11.9,
-    durationMs: 135,
+    at: 12.14,
+    durationMs: 150,
     anchor: 'project-stop',
     techniques: ['rgb-split', 'ghost-echo'],
-    purpose: 'PaintCode enters through chromatic separation and a brief ghosted artifact echo, then immediately returns to a clean readable stop.',
+    purpose: 'PaintCode enters through chromatic separation and a brief ghosted artifact echo on the visible incoming composite, then immediately returns to a clean readable stop.',
   },
   {
     id: 'automation-frame-flash',

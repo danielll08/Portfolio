@@ -44,14 +44,16 @@ describe('Aurora Orbital Cinema intro contract', () => {
     }
   });
 
-  it('anchors every glitch hit to an existing scene or project-stop boundary without overlaps', () => {
-    const boundaries = new Set([
+  it('anchors every glitch hit inside an existing scene or project-stop travel beat without overlaps', () => {
+    const boundaries = [
       ...introScenes.slice(1).map((scene) => scene.start),
       ...introProjectStops.map((stop) => stop.start),
-    ]);
+    ].sort((a, b) => a - b);
     let previousEnd = -Infinity;
     for (const hit of [...introGlitchHits].sort((a, b) => a.at - b.at)) {
-      expect(boundaries.has(hit.at)).toBe(true);
+      const anchor = boundaries.reduce((latest, boundary) => (boundary <= hit.at ? boundary : latest), 0);
+      expect(anchor).toBeGreaterThan(0);
+      expect(hit.at - anchor).toBeLessThanOrEqual(0.25);
       expect(hit.at).toBeGreaterThanOrEqual(previousEnd);
       previousEnd = hit.at + hit.durationMs / 1000;
     }

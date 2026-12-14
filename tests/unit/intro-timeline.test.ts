@@ -86,12 +86,12 @@ describe('intro timeline choreography', () => {
 
   it('finishes glitch hits during the incoming glide, before copy reaches its readable dwell', () => {
     for (const hit of introGlitchHits) {
-      const beatIndex = introDepthBeats.findIndex((beat) => Math.abs(beat.start - hit.at) < 0.001);
+      const beatIndex = introDepthBeats.findIndex((beat) => hit.at >= beat.start && hit.at < beat.start + beat.travel);
       expect(beatIndex).toBeGreaterThanOrEqual(0);
       const beat = introDepthBeats[beatIndex];
       const hitEnd = hit.at + hit.durationMs / 1000;
-      expect(hitEnd).toBeLessThanOrEqual(beat.start + beat.travel * 0.32);
-      expect(Math.abs(introCameraAt(hitEnd) - beatIndex)).toBeGreaterThan(0.45);
+      expect(hitEnd).toBeLessThanOrEqual(beat.start + beat.travel * 0.56);
+      expect(Math.abs(introCameraAt(hitEnd) - beatIndex)).toBeGreaterThan(0.35);
     }
   });
 
@@ -102,7 +102,7 @@ describe('intro timeline choreography', () => {
     expect(control.ghostAlpha).toBeGreaterThan(0.1);
     expect(control.flash).toBe(0);
 
-    const duosync = introGlitchFrameAt(5.95);
+    const duosync = introGlitchFrameAt(6.15);
     expect(duosync.hit?.id).toBe('duosync-frame-split');
     expect(duosync.repeat).toBeGreaterThan(0.4);
     expect(duosync.rgbOffset).toBeGreaterThan(0.5);
