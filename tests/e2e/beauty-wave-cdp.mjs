@@ -516,7 +516,25 @@ async function run(width, height, mode) {
     await clickSelector(cdp, '.film-brand');
     await current('hero');
     await waitForScrollIdle();
+    const heroMapHit = await evaluate(cdp, `(() => {
+      const link = [...document.querySelectorAll('#hero .hero-map-link')][5];
+      if (!link) return { pass: false, reason: 'missing-link' };
+      const rect = link.getBoundingClientRect();
+      const x = rect.left + rect.width / 2;
+      const y = rect.top + rect.height / 2;
+      const hit = document.elementFromPoint(x, y);
+      return {
+        pass: !!hit?.closest('#hero .hero-map-link') && hit.closest('#hero .hero-map-link') === link,
+        x, y,
+        rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
+        hit: hit ? { tag: hit.tagName, className: hit.className?.baseVal ?? hit.className, text: hit.textContent?.trim().slice(0, 90) } : null,
+      };
+    })()`);
+    check('hero map final station hit target is direct', heroMapHit.pass, heroMapHit);
     await clickSelector(cdp, '#hero .hero-map-link', 5, { scrollIntoView: false });
+    await sleep(250);
+    const projectHash = await evaluate(cdp, 'location.hash');
+    check('hero map click commits PaintCode hash', projectHash === '#project-feature-paintcode-finder', { projectHash, heroMapHit });
     await current('project-feature');
     await sleep(900);
     const feature = await frame('last-station-en');
