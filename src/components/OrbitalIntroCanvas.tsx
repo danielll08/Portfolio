@@ -1144,6 +1144,10 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
       write(element, rootStyles, '--instrument-opacity', instrumentOpacity.toFixed(3));
       write(element, rootStyles, '--instrument-scale', String((0.68 + instrumentIn * 0.32 + energy * 0.018).toFixed(3)));
       write(element, rootStyles, '--abyss-glow', abyssGlow.toFixed(3));
+      const compositeGlitchPanel = glitch.hit?.anchor === 'project-stop' && glitch.hit.techniques.includes('rgb-split') && focus >= 0
+        ? firstProjectPanel + focus
+        : -1;
+      const compositeGlitchVisibility = Math.max(glitch.rgbAlpha, glitch.ghostAlpha, glitch.repeat);
       for (let panelIndex = 0; panelIndex < panels.length; panelIndex += 1) {
         const panel = panels[panelIndex];
         const z = panelIndex - panelCamera;
@@ -1161,6 +1165,10 @@ export default function OrbitalIntroCanvas({ onComplete, onUnavailable }: {
           copyLegibility = isNearestProject ? 1 : 0;
           if (panelCamera >= firstProjectPanel - 0.15 && panelCamera <= lastProjectPanel + 0.15) {
             opacity = isNearestProject ? Math.max(opacity, 0.84 - Math.min(distance, 1) * 0.05) : Math.min(opacity, 0.1);
+          }
+          if (panelIndex === compositeGlitchPanel) {
+            opacity = Math.max(opacity, compositeGlitchVisibility * 0.56);
+            copyLegibility = Math.max(copyLegibility, compositeGlitchVisibility * 0.42);
           }
         }
         // Depth haze only softens panels that are already fading; any panel bright enough to read stays crisp mid-glide.
