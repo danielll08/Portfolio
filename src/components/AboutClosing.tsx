@@ -139,7 +139,13 @@ export function AboutClosing({ cinematic = false }: { cinematic?: boolean }) {
   }
 
   return (
-    <section className="about-closing" id="loi-ket" aria-labelledby="about-title" data-motion-panel="contact">
+    <section
+      className="about-closing"
+      id="loi-ket"
+      aria-labelledby="about-title"
+      data-motion-panel="contact"
+      data-contact-redesigned="signal-handshake"
+    >
       <div className="about-resolution-field" aria-hidden="true">
         <i /><i /><i /><b />
         <div className="about-resolution-caustic"><span /><span /></div>
@@ -148,7 +154,7 @@ export function AboutClosing({ cinematic = false }: { cinematic?: boolean }) {
         </div>
       </div>
       <div className="about-statement" data-motion-item="copy">
-        <h2 id="about-title">{copy.contact.title}</h2>
+        <h2 id="about-title" className="about-closing-title">{copy.contact.title}</h2>
         <p>{localize(profile.positioning)}</p>
         <p className="about-closing-note">{copy.contact.note}</p>
         <button
@@ -159,31 +165,51 @@ export function AboutClosing({ cinematic = false }: { cinematic?: boolean }) {
           {copy.contact.backToTop} <FilmIcon name="upRight" />
         </button>
       </div>
-      <div className="about-facts" data-motion-item="artifact">
-        <div className="contact-links" data-motion-item="tags" aria-label={copy.contact.linksAria}>
-          <a href={`mailto:${profile.email}`} data-cursor={copy.contact.openEmail}>
-            <span>Email</span>
-            <strong>{profile.email.split('@')[0]}@<wbr />{profile.email.split('@')[1]}</strong>
-          </a>
-          <button type="button" className="contact-copy" aria-label={copy.contact.copyEmailAria} onClick={copyEmail}>
-            <span>{copy.contact.copyEmail}</span>
-            <strong aria-live="polite">
-              {copyStatus === 'copied' ? copy.contact.copied : copyStatus === 'failed' ? copy.contact.copyFailed : copy.contact.copyReady}
-            </strong>
-          </button>
-          <a href={profile.githubUrl} target="_blank" rel="noreferrer">
-            <span>GitHub</span>
-            <strong>danielll08</strong>
-          </a>
-        </div>
-        <div className="about-identity">
+      <div className="about-facts contact-handshake" data-motion-item="artifact">
+        <div className="about-identity contact-handshake__identity">
           <div className="about-orbit" aria-hidden="true"><span /></div>
           <div>
             <span>{copy.contact.orbitalConsole}</span>
             <strong>{localize(profile.role)}</strong>
           </div>
         </div>
-        <dl>
+        <div className="contact-links contact-handshake__channels" data-motion-item="tags" aria-label={copy.contact.linksAria}>
+          <a
+            href={`mailto:${profile.email}`}
+            data-cursor={copy.contact.openEmail}
+            data-contact-channel="email"
+            className="contact-channel contact-channel--email"
+          >
+            <span>Email</span>
+            <strong>{profile.email.split('@')[0]}@<wbr />{profile.email.split('@')[1]}</strong>
+            <em>{copy.contact.openEmail}<FilmIcon name="upRight" /></em>
+          </a>
+          <button
+            type="button"
+            className="contact-copy contact-channel contact-channel--copy"
+            aria-label={copy.contact.copyEmailAria}
+            data-contact-action="copy-email"
+            onClick={copyEmail}
+          >
+            <span>{copy.contact.copyEmail}</span>
+            <strong aria-live="polite">
+              {copyStatus === 'copied' ? copy.contact.copied : copyStatus === 'failed' ? copy.contact.copyFailed : copy.contact.copyReady}
+            </strong>
+            <em><FilmIcon name="next" /></em>
+          </button>
+          <a
+            href={profile.githubUrl}
+            target="_blank"
+            rel="noreferrer"
+            data-contact-channel="github"
+            className="contact-channel contact-channel--github"
+          >
+            <span>GitHub</span>
+            <strong>danielll08</strong>
+            <em><FilmIcon name="upRight" /></em>
+          </a>
+        </div>
+        <dl className="contact-facts" data-contact-facts>
           <div>
             <dt>{copy.contact.legalName}</dt>
             <dd>{profile.legalName}</dd>
@@ -201,12 +227,6 @@ export function AboutClosing({ cinematic = false }: { cinematic?: boolean }) {
             <dd>{copy.contact.portfolioMetaValue}</dd>
           </div>
         </dl>
-      </div>
-      <div className="contact-email-orbit" aria-hidden="true">
-        <div>
-          <span>{profile.email}</span>
-          <span>{profile.email}</span>
-        </div>
       </div>
     </section>
   );
