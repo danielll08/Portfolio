@@ -102,7 +102,7 @@ function snapshot() {
     featureStage: box(q('[data-project-feature-panel][data-active] [data-feature-artifact-stage]')),
     featureCopyRegion: box(q('[data-project-feature-panel][data-active] [data-feature-copy-region]')),
     featureAction: box(q('[data-project-feature-panel][data-active] [data-motion-item="action"]')),
-    automationRedesigned: q('[data-automation-flow]')?.getAttribute('data-automation-flow') === 'redesigned',
+    automationRedesigned: !!q('[data-automation-flow="redesigned"]'),
     automationPanel: q('[data-automation-system-panel][data-active]')?.dataset.automationSystemPanel,
     flowNodes: all('[data-automation-system-panel][data-active] [data-flow-node]').map((element) => ({
       ...box(element), kind: element.getAttribute('data-flow-node'),
