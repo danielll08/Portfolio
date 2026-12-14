@@ -21,6 +21,11 @@ on:
         required: true
         default: true
         type: boolean
+      beauty:
+        description: Run the independent beauty-wave browser smoke harness
+        required: true
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -103,7 +108,7 @@ jobs:
           NODE
 
       - name: Select Chromium
-        if: inputs.browser
+        if: inputs.browser || inputs.beauty
         run: |
           chromium="$(command -v chromium || command -v chromium-browser || command -v google-chrome || command -v chrome || true)"
           test -n "$chromium"
@@ -143,6 +148,27 @@ jobs:
             .tmp/intro-pacing/
             intro-pacing-run.log
             preview.log
+            chromium-bin.txt
+            chromium-version.txt
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Run beauty-wave browser smoke
+        if: inputs.beauty
+        env:
+          INPUT_SHA: ${{ inputs.sha }}
+          INPUT_ROW: ${{ inputs.row }}
+        run: |
+          node tests/e2e/beauty-wave-cdp.mjs "$INPUT_SHA" "$INPUT_ROW" 2>&1 | tee beauty-wave-run.log
+
+      - name: Upload beauty-wave browser evidence
+        if: always() && inputs.beauty
+        uses: actions/upload-artifact@v4
+        with:
+          name: beauty-${{ inputs.row }}-${{ inputs.sha }}
+          path: |
+            .tmp/beauty-tester/
+            beauty-wave-run.log
             chromium-bin.txt
             chromium-version.txt
           retention-days: 14
