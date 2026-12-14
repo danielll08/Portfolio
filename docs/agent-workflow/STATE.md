@@ -11,6 +11,7 @@
 - Agent/budget check at wave start: active supervised terminal count 3 before this wave; Codex weekly usage 34%, session 0%; Claude workers remain forbidden. Planned agents: Codex UI owner, Devin supporting developer, Devin tester if memory/session budget remains within fewer than eight working sessions.
 
 - User memory lift 06/12/2026: user explicitly chose “Cho phép 1.2GB” for the current Aurora richness-expansion wave only; heavy checks must still serialize through the machine-wide lock.
+- User memory lift 14/12/2026 for the current beauty-redesign wave only: asked because unrelated projects kept RAM near 1.1–1.4GB, the user selected “Nới xuống 1.2GB”. Worker-start floor for this wave is therefore 1,200MB instead of 2,000MB; implementation workers remain light and all heavyweight compile/browser verification stays remote on exact-SHA GitHub Actions.
 
 ## Wave ledger — Portfolio beauty redesign direction check + Team wave (started 14/12/2026)
 - User asks (numbered checklist, verbatim):
