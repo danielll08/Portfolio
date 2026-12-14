@@ -19,9 +19,9 @@ assert.deepEqual(dirty, [], `dirty candidate checkout: ${dirty.join(', ')}`);
 
 const hits = [
   { at: 4400, duration: 130, id: 'control-depth-impact', project: 'control-desk', copy: 'Control Desk' },
-  { at: 6140, duration: 150, id: 'duosync-frame-split', project: 'duosync', copy: 'DuoSync' },
+  { at: 5900, duration: 140, id: 'duosync-frame-split', project: 'duosync', copy: 'DuoSync' },
   { at: 8900, duration: 170, id: 'reel-break-hard-cut', project: 'tern', copy: 'Tern' },
-  { at: 12140, duration: 150, id: 'paintcode-chroma-echo', project: 'paintcode-finder', copy: 'PaintCode Finder' },
+  { at: 11900, duration: 135, id: 'paintcode-chroma-echo', project: 'paintcode-finder', copy: 'PaintCode Finder' },
   { at: 13400, duration: 150, id: 'automation-frame-flash' },
   { at: 15800, duration: 175, id: 'convergence-chroma-assembly' },
   { at: 16950, duration: 145, id: 'handoff-hard-release' },
