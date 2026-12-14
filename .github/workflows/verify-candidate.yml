@@ -123,6 +123,7 @@ jobs:
           INPUT_ROW: ${{ inputs.row }}
           INPUT_VIEWPORTS: ${{ inputs.viewports }}
         run: |
+          set -o pipefail
           npm run preview > preview.log 2>&1 &
           preview_pid=$!
           trap 'kill $preview_pid 2>/dev/null || true' EXIT
@@ -152,6 +153,7 @@ jobs:
             chromium-version.txt
           retention-days: 14
           if-no-files-found: warn
+          include-hidden-files: true
 
       - name: Run beauty-wave browser smoke
         if: inputs.beauty
@@ -159,6 +161,7 @@ jobs:
           INPUT_SHA: ${{ inputs.sha }}
           INPUT_ROW: ${{ inputs.row }}
         run: |
+          set -o pipefail
           node tests/e2e/beauty-wave-cdp.mjs "$INPUT_SHA" "$INPUT_ROW" 2>&1 | tee beauty-wave-run.log
 
       - name: Upload beauty-wave browser evidence
@@ -173,6 +176,7 @@ jobs:
             chromium-version.txt
           retention-days: 14
           if-no-files-found: warn
+          include-hidden-files: true
 
       - name: Upload verification artifact
         if: always()
