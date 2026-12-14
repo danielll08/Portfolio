@@ -4900,12 +4900,15 @@ html {
 }
 
 .film-chapter--contact {
-  align-items: start;
+  align-items: stretch;
+  grid-template-rows: minmax(min-content, 1fr);
   padding-top: calc(var(--film-bar) + clamp(28px, 5.4svh, 68px));
   padding-bottom: calc(var(--film-bar) + clamp(28px, 5svh, 64px));
 }
 
 .film-chapter--contact .film-chapter-inner {
+  display: grid;
+  grid-template-rows: minmax(min-content, 1fr);
   max-width: 1280px;
 }
 
@@ -4923,6 +4926,7 @@ html {
 }
 
 .film-chapter--contact .about-closing {
+  align-content: space-evenly;
   width: 100%;
   padding: 0;
   overflow: visible;
