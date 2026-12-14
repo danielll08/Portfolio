@@ -364,14 +364,6 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
                 </ol>
               </div>
 
-              <div className="archive-command__telemetry">
-                <p>{localize(selectedProject.summary)}</p>
-                <ul aria-label={copy.common.technologies}>
-                  {selectedProject.technologies.map((technology) => <li key={technology}>{technology}</li>)}
-                </ul>
-                <p className="archive-command__visualnote">{localize(selectedProject.visualizationNote)}</p>
-              </div>
-
               <div className="archive-detail__actions">
                 <button
                   type="button"
@@ -389,6 +381,14 @@ export function SystemArchive({ projects, activeProjectId, onInspectProject, onO
                   <MachineIcon />
                   <span>{copy.archive.openMachine}</span>
                 </button>
+              </div>
+
+              <div className="archive-command__telemetry">
+                <p>{localize(selectedProject.summary)}</p>
+                <ul aria-label={copy.common.technologies}>
+                  {selectedProject.technologies.map((technology) => <li key={technology}>{technology}</li>)}
+                </ul>
+                <p className="archive-command__visualnote">{localize(selectedProject.visualizationNote)}</p>
               </div>
             </div>
           </aside>
