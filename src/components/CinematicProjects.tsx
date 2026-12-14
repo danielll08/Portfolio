@@ -32,37 +32,41 @@ export function ProjectIndex({ projects, onSelect }: {
   const { copy, localize } = useLanguage();
   const totalSteps = projects.reduce((total, project) => total + project.machine.length, 0);
   return (
-    <>
-      <h2 id="project-index-title" className="film-title">{copy.projects.indexTitleLead} <em>{copy.projects.indexTitleAccent}</em></h2>
-      <div className="project-index-instrument film-mono">
-        <span>{formatCopy(copy.projects.indexSystems, { count: orderLabel(projects.length) })}</span>
-        <span>{formatCopy(copy.projects.indexSteps, { count: orderLabel(totalSteps) })}</span>
-        <span>{copy.projects.indexHint}</span>
-      </div>
-      <div className="project-index-grid" data-motion-panel="project-index" aria-describedby="project-visual-note">
-        {projects.map((project) => (
-          <a href={`#${projectFeaturePanelId(project.id)}`} key={project.id} data-project-card={project.id} data-motion-item="artifact" data-cursor={copy.cursor.openProject}
-            onClick={(event) => {
-              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-              event.preventDefault();
-              onSelect(project.id);
-            }}>
-            <ProjectArt project={project} />
-            <span className="project-index-label">
-              <span className="film-mono">{orderLabel(project.order)}</span>
-              <strong>{project.name}</strong>
-              <span className="project-arrow"><FilmIcon name="upRight" /></span>
-            </span>
-            <span className="project-index-detail">
-              <span className="project-index-role">{localize(project.role)}</span>
-              <span className="project-index-tech">{project.technologies.slice(0, 3).join(' · ')}</span>
-              <span className="project-index-chain">{project.machine.map((step) => localize(step.title)).join(' → ')}</span>
-            </span>
-          </a>
-        ))}
-      </div>
-      <p className="project-index-note film-mono" id="project-visual-note">{copy.projects.visualNote}</p>
-    </>
+    <div className="project-editorial" data-project-editorial="redesigned">
+      <header className="editorial-masthead clear-water-stage">
+        <h2 id="project-index-title" className="film-title">{copy.projects.indexTitleLead} <em>{copy.projects.indexTitleAccent}</em></h2>
+        <p className="project-index-instrument editorial-counts film-mono">
+          <span>{formatCopy(copy.projects.indexSystems, { count: orderLabel(projects.length) })}</span>
+          <span>{formatCopy(copy.projects.indexSteps, { count: orderLabel(totalSteps) })}</span>
+        </p>
+      </header>
+      <nav className="project-index-grid editorial-index" data-motion-panel="project-index" aria-labelledby="project-index-title" aria-describedby="project-visual-note">
+        {projects.map((project, index) => {
+          const lead = index === 0;
+          return (
+            <a className="editorial-entry" href={`#${projectFeaturePanelId(project.id)}`} key={project.id}
+              data-project-card={project.id} data-editorial-focus={lead || undefined} data-cursor={copy.cursor.openProject}
+              aria-label={formatCopy(copy.projects.jumpToProject, { name: project.name })}
+              onClick={(event) => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
+                onSelect(project.id);
+              }}>
+              {lead && <div className="editorial-exhibit"><ProjectArt project={project} /></div>}
+              <div className="editorial-entry-copy">
+                <span className="editorial-order" aria-hidden="true">{orderLabel(project.order)}</span>
+                <div>
+                  <strong className="editorial-name">{project.name}</strong>
+                  <p className="editorial-role">{localize(project.role)}</p>
+                </div>
+                <span className="editorial-arrow" aria-hidden="true"><FilmIcon name="upRight" /></span>
+              </div>
+            </a>
+          );
+        })}
+      </nav>
+      <p className="project-index-note editorial-note" id="project-visual-note">{copy.projects.visualNote}</p>
+    </div>
   );
 }
 
