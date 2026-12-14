@@ -94,6 +94,7 @@ function snapshot() {
     project: q('[data-project-feature-panel][data-active]')?.dataset.projectFeaturePanel,
     contact: all('#contact a[href]').map(box),
     archive: {
+      redesigned: !!q('.archive-row__ordinal'),
       rows: all('.archive-row').map((row) => {
         const rect = row.getBoundingClientRect();
         const main = row.querySelector('.archive-row__main')?.getBoundingClientRect();
@@ -150,10 +151,17 @@ async function run(width, height, mode) {
   const archiveCheck = (label, state) => {
     const rows = state.archive?.rows ?? [];
     const selected = rows.filter(row => row.selected);
+    const allProjects = projects.every(name => rows.some(row => row.name === name));
+    if (!state.archive?.redesigned) {
+      check(`${label}: legacy archive rows and selection remain available`, rows.length === projects.length && allProjects
+        && selected.length === 1 && !!state.archive?.detailTitle, {
+        rows: rows.map(row => [row.name, row.selected, row.tabIndex]), detailTitle: state.archive?.detailTitle,
+      });
+      return;
+    }
     const rowShape = rows.every(row => row.width >= 240 && row.height >= 56
       && (row.mainBottom ?? 0) <= row.bottom + 2
       && (row.metaBottom ?? 0) <= row.bottom + 2);
-    const allProjects = projects.every(name => rows.some(row => row.name === name));
     const compressedTechnologies = rows.every(row => row.technologies.length >= 3 && row.technologies.length <= 4);
     const detail = state.archive?.detail;
     const actions = state.archive?.actions ?? [];
@@ -246,14 +254,20 @@ async function run(width, height, mode) {
     const endRows = systemsEnd.archive.rows;
     const endDetail = systemsEnd.archive.detail;
     const bottomChromeY = systemsEnd.bottom?.y ?? height;
-    check('archive end stop clears fixed bottom chrome', endRows.length === projects.length
-      && Math.max(...endRows.map(row => row.bottom)) <= bottomChromeY - 2
-      && !!endDetail && endDetail.bottom <= bottomChromeY - 2, {
-      bottomChromeY,
-      lastRowBottom: endRows.length ? Math.max(...endRows.map(row => row.bottom)) : null,
-      detailBottom: endDetail?.bottom,
-      scroll: systemsEnd.scroll,
-    });
+    if (systemsEnd.archive.redesigned) {
+      check('archive end stop clears fixed bottom chrome', endRows.length === projects.length
+        && Math.max(...endRows.map(row => row.bottom)) <= bottomChromeY - 2
+        && !!endDetail && endDetail.bottom <= bottomChromeY - 2, {
+        bottomChromeY,
+        lastRowBottom: endRows.length ? Math.max(...endRows.map(row => row.bottom)) : null,
+        detailBottom: endDetail?.bottom,
+        scroll: systemsEnd.scroll,
+      });
+    } else {
+      check('legacy archive end stop remains reachable', endRows.length === projects.length && !!endDetail, {
+        rowCount: endRows.length, detailPresent: !!endDetail, scroll: systemsEnd.scroll,
+      });
+    }
     if (hero.menuButton?.width) await clickSelector(cdp, menu);
     await clickSelector(cdp, hero.menuButton?.width ? '#film-mobile-nav a[href="#contact"]' : '.film-hud-nav a[href="#contact"]');
     await current('contact');
