@@ -5548,18 +5548,21 @@ html {
 }
 
 .static-contact-continuity {
-  position: fixed;
-  z-index: 35;
-  right: max(12px, env(safe-area-inset-right));
-  bottom: max(12px, env(safe-area-inset-bottom));
+  position: relative;
+  z-index: 2;
+  right: auto;
+  bottom: auto;
   display: flex;
+  justify-content: flex-end;
   gap: 8px;
-  padding: 5px;
-  border: 1px solid rgb(111 200 255 / 0.18);
-  border-radius: 999px;
-  background: rgb(1 9 18 / 0.78);
-  box-shadow: 0 18px 42px rgb(0 0 0 / 0.36), inset 0 1px 0 rgb(242 248 255 / 0.06);
-  backdrop-filter: blur(12px);
+  width: min(1380px, 100%);
+  margin: 0 auto clamp(28px, 5vw, 52px);
+  padding: 0 0 12px;
+  border: 0;
+  border-bottom: 1px solid rgb(111 200 255 / 0.18);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .static-contact-continuity a {
@@ -5666,14 +5669,14 @@ html {
 
 @media (max-width: 700px) {
   .static-contact-continuity {
-    right: max(8px, env(safe-area-inset-right));
-    bottom: max(8px, env(safe-area-inset-bottom));
-    gap: 5px;
-    padding: 4px;
+    gap: 6px;
+    margin-bottom: 30px;
+    padding-bottom: 10px;
   }
 
   .static-contact-continuity a {
-    min-width: 64px;
+    flex: 1 1 0;
+    min-width: 0;
     min-height: 44px;
     padding-inline: 12px;
     font-size: 0.58rem;
