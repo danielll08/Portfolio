@@ -536,12 +536,24 @@ async function run(width, height, mode) {
       const record = (phase) => (event) => {
         if (window.__heroClickDebug.length > 12) return;
         const link = event.target instanceof Element ? event.target.closest('a[href^="#"]') : null;
+        const finalLink = [...document.querySelectorAll('#hero .hero-map-link')][5];
+        const finalRect = finalLink?.getBoundingClientRect();
+        const hitAtEvent = document.elementFromPoint(event.clientX, event.clientY);
         window.__heroClickDebug.push({
           phase,
           type: event.type,
           button: event.button,
           detail: event.detail,
+          clientX: event.clientX,
+          clientY: event.clientY,
           defaultPrevented: event.defaultPrevented,
+          scrollY: window.scrollY,
+          finalRect: finalRect ? { left: finalRect.left, top: finalRect.top, width: finalRect.width, height: finalRect.height } : null,
+          hitAtEvent: hitAtEvent ? {
+            tag: hitAtEvent.tagName,
+            className: hitAtEvent.className?.baseVal ?? hitAtEvent.className,
+            text: hitAtEvent.textContent?.trim().slice(0, 80),
+          } : null,
           target: event.target instanceof Element ? {
             tag: event.target.tagName,
             className: event.target.className?.baseVal ?? event.target.className,
