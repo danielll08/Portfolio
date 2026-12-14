@@ -1,75 +1,41 @@
 /* Area stylesheet split behavior-preserving from global.css: contact. */
 .about-closing {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(300px, 0.9fr);
-  gap: clamp(32px, 7vw, 110px);
+  grid-template-columns: minmax(0, 0.92fr) minmax(350px, 0.78fr);
+  gap: clamp(44px, 7vw, 112px);
   align-items: start;
-  padding: clamp(76px, 12vw, 140px) clamp(20px, 6vw, 88px);
+  padding: clamp(82px, 11vw, 146px) clamp(20px, 6vw, 88px);
   background: var(--bg-deep);
-  border-top: 1px solid var(--hairline);
+  border-top: 0;
 }
 
 .about-statement h2 {
-  max-width: 8ch;
-  font-size: clamp(2.8rem, 5.5vw, 5.8rem);
+  max-width: 10.8ch;
+  font-size: clamp(2.75rem, 5vw, 5.1rem);
   font-weight: 700;
   line-height: 0.95;
 }
 
 .about-statement p {
-  max-width: 62ch;
-  margin: 24px 0 0;
-  font-size: 1.06rem;
+  max-width: 61ch;
+  margin: 20px 0 0;
+  font-size: clamp(0.96rem, 1vw, 1.05rem);
 }
 
 .about-facts {
-  padding-top: 8px;
-  border-top: 1px solid var(--hairline-strong);
-}
-
-.about-facts dl {
-  display: grid;
-  gap: 0;
-  margin: 0;
-}
-
-.about-facts dl > div {
-  display: grid;
-  grid-template-columns: 110px minmax(0, 1fr);
-  gap: 18px;
-  padding: 15px 0;
-  border-bottom: 1px solid var(--hairline-quiet);
-}
-
-.about-facts dt {
-  color: var(--text-muted);
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.about-facts dd {
-  margin: 0;
-  font-weight: 600;
-  line-height: 1.45;
+  padding-top: 0;
+  border-top: 0;
 }
 
 .contact-links {
   display: grid;
   gap: 2px;
-  margin-top: 24px;
+  margin-top: 0;
 }
 
 .contact-links a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--accent);
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-  font-weight: 700;
+  min-height: 52px;
+  color: var(--text);
   overflow-wrap: anywhere;
 }
 
@@ -82,14 +48,14 @@
 @media (max-width: 620px) {
   /* NOTE: mobile gap/padding composition for .film-chapter--contact .about-closing
      lives in system-archive.css, which loads after this file and wins ties. */
-  .film-chapter--contact .about-closing { gap: 72px; padding-block: 20px; padding-bottom: 33svh; }
-  .film-chapter--contact .about-statement h2 { font-size: clamp(2.45rem, 11vw, 3.2rem); }
-  .film-chapter--contact .about-statement p { margin-top: 14px; font-size: 0.94rem; line-height: 1.48; }
-  .film-chapter--contact .about-identity { grid-template-columns: 58px minmax(0, 1fr); padding-block: 11px; }
-  .film-chapter--contact .about-orbit { width: 52px; height: 52px; }
-  .film-chapter--contact .about-facts dl > div { grid-template-columns: 88px minmax(0, 1fr); gap: 12px; padding-block: 10px; }
-  .film-chapter--contact .contact-links { margin-top: 12px; }
-  .film-chapter--contact .contact-links a { min-height: 44px; font-size: 0.74rem; }
+  .film-chapter--contact .about-closing { gap: 28px; padding-block: 0; }
+  .film-chapter--contact .about-statement h2 { font-size: clamp(2.1rem, 9.6vw, 2.9rem); }
+  .film-chapter--contact .about-statement p { margin-top: 12px; font-size: 0.9rem; line-height: 1.48; }
+  .film-chapter--contact .about-identity { grid-template-columns: 46px minmax(0, 1fr); padding-block: 0 12px; }
+  .film-chapter--contact .about-orbit { width: 42px; height: 42px; }
+  .film-chapter--contact .about-facts dl > div { gap: 8px; padding-block: 0; }
+  .film-chapter--contact .contact-links { margin-top: 0; }
+  .film-chapter--contact .contact-links a { min-height: 48px; font-size: 0.74rem; }
   /* The address fits on one line at mobile width instead of breaking after the @. */
   .film-chapter--contact .contact-links a[href^='mailto'] strong {
     font-size: 0.76rem;

@@ -1,3 +1,4 @@
+import { useLayoutEffect } from 'react';
 import type { CSSProperties } from 'react';
 import { formatCopy, useLanguage } from '../content/language';
 import { profile } from '../content/profile';
@@ -11,6 +12,8 @@ interface StaticExhibitionProps {
 }
 
 const formatOrder = (order: number) => String(order).padStart(2, '0');
+const staticProjectElementId = (projectId: ProjectId) => `project-${projectId}`;
+const cinematicProjectHash = (projectId: ProjectId) => `project-feature-${projectId}`;
 
 const auroraProjectAccents: Record<ProjectId, string> = {
   'control-desk': '#6fc8ff',
@@ -85,8 +88,27 @@ export function StaticExhibition({ projects, activeProjectId, onSelectProject }:
   const { copy, localize } = useLanguage();
   const totalSteps = projects.reduce((total, project) => total + project.machine.length, 0);
 
+  useLayoutEffect(() => {
+    function scrollHashProjectIntoView() {
+      const hash = window.location.hash.slice(1);
+      const project = projects.find((item) => hash === staticProjectElementId(item.id) || hash === cinematicProjectHash(item.id));
+      if (!project) return;
+      onSelectProject(project.id);
+      document.getElementById(staticProjectElementId(project.id))?.scrollIntoView({ behavior: 'instant', block: 'start' });
+    }
+
+    scrollHashProjectIntoView();
+    window.addEventListener('hashchange', scrollHashProjectIntoView);
+    return () => window.removeEventListener('hashchange', scrollHashProjectIntoView);
+  }, [projects, onSelectProject]);
+
   return (
-    <div className="static-exhibition">
+    <div className="static-exhibition" data-static-continuity="redesigned">
+      <div className="static-continuity-field" aria-hidden="true"><i /><i /><b /><span /></div>
+      <nav className="static-contact-continuity" aria-label={copy.contact.linksAria}>
+        <a href={`mailto:${profile.email}`}>Email</a>
+        <a href={profile.githubUrl} target="_blank" rel="noreferrer">GitHub</a>
+      </nav>
       <header className="static-hero">
         <div className="static-hero__copy">
           <h1 className="static-entry-title">{copy.fallback.title}</h1>
@@ -128,7 +150,7 @@ export function StaticExhibition({ projects, activeProjectId, onSelectProject }:
             {projects.map((project) => (
               <a
                 key={project.id}
-                href={`#project-${project.id}`}
+                href={`#${staticProjectElementId(project.id)}`}
                 className={project.id === activeProjectId ? 'is-active' : ''}
                 onClick={() => onSelectProject(project.id)}
               >
@@ -144,7 +166,7 @@ export function StaticExhibition({ projects, activeProjectId, onSelectProject }:
         {projects.map((project, index) => (
           <article
             key={project.id}
-            id={`project-${project.id}`}
+            id={staticProjectElementId(project.id)}
             data-order={formatOrder(project.order)}
             className={`static-project${index % 2 === 1 ? ' is-reversed' : ''}${project.id === activeProjectId ? ' is-active' : ''}`}
             style={{ '--project-accent': auroraProjectAccents[project.id] } as CSSProperties}
