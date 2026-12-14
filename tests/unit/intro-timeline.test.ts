@@ -90,8 +90,8 @@ describe('intro timeline choreography', () => {
       expect(beatIndex).toBeGreaterThanOrEqual(0);
       const beat = introDepthBeats[beatIndex];
       const hitEnd = hit.at + hit.durationMs / 1000;
-      expect(hitEnd).toBeLessThanOrEqual(beat.start + beat.travel * 0.5);
-      expect(Math.abs(introCameraAt(hitEnd) - beatIndex)).toBeGreaterThan(0.45);
+      expect(hitEnd).toBeLessThanOrEqual(beat.start + beat.travel * 0.56);
+      expect(Math.abs(introCameraAt(hitEnd) - beatIndex)).toBeGreaterThan(0.35);
     }
   });
 

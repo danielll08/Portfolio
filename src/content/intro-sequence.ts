@@ -144,7 +144,7 @@ export interface IntroGlitchHitContract {
 /**
  * B · Glitch Reel hit map. No scene or project-stop timing changed: most hits
  * start exactly on an existing camera-beat boundary and end while the incoming
- * panel is still travelling. DuoSync and PaintCode are offset 200ms into their
+ * panel is still travelling. DuoSync and PaintCode are offset 240ms into their
  * 720ms glides (and lightly extended) so their chroma/repeat layers land on a
  * visible incoming/outgoing composite instead of an opacity-zero panel; every
  * hit still resolves before readable dwell. The rhythm is intentionally uneven: the first two
@@ -165,7 +165,7 @@ export const introGlitchHits: IntroGlitchHitContract[] = [
   },
   {
     id: 'duosync-frame-split',
-    at: 6.1,
+    at: 6.14,
     durationMs: 150,
     anchor: 'project-stop',
     techniques: ['frame-repeat', 'rgb-split'],
@@ -181,7 +181,7 @@ export const introGlitchHits: IntroGlitchHitContract[] = [
   },
   {
     id: 'paintcode-chroma-echo',
-    at: 12.1,
+    at: 12.14,
     durationMs: 150,
     anchor: 'project-stop',
     techniques: ['rgb-split', 'ghost-echo'],

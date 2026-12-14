@@ -53,7 +53,7 @@ describe('Aurora Orbital Cinema intro contract', () => {
     for (const hit of [...introGlitchHits].sort((a, b) => a.at - b.at)) {
       const anchor = boundaries.reduce((latest, boundary) => (boundary <= hit.at ? boundary : latest), 0);
       expect(anchor).toBeGreaterThan(0);
-      expect(hit.at - anchor).toBeLessThanOrEqual(0.2);
+      expect(hit.at - anchor).toBeLessThanOrEqual(0.25);
       expect(hit.at).toBeGreaterThanOrEqual(previousEnd);
       previousEnd = hit.at + hit.durationMs / 1000;
     }
