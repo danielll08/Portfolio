@@ -61,6 +61,9 @@ jobs:
           test -z "$(git status --porcelain)"
           echo "sha=$INPUT_SHA" | tee mockup-capture-input.txt
 
+      - name: Install dependencies for local font assets
+        run: npm ci --ignore-scripts
+
       - name: Select Chromium
         run: |
           chromium="$(command -v chromium || command -v chromium-browser || command -v google-chrome || command -v chrome || true)"
