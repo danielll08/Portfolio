@@ -94,6 +94,10 @@ Surface directions:
 
 Regression guardrails: Vietnamese-first factual copy and bilingual parity remain; keyboard operability, focus restoration, reduced-motion/no-WebGL fallback, skip/auto-complete intro behavior, readable contrast and zero horizontal overflow are non-negotiable. The finish reviewer must explicitly answer whether this feels like Daniel’s own soul or a re-skin; re-skin is NO-SHIP.
 
+## Superseded visual implementation record — historical only
+
+Everything from the next `## Visual world` heading onward is the old Aurora/Glitch Reel implementation record, preserved for regression scars, accessibility lessons and asset provenance. It is **not** active direction for the 15/12/2026 redesign. Do not treat the ocean palette, 17.8-second intro, eight-chapter film route, giant `DANIEL.` arrangement, exact HUD composition, old artifact forms or underwater/orbital motifs as requirements unless the final approved palette/hero contract explicitly reuses a detail. The active design authority right now is the pending identity frame above plus the future user-approved option.
+
 ## Visual world
 
 **Luminous-console system walkthrough.** The portfolio is a cinematic operating console for six software systems. The screen is deep black-blue rather than flat black, quiet and spacious; mono HUD instruments frame a scroll-driven sequence in which each project dominates the viewport as a lit machine artifact. The experience should feel like walking through a high-end systems portfolio: precise, confident, engineered and slightly theatrical.

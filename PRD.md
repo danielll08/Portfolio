@@ -2,6 +2,8 @@
 
 Tài liệu yêu cầu duy nhất cho portfolio mới. Quyết định giao diện khởi đầu: `DESIGN.md`; sự thật sản phẩm: `PRODUCT.md`; tiến độ agent: `docs/agent-workflow/STATE.md`.
 
+**Current-wave precedence — 15/12/2026 phonh-informed redesign:** the newest binding user asks are (1) “https://phonh.io.vn/ Phân tích trang này thật kĩ vào từng chi tiết nhỏ nâng cấp portfolio lên dùng devin ấy làm lại hết đi.” and (2) “cái này của phong không được lấy y chang dùng nhưng học vào. Sau đó chỉnh toàn bộ portfolio đi”. Learn principles only; never copy Phong's text, colours, code, images, projects, assets, identity, torus/ring object, exact layout or scene choreography. The current working structure, recorded as the wave assumption after the direction check, is opening → selected work → a separate automation-systems section → short how-I-work principles → contact, Vietnamese-first with English support, a 3D hero, smooth scrolling and small hover/tap details. The exact palette/hero is intentionally pending the user's screenshot-option pick. Until that pick, sections 1–10 below are historical evidence and scar tissue, not active visual direction; section 11 is the current no-copy reference analysis. Factual project/content requirements remain binding.
+
 ## 1. Yêu cầu người dùng
 
 Người dùng nói:
@@ -122,6 +124,8 @@ Thành công tối thiểu:
 - Link GitHub cá nhân phải kiểm chứng trước khi public; portfolio cũ có mâu thuẫn `dangkiell08` trong URL và `danielll08` trong text.
 
 ## 8. Acceptance criteria
+
+**Historical acceptance criteria below belong to the superseded Aurora/Glitch implementation.** They remain useful for invariants, but their old HUD/intro/scene expectations are not active direction for the 15/12 redesign. The redesign wave must rewrite this section after the user picks a palette/hero option; invariants that remain binding are factual six-project content, Vietnamese-first bilingual support, typecheck/tests/build, 1440×900 and 390×844 evidence, keyboard/reduced-motion/no-WebGL paths, no CDN runtime, no secrets, no placeholders, contrast, zero horizontal overflow and deploy only after explicit approval.
 
 1. `npm run typecheck`, `npm test` (nếu có tests), `npm run build` pass.
 2. Headless screenshots 1440×900 và 390×844 không tràn ngang, không che text chính, màu thật khớp DESIGN.md; evidence phải nhìn ra HUD đen, intro/scan, project-first visual, automation flow và system ledger gần reference.
