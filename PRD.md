@@ -171,7 +171,7 @@ Reference URL: https://phonh.io.vn/. This section is a no-copy principle extract
 
 1. **Adaptive opening, not a repeated barrier.**
    - Learned/measured: full/short/fade/off opening modes are chosen before paint from session state, save-data, reduced-motion and hash context; skip is always available and the intro auto-completes through a real readiness state.
-   - Daniel translation: keep Daniel’s own deep-sea descent at the user-approved **17–18s** maximum for first cinematic visits, make repeat visits materially shorter, keep reduced-motion as a complete calm cut, and expose an explicit completion state for tests. Do not copy the reference’s scene order, film-reel metaphors or exact timing.
+   - Daniel translation: recommend Daniel’s opening as a short skippable machine-room/signal-field ignition (roughly 6–10s, subject to the pending palette/hero direction pick), make repeat visits materially shorter, keep reduced-motion as a complete calm cut, and expose an explicit completion state for tests. Do not copy the reference’s scene order, film-reel metaphors or exact timing.
 
 2. **Typography is an engineered Vietnamese system.**
    - Learned/measured: fluid `clamp()` scales, tight display tracking, condensed tabular numerals, small uppercase mono labels, Vietnamese font subsets and tuned fallback metrics keep both languages stable. The reference pairs a variable grotesque, an italic serif and a mono family.
@@ -179,7 +179,7 @@ Reference URL: https://phonh.io.vn/. This section is a no-copy principle extract
 
 3. **Negative space is a feature; scale is editorial rather than inflated.**
    - Learned/measured: large titles are balanced by narrow reading columns (hero copy about **307px** desktop), broad side gutters, 12-column compositions and long quiet intervals. The desktop project feature uses roughly a 7-column artifact beside a 5-column copy column; mobile stacks them intentionally.
-   - Daniel translation: use generous oceanic breathing room while respecting the scar rule of medium balanced scale. Captures and copy sit side-by-side on desktop without overlap, then stack in a designed mobile order. No boxed equal-grid museum and no oversized type used merely for volume.
+   - Daniel translation: use generous breathing room while respecting the scar rule of medium balanced scale. Captures and copy sit side-by-side on desktop without overlap, then stack in a designed mobile order. No boxed equal-grid museum and no oversized type used merely for volume.
 
 4. **Scroll is the primary discovery mechanism.**
    - Learned/measured: all projects appear in the normal scroll; the desktop index is a shortcut, not a gate. It exists only at desktop width, uses hairline rows around **95px** tall, precise hover/focus feedback, and hides on mobile where cards begin immediately.
@@ -187,19 +187,19 @@ Reference URL: https://phonh.io.vn/. This section is a no-copy principle extract
 
 5. **Project evidence is framed honestly and dimensionally.**
    - Learned/measured: screenshots keep a truthful 16:10-ish browser-capture ratio inside rounded artifact stages; procedural illustrations are labelled as illustration for projects without real captures; details use native disclosure with role/what/technology facts.
-   - Daniel translation: use real safe captures where Daniel has them, color-grade them into the azure deep-sea world, and use clearly labelled procedural/mô phỏng artifacts where no capture exists. Never fake a screenshot, never stretch a capture into a banner, and never paste a raw rectangle over the scene.
+   - Daniel translation: use real safe captures where Daniel has them, color-grade them into Daniel’s chosen machine-room/signal-field world, and use clearly labelled procedural/mô phỏng artifacts where no capture exists. Never fake a screenshot, never stretch a capture into a banner, and never paste a raw rectangle over the scene.
 
 6. **Automation is machine truth moving through space.**
    - Learned/measured: automation copy is concrete (for example exact step counts and a detail such as “12 images per idea by default”); private/public code status is labelled honestly; each pipeline uses input/process/output nodes, directional links, progress percentages and compact log lines. Narrow containers become vertical flows; wider containers become horizontal flows.
-   - Daniel translation: make Control Desk, DuoSync, Reel Desk, Tern, LexiNote and PaintCode Finder read as different working vessels/instruments with visible input → process → output behavior. Copy remains factual Vietnamese-first, synthetic only when labelled mô phỏng, and never copies the reference’s systems or wording.
+   - Daniel translation: make Control Desk, DuoSync, Reel Desk, Tern, LexiNote and PaintCode Finder read as different working machines/instruments with visible input → process → output behavior. Copy remains factual Vietnamese-first, synthetic only when labelled mô phỏng, and never copies the reference’s systems or wording.
 
 7. **Chrome is slim, stateful and mobile-specific.**
    - Learned/measured: the reference header is sticky at **72px/60px**, transparent at the top, gains blur only after scrolling, carries a 1px scroll-progress hairline, tucks away on downward scroll, uses at least 44px nav targets, and replaces desktop nav on phones with an opaque full-screen menu.
-   - Daniel translation: redesign the HUD as quiet diving-instrument chrome: lighter language control, intentional mobile brand/menu/counter distribution, consistent chapter names, opaque menu with clear close state, no content trapped under either HUD. Do not copy the exact reference header layout or green progress treatment.
+   - Daniel translation: redesign the HUD as quiet instrument chrome: lighter language control, intentional mobile brand/menu/counter distribution, consistent chapter names, opaque menu with clear close state, no content trapped under either HUD. Do not copy the exact reference header layout or green progress treatment.
 
 8. **The ending is composed, not administrative.**
    - Learned/measured: a short principles section uses numbered rows and progressive emphasis; contact is a large editorial statement with email as the primary action, copy feedback, GitHub secondary, live local time and a giant clipped footer word. On mobile the circular desktop CTA becomes a wide rounded rectangle and contact content appears early.
-   - Daniel translation: end the expedition with a calm signal handshake: email primary, GitHub secondary, a few truthful personal facts integrated with restraint, and a Daniel-specific footer mark. Do not copy the giant PHONG word, the circular CTA geometry, marquee email arrangement or exact contact copy.
+   - Daniel translation: end the journey with a calm signal handshake: email primary, GitHub secondary, a few truthful personal facts integrated with restraint, and a Daniel-specific footer mark. Do not copy the giant PHONG word, the circular CTA geometry, marquee email arrangement or exact contact copy.
 
 9. **Motion is layered enhancement with real degradation.**
    - Learned/measured: common post-intro durations are short (about **0.2/0.6/0.9/1.4s**), stagger units are small, smooth wheel scrolling is enabled only when appropriate, touch remains native, magnetic movement is only a few pixels, tilt is a few degrees, and motion can be paused. Low tiers remove expensive grain/cursor/effects.
@@ -207,7 +207,7 @@ Reference URL: https://phonh.io.vn/. This section is a no-copy principle extract
 
 10. **3D and atmosphere are lazy, reactive and disposable.**
     - Learned/measured: a static fallback image exists before the realtime scene; scene code loads after the opening calm moment; OffscreenCanvas/worker rendering is preferred with main-thread fallback; DPR/geometry/frame rate adapt by quality tier; rendering pauses offscreen and context loss is handled. The atmosphere reacts to scroll velocity, pointer position and section mood through damped interpolation.
-    - Daniel translation: keep Daniel’s ocean instrument alive but subordinate it to legibility and smoothness. Lazy-load after the descent handoff, degrade to the complete static exhibition, dispose GL correctly, and let azure water/instrumentation react to scroll/pointer without copying the torus/ring object or green fog world.
+    - Daniel translation: keep Daniel’s realtime machine-room or signal-field instrument alive but subordinate it to legibility and smoothness. Lazy-load after the opening handoff, degrade to the complete static exhibition, dispose GL correctly, and let the chosen instrumentation react to scroll/pointer without copying the torus/ring object or green fog world.
 
 11. **Bilingual craft is structural, not a toggle afterthought.**
     - Learned/measured: `/` and `/en/` are statically rendered with correct `lang`, canonical and hreflang metadata; the same DOM carries parallel VI/EN strings and attributes, runtime switching updates text/attributes/title/live status, and text splitting is rebuilt after language changes.
