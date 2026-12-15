@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Direction A — warm machine room mockup for Daniel portfolio.">
+  <title>Direction A — Warm machine room / Daniel</title>
+  <link rel="stylesheet" href="./shared.css">
+</head>
+<body class="mockup-page option-a">
+  <!-- Concept label for review: Direction A / warm machine room -->
+  <header class="topbar" aria-label="Thanh điều hướng chính">
+    <a class="brand" href="#top" aria-label="Daniel, về đầu trang">
+      <strong>DANIEL</strong>
+      <span>Đặng Tuấn Kiệt</span>
+    </a>
+    <nav class="nav" aria-label="Điều hướng portfolio">
+      <a href="#systems" aria-current="page">Hệ thống</a>
+      <a href="#machine">Luồng máy</a>
+      <a href="#contact">Liên hệ</a>
+    </nav>
+    <div class="language" aria-label="Ngôn ngữ">
+      <span class="active" lang="vi">VI</span>
+      <span lang="en">EN</span>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <h1 class="hero-title" id="hero-title">DANIEL<span class="accent-dot">.</span></h1>
+        <p class="role-line">Xây hệ thống phần mềm chạy thật, dùng thật.</p>
+        <p class="hero-text">Tôi là Đặng Tuấn Kiệt, frontend developer ở Đà Nẵng. Portfolio này đi qua sáu hệ thống thật — từ điều phối agent AI tới học tập, automation video và công cụ tra mã sơn — như một buồng máy có nhịp vận hành rõ.</p>
+        <div class="button-row" aria-label="Hành động chính">
+          <a class="button button-primary" href="#systems">Xem 6 hệ thống</a>
+          <a class="button button-secondary" href="#machine">Đi tới luồng máy</a>
+        </div>
+        <div class="system-meta mono" aria-label="Thông số portfolio">
+          <span><strong>06</strong> hệ thống</span>
+          <span><strong>18</strong> bước máy</span>
+          <span>TypeScript / React / Node.js</span>
+        </div>
+      </div>
+
+      <div class="machine-instrument" aria-label="Gương tĩnh của instrument 3D machine-core">
+        <svg viewBox="0 0 620 620" preserveAspectRatio="xMidYMid slice" role="img" aria-labelledby="machine-title machine-desc">
+          <title id="machine-title">Machine-core instrument của sáu hệ thống</title>
+          <desc id="machine-desc">Một lõi máy hình bát giác với sáu nút hệ thống, các vòng đo và đường input process output.</desc>
+          <defs>
+            <linearGradient id="a-plate" x1="0" x2="1" y1="0" y2="1">
+              <stop offset="0" stop-color="#302a21"/>
+              <stop offset="0.52" stop-color="#211d17"/>
+              <stop offset="1" stop-color="#171510"/>
+            </linearGradient>
+            <radialGradient id="a-core" cx="50%" cy="42%" r="64%">
+              <stop offset="0" stop-color="#4b3d2e"/>
+              <stop offset="0.58" stop-color="#2a251e"/>
+              <stop offset="1" stop-color="#191713"/>
+            </radialGradient>
+            <linearGradient id="a-edge" x1="0" x2="1">
+              <stop offset="0" stop-color="#8e6845"/>
+              <stop offset="0.5" stop-color="#d29a5f"/>
+              <stop offset="1" stop-color="#7b5638"/>
+            </linearGradient>
+            <marker id="a-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0 0 L8 4 L0 8 Z" fill="#d29a5f"/>
+            </marker>
+          </defs>
+
+          <!-- machine bed and measurement geometry -->
+          <polygon points="409,76 532,199 532,421 409,544 211,544 88,421 88,199 211,76" fill="url(#a-plate)" stroke="#574231" stroke-width="1.2"/>
+          <polygon points="404,102 508,206 508,414 404,518 216,518 112,414 112,206 216,102" fill="none" stroke="#eee7db" stroke-opacity="0.07" stroke-width="1"/>
+          <circle cx="310" cy="310" r="220" fill="none" stroke="#d29a5f" stroke-opacity="0.24" stroke-width="1"/>
+          <circle cx="310" cy="310" r="203" fill="none" stroke="#eee7db" stroke-opacity="0.11" stroke-width="1" stroke-dasharray="1 8"/>
+          <circle cx="310" cy="310" r="164" fill="none" stroke="#d29a5f" stroke-opacity="0.28" stroke-width="1" stroke-dasharray="18 7"/>
+          <circle cx="310" cy="310" r="119" fill="none" stroke="#eee7db" stroke-opacity="0.12" stroke-width="1"/>
+          <path d="M310 88 V145 M310 475 V532 M88 310 H145 M475 310 H532" stroke="#d29a5f" stroke-opacity="0.35" stroke-width="1"/>
+          <path d="M154 154 L194 194 M426 426 L466 466 M466 154 L426 194 M194 426 L154 466" stroke="#eee7db" stroke-opacity="0.09" stroke-width="1"/>
+
+          <!-- directional machine flow -->
+          <path d="M174 310 H244" stroke="#d29a5f" stroke-width="1.4" stroke-opacity="0.72" marker-end="url(#a-arrow)"/>
+          <path d="M376 310 H446" stroke="#d29a5f" stroke-width="1.4" stroke-opacity="0.72" marker-end="url(#a-arrow)"/>
+          <path d="M310 174 V244" stroke="#eee7db" stroke-width="1" stroke-opacity="0.26" marker-end="url(#a-arrow)"/>
+          <text x="166" y="292" class="scene-label" fill="#9b927f">đầu vào</text>
+          <text x="392" y="292" class="scene-label" fill="#9b927f">kết quả</text>
+          <text x="321" y="185" class="scene-label" fill="#9b927f">xử lý</text>
+
+          <!-- six project stations -->
+          <g stroke-linecap="round">
+            <path d="M310 230 L310 104" stroke="#d29a5f" stroke-opacity="0.3"/>
+            <path d="M367 253 L452 168" stroke="#d29a5f" stroke-opacity="0.3"/>
+            <path d="M390 310 L504 310" stroke="#d29a5f" stroke-opacity="0.3"/>
+            <path d="M367 367 L452 452" stroke="#d29a5f" stroke-opacity="0.3"/>
+            <path d="M253 367 L168 452" stroke="#d29a5f" stroke-opacity="0.3"/>
+            <path d="M253 253 L168 168" stroke="#d29a5f" stroke-opacity="0.3"/>
+          </g>
+
+          <g transform="translate(310 101)">
+            <rect x="-43" y="-17" width="86" height="34" rx="17" fill="#191713" stroke="#d29a5f" stroke-opacity="0.46"/>
+            <circle cx="-25" cy="0" r="4" fill="#d29a5f"/>
+            <text x="-12" y="4" class="scene-node-name" fill="#eee7db">PCF</text>
+          </g>
+          <g transform="translate(459 161)">
+            <rect x="-43" y="-17" width="86" height="34" rx="17" fill="#191713" stroke="#d29a5f" stroke-opacity="0.38"/>
+            <circle cx="-25" cy="0" r="4" fill="#d29a5f" fill-opacity="0.82"/>
+            <text x="-12" y="4" class="scene-node-name" fill="#eee7db">DS</text>
+          </g>
+          <g transform="translate(512 310)">
+            <rect x="-43" y="-17" width="86" height="34" rx="17" fill="#191713" stroke="#d29a5f" stroke-opacity="0.48"/>
+            <circle cx="-25" cy="0" r="4" fill="#d29a5f"/>
+            <text x="-12" y="4" class="scene-node-name" fill="#eee7db">CD</text>
+          </g>
+          <g transform="translate(459 459)">
+            <rect x="-43" y="-17" width="86" height="34" rx="17" fill="#191713" stroke="#d29a5f" stroke-opacity="0.38"/>
+            <circle cx="-25" cy="0" r="4" fill="#d29a5f" fill-opacity="0.82"/>
+            <text x="-12" y="4" class="scene-node-name" fill="#eee7db">RD</text>
+          </g>
+          <g transform="translate(161 459)">
+            <rect x="-43" y="-17" width="86" height="34" rx="17" fill="#191713" stroke="#d29a5f" stroke-opacity="0.38"/>
+            <circle cx="-25" cy="0" r="4" fill="#d29a5f" fill-opacity="0.82"/>
+            <text x="-12" y="4" class="scene-node-name" fill="#eee7db">TN</text>
+          </g>
+          <g transform="translate(161 161)">
+            <rect x="-43" y="-17" width="86" height="34" rx="17" fill="#191713" stroke="#d29a5f" stroke-opacity="0.38"/>
+            <circle cx="-25" cy="0" r="4" fill="#d29a5f" fill-opacity="0.82"/>
+            <text x="-12" y="4" class="scene-node-name" fill="#eee7db">LN</text>
+          </g>
+
+          <!-- central machine housing -->
+          <polygon points="310,225 370,255 370,365 310,395 250,365 250,255" fill="url(#a-core)" stroke="url(#a-edge)" stroke-width="1.5"/>
+          <polygon points="310,248 350,270 350,350 310,372 270,350 270,270" fill="#171510" stroke="#eee7db" stroke-opacity="0.14"/>
+          <rect x="292" y="292" width="36" height="36" rx="8" fill="#d29a5f" fill-opacity="0.88"/>
+          <rect x="301" y="301" width="18" height="18" rx="4" fill="#181410"/>
+          <path d="M270 274 H292 M328 274 H350 M270 346 H292 M328 346 H350" stroke="#d29a5f" stroke-opacity="0.4" stroke-width="3" stroke-linecap="round"/>
+          <path d="M284 260 H336 M284 360 H336" stroke="#eee7db" stroke-opacity="0.1" stroke-width="1"/>
+          <circle cx="310" cy="310" r="57" fill="none" stroke="#d29a5f" stroke-opacity="0.22" stroke-dasharray="3 7"/>
+          <text x="310" y="417" text-anchor="middle" class="scene-label" fill="#c8beb0">six-system core</text>
+
+          <!-- calibration marks -->
+          <text x="118" y="111" class="scene-label" fill="#9b927f">cal 01</text>
+          <text x="472" y="111" class="scene-label" fill="#9b927f">sync</text>
+          <text x="118" y="522" class="scene-label" fill="#9b927f">state</text>
+          <text x="470" y="522" class="scene-label" fill="#9b927f">hold</text>
+        </svg>
+        <div class="scene-caption">gương tĩnh 3d · machine-core instrument</div>
+      </div>
+
+      <div class="scroll-hint">Cuộn để mở hệ thống</div>
+    </section>
+
+    <section class="next-section" id="systems" aria-labelledby="systems-title">
+      <h2 class="next-heading" id="systems-title">Những cỗ máy <em>đang chạy.</em></h2>
+      <p class="next-lede">Sáu hệ thống được mở theo hành trình cuộn: không phải lưới thumbnail, mà là từng buồng máy có đầu vào, xử lý và kết quả.</p>
+      <div class="project-ledger" aria-label="Chỉ mục hệ thống">
+        <a class="project-row" href="#control-desk">
+          <span class="order">01</span>
+          <span class="name">Control Desk</span>
+          <span class="role">Buồng điều phối agent AI và việc thật</span>
+        </a>
+        <a class="project-row" href="#duosync">
+          <span class="order">02</span>
+          <span class="name">DuoSync</span>
+          <span class="role">Không gian làm việc chung cho hai người và AI</span>
+        </a>
+        <a class="project-row" href="#reel-desk">
+          <span class="order">03</span>
+          <span class="name">Reel Desk</span>
+          <span class="role">Pipeline video ngắn có kiểm duyệt trước khi đăng</span>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <div class="direction-tag">Direction A · warm machine room</div>
+</body>
+</html>
