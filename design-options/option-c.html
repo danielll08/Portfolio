@@ -51,20 +51,23 @@
           <desc id="field-desc">Ba mặt phẳng xếp lớp, một lưới hạt và các trạm input process output của sáu hệ thống.</desc>
           <defs>
             <pattern id="c-dots" width="18" height="18" patternUnits="userSpaceOnUse">
-              <circle cx="1.4" cy="1.4" r="1.1" fill="#edf0e7" fill-opacity="0.12"/>
+              <circle cx="1.4" cy="1.4" r="1.1" fill="#edf0e7" fill-opacity="0.18"/>
             </pattern>
             <linearGradient id="c-plane-top" x1="0" x2="1" y1="0" y2="1">
-              <stop offset="0" stop-color="#34382d" stop-opacity="0.82"/>
-              <stop offset="1" stop-color="#20221e" stop-opacity="0.42"/>
+              <stop offset="0" stop-color="#454b38" stop-opacity="0.92"/>
+              <stop offset="1" stop-color="#292c23" stop-opacity="0.68"/>
             </linearGradient>
             <linearGradient id="c-plane-mid" x1="0" x2="1" y1="0" y2="1">
-              <stop offset="0" stop-color="#2b2e26" stop-opacity="0.88"/>
-              <stop offset="1" stop-color="#191b16" stop-opacity="0.48"/>
+              <stop offset="0" stop-color="#383c2f" stop-opacity="0.92"/>
+              <stop offset="1" stop-color="#242720" stop-opacity="0.66"/>
             </linearGradient>
             <linearGradient id="c-plane-low" x1="0" x2="1" y1="0" y2="1">
-              <stop offset="0" stop-color="#242720" stop-opacity="0.9"/>
-              <stop offset="1" stop-color="#141511" stop-opacity="0.5"/>
+              <stop offset="0" stop-color="#30342a" stop-opacity="0.94"/>
+              <stop offset="1" stop-color="#1d1f19" stop-opacity="0.72"/>
             </linearGradient>
+            <filter id="c-shadow" x="-20%" y="-20%" width="140%" height="140%">
+              <feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#000000" flood-opacity="0.28"/>
+            </filter>
             <marker id="c-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
               <path d="M0 0 L8 4 L0 8 Z" fill="#a8b98e"/>
             </marker>
@@ -78,14 +81,14 @@
           <text x="552" y="398" class="scene-label" fill="#969c90">measured space</text>
 
           <!-- layered planes -->
-          <path d="M122 142 L584 82 L660 142 L190 208 Z" fill="url(#c-plane-top)" stroke="#a8b98e" stroke-opacity="0.22"/>
-          <path d="M102 224 L594 162 L668 232 L164 302 Z" fill="url(#c-plane-mid)" stroke="#edf0e7" stroke-opacity="0.1"/>
-          <path d="M78 312 L596 246 L676 326 L142 398 Z" fill="url(#c-plane-low)" stroke="#a8b98e" stroke-opacity="0.18"/>
+          <path d="M122 142 L584 82 L660 142 L190 208 Z" fill="url(#c-plane-top)" stroke="#a8b98e" stroke-opacity="0.34"/>
+          <path d="M102 224 L594 162 L668 232 L164 302 Z" fill="url(#c-plane-mid)" filter="url(#c-shadow)" stroke="#edf0e7" stroke-opacity="0.1"/>
+          <path d="M78 312 L596 246 L676 326 L142 398 Z" fill="url(#c-plane-low)" filter="url(#c-shadow)" stroke="#a8b98e" stroke-opacity="0.3"/>
 
           <!-- land-form measurement lines -->
           <path d="M154 156 C242 132 334 132 426 143 C492 151 554 145 620 126" fill="none" stroke="#a8b98e" stroke-opacity="0.28"/>
           <path d="M151 236 C252 207 354 212 455 225 C526 234 586 225 638 205" fill="none" stroke="#edf0e7" stroke-opacity="0.12"/>
-          <path d="M135 330 C256 296 372 306 484 318 C562 326 616 315 656 294" fill="none" stroke="#a8b98e" stroke-opacity="0.22"/>
+          <path d="M135 330 C256 296 372 306 484 318 C562 326 616 315 656 294" fill="none" stroke="#a8b98e" stroke-opacity="0.34"/>
           <path d="M210 92 L256 390 M392 78 L420 384 M556 90 L522 388" stroke="#edf0e7" stroke-opacity="0.055"/>
 
           <!-- process stations -->
@@ -161,6 +164,6 @@
     </section>
   </main>
 
-  <div class="direction-tag">Direction C · quiet field</div>
+  <div class="direction-tag">C · quiet field</div>
 </body>
 </html>

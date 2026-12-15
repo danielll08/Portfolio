@@ -17,8 +17,24 @@
 
 html {
   min-width: 320px;
-  background: var(--bg);
+  background: #141311;
   scroll-behavior: smooth;
+  scrollbar-color: #615b52 #141311;
+  scrollbar-width: thin;
+}
+
+::-webkit-scrollbar {
+  width: 9px;
+}
+
+::-webkit-scrollbar-track {
+  background: #141311;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 2px solid #141311;
+  border-radius: 999px;
+  background: #615b52;
 }
 
 body {
@@ -176,7 +192,7 @@ svg {
 .hero {
   position: relative;
   z-index: 1;
-  min-height: calc(100svh - 150px);
+  min-height: calc(100svh - 170px);
   padding: clamp(28px, 5vh, 54px) var(--gutter) clamp(28px, 5vh, 54px);
 }
 
@@ -412,9 +428,9 @@ svg {
   --tag-bg: rgba(16, 15, 13, 0.72);
   --next-bg: linear-gradient(180deg, rgba(36, 32, 25, 0.34), rgba(25, 23, 19, 0));
   --surface-texture:
-    linear-gradient(90deg, rgba(210, 154, 95, 0.035) 1px, transparent 1px),
-    linear-gradient(0deg, rgba(238, 231, 219, 0.025) 1px, transparent 1px);
-  --texture-opacity: 0.32;
+    repeating-linear-gradient(90deg, rgba(210, 154, 95, 0.035) 0 1px, transparent 1px 96px),
+    repeating-linear-gradient(0deg, rgba(238, 231, 219, 0.025) 0 1px, transparent 1px 96px);
+  --texture-opacity: 0.26;
   background:
     linear-gradient(135deg, #211d17 0%, #191713 44%, #12110e 100%);
 }
@@ -486,26 +502,26 @@ svg {
   --tag-bg: rgba(3, 10, 18, 0.72);
   --next-bg: linear-gradient(180deg, rgba(13, 29, 44, 0.44), rgba(7, 18, 30, 0));
   --surface-texture:
-    linear-gradient(90deg, rgba(145, 201, 216, 0.028) 1px, transparent 1px),
-    linear-gradient(0deg, rgba(237, 244, 247, 0.018) 1px, transparent 1px);
-  --texture-opacity: 0.24;
+    repeating-linear-gradient(90deg, rgba(145, 201, 216, 0.028) 0 1px, transparent 1px 104px),
+    repeating-linear-gradient(0deg, rgba(237, 244, 247, 0.018) 0 1px, transparent 1px 104px);
+  --texture-opacity: 0.22;
   background:
     linear-gradient(155deg, #0b1a2a 0%, #07121e 46%, #040b13 100%);
 }
 
 .option-b .hero {
-  display: flex;
-  align-items: flex-end;
+  display: block;
+  overflow: hidden;
   padding-bottom: clamp(46px, 7vh, 70px);
 }
 
 .signal-field {
   position: absolute;
   z-index: 0;
-  top: clamp(8px, 2vh, 22px);
-  right: max(-34px, -2vw);
-  width: min(790px, 61vw);
-  height: calc(100% - 24px);
+  top: clamp(4px, 1.5vh, 18px);
+  right: 0;
+  width: min(850px, 62vw);
+  height: calc(100% - 58px);
   pointer-events: none;
 }
 
@@ -515,19 +531,54 @@ svg {
 }
 
 .option-b .hero-copy {
-  width: min(570px, 45vw);
-  margin-bottom: 2px;
+  position: absolute;
+  right: calc(var(--gutter) + 54px);
+  bottom: clamp(42px, 6vh, 62px);
+  left: var(--gutter);
+  display: grid;
+  grid-template-columns: minmax(200px, 0.68fr) minmax(180px, 0.52fr) minmax(280px, 0.88fr);
+  grid-template-areas:
+    'title role text'
+    'title buttons meta';
+  align-items: end;
+  column-gap: clamp(24px, 3vw, 50px);
+  row-gap: 18px;
+  width: auto;
+  margin: 0;
 }
 
 .option-b .hero-title {
+  grid-area: title;
+  margin-bottom: -5px;
   letter-spacing: -0.028em;
+}
+
+.option-b .hero-copy .role-line {
+  grid-area: role;
+  margin: 0;
+}
+
+.option-b .hero-copy .hero-text {
+  grid-area: text;
+  margin: 0;
+}
+
+.option-b .hero-copy .button-row {
+  grid-area: buttons;
+  margin: 0;
+}
+
+.option-b .hero-copy .system-meta {
+  grid-area: meta;
+  margin: 0;
 }
 
 .signal-progress {
   position: absolute;
   z-index: 4;
+  top: 92px;
   right: var(--gutter);
-  bottom: 28px;
+  bottom: auto;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -671,6 +722,8 @@ svg {
   }
 
   .language {
+    grid-row: 1;
+    grid-column: 2;
     min-height: 34px;
     font-size: 10px;
   }
@@ -681,6 +734,7 @@ svg {
   }
 
   .nav {
+    grid-row: 2;
     grid-column: 1 / -1;
     justify-content: flex-start;
     gap: 19px;
@@ -697,7 +751,7 @@ svg {
   }
 
   .hero {
-    min-height: calc(100svh - 164px);
+    min-height: calc(100svh - 184px);
     padding-top: 24px;
     padding-bottom: 34px;
   }
@@ -813,7 +867,27 @@ svg {
   }
 
   .option-b .hero-copy {
+    position: relative;
+    inset: auto;
+    display: block;
     width: 100%;
+    margin: 0;
+  }
+
+  .option-b .hero-copy .role-line {
+    margin-top: 13px;
+  }
+
+  .option-b .hero-copy .hero-text {
+    margin-top: 13px;
+  }
+
+  .option-b .hero-copy .button-row {
+    margin-top: 20px;
+  }
+
+  .option-b .hero-copy .system-meta {
+    margin-top: 17px;
   }
 
   .signal-progress {
