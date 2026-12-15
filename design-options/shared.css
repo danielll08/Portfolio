@@ -520,7 +520,7 @@ svg {
   position: absolute;
   z-index: 0;
   top: clamp(4px, 1.5vh, 18px);
-  right: 0;
+  right: var(--gutter);
   width: min(820px, 60vw);
   height: calc(100% - 84px);
   pointer-events: none;
@@ -929,7 +929,8 @@ svg {
   }
 
   .signal-field {
-    width: 68vw;
+    width: 50vw;
+    right: calc(var(--gutter) * 0.75);
   }
 }
 
