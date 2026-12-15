@@ -10,3 +10,5 @@
 ## 2026-12-15 — phonh-informed redesign restart
 
 - A screenshot pass that waits only for application boot can still capture a cinematic intro overlay rather than the settled page. The first reference capture looked successful in Actions but the frames showed scene `03/08` of the reference intro; inspect captures with your own eyes before handing them off, wait for the explicit completion state (`fx-intro-done` there), and rerun. Remote run `49453043711` replaced discarded run `49452741850`.
+- Watch a Devin worker's terminal context percentage as well as file mtimes. P0 gathered excellent evidence but reached about 84% context with no tracked diff; interrupting the stalled generation, pointing it at the already-distilled evidence and demanding the smallest commit rescued the row, and automatic compaction then freed it to finish. Briefs must require the first inspectable commit before broad analysis continues.
+- Orca `worker-start` does not accept a launch-time `--model` for Devin on this machine. Omit the flag, let Devin use its own configuration, and verify the terminal bottom line (`SWE-2.1 Max` for this wave) after start.
