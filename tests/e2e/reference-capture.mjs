@@ -311,7 +311,17 @@ for (const viewport of viewports) {
     } catch (error) {
       run.errors.push(`core-ready wait: ${error.message}`);
     }
-    await sleep(2600);
+    try {
+      await waitFor(browser.cdp, 'document.documentElement.classList.contains("fx-intro-done") || !document.documentElement.classList.contains("fx-intro")', 'reference intro completion', 26000);
+    } catch (error) {
+      run.errors.push(`intro-completion wait: ${error.message}`);
+    }
+    try {
+      await waitFor(browser.cdp, '!document.querySelector(".hero-canvas") || document.querySelector(".hero-canvas").classList.contains("painted") || getComputedStyle(document.querySelector(".hero-fallback")).opacity !== "0"', 'hero visual readiness', 9000);
+    } catch (error) {
+      run.errors.push(`hero-readiness wait: ${error.message}`);
+    }
+    await sleep(1000);
 
     const captureOne = async (label) => {
       const file = path.join(viewportDir, `${label}.png`);
