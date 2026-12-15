@@ -1,0 +1,86 @@
+name: Capture external reference
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: HTTPS URL on phonh.io.vn to capture read-only
+        required: true
+        default: https://phonh.io.vn/
+        type: string
+      viewports:
+        description: Comma-separated capture viewports
+        required: true
+        default: 1440x900,390x844
+        type: string
+      captures:
+        description: Comma-separated capture points
+        required: true
+        default: top,work-index,work-hover,project-detail,automation,about,contact,en-top
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reference-capture-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate inputs
+        env:
+          INPUT_URL: ${{ inputs.url }}
+          INPUT_VIEWPORTS: ${{ inputs.viewports }}
+          INPUT_CAPTURES: ${{ inputs.captures }}
+        run: |
+          node --input-type=module <<'NODE'
+          const url = new URL(process.env.INPUT_URL);
+          if (url.protocol !== 'https:' || url.hostname !== 'phonh.io.vn') {
+            throw new Error('url must use https and phonh.io.vn exactly');
+          }
+          if (!/^\d{3,4}x\d{3,4}(,\d{3,4}x\d{3,4}){0,3}$/.test(process.env.INPUT_VIEWPORTS)) {
+            throw new Error('viewports must be comma-separated WIDTHxHEIGHT values');
+          }
+          const allowed = new Set(['top', 'work-index', 'work-hover', 'project-detail', 'automation', 'about', 'contact', 'en-top']);
+          const captures = process.env.INPUT_CAPTURES.split(',').map((item) => item.trim()).filter(Boolean);
+          if (!captures.length || captures.some((capture) => !allowed.has(capture))) {
+            throw new Error(`captures must use only: ${[...allowed].join(', ')}`);
+          }
+          NODE
+
+      - name: Select Chromium
+        run: |
+          chromium="$(command -v chromium || command -v chromium-browser || command -v google-chrome || command -v chrome || true)"
+          test -n "$chromium"
+          echo "CHROMIUM_BIN=$chromium" >> "$GITHUB_ENV"
+          echo "chromium=$chromium" | tee chromium-bin.txt
+          "$chromium" --version | tee chromium-version.txt
+
+      - name: Capture reference evidence
+        env:
+          REFERENCE_URL: ${{ inputs.url }}
+          REFERENCE_VIEWPORTS: ${{ inputs.viewports }}
+          REFERENCE_CAPTURES: ${{ inputs.captures }}
+        run: |
+          set -o pipefail
+          node tests/e2e/reference-capture.mjs 2>&1 | tee reference-capture.log
+
+      - name: Upload reference evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reference-capture-${{ github.run_id }}
+          path: |
+            .tmp/reference-capture/
+            reference-capture.log
+            chromium-bin.txt
+            chromium-version.txt
+          retention-days: 7
+          if-no-files-found: warn
+          include-hidden-files: true
