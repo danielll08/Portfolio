@@ -510,7 +510,8 @@ svg {
 }
 
 .option-b .hero {
-  display: block;
+  display: flex;
+  align-items: flex-end;
   overflow: hidden;
   padding-bottom: clamp(46px, 7vh, 70px);
 }
@@ -520,8 +521,8 @@ svg {
   z-index: 0;
   top: clamp(4px, 1.5vh, 18px);
   right: 0;
-  width: min(850px, 62vw);
-  height: calc(100% - 58px);
+  width: min(820px, 60vw);
+  height: calc(100% - 84px);
   pointer-events: none;
 }
 
@@ -531,46 +532,15 @@ svg {
 }
 
 .option-b .hero-copy {
-  position: absolute;
-  right: calc(var(--gutter) + 54px);
-  bottom: clamp(42px, 6vh, 62px);
-  left: var(--gutter);
-  display: grid;
-  grid-template-columns: minmax(200px, 0.68fr) minmax(180px, 0.52fr) minmax(280px, 0.88fr);
-  grid-template-areas:
-    'title role text'
-    'title buttons meta';
-  align-items: end;
-  column-gap: clamp(24px, 3vw, 50px);
-  row-gap: 18px;
-  width: auto;
-  margin: 0;
+  position: relative;
+  inset: auto;
+  display: block;
+  width: min(570px, 44vw);
+  margin: 0 0 2px;
 }
 
 .option-b .hero-title {
-  grid-area: title;
-  margin-bottom: -5px;
   letter-spacing: -0.028em;
-}
-
-.option-b .hero-copy .role-line {
-  grid-area: role;
-  margin: 0;
-}
-
-.option-b .hero-copy .hero-text {
-  grid-area: text;
-  margin: 0;
-}
-
-.option-b .hero-copy .button-row {
-  grid-area: buttons;
-  margin: 0;
-}
-
-.option-b .hero-copy .system-meta {
-  grid-area: meta;
-  margin: 0;
 }
 
 .signal-progress {
