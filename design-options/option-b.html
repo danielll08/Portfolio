@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Direction B — deep signal mockup for Daniel portfolio.">
+  <title>Direction B — Deep signal / Daniel</title>
+  <link rel="stylesheet" href="./shared.css">
+</head>
+<body class="mockup-page option-b">
+  <!-- Concept label for review: Direction B / deep signal -->
+  <header class="topbar" aria-label="Thanh điều hướng chính">
+    <a class="brand" href="#top" aria-label="Daniel, về đầu trang">
+      <strong>DANIEL</strong>
+      <span>Đặng Tuấn Kiệt</span>
+    </a>
+    <nav class="nav" aria-label="Điều hướng portfolio">
+      <a href="#systems" aria-current="page">Hệ thống</a>
+      <a href="#machine">Luồng máy</a>
+      <a href="#contact">Liên hệ</a>
+    </nav>
+    <div class="language" aria-label="Ngôn ngữ">
+      <span class="active" lang="vi">VI</span>
+      <span lang="en">EN</span>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="signal-field" aria-label="Gương tĩnh của bản đồ tín hiệu 3D">
+        <svg viewBox="0 0 760 620" preserveAspectRatio="xMidYMid slice" role="img" aria-labelledby="signal-title signal-desc">
+          <title id="signal-title">Bản đồ tín hiệu sáu hệ thống</title>
+          <desc id="signal-desc">Các quỹ đạo elip, đường quét và sáu nút hệ thống nối thành một chòm sao vận hành.</desc>
+          <defs>
+            <linearGradient id="b-scan" x1="0" x2="1">
+              <stop offset="0" stop-color="#91c9d8" stop-opacity="0"/>
+              <stop offset="0.18" stop-color="#91c9d8" stop-opacity="0.42"/>
+              <stop offset="0.55" stop-color="#edf4f7" stop-opacity="0.54"/>
+              <stop offset="1" stop-color="#91c9d8" stop-opacity="0"/>
+            </linearGradient>
+            <linearGradient id="b-plane" x1="0" x2="1" y1="0" y2="1">
+              <stop offset="0" stop-color="#13283a" stop-opacity="0.86"/>
+              <stop offset="1" stop-color="#07121e" stop-opacity="0.1"/>
+            </linearGradient>
+            <marker id="b-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0 0 L8 4 L0 8 Z" fill="#91c9d8"/>
+            </marker>
+          </defs>
+
+          <!-- deep coordinate bed -->
+          <path d="M66 480 C190 414 278 398 397 432 C515 466 604 436 704 358" fill="none" stroke="#edf4f7" stroke-opacity="0.055" stroke-width="1"/>
+          <path d="M76 520 C214 450 331 456 442 486 C548 514 624 486 704 430" fill="none" stroke="#edf4f7" stroke-opacity="0.04" stroke-width="1"/>
+          <path d="M85 110 H695 M85 530 H695" stroke="#91c9d8" stroke-opacity="0.08" stroke-width="1" stroke-dasharray="1 9"/>
+          <path d="M112 82 V548 M670 82 V548" stroke="#edf4f7" stroke-opacity="0.06" stroke-width="1"/>
+          <text x="90" y="100" class="scene-label" fill="#8fa5b1">signal atlas</text>
+          <text x="596" y="544" class="scene-label" fill="#8fa5b1">quiet depth</text>
+
+          <!-- orbital survey lines, deliberately schematic rather than a copied ring object -->
+          <g transform="rotate(-13 420 304)">
+            <ellipse cx="420" cy="304" rx="292" ry="142" fill="none" stroke="#91c9d8" stroke-opacity="0.34" stroke-width="1.2"/>
+            <ellipse cx="420" cy="304" rx="244" ry="104" fill="none" stroke="#edf4f7" stroke-opacity="0.12" stroke-width="1" stroke-dasharray="18 10"/>
+            <ellipse cx="420" cy="304" rx="190" ry="72" fill="none" stroke="#91c9d8" stroke-opacity="0.19" stroke-width="1"/>
+          </g>
+          <g transform="rotate(17 424 318)">
+            <ellipse cx="424" cy="318" rx="246" ry="118" fill="none" stroke="#91c9d8" stroke-opacity="0.16" stroke-width="1" stroke-dasharray="3 8"/>
+          </g>
+
+          <!-- scan pass -->
+          <path d="M116 334 H690" stroke="url(#b-scan)" stroke-width="1.5" marker-end="url(#b-arrow)"/>
+          <path d="M150 326 V342 M210 329 V339 M270 326 V342 M330 329 V339 M390 326 V342 M450 329 V339 M510 326 V342 M570 329 V339 M630 326 V342" stroke="#91c9d8" stroke-opacity="0.34" stroke-width="1"/>
+          <text x="124" y="318" class="scene-label" fill="#bfd1d9">scan 06</text>
+
+          <!-- constellation links -->
+          <path d="M300 176 L466 145 L563 230 L548 405 L348 430 L196 306 Z" fill="url(#b-plane)" fill-opacity="0.16" stroke="#91c9d8" stroke-opacity="0.18"/>
+          <path d="M300 176 L348 430 M466 145 L548 405 M196 306 L563 230" stroke="#edf4f7" stroke-opacity="0.08"/>
+
+          <!-- project signal nodes -->
+          <g transform="translate(466 145)">
+            <circle r="24" fill="#07121e" stroke="#91c9d8" stroke-opacity="0.5"/>
+            <circle r="4.5" fill="#91c9d8"/>
+            <text x="31" y="4" class="scene-node-name" fill="#edf4f7">DUOSYNC</text>
+          </g>
+          <g transform="translate(300 176)">
+            <rect x="-20" y="-20" width="40" height="40" rx="12" fill="#07121e" stroke="#91c9d8" stroke-opacity="0.42"/>
+            <circle r="4.5" fill="#91c9d8" fill-opacity="0.86"/>
+            <text x="-72" y="4" class="scene-node-name" fill="#edf4f7">REEL</text>
+          </g>
+          <g transform="translate(563 230)">
+            <circle r="27" fill="#0d1d2c" stroke="#91c9d8" stroke-opacity="0.58"/>
+            <circle r="5" fill="#91c9d8"/>
+            <text x="-12" y="45" class="scene-node-name" fill="#edf4f7">CONTROL</text>
+          </g>
+          <g transform="translate(196 306)">
+            <rect x="-19" y="-19" width="38" height="38" rx="19" fill="#07121e" stroke="#91c9d8" stroke-opacity="0.42"/>
+            <circle r="4" fill="#91c9d8" fill-opacity="0.82"/>
+            <text x="28" y="4" class="scene-node-name" fill="#edf4f7">TERN</text>
+          </g>
+          <g transform="translate(348 430)">
+            <rect x="-21" y="-21" width="42" height="42" rx="10" fill="#07121e" stroke="#91c9d8" stroke-opacity="0.38"/>
+            <circle r="4" fill="#91c9d8" fill-opacity="0.82"/>
+            <text x="30" y="4" class="scene-node-name" fill="#edf4f7">LEXI</text>
+          </g>
+          <g transform="translate(548 405)">
+            <circle r="22" fill="#07121e" stroke="#91c9d8" stroke-opacity="0.44"/>
+            <circle r="4" fill="#91c9d8" fill-opacity="0.86"/>
+            <text x="-79" y="4" class="scene-node-name" fill="#edf4f7">PAINTCODE</text>
+          </g>
+
+          <!-- measured input/process/output strip -->
+          <g transform="translate(132 548)">
+            <text x="0" y="0" class="scene-label" fill="#8fa5b1">đầu vào</text>
+            <path d="M72 -4 H162" stroke="#91c9d8" stroke-opacity="0.44" marker-end="url(#b-arrow)"/>
+            <text x="180" y="0" class="scene-label" fill="#8fa5b1">xử lý</text>
+            <path d="M238 -4 H328" stroke="#91c9d8" stroke-opacity="0.44" marker-end="url(#b-arrow)"/>
+            <text x="346" y="0" class="scene-label" fill="#8fa5b1">kết quả</text>
+          </g>
+        </svg>
+      </div>
+
+      <div class="hero-copy">
+        <h1 class="hero-title" id="hero-title">DANIEL<span class="accent-dot">.</span></h1>
+        <p class="role-line">Một bản đồ tín hiệu cho phần mềm chạy thật.</p>
+        <p class="hero-text">Đặng Tuấn Kiệt xây sáu hệ thống có nhịp vận hành rõ: agent AI biết dừng ở cổng duyệt, bài học biến thành vốn nhớ, video qua kiểm duyệt trước khi đăng và công cụ nhỏ trở thành sản phẩm dùng được.</p>
+        <div class="button-row" aria-label="Hành động chính">
+          <a class="button button-primary" href="#systems">Nghe 6 tín hiệu</a>
+          <a class="button button-secondary" href="#machine">Xem luồng máy</a>
+        </div>
+        <div class="system-meta mono" aria-label="Thông số portfolio">
+          <span><strong>06</strong> hệ thống</span>
+          <span><strong>18</strong> bước máy</span>
+          <span>React / TypeScript / Node.js</span>
+        </div>
+      </div>
+
+      <div class="scroll-hint">Cuộn theo tín hiệu</div>
+      <div class="signal-progress" aria-hidden="true">SYS 01 / 06</div>
+    </section>
+
+    <section class="next-section" id="systems" aria-labelledby="systems-title">
+      <h2 class="next-heading" id="systems-title">Sáu tín hiệu <em>cùng một bản đồ.</em></h2>
+      <p class="next-lede">Mỗi hệ thống xuất hiện như một ca vận hành trong cuộn: đầu vào, xử lý, kết quả và bằng chứng giao diện thật hoặc mô phỏng được ghi nhãn rõ.</p>
+      <div class="project-ledger" aria-label="Chỉ mục hệ thống">
+        <a class="project-row" href="#control-desk">
+          <span class="order">01</span>
+          <span class="name">Control Desk</span>
+          <span class="role">Buồng điều phối agent AI và việc thật</span>
+        </a>
+        <a class="project-row" href="#duosync">
+          <span class="order">02</span>
+          <span class="name">DuoSync</span>
+          <span class="role">Không gian làm việc chung cho hai người và AI</span>
+        </a>
+        <a class="project-row" href="#reel-desk">
+          <span class="order">03</span>
+          <span class="name">Reel Desk</span>
+          <span class="role">Pipeline video ngắn có kiểm duyệt trước khi đăng</span>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <div class="direction-tag">Direction B · deep signal</div>
+</body>
+</html>

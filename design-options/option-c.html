@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Direction C — quiet field mockup for Daniel portfolio.">
+  <title>Direction C — Quiet field / Daniel</title>
+  <link rel="stylesheet" href="./shared.css">
+</head>
+<body class="mockup-page option-c">
+  <!-- Concept label for review: Direction C / quiet field -->
+  <header class="topbar" aria-label="Thanh điều hướng chính">
+    <a class="brand" href="#top" aria-label="Daniel, về đầu trang">
+      <strong>DANIEL</strong>
+      <span>Đặng Tuấn Kiệt</span>
+    </a>
+    <nav class="nav" aria-label="Điều hướng portfolio">
+      <a href="#systems" aria-current="page">Hệ thống</a>
+      <a href="#machine">Luồng máy</a>
+      <a href="#contact">Liên hệ</a>
+    </nav>
+    <div class="language" aria-label="Ngôn ngữ">
+      <span class="active" lang="vi">VI</span>
+      <span lang="en">EN</span>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="c-titleblock">
+        <h1 class="hero-title" id="hero-title">DANIEL<span class="accent-dot">.</span></h1>
+        <p class="role-line">Xây hệ thống phần mềm chạy thật, dùng thật.</p>
+      </div>
+
+      <div class="hero-copy">
+        <p class="hero-text">Đặng Tuấn Kiệt là frontend developer ở Đà Nẵng. Portfolio này đọc sáu hệ thống thật như một cánh đồng đo lường: mỗi máy có vị trí, nhịp chạy, ranh giới an toàn và kết quả có thể kiểm tra.</p>
+        <div class="button-row" aria-label="Hành động chính">
+          <a class="button button-primary" href="#systems">Đọc hành trình</a>
+          <a class="button button-secondary" href="#machine">Mở chỉ mục máy</a>
+        </div>
+        <div class="system-meta mono" aria-label="Thông số portfolio">
+          <span><strong>06</strong> hệ thống</span>
+          <span><strong>18</strong> bước máy</span>
+          <span>TypeScript / React / Node.js</span>
+        </div>
+      </div>
+
+      <div class="field-planes" aria-label="Gương tĩnh của không gian field 3D">
+        <svg viewBox="0 0 720 470" preserveAspectRatio="xMidYMid slice" role="img" aria-labelledby="field-title field-desc">
+          <title id="field-title">Cánh đồng đo lường sáu hệ thống</title>
+          <desc id="field-desc">Ba mặt phẳng xếp lớp, một lưới hạt và các trạm input process output của sáu hệ thống.</desc>
+          <defs>
+            <pattern id="c-dots" width="18" height="18" patternUnits="userSpaceOnUse">
+              <circle cx="1.4" cy="1.4" r="1.1" fill="#edf0e7" fill-opacity="0.12"/>
+            </pattern>
+            <linearGradient id="c-plane-top" x1="0" x2="1" y1="0" y2="1">
+              <stop offset="0" stop-color="#34382d" stop-opacity="0.82"/>
+              <stop offset="1" stop-color="#20221e" stop-opacity="0.42"/>
+            </linearGradient>
+            <linearGradient id="c-plane-mid" x1="0" x2="1" y1="0" y2="1">
+              <stop offset="0" stop-color="#2b2e26" stop-opacity="0.88"/>
+              <stop offset="1" stop-color="#191b16" stop-opacity="0.48"/>
+            </linearGradient>
+            <linearGradient id="c-plane-low" x1="0" x2="1" y1="0" y2="1">
+              <stop offset="0" stop-color="#242720" stop-opacity="0.9"/>
+              <stop offset="1" stop-color="#141511" stop-opacity="0.5"/>
+            </linearGradient>
+            <marker id="c-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0 0 L8 4 L0 8 Z" fill="#a8b98e"/>
+            </marker>
+          </defs>
+
+          <!-- measured field bed -->
+          <rect x="52" y="34" width="612" height="368" fill="url(#c-dots)" opacity="0.52"/>
+          <path d="M70 82 H650 M70 384 H650" stroke="#edf0e7" stroke-opacity="0.08"/>
+          <path d="M96 58 V406 M624 58 V406" stroke="#edf0e7" stroke-opacity="0.07"/>
+          <text x="70" y="62" class="scene-label" fill="#969c90">quiet field</text>
+          <text x="552" y="398" class="scene-label" fill="#969c90">measured space</text>
+
+          <!-- layered planes -->
+          <path d="M122 142 L584 82 L660 142 L190 208 Z" fill="url(#c-plane-top)" stroke="#a8b98e" stroke-opacity="0.22"/>
+          <path d="M102 224 L594 162 L668 232 L164 302 Z" fill="url(#c-plane-mid)" stroke="#edf0e7" stroke-opacity="0.1"/>
+          <path d="M78 312 L596 246 L676 326 L142 398 Z" fill="url(#c-plane-low)" stroke="#a8b98e" stroke-opacity="0.18"/>
+
+          <!-- land-form measurement lines -->
+          <path d="M154 156 C242 132 334 132 426 143 C492 151 554 145 620 126" fill="none" stroke="#a8b98e" stroke-opacity="0.28"/>
+          <path d="M151 236 C252 207 354 212 455 225 C526 234 586 225 638 205" fill="none" stroke="#edf0e7" stroke-opacity="0.12"/>
+          <path d="M135 330 C256 296 372 306 484 318 C562 326 616 315 656 294" fill="none" stroke="#a8b98e" stroke-opacity="0.22"/>
+          <path d="M210 92 L256 390 M392 78 L420 384 M556 90 L522 388" stroke="#edf0e7" stroke-opacity="0.055"/>
+
+          <!-- process stations -->
+          <g transform="translate(206 218)">
+            <path d="M0 -48 V44" stroke="#a8b98e" stroke-opacity="0.4"/>
+            <rect x="-34" y="-13" width="68" height="26" rx="13" fill="#1b1c19" stroke="#a8b98e" stroke-opacity="0.48"/>
+            <text x="0" y="4" text-anchor="middle" class="scene-node-name" fill="#edf0e7">INPUT</text>
+          </g>
+          <g transform="translate(392 200)">
+            <path d="M0 -60 V62" stroke="#a8b98e" stroke-opacity="0.42"/>
+            <rect x="-42" y="-14" width="84" height="28" rx="14" fill="#1b1c19" stroke="#a8b98e" stroke-opacity="0.55"/>
+            <text x="0" y="4" text-anchor="middle" class="scene-node-name" fill="#edf0e7">PROCESS</text>
+          </g>
+          <g transform="translate(560 190)">
+            <path d="M0 -48 V74" stroke="#a8b98e" stroke-opacity="0.4"/>
+            <rect x="-38" y="-13" width="76" height="26" rx="13" fill="#1b1c19" stroke="#a8b98e" stroke-opacity="0.48"/>
+            <text x="0" y="4" text-anchor="middle" class="scene-node-name" fill="#edf0e7">OUTPUT</text>
+          </g>
+          <path d="M244 218 H337" stroke="#a8b98e" stroke-opacity="0.56" stroke-width="1.2" marker-end="url(#c-arrow)"/>
+          <path d="M438 200 H508" stroke="#a8b98e" stroke-opacity="0.56" stroke-width="1.2" marker-end="url(#c-arrow)"/>
+
+          <!-- six quiet system markers -->
+          <g fill="#a8b98e">
+            <circle cx="226" cy="143" r="4"/>
+            <circle cx="336" cy="128" r="3.6" opacity="0.82"/>
+            <circle cx="472" cy="118" r="4" opacity="0.9"/>
+            <circle cx="264" cy="256" r="3.7" opacity="0.82"/>
+            <circle cx="430" cy="246" r="4" opacity="0.9"/>
+            <circle cx="534" cy="292" r="3.7" opacity="0.82"/>
+          </g>
+          <g fill="#edf0e7" opacity="0.92">
+            <text x="239" y="147" class="scene-node-name">CD</text>
+            <text x="349" y="132" class="scene-node-name">DS</text>
+            <text x="485" y="122" class="scene-node-name">RD</text>
+            <text x="277" y="260" class="scene-node-name">TN</text>
+            <text x="443" y="250" class="scene-node-name">LN</text>
+            <text x="547" y="296" class="scene-node-name">PCF</text>
+          </g>
+
+          <!-- scale strip -->
+          <g transform="translate(124 424)">
+            <path d="M0 0 H420" stroke="#a8b98e" stroke-opacity="0.32"/>
+            <path d="M0 -6 V6 M70 -4 V4 M140 -6 V6 M210 -4 V4 M280 -6 V6 M350 -4 V4 M420 -6 V6" stroke="#a8b98e" stroke-opacity="0.45"/>
+            <text x="0" y="22" class="scene-label" fill="#969c90">01</text>
+            <text x="396" y="22" class="scene-label" fill="#969c90">06</text>
+          </g>
+        </svg>
+      </div>
+
+      <div class="scroll-hint">Cuộn qua cánh đồng hệ thống</div>
+    </section>
+
+    <section class="next-section" id="systems" aria-labelledby="systems-title">
+      <h2 class="next-heading" id="systems-title">Sáu hệ thống, <em>một nhịp đo.</em></h2>
+      <p class="next-lede">Một nhịp editorial chậm hơn: hệ thống nổi bật đi trước, các máy còn lại giữ nhịp quét để người xem hiểu cả bản đồ trước khi đi sâu.</p>
+      <div class="project-ledger" aria-label="Chỉ mục hệ thống">
+        <a class="project-row" href="#control-desk">
+          <span class="order">01</span>
+          <span class="name">Control Desk</span>
+          <span class="role">Buồng điều phối agent AI và việc thật</span>
+        </a>
+        <a class="project-row" href="#duosync">
+          <span class="order">02</span>
+          <span class="name">DuoSync</span>
+          <span class="role">Không gian làm việc chung cho hai người và AI</span>
+        </a>
+        <a class="project-row" href="#reel-desk">
+          <span class="order">03</span>
+          <span class="name">Reel Desk</span>
+          <span class="role">Pipeline video ngắn có kiểm duyệt trước khi đăng</span>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <div class="direction-tag">Direction C · quiet field</div>
+</body>
+</html>
