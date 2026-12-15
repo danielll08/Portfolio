@@ -171,7 +171,7 @@ Reference URL: https://phonh.io.vn/. This section is a no-copy principle extract
 
 1. **Adaptive opening, not a repeated barrier.**
    - Learned/measured: full/short/fade/off opening modes are chosen before paint from session state, save-data, reduced-motion and hash context; skip is always available and the intro auto-completes through a real readiness state.
-   - Daniel translation: recommend Daniel’s opening as a short skippable machine-room/signal-field ignition (roughly 6–10s, subject to the pending palette/hero direction pick), make repeat visits materially shorter, keep reduced-motion as a complete calm cut, and expose an explicit completion state for tests. Do not copy the reference’s scene order, film-reel metaphors or exact timing.
+   - Daniel translation: recommend Daniel’s opening as a very short, non-blocking or skippable opening/calibration moment (exact rhythm subject to the pending palette/hero direction pick), make repeat visits materially shorter, keep reduced-motion as a complete calm cut, and expose an explicit completion state for tests. Do not copy the reference’s scene order, film-reel metaphors or exact timing.
 
 2. **Typography is an engineered Vietnamese system.**
    - Learned/measured: fluid `clamp()` scales, tight display tracking, condensed tabular numerals, small uppercase mono labels, Vietnamese font subsets and tuned fallback metrics keep both languages stable. The reference pairs a variable grotesque, an italic serif and a mono family.
@@ -183,14 +183,14 @@ Reference URL: https://phonh.io.vn/. This section is a no-copy principle extract
 
 4. **Scroll is the primary discovery mechanism.**
    - Learned/measured: all projects appear in the normal scroll; the desktop index is a shortcut, not a gate. It exists only at desktop width, uses hairline rows around **95px** tall, precise hover/focus feedback, and hides on mobile where cards begin immediately.
-   - Daniel translation: project and automation content must reveal through scrolling, never require tab-by-tab clicking. A Daniel system index may use thin luminous separators, strong row hierarchy and full descriptions, but must not copy the reference’s exact row grid, green underline/arrow choreography or typography.
+   - Daniel translation: project and automation content must reveal through scrolling, never require tab-by-tab clicking. A Daniel system index may use thin low-contrast separators, strong row hierarchy and full descriptions, but must not copy the reference’s exact row grid, green underline/arrow choreography or typography.
 
 5. **Project evidence is framed honestly and dimensionally.**
    - Learned/measured: screenshots keep a truthful 16:10-ish browser-capture ratio inside rounded artifact stages; procedural illustrations are labelled as illustration for projects without real captures; details use native disclosure with role/what/technology facts.
-   - Daniel translation: use real safe captures where Daniel has them, color-grade them into Daniel’s chosen machine-room/signal-field world, and use clearly labelled procedural/mô phỏng artifacts where no capture exists. Never fake a screenshot, never stretch a capture into a banner, and never paste a raw rectangle over the scene.
+   - Daniel translation: use real safe captures where Daniel has them, color-grade them into Daniel’s chosen redesign world, and use clearly labelled procedural/mô phỏng artifacts where no capture exists. Never fake a screenshot, never stretch a capture into a banner, and never paste a raw rectangle over the scene.
 
 6. **Automation is machine truth moving through space.**
-   - Learned/measured: automation copy is concrete (for example exact step counts and a detail such as “12 images per idea by default”); private/public code status is labelled honestly; each pipeline uses input/process/output nodes, directional links, progress percentages and compact log lines. Narrow containers become vertical flows; wider containers become horizontal flows.
+   - Learned/measured: automation copy is concrete about step counts and default behavior while staying factual; private/public code status is labelled honestly; each pipeline uses input/process/output nodes, directional links, progress percentages and compact log lines. Narrow containers become vertical flows; wider containers become horizontal flows.
    - Daniel translation: make Control Desk, DuoSync, Reel Desk, Tern, LexiNote and PaintCode Finder read as different working machines/instruments with visible input → process → output behavior. Copy remains factual Vietnamese-first, synthetic only when labelled mô phỏng, and never copies the reference’s systems or wording.
 
 7. **Chrome is slim, stateful and mobile-specific.**
