@@ -260,8 +260,6 @@ async function runViewport(viewport) {
       && initial.ledgerRows === 6 && initial.rackChannels === 6
       && initial.sections.every((section) => section.present),
       { h1: initial.h1, projects: initial.projectCases, flows: initial.flowCases, stations: initial.stations, ledger: initial.ledgerRows, rack: initial.rackChannels });
-    check(`${prefix}-captures-loaded`, initial.images.length === 6 && initial.images.every((img) => img.complete && img.naturalWidth > 100 && img.naturalHeight > 100),
-      initial.images.map((img) => ({ src: img.src, ok: img.complete && img.naturalWidth > 100 })));
     check(`${prefix}-no-horizontal-overflow`,
       initial.scrollWidth <= initial.vw + 1 && initial.bodyScrollWidth <= initial.vw + 1
       && initial.overflows.length === 0 && initial.offscreen.length === 0,
@@ -349,6 +347,18 @@ async function runViewport(viewport) {
     await capture(cdp, viewport, '05-project-duosync');
     await scrollToSection(cdp, '#project-reel-desk');
     await capture(cdp, viewport, '06-project-reel-desk');
+    for (const id of ['tern', 'lexinote', 'paintcode-finder']) {
+      await scrollToSection(cdp, `#project-${id}`);
+    }
+    await waitFor(cdp, `[...document.querySelectorAll('.capture-image img')].every((img) => img.complete && img.naturalWidth > 100 && img.naturalHeight > 100)`, 'all project captures', 6000).catch(() => {});
+    const loadedCaptures = await evaluate(cdp, `[...document.querySelectorAll('.capture-image img')].map((img) => ({
+      src: img.getAttribute('src'), complete: img.complete, naturalWidth: img.naturalWidth, naturalHeight: img.naturalHeight,
+      renderedWidth: Math.round(img.getBoundingClientRect().width), renderedHeight: Math.round(img.getBoundingClientRect().height),
+    }))`);
+    run.captures = loadedCaptures;
+    check(`${prefix}-captures-loaded`,
+      loadedCaptures.length === 6 && loadedCaptures.every((img) => img.complete && img.naturalWidth > 100 && img.naturalHeight > 100 && img.renderedWidth > 100 && img.renderedHeight > 80),
+      loadedCaptures);
     await scrollToSection(cdp, '#flow');
     await capture(cdp, viewport, '07-flow-intro');
     await scrollToSection(cdp, '#flow-control-desk');
@@ -377,12 +387,14 @@ async function runViewport(viewport) {
       const open = await evaluate(cdp, `({
         expanded: document.querySelector('.menu-button')?.getAttribute('aria-expanded'),
         hidden: document.querySelector('#mobile-navigation')?.hasAttribute('hidden'),
-        links: document.querySelectorAll('#mobile-navigation a[href]').length,
+        links: document.querySelectorAll('#mobile-navigation .mobile-menu-nav a[href]').length,
+        emailLink: !!document.querySelector('#mobile-navigation .mobile-menu-foot a[href^="mailto:"]'),
+        focusedNav: !!document.activeElement?.closest('.mobile-menu-nav'),
         bodyOverflow: document.body.style.overflow,
         focus: document.activeElement?.textContent?.replace(/\\s+/g, ' ').trim().slice(0, 60),
         inside: !!document.activeElement?.closest('#mobile-navigation'),
       })`);
-      check(`${prefix}-mobile-menu-open`, open.expanded === 'true' && open.hidden === false && open.links === 6 && open.bodyOverflow === 'hidden' && open.inside,
+      check(`${prefix}-mobile-menu-open`, open.expanded === 'true' && open.hidden === false && open.links === 6 && open.emailLink && open.bodyOverflow === 'hidden' && open.inside && open.focusedNav,
         open);
       await capture(cdp, viewport, '14-menu-open');
       await pressKey(cdp, 'Escape');
@@ -427,7 +439,7 @@ async function runFallback(mode, viewport) {
   const { cdp } = browser;
   const observations = createObservations(cdp);
   try {
-    await preparePage(cdp);
+    await preparePage(cdp, observations);
     await setViewport(cdp, viewport.width, viewport.height, viewport.mobile);
     if (mode === 'reduced-motion') {
       await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });

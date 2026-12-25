@@ -104,7 +104,7 @@ export function SiteHeader() {
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     window.requestAnimationFrame(() => {
-      menuPanel.current?.querySelector<HTMLElement>('a, button')?.focus({ preventScroll: true });
+      menuPanel.current?.querySelector<HTMLElement>('.mobile-menu-nav a[href]')?.focus({ preventScroll: true });
     });
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {

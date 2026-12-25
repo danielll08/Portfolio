@@ -2972,8 +2972,8 @@ svg {
   }
 
   .lang-switch button {
-    min-width: 32px;
-    padding: 0 7px;
+    min-width: 40px;
+    padding: 0 8px;
   }
 
   .menu-label {
@@ -3188,7 +3188,7 @@ svg {
   }
 
   .copy-button {
-    min-height: 38px;
+    min-height: 44px;
   }
 
   .github-link {
@@ -3245,7 +3245,7 @@ svg {
 
   .footer-word {
     margin-top: 26px;
-    font-size: clamp(5.2rem, 27vw, 8rem);
+    font-size: clamp(4.1rem, 22.5vw, 8rem);
   }
 
   .footer-bottom {
