@@ -22,11 +22,13 @@ The portfolio exists to make the owner's projects feel substantial, alive and wo
 
 ## Positioning
 
-This is not a résumé page with screenshots. It is a compact interactive exhibition of working systems: agentic operations, learning tools, automation pipelines and desktop interfaces. Its mechanism is a 3D gallery in which every project is presented as a working machine or artifact, with motion and diagrams showing cause → process → result.
+This is not a résumé page with screenshots. It is an editorial machine room of six working systems: agentic operations, learning tools, automation pipelines and desktop interfaces. Its current approved direction is **Deep Signal — Trường tín hiệu sâu**: a six-channel signal rack and ordered project files show cause → process → result through real captures, interactive rack motion and clearly labelled machine-flow simulations.
 
 ## Operating Context
 
 The existing public GitHub Pages site is `https://danielll08.github.io/Portfolio/` and the existing repository already contains the owner's older résumé-style portfolio. The new build replaces that visual experience while preserving factual identity, contact and CV material where still useful.
+
+As of 25/12/2026 the Deep Signal redesign lives on staging branch `redesign/phonh-20261215`; `main` is not updated and GitHub Pages is not redeployed until the user reviews final screenshots and explicitly approves.
 
 Visitors may use reduced-motion settings, low-power mobile devices, or browsers without strong WebGL support. The portfolio must remain understandable without WebGL.
 
@@ -40,12 +42,12 @@ Visitors may use reduced-motion settings, low-power mobile devices, or browsers 
 
 ## Brand Commitments
 
-- The user’s latest reference commitment is `https://phonh.io.vn/`: match its cinematic craft level and close experiential structure while preserving Kiệt’s own identity, facts, projects, copy and independently built visuals.
+- Current approved direction: **Deep Signal — Trường tín hiệu sâu** (selected 25/12/2026): navy/ink backdrop `#07121e`, muted ice accent `#91c9d8`, Be Vietnam Pro + JetBrains Mono, editorial signal-rack motif. The earlier `https://phonh.io.vn/` study remains a principle reference for structure, pacing and finish only; do not copy its text, colours, assets, identity or exact layout, and do not revive the superseded Aurora/orbital motif.
+- The user explicitly asked for “hiệu ứng đẹp … cực kì đẹp 3d sắc nét”; the current expression is a lazy Three.js signal-field backdrop paired with an always-present interactive CSS signal rack.
 - Owner name: Đặng Tuấn Kiệt.
 - Public GitHub profile resolved and verified as `https://github.com/danielll08`; the legacy `dangkiell08` URL is not used.
-- The user explicitly asked for “hiệu ứng đẹp … cực kì đẹp 3d sắc nét” and chose “Phòng trưng bày 3D”.
-- The user's base taste still binds colour: harmonious, calm, easy on the eyes; rich interaction is welcome, decoration without cause is not. The base default against 3D is overridden for this project by the explicit 3D request.
-- Prefer English product names for project titles where they already exist; interface copy may be Vietnamese-first.
+- The user's base taste still binds colour: harmonious, calm, easy on the eyes; rich interaction is welcome, decoration without cause is not.
+- Prefer English product names for project titles where they already exist; interface copy may be Vietnamese-first with structurally equivalent English support.
 
 ## Evidence on Hand
 

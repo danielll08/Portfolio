@@ -2,7 +2,9 @@
 
 Tài liệu yêu cầu duy nhất cho portfolio mới. Quyết định giao diện khởi đầu: `DESIGN.md`; sự thật sản phẩm: `PRODUCT.md`; tiến độ agent: `docs/agent-workflow/STATE.md`.
 
-**Current-wave precedence — 15/12/2026 phonh-informed redesign:** the newest binding user asks are (1) “https://phonh.io.vn/ Phân tích trang này thật kĩ vào từng chi tiết nhỏ nâng cấp portfolio lên dùng devin ấy làm lại hết đi.” and (2) “cái này của phong không được lấy y chang dùng nhưng học vào. Sau đó chỉnh toàn bộ portfolio đi”. Learn principles only; never copy Phong's text, colours, code, images, projects, assets, identity, torus/ring object, exact layout or scene choreography. The current working structure, recorded as the wave assumption after the direction check, is opening → selected work → a separate automation-systems section → short how-I-work principles → contact, Vietnamese-first with English support, a 3D hero, smooth scrolling and small hover/tap details. The exact palette/hero is intentionally pending the user's screenshot-option pick. Until that pick, sections 1–10 below are historical evidence and scar tissue, not active visual direction; section 11 is the current no-copy reference analysis. Factual project/content requirements remain binding.
+**Current-wave precedence — 25/12/2026 Deep Signal staged redesign:** the user approved option **B — Trường tín hiệu sâu** and asked “Nhiệm vụ đầu tiên của bạn là nâng cấp cái portfolio của tôi lên lại đi.” Section 12 below is the active product/design contract for the current candidate on staging branch `redesign/phonh-20261215`. Sections 1–11 and the older Aurora/Glitch direction in `DESIGN.md` remain historical evidence and scar context only; they are not requirements for this candidate. Do not merge or deploy this candidate to `main` or GitHub Pages until the user has seen the final screenshots and explicitly approved.
+
+**Previous-wave precedence — 15/12/2026 phonh-informed redesign (historical):** the asks below drove the direction analysis and option mockups. Learn principles only; never copy Phong's text, colours, code, images, projects, assets, identity, torus/ring object, exact layout or scene choreography. The approved five-part structure is opening → selected work → separate automation-systems section → short how-I-work principles → contact, Vietnamese-first with English support, a 3D hero, smooth scrolling and small hover/tap details. Factual project/content requirements remain binding.
 
 ## 1. Yêu cầu người dùng
 
@@ -224,3 +226,40 @@ Reference URL: https://phonh.io.vn/. This section is a no-copy principle extract
 ### Explicitly not taken
 
 Do **not** take Phong’s name, identity, portrait/mark, text, translations, screenshots, project list, automation list, asset files, implementation code, exact layout, exact scene sequence, exact HUD composition, exact giant-name mask, torus/ring object, green/black color world, exact Archivo/Fraunces type pairing, exact hover choreography, or the long 21.57s intro duration. Similarity is limited to transferable craft: sequencing discipline, negative space, Vietnamese typography care, project-first pacing, machine-flow clarity, adaptive enhancement, performance and accessibility finish.
+
+## 12. Deep Signal — staged redesign (25/12/2026)
+
+**Status:** implemented on `redesign/phonh-20261215`; awaiting the user's review of exact-SHA screenshots. `main` stays at `498c06f` until explicit approval.
+
+### Direction
+Option **B — Trường tín hiệu sâu** is an editorial machine room for Daniel's six working systems. It replaces the orbital/Aurora narrative with a six-channel signal rack that reads left to right as input → process → result. It is Daniel's own instrument language, not a phonh.io.vn re-skin and not an orbital constellation revival.
+
+### Five-part information architecture
+1. **Opening / hero** — fixed quiet header with chapter indicator, VI/EN switch and mobile menu; `DANIEL.` title; one-line positioning statement; short factual paragraph; two actions (“Nghe 6 tín hiệu”, “Xem luồng máy”); 06 systems / 18 machine steps / stack line; interactive CSS signal rack paired with a lazy-loaded Three.js signal-field backdrop.
+2. **Selected work** — editorial introduction, a quick index of all six systems, then six project cases in alternating capture/copy layouts. Each case keeps truthful WebP capture aspect ratio, role, hook, summary, native `<details>` context, technology chips and project links.
+3. **Automation systems** — six three-step machine flows (18 steps total) labelled “Mô phỏng” with explicit “không phải dữ liệu vận hành thật” copy, followed by the retained system archive as a compact six-row ledger linking back to cases and flows.
+4. **How I work** — four concise principles with a restrained signal diagram.
+5. **Contact** — email as primary action with copy feedback, GitHub secondary, factual name/location/live Vietnam clock and an open-channel signal handshake; bold `DANIEL.` footer wordmark.
+
+### Visual system
+- Palette tokens: background `#07121e`, deep `#030a12`, surfaces `#0d1d2c` / `#13283a`, text `#edf4f7`, secondary `#bfd1d9`, muted `#8fa5b1`, accent `#91c9d8`, accent-ink `#06121c`.
+- Type: **Be Vietnam Pro** for display/body Vietnamese and English; **JetBrains Mono** for ordinals, states, timing and machine labels. Medium editorial scale with narrow reading measures.
+- All active styles live in `src/styles/deep-signal.css`; old Aurora modules/tests remain in the repo for regression safety but are not imported by `src/main.tsx`.
+
+### Interaction and accessibility
+- Lazy Three.js hero scene loads only after capability checks; no-WebGL, reduced-motion, route error and low-capability paths keep the complete CSS `SignalRack` and page content. WebGL context/shaders are disposed on unmount.
+- Pointer tilt/sheen on the CSS rack is purely decorative; keyboard order and content geometry do not move.
+- Smooth scrolling honours `prefers-reduced-motion`; reveal animations become immediate; headings and copy stay fully visible.
+- Mobile menu is a modal dialog with body scroll lock, focus moved to the first navigation link, Tab cycling, Escape close and focus restoration to the menu button; closed state is `hidden`.
+- Touch targets are at least 40 px wide and 44 px tall on narrow screens; copy feedback uses `aria-live`.
+- No horizontal overflow at 1440×900, 390×844, 924×2000 or 1366×768; text contrast measured at AA or better.
+
+### Content and safety
+- All copy is typed in `src/content/redesign-copy.ts` with structurally equivalent VI/EN dictionaries; factual project data comes from existing `src/content/projects.ts` and `src/content/profile.ts`.
+- No invented metrics, private operational data, customer message content or copied phonh.io.vn copy/assets.
+- Real project captures are the six safe WebP files under `public/assets/project-captures/`; machine chains are explicitly labelled simulations.
+
+### Verification contract
+- Unit contracts check VI/EN structural parity, non-empty strings and matching interpolation slots, the six-system/18-step facts, safe capture paths and absence of superseded Aurora/Glitch/phonh references in active sources.
+- Browser evidence harness `tests/e2e/beauty-wave-cdp.mjs` binds to the exact 40-character candidate SHA and runs typecheck, unit tests, build, then headless Chromium at 1440×900, 390×844, 924×2000 and 1366×768 plus reduced-motion and no-WebGL fallback paths. It checks structure, lazy captures after real scroll, overflow, AAA/AA contrast, touch targets, 3D canvas mount, language round-trip, CTA navigation, details disclosure, mobile menu open/Escape/focus and zero console/page/HTTP errors.
+- Evidence is produced by exact-SHA GitHub Actions run `.github/workflows/verify-candidate.yml`; local browser runs are not approved. Artifacts include evidence JSON and PNG frames.

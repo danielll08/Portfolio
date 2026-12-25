@@ -394,7 +394,7 @@ async function runViewport(viewport) {
         focus: document.activeElement?.textContent?.replace(/\\s+/g, ' ').trim().slice(0, 60),
         inside: !!document.activeElement?.closest('#mobile-navigation'),
       })`);
-      check(`${prefix}-mobile-menu-open`, open.expanded === 'true' && open.hidden === false && open.links === 6 && open.emailLink && open.bodyOverflow === 'hidden' && open.inside && open.focusedNav,
+      check(`${prefix}-mobile-menu-open`, open.expanded === 'true' && open.hidden === false && open.links === 5 && open.emailLink && open.bodyOverflow === 'hidden' && open.inside && open.focusedNav,
         open);
       await capture(cdp, viewport, '14-menu-open');
       await pressKey(cdp, 'Escape');

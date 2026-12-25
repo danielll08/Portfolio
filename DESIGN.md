@@ -1,6 +1,54 @@
 # Design — Daniel Portfolio
 
-> Current visual system for the black-console cinematic rebuild. Update this file whenever the visual system, assets or interaction contract changes.
+> Active staged visual system (25/12/2026): **Deep Signal — Trường tín hiệu sâu** on `redesign/phonh-20261215`, awaiting user approval before merge/deploy. Everything from the older Aurora/Glitch sections below is historical scar tissue unless repeated in this contract.
+
+## Deep Signal — staged redesign (25/12/2026)
+
+### Identity card
+- **Own soul:** an editorial machine room for six working software systems. The page behaves like a calm signal console: a six-channel rack, ordered project files and input → process → result chains. It is explicitly not a phonh.io.vn re-skin and not an orbital/Aurora constellation.
+- **Three words:** restraint, signal, evidence.
+- **Core motif:** one horizontal signal path through three gates — input, processing, result. It repeats as the hero rack, project step count, machine-flow stations and contact handshake.
+
+### Palette (measured tokens in `src/styles/deep-signal.css`)
+- Background `#07121e`; deep footer/ambient `#030a12`.
+- Surfaces `#0d1d2c`, `#13283a`.
+- Text `#edf4f7`; secondary `#bfd1d9`; muted `#8fa5b1`.
+- Single accent family `#91c9d8`, bright `#c7eef7`, accent ink `#06121c`.
+- Hairlines are low-opacity ice or pearl; no neon cyan, violet, phosphor green or warm copper drift.
+
+### Typography and scale
+- Vietnamese-first display/body: **Be Vietnam Pro** 400–700.
+- Instrument labels/ordinals/time: **JetBrains Mono** 400–700.
+- Hero `DANIEL.` is the single atmospheric display moment; section titles stay editorial and wrap deliberately. Body copy remains 13.5–16 px with narrow measures. Mono metadata stays quiet but legible; no giant outlined email backdrop.
+
+### Composition by part
+1. **Header:** fixed slim bar, 1 px scroll progress at top, wordmark + legal name on desktop, four chapter links, `NN / 05 · Chapter` indicator, compact VI/EN switch, tucked state on downward scroll. Mobile keeps wordmark, language switch and a 44 px menu button; chapter name lives in the open menu rows.
+2. **Hero:** two-column desktop (copy left, signal rack right) with a separate mobile stack. Background field is a lazy Three.js plane of six glowing signal rails, packets, clocks and dust, masked away from copy; the CSS rack is always present and carries the same six channels, states and input/process/result legend. CTAs scroll to work/flow.
+3. **Selected work:** eyebrow/title/lede, six-row quick index with hairline separators, then six alternating capture/copy cases. Real WebP captures keep their aspect ratio inside a restrained browser frame with dots/title/order and sheen; copy column carries role, name, hook, summary, native disclosure, tech chips and links. Mobile stacks capture → copy without truncation.
+4. **Automation systems:** six numbered flow panels, each with a simulation chip and three numbered stations connected by a line with node dots. Each station carries a concrete title, body and input/result pair. A compact system ledger below gives order, role, result, step count and jump links; mobile folds columns into labelled rows.
+5. **How I work:** sticky left title/lede with four-bar signal diagram; right column of four numbered principle rows with hairline dividers and a hover/focus lift. Mobile keeps rows single-column and hides the decorative rail label.
+6. **Contact/footer:** generous open top with large editorial statement, left copy/email/copy button/GitHub/facts and right dark handshake panel with six animated lanes. Footer uses a large low-contrast `DANIEL.` wordmark sized to fit the shell, meta row and location line.
+
+### Motion and interaction
+- Reveal on scroll uses `IntersectionObserver`; items already in view reveal immediately; reduced motion reveals everything without transforms.
+- Rack panels animate packets/scanlines via CSS; pointer movement tilts the CSS hero rack a few degrees and shifts a sheen. Project captures lift subtly on hover; links/buttons keep focus-visible outlines.
+- Three.js scene loads lazily after first paint/capability checks with DPR cap and reduced-motion/pointer guard; it renders six signal rails with pulsing packets, a scan rail, ambient dust and a pointer-responsive camera. It cleans up geometry/material/context on unmount. Failure or no WebGL falls back to the complete HTML/CSS experience with zero content loss.
+
+### Responsive rules
+- Breakpoints at 1120, 900, 760, 640 and 390 px. Desktop uses 1312 px max shell and fluid gutters; mobile uses `clamp(20px, 4.5vw, 64px)` side gutters.
+- Header goes compact at 900 px; hero stacks; project grids stack; machine flow turns vertical; ledger turns into labelled stacked rows at 760 px; contact stacks; footer wordmark fits within shell at every width.
+- Narrow touch targets stay ≥40 px wide and ≥44 px tall; footer wordmark at ≤640 px is capped at `clamp(4.1rem, 22.5vw, 8rem)` so `DANIEL.` never overflows the shell.
+
+### Accessibility and fallback floor
+- Semantic header/main/section/article/figure/nav/footer, one `h1`, section-labelled headings, skip link to content.
+- Mobile menu dialog: `aria-expanded`/`aria-controls`, `role=dialog`, `aria-modal`, hidden when closed, body scroll lock, focus to first nav link, arrow-key navigation, Tab loop, Escape close and focus restoration.
+- Copy button feedback via `aria-live`; external links `rel=noreferrer`; captures carry localized alt text.
+- Reduced motion and no-WebGL paths keep full copy, rack and machine flows. Contrast measured in browser evidence stays above AA (lowest measured token pair in the initial evidence: 7.28:1).
+
+### Rejected anti-patterns
+- No orbital rings/constellations, Glitch Reel intro, 17.8 s gate, giant outlined email, aquarium/aurora backdrop or boxed equal-card museum grid.
+- No clipped footer wordmark, tiny sub-40 px mobile language controls, focus left outside the open mobile menu, or sub-44 px copy control.
+- No fake live telemetry: every machine chain is labelled simulation; captures show real safe interface evidence.
 
 ## Đã bị chê
 - 14/12/2026 — "cái thanh task bar ở trên bị lỗi nữa tôi thấy có nhiều chỗ không đẹp lắm. Bạn kêu nó đưa đường link rồi ghi vô thêm" + "Make lại khúc này nữa trông nó xấu kiểu gì ấy" (ảnh phone desktop-mode của system index và contact) + "Và thêm 1 xíu intro có nhiều kiểu giật giật ghép lại cho nó xung động lên ấy": top HUD/taskbar phải được audit và redesign cùng wave; `Chỉ mục hệ thống` và `Trao tay` phải REDESIGN, không tweak — không chen sát top bar, không row bị bottom bar che/cắt, không mô tả truncated, không box-row chật/trùng lặp hoặc table key-value rẻ; intro cần thêm một ít hit giật/jump-cut có chủ đích theo beat để xung động, nhưng phải là designed cuts mượt (không frame-drop thật, không che chữ đang đọc, giữ pacing 17–18s và reduced-motion plain cuts).
