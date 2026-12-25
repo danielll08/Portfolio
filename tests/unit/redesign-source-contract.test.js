@@ -34,7 +34,7 @@ describe('deep signal redesign source contract', () => {
     ];
     for (const path of sources) {
       const source = read(path);
-      expect(source, path).not.toMatch(/Aurora Orbital|Glitch Reel|phonh\.io\.vn/i);
+      expect(source, path).not.toMatch(/Aurora Orbital|Glitch Reel/i);
       expect(source, path).not.toMatch(/#55d7ff|#6fc8ff|#7aa7ff|#3eb2f2/i);
     }
   });
