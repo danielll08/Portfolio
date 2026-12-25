@@ -5,694 +5,512 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+/*
+ * Deep Signal browser evidence harness.
+ * Runs against an exact pushed candidate SHA, serves the built app, captures
+ * 1440x900 / 390x844 / 924x2000 / 1366x768 frames and inspects interaction,
+ * language, reduced-motion and no-WebGL states. Artifacts stay under
+ * .tmp/beauty-tester so the existing exact-SHA verify workflow uploads them.
+ */
+
 const [sha, row] = process.argv.slice(2);
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
 assert.match(sha ?? '', /^[a-f0-9]{40}$/);
 assert.equal(git('rev-parse', 'HEAD'), sha, 'wrong candidate');
 const status = git('status', '--porcelain');
-const statusLines = status.split('\n').filter(Boolean);
-const generatedVerificationFiles = new Set([
-  '?? node_modules',
-  '?? node_modules/',
-  '?? verification-input.txt',
-  '?? verification-summary.json',
-  '?? chromium-bin.txt',
-  '?? chromium-version.txt',
-  '?? beauty-wave-run.log',
-  '?? intro-pacing-run.log',
-  '?? preview.log',
-  '?? preview-glitch.log',
-  '?? beauty-wave-glitch-run.log',
+const generated = new Set([
+  '?? node_modules', '?? node_modules/',
+  '?? verification-input.txt', '?? verification-summary.json',
+  '?? chromium-bin.txt', '?? chromium-version.txt',
+  '?? beauty-wave-run.log', '?? preview.log',
 ]);
-assert.ok(statusLines.every(line => generatedVerificationFiles.has(line)), `dirty candidate: ${status}`);
+const dirty = status.split('\n').filter(Boolean).filter((line) => !generated.has(line));
+assert.deepEqual(dirty, [], `dirty candidate: ${dirty.join(', ')}`);
 assert.match(row ?? '', /^[A-Za-z0-9][A-Za-z0-9._-]{0,40}$/, 'valid row label required');
-const fromCandidate = file => import(pathToFileURL(path.resolve(file)).href);
+
+const fromCandidate = (file) => import(pathToFileURL(path.resolve(file)).href);
 const harnessRoot = path.dirname(fileURLToPath(import.meta.url));
-const fromHarness = file => import(pathToFileURL(path.join(harnessRoot, file)).href);
+const fromHarness = (file) => import(pathToFileURL(path.join(harnessRoot, file)).href);
 const { preview } = await fromCandidate('node_modules/vite/dist/node/index.js');
-const { createObservations, evaluate, launchChromium, navigate, preparePage, screenshot,
-  setViewport, sleep, waitFor, pressKey, clickSelector } = await fromHarness('cdp-lib.mjs');
-const viewports = [[390, 844], [1440, 900], [924, 2000], [1366, 768]];
-const projects = ['Control Desk', 'DuoSync', 'Reel Desk', 'Tern', 'LexiNote', 'PaintCode Finder'];
-const digest = file => createHash('sha256').update(fs.readFileSync(file)).digest('hex');
-const bundle = fs.readdirSync('dist/assets').filter(s => /\.(js|css)$/.test(s)).sort();
-assert.ok(bundle.some(s => s.endsWith('.js')) && bundle.some(s => s.endsWith('.css')));
-const output = path.resolve('.tmp/beauty-tester', `${sha.slice(0, 12)}-${row}-${Date.now()}`);
+const {
+  clickSelector, createObservations, evaluate, launchChromium, navigate, preparePage,
+  pressKey, screenshot, setViewport, sleep, waitFor,
+} = await fromHarness('cdp-lib.mjs');
+
+const digest = (file) => createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+const bundle = fs.readdirSync('dist/assets').filter((name) => /\.(js|css)$/.test(name)).sort();
+assert.ok(bundle.some((name) => name.endsWith('.js')) && bundle.some((name) => name.endsWith('.css')));
+const stamp = `${sha.slice(0, 12)}-${row}-${Date.now()}`;
+const output = path.resolve('.tmp/beauty-tester', stamp);
 fs.mkdirSync(output, { recursive: true });
+
 const report = {
-  sourceSha: sha, row, command: process.argv.slice(1), harnessSha256: digest(process.argv[1]),
-  buildFingerprint: Object.fromEntries(['dist/index.html', ...bundle.map(s => `dist/assets/${s}`)].map(p => [p, digest(p)])),
-  paths: [], runs: [], exitCode: null,
+  sourceSha: sha,
+  row,
+  command: process.argv.slice(1),
+  harnessSha256: digest(process.argv[1]),
+  buildFingerprint: Object.fromEntries(
+    ['dist/index.html', ...bundle.map((name) => `dist/assets/${name}`)].map((file) => [file, digest(file)]),
+  ),
+  startedAt: new Date().toISOString(),
+  checks: [],
+  screenshots: [],
+  runs: [],
+  errors: [],
+  exitCode: null,
 };
-const save = () => fs.writeFileSync(path.join(output, 'evidence.json'), JSON.stringify(report, null, 2));
+const save = () => fs.writeFileSync(path.join(output, 'evidence.json'), `${JSON.stringify(report, null, 2)}\n`);
+const check = (id, pass, detail) => {
+  report.checks.push({ id, status: pass ? 'pass' : 'fail', detail });
+  if (!pass) report.errors.push(`${id}: ${typeof detail === 'string' ? detail : JSON.stringify(detail)}`);
+};
+save();
+
 const server = await preview({ preview: { host: '127.0.0.1', port: 0, strictPort: true } });
-const url = `http://127.0.0.1:${server.httpServer.address().port}/Portfolio/`;
-assert.equal(await (await fetch(url)).text(), fs.readFileSync('dist/index.html', 'utf8'));
+const port = server.httpServer.address().port;
+const baseUrl = `http://127.0.0.1:${port}/Portfolio/`;
 
-// Use real GL calls, but allow a software renderer to enter the cinematic
-// route on the VM. The separate no-WebGL profile does not use this adapter.
-function enableCloudRenderer() {
-  Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 });
-  Object.defineProperty(navigator, 'deviceMemory', { get: () => 8 });
-  const original = HTMLCanvasElement.prototype.getContext;
-  HTMLCanvasElement.prototype.getContext = function (type, options) {
-    return original.call(this, type, type.includes('webgl') && options?.failIfMajorPerformanceCaveat
-      ? { ...options, failIfMajorPerformanceCaveat: false } : options);
-  };
-  for (const prototype of [WebGLRenderingContext.prototype, WebGL2RenderingContext.prototype]) {
-    const param = prototype.getParameter;
-    prototype.getParameter = function (id) {
-      const value = param.call(this, id);
-      return typeof value === 'string' && /swiftshader|llvmpipe|softpipe|software|virgl|basic render/i.test(value)
-        ? 'Cloud cinematic renderer' : value;
-    };
-  }
+const viewports = [
+  { width: 1440, height: 900, mobile: false, label: '1440x900' },
+  { width: 390, height: 844, mobile: true, label: '390x844' },
+  { width: 924, height: 2000, mobile: true, label: '924x2000' },
+  { width: 1366, height: 768, mobile: false, label: '1366x768' },
+];
+
+const args = [
+  '--enable-unsafe-swiftshader',
+  '--ignore-gpu-blocklist',
+  '--disable-gpu-sandbox',
+];
+
+async function capture(cdp, viewport, name) {
+  const file = path.join(output, `${viewport.label}-${name}.png`);
+  await screenshot(cdp, file);
+  report.screenshots.push(path.relative(process.cwd(), file));
+  return file;
 }
 
-function snapshot() {
-  const q = s => document.querySelector(s);
-  const all = s => [...document.querySelectorAll(s)];
-  const box = e => {
-    if (!e) return null;
-    const { x, y, width, height, bottom, right } = e.getBoundingClientRect();
-    const css = getComputedStyle(e);
-    return { x, y, width, height, bottom, right, color: css.color, bg: css.backgroundColor,
-      opacity: css.opacity, filter: css.filter, outline: css.outlineStyle,
-      text: e.textContent?.trim(), label: e.getAttribute('aria-label'), href: e.getAttribute('href') };
+const inspectExpression = `(() => {
+  const vw = document.documentElement.clientWidth;
+  const visible = (el) => {
+    const style = getComputedStyle(el);
+    if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') return false;
+    const rect = el.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0;
   };
+  const clippedByAncestor = (el) => {
+    let parent = el.parentElement;
+    while (parent && parent !== document.body) {
+      const style = getComputedStyle(parent);
+      if (/(hidden|clip|auto|scroll)/.test(style.overflowX)) {
+        const rect = parent.getBoundingClientRect();
+        if (rect.left >= -2 && rect.right <= vw + 2) return true;
+      }
+      parent = parent.parentElement;
+    }
+    return false;
+  };
+  const offscreen = [];
+  for (const el of document.querySelectorAll('body *')) {
+    if (!(el instanceof HTMLElement) && !(el instanceof SVGElement)) continue;
+    if (el.closest('[hidden], .skip-link, .sr-only') || !visible(el)) continue;
+    const rect = el.getBoundingClientRect();
+    if ((rect.right > vw + 2 || rect.left < -2) && !clippedByAncestor(el)) {
+      offscreen.push({ tag: el.tagName.toLowerCase(), cls: String(el.className || '').slice(0, 70), left: Math.round(rect.left), right: Math.round(rect.right) });
+    }
+  }
+  const keySelectors = ['#hero-title', '.hero-role', '.hero-text', '.button-row', '.rack-frame', '.section-title', '.contact-title', '.contact-email'];
+  const keys = keySelectors.map((selector) => {
+    const el = document.querySelector(selector);
+    if (!el || !visible(el)) return { selector, present: false };
+    const rect = el.getBoundingClientRect();
+    return { selector, present: true, left: Math.round(rect.left), right: Math.round(rect.right), width: Math.round(rect.width), height: Math.round(rect.height), top: Math.round(rect.top) };
+  });
+  const images = [...document.querySelectorAll('.capture-image img')].map((img) => ({
+    src: img.getAttribute('src'), complete: img.complete, naturalWidth: img.naturalWidth, naturalHeight: img.naturalHeight,
+    renderedWidth: Math.round(img.getBoundingClientRect().width), renderedHeight: Math.round(img.getBoundingClientRect().height),
+  }));
+  const sections = ['top', 'work', 'flow', 'principles', 'contact'].map((id) => ({ id, present: !!document.getElementById(id) }));
+  const targets = [...document.querySelectorAll('a[href], button, summary')]
+    .filter((el) => !el.closest('[hidden], .skip-link, .sr-only') && visible(el))
+    .map((el) => {
+      const rect = el.getBoundingClientRect();
+      return { tag: el.tagName.toLowerCase(), cls: String(el.className || '').slice(0, 60), text: (el.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 40), width: Math.round(rect.width), height: Math.round(rect.height) };
+    });
   return {
-    viewport: [innerWidth, innerHeight], overflow: document.documentElement.scrollWidth - innerWidth,
-    scroll: [scrollY, document.documentElement.scrollHeight], chapter: q('[data-cinematic-shell]')?.dataset.activeChapter,
-    language: document.documentElement.lang, top: box(q('[data-hud-top]')), bottom: box(q('[data-hud-bottom]')),
-    counter: box(q('.film-hud-counter span')), daniel: box(q('#hero-title')),
-    menuButton: box(q('[aria-controls="film-mobile-nav"]')), menu: box(q('#film-mobile-nav')),
-    activeMenu: q('#film-mobile-nav [aria-current] strong')?.textContent,
-    map: all('#hero .hero-map-link').map(box),
-    hudControls: all('.film-hud :is(a,button)').map(box).filter(r => r.width && r.height),
-    languageControl: all('[data-language-toggle] button').map(box), focused: box(document.activeElement),
-    nav: all('.film-hud-nav a, #film-mobile-nav a').map(box),
-    project: q('[data-project-feature-panel][data-active]')?.dataset.projectFeaturePanel,
-    projectEditorial: q('#project-index')?.getAttribute('data-project-editorial') === 'redesigned'
-      || !!q('#project-index [data-project-editorial="redesigned"]'),
-    projectCards: all('#project-index [data-project-card]').map((element) => ({
-      ...box(element), project: element.getAttribute('data-project-card'), focal: element.getAttribute('data-editorial-focus') === 'true',
-    })),
-    featureEvidenceHooks: !!q('[data-project-feature-panel][data-active] [data-feature-artifact-stage]')
-      && !!q('[data-project-feature-panel][data-active] [data-feature-copy-region]'),
-    featureStage: box(q('[data-project-feature-panel][data-active] [data-feature-artifact-stage]')),
-    featureCopyRegion: box(q('[data-project-feature-panel][data-active] [data-feature-copy-region]')),
-    featureTitle: box(q('[data-project-feature-panel][data-active] [data-motion-item="title"]')),
-    featureAction: box(q('[data-project-feature-panel][data-active] [data-motion-item="action"]')),
-    automationRedesigned: !!q('[data-automation-flow="redesigned"]'),
-    automationPanel: q('[data-automation-system-panel][data-active]')?.dataset.automationSystemPanel,
-    flowNodes: all('[data-automation-system-panel][data-active] [data-flow-node]').map((element) => ({
-      ...box(element), kind: element.getAttribute('data-flow-node'),
-    })),
-    flowConnectors: all('[data-automation-system-panel][data-active] [data-flow-connector]').map(box),
-    automationTabs: all('.automation-system-tabs button').map(box),
-    contact: all('#contact a[href]').map(box),
-    contactControls: all('#contact :is(a[href],button)').map(box),
-    contactRedesigned: !!q('[data-contact-redesigned="signal-handshake"]'),
-    contactStatement: box(q('#contact .about-statement')),
-    contactHandshake: box(q('#contact .about-facts.contact-handshake')),
-    contactEmail: box(q('[data-contact-channel="email"]')),
-    contactCopy: box(q('[data-contact-action="copy-email"]')),
-    contactGithub: box(q('[data-contact-channel="github"]')),
-    contactFacts: box(q('[data-contact-facts]')),
-    contactBackdrop: box(q('.contact-email-orbit')),
-    staticRedesigned: !!q('[data-static-continuity="redesigned"]'),
-    archive: {
-      redesigned: !!q('.archive-row__ordinal'),
-      rows: all('.archive-row').map((row) => {
-        const rect = row.getBoundingClientRect();
-        const main = row.querySelector('.archive-row__main')?.getBoundingClientRect();
-        const meta = row.querySelector('.archive-row__meta')?.getBoundingClientRect();
-        return {
-          name: row.querySelector('.archive-row__name')?.textContent?.trim(),
-          selected: row.getAttribute('aria-selected') === 'true',
-          tabIndex: row.tabIndex,
-          width: rect.width,
-          height: rect.height,
-          top: rect.top,
-          bottom: rect.bottom,
-          mainBottom: main?.bottom ?? null,
-          metaBottom: meta?.bottom ?? null,
-          technologies: [...row.querySelectorAll('.archive-row__tech')].map((item) => item.textContent?.trim()),
-          stepCount: row.querySelector('.archive-row__stepcount')?.textContent?.trim(),
-        };
-      }),
-      detail: box(q('.system-archive__detail')),
-      detailTitle: q('.system-archive__detail h3')?.textContent?.trim(),
-      detailText: q('.system-archive__detail')?.textContent?.replace(/\s+/g, ' ').trim().slice(0, 700),
-      actions: all('.archive-detail__actions button').map(box),
-    },
-    fallback: all('.static-project').map(e => ({
-      name: e.querySelector('h2')?.textContent, summary: e.querySelector('.static-summary')?.textContent,
-      steps: e.querySelectorAll('.static-machine-steps li').length,
-    })),
+    title: document.title,
+    lang: document.documentElement.lang,
+    viewport: [innerWidth, innerHeight],
+    vw,
+    scrollWidth: document.documentElement.scrollWidth,
+    scrollHeight: document.documentElement.scrollHeight,
+    bodyScrollWidth: document.body.scrollWidth,
+    overflows: [document.documentElement, document.body, document.querySelector('main'), ...document.querySelectorAll('section, .shell')]
+      .filter(Boolean)
+      .map((el) => ({ tag: el.tagName.toLowerCase(), id: el.id, cls: String(el.className || '').slice(0, 50), scrollWidth: el.scrollWidth, clientWidth: el.clientWidth }))
+      .filter((item) => item.scrollWidth > item.clientWidth + 1),
+    offscreen: offscreen.slice(0, 20),
+    keys,
+    images,
+    sections,
+    h1: document.querySelector('h1')?.textContent?.trim(),
+    projectCases: document.querySelectorAll('.project-case').length,
+    flowCases: document.querySelectorAll('.flow-case').length,
+    stations: document.querySelectorAll('.flow-station').length,
+    ledgerRows: document.querySelectorAll('.ledger-table tbody tr').length,
+    canvases: document.querySelectorAll('.hero-scene canvas').length,
+    sceneNodes: document.querySelectorAll('.hero-scene').length,
+    rackChannels: document.querySelectorAll('.signal-channel').length,
+    fonts: document.fonts?.status,
+    mainOverflow: document.querySelector('main')?.scrollWidth - document.querySelector('main')?.clientWidth,
+    targets,
+    reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
   };
+})()`;
+
+const contrastExpression = `(() => {
+  const parse = (value) => {
+    const match = /rgba?\\((\\d+),\\s*(\\d+),\\s*(\\d+)(?:,\\s*([\\d.]+))?\\)/.exec(value || '');
+    if (!match) return null;
+    return [Number(match[1]), Number(match[2]), Number(match[3]), match[4] === undefined ? 1 : Number(match[4])];
+  };
+  const blend = (fg, bg) => [0, 1, 2].map((i) => Math.round(fg[i] * fg[3] + bg[i] * (1 - fg[3])));
+  const luminance = (rgb) => {
+    const c = rgb.slice(0, 3).map((v) => {
+      const x = v / 255;
+      return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  };
+  const ratio = (fg, bg) => {
+    const a = luminance(fg), b = luminance(bg);
+    return Math.round(((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)) * 100) / 100;
+  };
+  const background = (el) => {
+    const layers = [];
+    let node = el;
+    while (node) {
+      const s = getComputedStyle(node);
+      const color = parse(s.backgroundColor);
+      if (color && color[3] > 0) {
+        layers.push(color);
+        if (color[3] >= 1) break;
+      }
+      node = node.parentElement;
+    }
+    let base = [7, 18, 30];
+    for (let i = layers.length - 1; i >= 0; i -= 1) base = blend(layers[i], base);
+    return base;
+  };
+  const selectors = ['.hero-role', '.hero-text', '.hero-meta', '.button--primary', '.button--quiet', '.channel-name', '.channel-state', '.section-lede', '.project-role', '.project-summary', '.project-hook', '.flow-station-body', '.flow-note', '.sim-chip', '.ledger-table td', '.principle-copy p', '.contact-note', '.contact-email', '.copy-button', '.github-link strong', '.footer-bottom p', '.footer-top'];
+  return selectors.map((selector) => {
+    const el = [...document.querySelectorAll(selector)].find((candidate) => {
+      const s = getComputedStyle(candidate);
+      return s.display !== 'none' && s.visibility !== 'hidden' && candidate.getBoundingClientRect().width > 0;
+    });
+    if (!el) return { selector, present: false };
+    const style = getComputedStyle(el);
+    const fg = parse(style.color);
+    if (!fg) return { selector, present: true, ratio: null };
+    const bg = background(el);
+    const blended = fg[3] < 1 ? blend(fg, bg) : fg;
+    const px = parseFloat(style.fontSize);
+    const weight = Number(style.fontWeight) || 400;
+    const large = px >= 24 || (px >= 18.66 && weight >= 700);
+    return { selector, present: true, px: Math.round(px * 10) / 10, large, ratio: ratio(blended, bg), color: style.color, bg: 'rgb(' + bg.join(',') + ')' };
+  });
+})()`;
+
+async function scrollToSection(cdp, selector) {
+  await evaluate(cdp, `(() => {
+    const el = document.querySelector(${JSON.stringify(selector)});
+    if (!el) return false;
+    const y = el.getBoundingClientRect().top + window.scrollY - 90;
+    window.scrollTo({ top: Math.max(0, y), behavior: 'instant' });
+    return true;
+  })()`);
+  await sleep(650);
 }
 
-async function run(width, height, mode) {
-  const name = `${width}x${height}-${mode}`;
-  const evidence = { name, checks: [], frames: {} };
-  report.runs.push(evidence);
-  const browser = await launchChromium({ name, width, height, tmpDir: output,
-    extraArgs: ['--enable-unsafe-swiftshader', '--hide-scrollbars'] });
-  evidence.browser = browser.browserVersion;
+async function runViewport(viewport) {
+  report.runs.push({ viewport: viewport.label, stages: [] });
+  const run = report.runs[report.runs.length - 1];
+  const browser = await launchChromium({
+    name: `deep-signal-${viewport.label}`,
+    tmpDir: output,
+    width: viewport.width,
+    height: viewport.height,
+    extraArgs: args,
+  });
   const { cdp } = browser;
-  const obs = createObservations(cdp);
-  const check = (name, ok, detail) => evidence.checks.push({ name, pass: !!ok, detail });
-  async function frame(label) {
-    await evaluate(cdp, 'document.fonts.ready.then(() => true)');
-    const state = await evaluate(cdp, `(${snapshot})()`);
-    evidence.frames[label] = state;
-    check(`${label}: viewport`, state.viewport[0] === width && state.viewport[1] === height && state.overflow === 0, [state.viewport, state.overflow]);
-    const filename = `${name}-${label}.png`;
-    await screenshot(cdp, path.join(output, filename));
-    report.paths.push(filename);
-    return state;
-  }
-  const query = s => `document.querySelector(${JSON.stringify(s)})`;
-  const menu = '[aria-controls="film-mobile-nav"]';
-  const current = id => waitFor(cdp, `${query('[data-cinematic-shell]')}?.dataset.activeChapter === ${JSON.stringify(id)}`, id, 10000);
-  const waitForScrollIdle = async () => {
-    let previous = await evaluate(cdp, 'scrollY');
-    let stable = 0;
-    for (let attempt = 0; attempt < 30; attempt += 1) {
-      await sleep(150);
-      const next = await evaluate(cdp, 'scrollY');
-      stable = Math.abs(next - previous) < 1 ? stable + 1 : 0;
-      if (stable >= 2) return true;
-      previous = next;
-    }
-    return false;
-  };
-  const waitForHeroMapGeometry = async () => {
-    const probe = `(() => [...document.querySelectorAll('#hero .hero-map-link')].map((link) => {
-      const rect = link.getBoundingClientRect();
-      return [rect.left, rect.top, rect.width, rect.height].map((value) => value.toFixed(1)).join(':');
-    }).join('|'))()`;
-    let previous = await evaluate(cdp, probe);
-    let stable = 0;
-    for (let attempt = 0; attempt < 28; attempt += 1) {
-      await sleep(150);
-      const next = await evaluate(cdp, probe);
-      stable = next === previous ? stable + 1 : 0;
-      if (stable >= 2) return true;
-      previous = next;
-    }
-    return false;
-  };
-  const archiveCheck = (label, state) => {
-    const rows = state.archive?.rows ?? [];
-    const selected = rows.filter(row => row.selected);
-    const allProjects = projects.every(name => rows.some(row => row.name === name));
-    if (!state.archive?.redesigned) {
-      check(`${label}: legacy archive rows and selection remain available`, rows.length === projects.length && allProjects
-        && selected.length === 1 && !!state.archive?.detailTitle, {
-        rows: rows.map(row => [row.name, row.selected, row.tabIndex]), detailTitle: state.archive?.detailTitle,
-      });
-      return;
-    }
-    const rowShape = rows.every(row => row.width >= 240 && row.height >= 56
-      && (row.mainBottom ?? 0) <= row.bottom + 2
-      && (row.metaBottom ?? 0) <= row.bottom + 2);
-    const compressedTechnologies = rows.every(row => row.technologies.length >= 3 && row.technologies.length <= 4);
-    const detail = state.archive?.detail;
-    const actions = state.archive?.actions ?? [];
-    check(`${label}: archive rows complete, readable and roving-tabstop`, rows.length === projects.length && allProjects
-      && selected.length === 1 && selected[0].tabIndex === 0 && rows.filter(row => row.tabIndex === -1).length === projects.length - 1
-      && rowShape, rows);
-    check(`${label}: archive rows compress technical noise`, compressedTechnologies, rows.map(row => [row.name, row.technologies]));
-    check(`${label}: archive command detail and actions remain available`, !!detail && detail.width >= 200 && detail.height >= 180
-      && !!state.archive?.detailTitle && !!selected.length && state.archive.detailTitle.includes(selected[0].name)
-      && actions.length >= 2 && actions.every(action => action.width >= 44 && action.height >= 44), {
-      detail, detailTitle: state.archive?.detailTitle, selected: selected[0]?.name, actions,
-    });
-  };
-  const archiveGeometryProbe = `(() => [...document.querySelectorAll('.archive-row')].map((row) => {
-    const rect = row.getBoundingClientRect();
-    const meta = row.querySelector('.archive-row__meta')?.getBoundingClientRect();
-    const main = row.querySelector('.archive-row__main')?.getBoundingClientRect();
-    return [rect.height, meta ? meta.bottom - rect.bottom : 0, main ? main.bottom - rect.bottom : 0]
-      .map((value) => value.toFixed(1)).join(':');
-  }).join('|'))()`;
-  const archiveRowsReadableProbe = `(() => {
-    const rows = [...document.querySelectorAll('.archive-row')].map((row) => {
-      const rect = row.getBoundingClientRect();
-      const meta = row.querySelector('.archive-row__meta')?.getBoundingClientRect();
-      const main = row.querySelector('.archive-row__main')?.getBoundingClientRect();
-      return rect.width >= 240 && rect.height >= 56
-        && (!main || main.bottom <= rect.bottom + 2)
-        && (!meta || meta.bottom <= rect.bottom + 2);
-    });
-    return rows.length === ${projects.length} && rows.every(Boolean);
-  })()`;
-  const waitForArchiveGeometry = async () => {
-    let previous = await evaluate(cdp, archiveGeometryProbe);
-    for (let attempt = 0; attempt < 32; attempt += 1) {
-      await sleep(250);
-      if (await evaluate(cdp, archiveRowsReadableProbe)) return true;
-      const next = await evaluate(cdp, archiveGeometryProbe);
-      if (next === previous && attempt >= 12) return true;
-      previous = next;
-    }
-    return false;
-  };
-  const rectCenter = rect => ({ cx: rect.x + rect.width / 2, cy: rect.y + rect.height / 2 });
-  const rectOverlapArea = (a, b) => {
-    const x = Math.min(a.right, b.right) - Math.max(a.x, b.x);
-    const y = Math.min(a.bottom, b.bottom) - Math.max(a.y, b.y);
-    return x > 0 && y > 0 ? x * y : 0;
-  };
-  const parseCssRgb = (color) => {
-    const match = /rgba?\(([^)]+)\)/.exec(color ?? '');
-    if (match) {
-      const parts = match[1].split(',').map(part => Number.parseFloat(part));
-      return { r: parts[0], g: parts[1], b: parts[2], a: parts.length > 3 ? parts[3] : 1 };
-    }
-    const wide = /color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+))?\)/.exec(color ?? '');
-    if (wide) {
-      return { r: Number.parseFloat(wide[1]) * 255, g: Number.parseFloat(wide[2]) * 255, b: Number.parseFloat(wide[3]) * 255, a: wide[4] ? Number.parseFloat(wide[4]) : 1 };
-    }
-    return null;
-  };
-  const relativeLuminance = ({ r, g, b }) => {
-    const channel = (value) => {
-      const c = value / 255;
-      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-    };
-    return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
-  };
-  const contrastRatio = (foreground, background) => {
-    const fg = parseCssRgb(foreground);
-    const bg = parseCssRgb(background);
-    if (!fg) return 0;
-    const bgRgb = bg && bg.a >= 0.2 ? bg : { r: 2, g: 10, b: 18 };
-    const light = Math.max(relativeLuminance(fg), relativeLuminance(bgRgb));
-    const dark = Math.min(relativeLuminance(fg), relativeLuminance(bgRgb));
-    return (light + 0.05) / (dark + 0.05);
-  };
-  const projectEditorialCheck = (label, state) => {
-    if (!state.projectEditorial) return;
-    const cards = state.projectCards ?? [];
-    const ids = cards.map(card => card.project);
-    const focal = cards.filter(card => card.focal);
-    check(`${label}: editorial index keeps all six selectable projects`, cards.length === projects.length
-      && new Set(ids).size === projects.length && projects.every(name => cards.some(card => card.text?.includes(name))), {
-      count: cards.length, ids,
-    });
-    check(`${label}: editorial index has exactly one focal exhibit`, focal.length === 1, focal.map(card => card.project));
-    check(`${label}: editorial cards remain tactile and horizontally contained`, cards.length === projects.length
-      && cards.every(card => card.width >= 44 && card.height >= 44 && card.x >= -4 && card.right <= width + 4), cards);
-    if (height >= 1500 && width >= 700) {
-      const top = Math.min(...cards.map(card => card.y));
-      const bottom = Math.max(...cards.map(card => card.bottom));
-      const verticalCoverage = (bottom - top) / height;
-      check(`${label}: tall desktop-mode editorial uses viewport height deliberately`, verticalCoverage >= 0.3, {
-        top, bottom, span: bottom - top, viewportHeight: height, verticalCoverage,
-      });
-    }
-    if (width >= 1000 || height >= 1200) {
-      const areas = cards.map(card => card.width * card.height).sort((a, b) => a - b);
-      const median = areas[Math.floor(areas.length / 2)] ?? 1;
-      const focalArea = focal[0] ? focal[0].width * focal[0].height : 0;
-      const widthShapes = new Set(cards.map(card => Math.round(card.width / 24)));
-      const heightShapes = new Set(cards.map(card => Math.round(card.height / 24)));
-      check(`${label}: editorial composition is visibly asymmetric`, focalArea >= median * 1.25
-        && (widthShapes.size > 1 || heightShapes.size > 1), {
-        focalProject: focal[0]?.project, focalArea, medianArea: median, widthShapes: [...widthShapes], heightShapes: [...heightShapes],
-      });
-    }
-  };
-  const featureEditorialCheck = (label, state) => {
-    if (!state.projectEditorial) return;
-    const stage = state.featureStage;
-    const copy = state.featureCopyRegion;
-    check(`${label}: feature redesign exposes artifact/copy evidence hooks`, state.featureEvidenceHooks === true, {
-      hooks: state.featureEvidenceHooks, project: state.project,
-    });
-    if (!stage || !copy) return;
-    const overlapX = Math.min(stage.right, copy.right) - Math.max(stage.x, copy.x);
-    const overlapY = Math.min(stage.bottom, copy.bottom) - Math.max(stage.y, copy.y);
-    check(`${label}: feature artifact and copy form a non-overlapping composition`, stage.width > 80 && stage.height > 80
-      && copy.width > 120 && copy.height > 80 && (overlapX <= 4 || overlapY <= 4), {
-      stage, copy, overlapX, overlapY,
-    });
-    check(`${label}: feature artifact is not clipped out of the reading aperture`, stage.x >= -4 && stage.right <= width + 4
-      && stage.y >= state.top.bottom - 4 && stage.bottom <= state.bottom.y + 4, {
-      stage, topBottom: state.top.bottom, chromeY: state.bottom.y,
-    });
-    if (width >= 1100) {
-      check(`${label}: desktop feature uses substantial side-by-side artifact/copy masses`, stage.width >= width * 0.28 && copy.width >= width * 0.24, {
-        stageWidth: stage.width, copyWidth: copy.width, viewportWidth: width,
-      });
-    }
-    if (width < 700) {
-      check(`${label}: mobile feature uses designed full-width stacked masses`, stage.width >= width * 0.72 && copy.width >= width * 0.72, {
-        stageWidth: stage.width, copyWidth: copy.width, viewportWidth: width,
-      });
-    }
-    const titleOpacity = Number.parseFloat(state.featureTitle?.opacity ?? '0');
-    const actionOpacity = Number.parseFloat(state.featureAction?.opacity ?? '0');
-    const actionContrast = state.featureAction ? contrastRatio(state.featureAction.color, state.featureAction.bg) : 0;
-    check(`${label}: settled feature title and action are legible`, titleOpacity >= 0.82
-      && actionOpacity >= 0.82 && actionContrast >= 4.5 && (state.featureAction?.text ?? '').trim().length >= 4, {
-      title: state.featureTitle, action: state.featureAction, titleOpacity, actionOpacity, actionContrast,
-    });
-    check(`${label}: feature machine action remains visible and tactile`, !!state.featureAction
-      && state.featureAction.width >= 44 && state.featureAction.height >= 44
-      && state.featureAction.bottom <= state.bottom.y + 2, state.featureAction);
-  };
-  const automationFlowCheck = (label, state) => {
-    if (!state.automationRedesigned) return;
-    const nodes = state.flowNodes ?? [];
-    const byKind = Object.fromEntries(nodes.map(node => [node.kind, node]));
-    const required = ['input', 'process', 'output'];
-    check(`${label}: automation flow exposes factual input/process/output stations`, nodes.length === 3
-      && required.every(kind => byKind[kind] && byKind[kind].width >= 24 && byKind[kind].height >= 24)
-      && required.every(kind => byKind[kind].right > 0 && byKind[kind].x < width), nodes);
-    check(`${label}: automation flow exposes measurable directional connectors`, (state.flowConnectors ?? []).length >= 2
-      && (state.flowConnectors ?? []).every(connector => connector.width >= 0.5 && connector.height >= 0.5
-        && Math.max(connector.width, connector.height) >= 8), state.flowConnectors);
-    if (!required.every(kind => byKind[kind])) return;
-    let overlapFree = true;
-    for (const a of required) for (const b of required) {
-      if (a >= b) continue;
-      if (rectOverlapArea(byKind[a], byKind[b]) > 16) overlapFree = false;
-    }
-    check(`${label}: automation stations do not collapse into each other`, overlapFree, nodes);
-    const input = rectCenter(byKind.input);
-    const process = rectCenter(byKind.process);
-    const output = rectCenter(byKind.output);
-    const dx = output.cx - input.cx;
-    const dy = output.cy - input.cy;
-    const horizontal = Math.abs(dx) >= Math.abs(dy);
-    const axisSpan = horizontal ? Math.abs(dx) : Math.abs(dy);
-    const processBetween = horizontal
-      ? process.cx >= Math.min(input.cx, output.cx) - 4 && process.cx <= Math.max(input.cx, output.cx) + 4
-      : process.cy >= Math.min(input.cy, output.cy) - 4 && process.cy <= Math.max(input.cy, output.cy) + 4;
-    const minimumSpan = width < 700 ? 110 : 150;
-    check(`${label}: automation flow direction is spatially ordered`, processBetween && axisSpan >= minimumSpan, {
-      input, process, output, horizontal, axisSpan, minimumSpan,
-    });
-  };
+  const observations = createObservations(cdp);
+  const prefix = `viewport-${viewport.label}`;
   try {
-    await preparePage(cdp, obs);
-    await setViewport(cdp, width, height, width === 390);
-    if (mode === 'reduced') await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
-    if (mode === 'no-webgl') await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: `{
-      const ctx = HTMLCanvasElement.prototype.getContext;
-      HTMLCanvasElement.prototype.getContext = function(t, ...a) { return t.includes('webgl') ? null : ctx.call(this,t,...a) };
-    }` });
-    else await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: `(${enableCloudRenderer})()` });
-    const initialHash = mode === 'reduced' ? '#project-feature-tern' : mode === 'no-webgl' ? '#project-feature-duosync' : '';
-    await navigate(cdp, `${url}${initialHash}`);
-    if (mode !== 'cinematic') {
-      await waitFor(cdp, `!!${query('.static-exhibition')}`, 'static exhibition');
-      const staticOcclusionProbe = (scopeSelector = '') => `(() => {
-        const scopeSelector = ${JSON.stringify(scopeSelector)};
-        const nav = document.querySelector('.static-contact-continuity');
-        if (!nav) return { pass: true, reason: 'no continuity control' };
-        const navRect = nav.getBoundingClientRect();
-        if (!navRect.width || !navRect.height) return { pass: true, reason: 'continuity control hidden' };
-        const targets = [...document.querySelectorAll('.fallback-node, .static-machine-steps li, .archive-row, .archive-command')]
-          .map((element) => {
-            const rect = element.getBoundingClientRect();
-            return { element, rect };
-          })
-          .filter(({ rect }) => rect.width > 8 && rect.height > 8 && rect.bottom > 0 && rect.top < innerHeight)
-          .filter(({ element }) => !scopeSelector || !!element.closest(scopeSelector));
-        const overlaps = targets.map(({ element, rect }) => {
-          const x = Math.min(navRect.right, rect.right) - Math.max(navRect.x, rect.x);
-          const y = Math.min(navRect.bottom, rect.bottom) - Math.max(navRect.y, rect.y);
-          const area = x > 0 && y > 0 ? x * y : 0;
-          return {
-            selector: element.className?.toString().trim().split(/\s+/).slice(0, 2).join('.'),
-            area: Math.round(area), x, y,
-            target: { x: rect.x, y: rect.y, width: rect.width, height: rect.height, bottom: rect.bottom, right: rect.right },
-          };
-        }).filter((entry) => entry.area > 4);
-        return {
-          pass: overlaps.length === 0,
-          overlapCount: overlaps.length,
-          overlaps: overlaps.slice(0, 5),
-          nav: { x: navRect.x, y: navRect.y, width: navRect.width, height: navRect.height, bottom: navRect.bottom, right: navRect.right },
-        };
-      })()`;
-      const state = await frame('static');
-      check('all six facts and machine steps', JSON.stringify(state.fallback.map(p => p.name)) === JSON.stringify(projects)
-        && state.fallback.every(p => p.summary && p.steps >= 3), state.fallback);
-      check('no cinematic/glitch overlay; contact available', await evaluate(cdp,
-        `!${query('[data-cinematic-shell], [data-skip-intro]')} && !!${query('a[href^="mailto:"]')} && !!${query('a[href*="github.com/danielll08"]')}`));
-      if (state.staticRedesigned) {
-        const hashProject = mode === 'reduced' ? 'tern' : 'duosync';
-        check('static continuity marks the redesigned fallback', await evaluate(cdp,
-          `!!${query('[data-static-continuity="redesigned"]')}`));
-        const hashLanding = await evaluate(cdp, `(() => {
-          const canonical = document.querySelector('#project-${hashProject}');
-          const alias = document.querySelector('#project-feature-${hashProject}');
-          const target = canonical || alias;
-          if (!target) return { pass: false, reason: 'missing target', hash: location.hash };
-          const rect = target.getBoundingClientRect();
-          const overlap = Math.min(rect.bottom, innerHeight) - Math.max(rect.top, 0);
-          const duplicateProjectIds = [...document.querySelectorAll('[id]')]
-            .map((element) => element.id)
-            .filter((id, index, ids) => id.startsWith('project') && ids.indexOf(id) !== index);
-          return {
-            pass: overlap > 120 && scrollY > 20 && duplicateProjectIds.length === 0,
-            overlap, scrollY, top: rect.top, bottom: rect.bottom, hash: location.hash,
-            usedAlias: !!alias && !canonical, duplicateProjectIds,
-          };
-        })()`);
-        check('shared cinematic project hash lands on static project', hashLanding.pass, hashLanding);
-        const staticChannels = await evaluate(cdp, `(() => {
-          const channels = [...document.querySelectorAll('a[href^="mailto:"], a[href*="github.com/danielll08"]')]
-            .map((element) => element.getBoundingClientRect())
-            .filter((rect) => rect.width >= 44 && rect.height >= 44 && rect.bottom > 0 && rect.top < innerHeight);
-          return { pass: channels.length >= 2, count: channels.length, channels };
-        })()`);
-        check('static contact channels are rendered and visible', staticChannels.pass, staticChannels);
-        const hashOcclusion = await evaluate(cdp, staticOcclusionProbe(`#project-${hashProject}`));
-        check('static continuity control does not occlude machine evidence at hash landing', hashOcclusion.pass, hashOcclusion);
-      }
-      await evaluate(cdp, `${query('#system-archive')}?.scrollIntoView({ block: 'start', behavior: 'instant' })`);
-      await sleep(300);
-      const archiveState = await frame('static-archive');
-      archiveCheck('static-archive', archiveState);
-      if (archiveState.staticRedesigned) {
-        const archiveOcclusion = await evaluate(cdp, staticOcclusionProbe());
-        check('static continuity control does not occlude archive evidence', archiveOcclusion.pass, archiveOcclusion);
-      }
-      return;
+    await preparePage(cdp, observations);
+    await setViewport(cdp, viewport.width, viewport.height, viewport.mobile);
+    await navigate(cdp, baseUrl);
+    await waitFor(cdp, 'document.querySelector("#hero-title")?.textContent?.includes("DANIEL")', 'hero title', 10000);
+    await waitFor(cdp, 'document.fonts ? document.fonts.status === "loaded" : true', 'fonts', 5000).catch(() => {});
+    await sleep(1500);
+
+    const initial = await evaluate(cdp, inspectExpression);
+    run.initial = initial;
+    check(`${prefix}-structure`, initial.h1?.includes('DANIEL')
+      && initial.projectCases === 6 && initial.flowCases === 6 && initial.stations === 18
+      && initial.ledgerRows === 6 && initial.rackChannels === 6
+      && initial.sections.every((section) => section.present),
+      { h1: initial.h1, projects: initial.projectCases, flows: initial.flowCases, stations: initial.stations, ledger: initial.ledgerRows, rack: initial.rackChannels });
+    check(`${prefix}-captures-loaded`, initial.images.length === 6 && initial.images.every((img) => img.complete && img.naturalWidth > 100 && img.naturalHeight > 100),
+      initial.images.map((img) => ({ src: img.src, ok: img.complete && img.naturalWidth > 100 })));
+    check(`${prefix}-no-horizontal-overflow`,
+      initial.scrollWidth <= initial.vw + 1 && initial.bodyScrollWidth <= initial.vw + 1
+      && initial.overflows.length === 0 && initial.offscreen.length === 0,
+      { scrollWidth: initial.scrollWidth, vw: initial.vw, body: initial.bodyScrollWidth, overflows: initial.overflows, offscreen: initial.offscreen });
+    check(`${prefix}-key-content-in-viewport`, initial.keys.every((key) => key.present && key.left >= -1 && key.right <= initial.vw + 1),
+      initial.keys.filter((key) => !key.present || key.left < -1 || key.right > initial.vw + 1));
+    check(`${prefix}-3d-scene-mounted`, initial.canvases === 1,
+      { canvases: initial.canvases, sceneNodes: initial.sceneNodes });
+
+    const contrast = await evaluate(cdp, contrastExpression);
+    run.contrast = contrast;
+    const contrastFailures = contrast.filter((item) => item.present && item.ratio !== null && item.ratio < (item.large ? 3 : 4.5));
+    check(`${prefix}-contrast-aa`, contrastFailures.length === 0, contrastFailures);
+
+    if (viewport.width <= 900) {
+      const tooSmall = initial.targets.filter((target) => target.width < 40 || target.height < 40);
+      check(`${prefix}-touch-targets-40`, tooSmall.length === 0, tooSmall.slice(0, 12));
     }
-    await waitFor(cdp, `!!${query('[data-cinematic-shell][data-booting]')} && !!${query('[data-skip-intro]')}`, 'cinematic intro with skip', 10000);
-    await pressKey(cdp, 'Escape');
-    await current('hero');
-    await sleep(1000);
-    const hero = await frame('hero-vi');
-    check('name fits between HUDs', hero.daniel?.text === 'DANIEL.' && hero.daniel.y >= hero.top.bottom && hero.daniel.bottom <= hero.bottom.y, hero.daniel);
-    check('all six stations', hero.map.length === 6 && hero.map.every(e => e.height >= 44 && e.width >= 44 && e.y >= hero.top.bottom - 1 && e.bottom <= hero.bottom.y + 1), hero.map);
-    check('visible chapter name', !!hero.counter?.height && !!hero.counter.text, hero.counter);
-    check('HUD hit areas', hero.hudControls.every(e => e.width >= 43.99 && e.height >= 43.99), hero.hudControls.filter(e => e.width < 43.99 || e.height < 43.99));
-    await clickSelector(cdp, '[data-language-toggle] [lang="en"]');
-    await waitFor(cdp, 'document.documentElement.lang === "en"', 'English');
-    if (hero.menuButton?.width) {
-      await clickSelector(cdp, menu);
-      await waitFor(cdp, `${query(menu)}.getAttribute('aria-expanded') === 'true'`, 'open menu');
-      await pressKey(cdp, 'ArrowDown');
-      const open = await frame('menu-en');
-      check('keyboard inside open menu', await evaluate(cdp, `!!document.activeElement.closest('#film-mobile-nav')`), open.focused);
-      check('menu vocabulary, opacity and close label', open.activeMenu === open.counter.text && /^rgb\(/.test(open.menu.bg)
-        && open.menu.opacity === '1' && /close/i.test(open.menuButton.label), [open.activeMenu, open.counter.text, open.menu.bg, open.menuButton]);
-      await pressKey(cdp, 'Escape');
-      check('Escape restores menu focus', await evaluate(cdp,
-        `document.activeElement === ${query(menu)} && ${query(menu)}.getAttribute('aria-expanded') === 'false'`));
-    }
-    if (hero.menuButton?.width) await clickSelector(cdp, menu);
-    await clickSelector(cdp, hero.menuButton?.width ? '#film-mobile-nav a[href="#project-index"]' : '.film-hud-nav a[href="#project-index"]');
-    await current('project-index');
-    await sleep(900);
-    const projectIndex = await frame('project-index-en');
-    projectEditorialCheck('project-index-en', projectIndex);
-    if (projectIndex.projectEditorial) {
-      await evaluate(cdp, `(() => {
-        const chapter = ${query('#project-index')};
-        if (!chapter) return false;
-        const bottom = chapter.getBoundingClientRect().bottom + scrollY;
-        window.scrollTo({ top: Math.max(0, bottom - innerHeight + 1), behavior: 'instant' });
-        return true;
+
+    await capture(cdp, viewport, '01-hero');
+
+    // Hover/tap detail: the CSS signal rack responds to a mouse pointer.
+    if (!viewport.mobile) {
+      const rack = await evaluate(cdp, `(() => {
+        const el = document.querySelector('.rack-frame');
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return { x: r.left + r.width * 0.62, y: r.top + r.height * 0.35 };
       })()`);
-      await sleep(500);
-      const projectIndexEnd = await frame('project-index-end-en');
-      projectEditorialCheck('project-index-end-en', projectIndexEnd);
-      check('project index end keeps exhibit visible', (projectIndexEnd.projectCards ?? []).some(card => card.bottom > projectIndexEnd.top.bottom && card.y < projectIndexEnd.bottom.y), {
-        cards: projectIndexEnd.projectCards, chromeY: projectIndexEnd.bottom.y,
-      });
-    }
-    await clickSelector(cdp, '.film-brand');
-    await current('hero');
-    await waitForScrollIdle();
-    await waitFor(cdp, `(() => {
-      const content = ${query('#hero')}?.querySelector('.film-chapter-inner');
-      if (!content) return false;
-      const inline = content.style.getPropertyValue('--descent-sink');
-      const computed = getComputedStyle(content).translate;
-      return inline === 'none' || computed === 'none' || computed === '0px' || computed === '0px 0px';
-    })()`, 'hero depth settle', 12000);
-    await waitForHeroMapGeometry();
-    const heroMapHit = await evaluate(cdp, `(() => {
-      const link = [...document.querySelectorAll('#hero .hero-map-link')][5];
-      if (!link) return { pass: false, reason: 'missing-link' };
-      const rect = link.getBoundingClientRect();
-      const x = rect.left + rect.width / 2;
-      const y = rect.top + rect.height / 2;
-      const hit = document.elementFromPoint(x, y);
-      return {
-        pass: !!hit?.closest('#hero .hero-map-link') && hit.closest('#hero .hero-map-link') === link,
-        x, y,
-        rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
-        hit: hit ? { tag: hit.tagName, className: hit.className?.baseVal ?? hit.className, text: hit.textContent?.trim().slice(0, 90) } : null,
-      };
-    })()`);
-    check('hero map final station hit target is direct', heroMapHit.pass, heroMapHit);
-    await clickSelector(cdp, '#hero .hero-map-link', 5, { scrollIntoView: false });
-    await sleep(250);
-    const projectHash = await evaluate(cdp, 'location.hash');
-    check('hero map click commits PaintCode hash', projectHash === '#project-feature-paintcode-finder', { projectHash, heroMapHit });
-    await current('project-feature');
-    await sleep(900);
-    const feature = await frame('last-station-en');
-    check('last station lands on PaintCode', feature.project === 'paintcode-finder', feature.project);
-    featureEditorialCheck('last-station-en', feature);
-    await clickSelector(cdp, '.film-hud-action');
-    await current('automation');
-    await sleep(900);
-    const automation = await frame('automation-en');
-    automationFlowCheck('automation-en', automation);
-    await clickSelector(cdp, '.automation-system-tabs button', 1);
-    await sleep(600);
-    const automationSecond = await frame('automation-second-en');
-    automationFlowCheck('automation-second-en', automationSecond);
-    if (automationSecond.automationRedesigned) {
-      check('automation selection moves to second system', automationSecond.automationPanel === 'duosync', {
-        panel: automationSecond.automationPanel,
-      });
-    }
-    if (hero.menuButton?.width) await clickSelector(cdp, menu);
-    await clickSelector(cdp, hero.menuButton?.width ? '#film-mobile-nav a[href="#systems"]' : '.film-hud-nav a[href="#systems"]');
-    await current('systems');
-    await sleep(900);
-    await waitForArchiveGeometry();
-    const systems = await frame('systems-en');
-    archiveCheck('systems-en', systems);
-    await clickSelector(cdp, '.archive-row', 1);
-    await sleep(400);
-    const selectedSystems = await frame('systems-selected-en');
-    archiveCheck('systems-selected-en', selectedSystems);
-    check('archive selection updates command detail', selectedSystems.archive.rows[1]?.selected === true
-      && selectedSystems.archive.detailTitle?.includes('DuoSync'), {
-      selected: selectedSystems.archive.rows.filter(row => row.selected).map(row => row.name),
-      detailTitle: selectedSystems.archive.detailTitle,
-    });
-    await evaluate(cdp, `(() => {
-      const chapter = ${query('#systems')};
-      if (!chapter) return false;
-      const bottom = chapter.getBoundingClientRect().bottom + scrollY;
-      window.scrollTo({ top: Math.max(0, bottom - innerHeight + 1), behavior: 'instant' });
-      return true;
-    })()`);
-    await sleep(500);
-    const systemsEnd = await frame('systems-end-en');
-    archiveCheck('systems-end-en', systemsEnd);
-    const endRows = systemsEnd.archive.rows;
-    const endDetail = systemsEnd.archive.detail;
-    const bottomChromeY = systemsEnd.bottom?.y ?? height;
-    if (systemsEnd.archive.redesigned) {
-      check('archive end stop clears fixed bottom chrome', endRows.length === projects.length
-        && Math.max(...endRows.map(row => row.bottom)) <= bottomChromeY - 2
-        && !!endDetail && endDetail.bottom <= bottomChromeY - 2, {
-        bottomChromeY,
-        lastRowBottom: endRows.length ? Math.max(...endRows.map(row => row.bottom)) : null,
-        detailBottom: endDetail?.bottom,
-        scroll: systemsEnd.scroll,
-      });
-    } else {
-      check('legacy archive end stop remains reachable', endRows.length === projects.length && !!endDetail, {
-        rowCount: endRows.length, detailPresent: !!endDetail, scroll: systemsEnd.scroll,
-      });
-    }
-    if (hero.menuButton?.width) await clickSelector(cdp, menu);
-    await clickSelector(cdp, hero.menuButton?.width ? '#film-mobile-nav a[href="#contact"]' : '.film-hud-nav a[href="#contact"]');
-    await current('contact');
-    await sleep(900);
-    const contact = await frame('contact-en');
-    check('contact vocabulary', contact.counter.text.toLowerCase().includes('contact') && contact.activeMenu === contact.counter.text, [contact.counter.text, contact.activeMenu]);
-    await evaluate(cdp, `(() => {
-      const chapter = ${query('#contact')};
-      if (!chapter) return false;
-      const bottom = chapter.getBoundingClientRect().bottom + scrollY;
-      window.scrollTo({ top: Math.max(0, bottom - innerHeight + 1), behavior: 'instant' });
-      return true;
-    })()`);
-    await sleep(700);
-    const contactEnd = await frame('contact-end-en');
-    if (contact.contactRedesigned) {
-      const endChannels = [contactEnd.contactEmail, contactEnd.contactCopy, contactEnd.contactGithub].filter(Boolean);
-      const channelBottom = Math.max(...endChannels.map((entry) => entry.bottom));
-      const factsBottom = contactEnd.contactFacts?.bottom ?? 0;
-      const contentBottom = Math.max(channelBottom, factsBottom);
-      check('contact signal-handshake channels visible and tactile at end', endChannels.length === 3
-        && endChannels.every((entry) => entry.width >= 44 && entry.height >= 44 && entry.opacity !== '0' && entry.bottom > contactEnd.top.bottom && entry.y < contactEnd.bottom.y), endChannels);
-      check('contact keeps email primary before GitHub', !!contactEnd.contactEmail && !!contactEnd.contactGithub
-        && contactEnd.contactEmail.y <= contactEnd.contactGithub.y + 2, [contactEnd.contactEmail, contactEnd.contactGithub]);
-      check('contact end stop clears bottom chrome', contentBottom <= contactEnd.bottom.y - 4, {
-        contentBottom, chromeY: contactEnd.bottom.y, channels: endChannels, facts: contactEnd.contactFacts, scroll: contactEnd.scroll,
-      });
-      const lowerVoid = contactEnd.bottom.y - contentBottom;
-      check('contact end keeps lower negative space bounded', lowerVoid <= Math.max(320, height * 0.36), {
-        lowerVoid, maximum: Math.max(320, height * 0.36), contentBottom, chromeY: contactEnd.bottom.y, viewportHeight: height,
-      });
-      check('mobile contact starts before the lower void', height > 1000 || !contact.contactEmail || contact.contactEmail.y < height * 0.68, {
-        emailY: contact.contactEmail?.y, viewportHeight: height,
-      });
-      if (width <= 980 && height >= 1000) {
-        const internalGap = contactEnd.contactStatement && contactEnd.contactHandshake
-          ? contactEnd.contactHandshake.y - contactEnd.contactStatement.bottom
-          : null;
-        const maximumGap = Math.max(96, height * 0.07);
-        check('tall contact composition avoids internal void', internalGap !== null && internalGap >= 24 && internalGap <= maximumGap, {
-          internalGap, maximumGap, statementBottom: contactEnd.contactStatement?.bottom, handshakeY: contactEnd.contactHandshake?.y, viewport: [width, height],
-        });
+      if (rack) {
+        await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: rack.x, y: rack.y });
+        await sleep(180);
+        const moved = await evaluate(cdp, `getComputedStyle(document.querySelector('.rack-frame')).getPropertyValue('--rack-rot-y').trim()`);
+        await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 2, y: 2 });
+        await sleep(120);
+        check(`${prefix}-rack-hover-detail`, moved !== '' && moved !== '0deg', { moved });
       }
-      check('giant email backdrop removed or subordinated', !contactEnd.contactBackdrop
-        || Number.parseFloat(contactEnd.contactBackdrop.opacity) <= 0.22
-        || contactEnd.contactBackdrop.height <= height * 0.28, contactEnd.contactBackdrop);
     }
+
+    // Language switch round-trip.
+    await clickSelector(cdp, '.lang-switch button[lang="en"]', 0, { scrollIntoView: false });
+    await sleep(280);
+    const en = await evaluate(cdp, `({
+      lang: document.documentElement.lang,
+      title: document.title,
+      nav: [...document.querySelectorAll('.desktop-nav a, .mobile-menu-nav a')].map((a) => a.textContent.trim()),
+      role: document.querySelector('.hero-role')?.textContent?.trim(),
+      flowEyebrow: document.querySelector('#flow .eyebrow')?.textContent?.replace(/\\s+/g, ' ').trim(),
+    })`);
+    run.localeEn = en;
+    check(`${prefix}-english-switch`, en.lang === 'en' && en.title.includes('Portfolio') && en.role?.includes('signal map') && en.flowEyebrow?.includes('Automation systems'),
+      en);
+    await capture(cdp, viewport, '02-hero-en');
+    await clickSelector(cdp, '.lang-switch button[lang="vi"]', 0, { scrollIntoView: false });
+    await sleep(260);
+    const vi = await evaluate(cdp, `({
+      lang: document.documentElement.lang,
+      title: document.title,
+      role: document.querySelector('.hero-role')?.textContent?.trim(),
+      flowEyebrow: document.querySelector('#flow .eyebrow')?.textContent?.replace(/\\s+/g, ' ').trim(),
+    })`);
+    run.localeVi = vi;
+    check(`${prefix}-vietnamese-default`, vi.lang === 'vi' && vi.title.includes('Đặng Tuấn Kiệt') && vi.role?.includes('bản đồ tín hiệu') && vi.flowEyebrow?.includes('Hệ thống tự động'),
+      vi);
+
+    // Primary CTA scrolls into work.
+    await clickSelector(cdp, '.button--primary', 0, { scrollIntoView: false });
+    await sleep(1150);
+    const afterCta = await evaluate(cdp, `({ hash: location.hash, y: Math.round(scrollY), active: document.querySelector('.desktop-nav a[aria-current="location"], .mobile-menu-nav a[aria-current="location"]')?.textContent?.trim() ?? null })`);
+    run.cta = afterCta;
+    check(`${prefix}-primary-cta-navigates`, afterCta.hash === '#work' && afterCta.y > 180, afterCta);
+
+    // Section frames.
+    await scrollToSection(cdp, '#work');
+    await capture(cdp, viewport, '03-work-index');
+    await scrollToSection(cdp, '#project-control-desk');
+    await sleep(300);
+    await capture(cdp, viewport, '04-project-control-desk');
+    const detailsBefore = await evaluate(cdp, `document.querySelector('#project-control-desk .project-details')?.open ?? false`);
+    await clickSelector(cdp, '#project-control-desk .project-details summary', 0, { scrollIntoView: true });
+    await sleep(220);
+    const detailsAfter = await evaluate(cdp, `({ open: document.querySelector('#project-control-desk .project-details')?.open ?? false, text: document.querySelector('#project-control-desk .project-details p')?.textContent?.length ?? 0 })`);
+    check(`${prefix}-details-toggle`, detailsBefore === false && detailsAfter.open === true && detailsAfter.text > 40, detailsAfter);
+    await scrollToSection(cdp, '#project-duosync');
+    await capture(cdp, viewport, '05-project-duosync');
+    await scrollToSection(cdp, '#project-reel-desk');
+    await capture(cdp, viewport, '06-project-reel-desk');
+    await scrollToSection(cdp, '#flow');
+    await capture(cdp, viewport, '07-flow-intro');
+    await scrollToSection(cdp, '#flow-control-desk');
+    await sleep(250);
+    await capture(cdp, viewport, '08-flow-control-desk');
+    await scrollToSection(cdp, '.system-ledger');
+    await sleep(250);
+    await capture(cdp, viewport, '09-system-ledger');
+    await scrollToSection(cdp, '#principles');
+    await sleep(250);
+    await capture(cdp, viewport, '10-principles');
+    await scrollToSection(cdp, '#contact');
+    await sleep(250);
+    await capture(cdp, viewport, '11-contact');
+    await evaluate(cdp, `window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' })`);
+    await sleep(500);
+    await capture(cdp, viewport, '12-footer');
+
+    // Mobile menu dialog behavior.
+    if (viewport.width <= 900) {
+      await evaluate(cdp, `window.scrollTo({ top: 0, behavior: 'instant' })`);
+      await sleep(500);
+      await capture(cdp, viewport, '13-menu-closed');
+      await clickSelector(cdp, '.menu-button', 0, { scrollIntoView: false });
+      await sleep(300);
+      const open = await evaluate(cdp, `({
+        expanded: document.querySelector('.menu-button')?.getAttribute('aria-expanded'),
+        hidden: document.querySelector('#mobile-navigation')?.hasAttribute('hidden'),
+        links: document.querySelectorAll('#mobile-navigation a[href]').length,
+        bodyOverflow: document.body.style.overflow,
+        focus: document.activeElement?.textContent?.replace(/\\s+/g, ' ').trim().slice(0, 60),
+        inside: !!document.activeElement?.closest('#mobile-navigation'),
+      })`);
+      check(`${prefix}-mobile-menu-open`, open.expanded === 'true' && open.hidden === false && open.links === 6 && open.bodyOverflow === 'hidden' && open.inside,
+        open);
+      await capture(cdp, viewport, '14-menu-open');
+      await pressKey(cdp, 'Escape');
+      await sleep(300);
+      const closed = await evaluate(cdp, `({
+        expanded: document.querySelector('.menu-button')?.getAttribute('aria-expanded'),
+        hidden: document.querySelector('#mobile-navigation')?.hasAttribute('hidden'),
+        bodyOverflow: document.body.style.overflow,
+        focusedMenuButton: document.activeElement?.classList?.contains('menu-button') ?? false,
+      })`);
+      check(`${prefix}-mobile-menu-escape-focus`, closed.expanded === 'false' && closed.hidden === true && closed.bodyOverflow === '' && closed.focusedMenuButton,
+        closed);
+    }
+
+    await sleep(150);
+    check(`${prefix}-no-runtime-errors`,
+      observations.consoleErrors.length === 0 && observations.exceptions.length === 0 && observations.httpErrors.length === 0,
+      { consoleErrors: observations.consoleErrors, exceptions: observations.exceptions, httpErrors: observations.httpErrors });
+    run.observations = { ...observations };
+    run.stages.push('desktop-and-mobile-pass');
   } catch (error) {
-    check('completed probe', false, String(error));
-    try { await frame('failure'); } catch { /* Browser crash is already a failure. */ }
+    report.errors.push(`${prefix}-exception: ${error instanceof Error ? error.stack ?? error.message : String(error)}`);
+    check(`${prefix}-completed`, false, error instanceof Error ? error.message : String(error));
+    run.observations = { ...observations };
+    await capture(cdp, viewport, 'error-state').catch(() => {});
   } finally {
-    evidence.observations = obs;
-    check('clean console/page/http', !obs.consoleErrors.length && !obs.exceptions.length && !obs.httpErrors.length,
-      [...obs.consoleErrors, ...obs.exceptions, ...obs.httpErrors]);
     await browser.close();
     save();
-    console.log(name, evidence.checks.filter(c => !c.pass).map(c => c.name));
+  }
+}
+
+async function runFallback(mode, viewport) {
+  const label = `${mode}-${viewport.width}x${viewport.height}`;
+  report.runs.push({ viewport: label, stages: [] });
+  const browser = await launchChromium({
+    name: `deep-signal-${label}`,
+    tmpDir: output,
+    width: viewport.width,
+    height: viewport.height,
+    extraArgs: args,
+  });
+  const { cdp } = browser;
+  const observations = createObservations(cdp);
+  try {
+    await preparePage(cdp);
+    await setViewport(cdp, viewport.width, viewport.height, viewport.mobile);
+    if (mode === 'reduced-motion') {
+      await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    } else {
+      await cdp.send('Page.addScriptToEvaluateOnNewDocument', {
+        source: `(() => {
+          const original = HTMLCanvasElement.prototype.getContext;
+          HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
+            if (typeof type === 'string' && type.toLowerCase().includes('webgl')) return null;
+            return original.call(this, type, ...rest);
+          };
+        })();`,
+      });
+    }
+    await navigate(cdp, baseUrl);
+    await waitFor(cdp, 'document.querySelector("#hero-title")?.textContent?.includes("DANIEL")', 'hero', 10000);
+    await sleep(900);
+    const state = await evaluate(cdp, `(() => {
+      const canvas = document.querySelectorAll('.hero-scene canvas').length;
+      const reveals = [...document.querySelectorAll('[data-reveal]')];
+      const hiddenReveals = reveals.filter((el) => getComputedStyle(el).opacity === '0').length;
+      const inViewHidden = reveals.filter((el) => {
+        const rect = el.getBoundingClientRect();
+        return rect.bottom > 0 && rect.top < innerHeight && getComputedStyle(el).opacity === '0';
+      }).length;
+      const rack = document.querySelector('.rack-frame');
+      const style = rack ? getComputedStyle(rack) : null;
+      const rect = rack?.getBoundingClientRect();
+      return {
+        canvas,
+        revealCount: reveals.length,
+        hiddenReveals,
+        inViewHidden,
+        rackVisible: !!rack && rect.width > 200 && rect.height > 200,
+        rackTransform: style?.transform ?? null,
+        lang: document.documentElement.lang,
+        scrollWidth: document.documentElement.scrollWidth,
+        vw: document.documentElement.clientWidth,
+        h1: document.querySelector('h1')?.textContent?.trim(),
+        channels: document.querySelectorAll('.signal-channel').length,
+        projects: document.querySelectorAll('.project-case').length,
+        stations: document.querySelectorAll('.flow-station').length,
+      };
+    })()`);
+    report.runs[report.runs.length - 1].state = state;
+    check(`${label}-no-webgl-canvas`, state.canvas === 0, { canvas: state.canvas });
+    check(`${label}-content-complete`, state.h1?.includes('DANIEL') && state.rackVisible && state.channels === 6 && state.projects === 6 && state.stations === 18 && state.inViewHidden === 0 && state.scrollWidth <= state.vw + 1, state);
+    if (mode === 'reduced-motion') {
+      check(`${label}-no-rack-tilt`, state.rackTransform === 'none', { transform: state.rackTransform });
+      check(`${label}-all-reveals-visible`, state.hiddenReveals === 0, { hiddenReveals: state.hiddenReveals, revealCount: state.revealCount });
+    }
+    await capture(cdp, viewport, `fallback-${mode}-hero`);
+    await scrollToSection(cdp, '#flow-control-desk');
+    await capture(cdp, viewport, `fallback-${mode}-flow`);
+    check(`${label}-no-runtime-errors`, observations.consoleErrors.length === 0 && observations.exceptions.length === 0 && observations.httpErrors.length === 0,
+      { consoleErrors: observations.consoleErrors, exceptions: observations.exceptions, httpErrors: observations.httpErrors });
+    report.runs[report.runs.length - 1].observations = { ...observations };
+  } catch (error) {
+    report.errors.push(`${label}-exception: ${error instanceof Error ? error.stack ?? error.message : String(error)}`);
+    check(`${label}-completed`, false, error instanceof Error ? error.message : String(error));
+  } finally {
+    await browser.close();
+    save();
   }
 }
 
 try {
-  for (const [w, h] of viewports) await run(w, h, 'cinematic');
-  for (const mode of ['reduced', 'no-webgl']) await run(390, 844, mode);
-  report.exitCode = Number(report.runs.some(r => r.checks.some(c => !c.pass)));
+  for (const viewport of viewports) await runViewport(viewport);
+  await runFallback('reduced-motion', { width: 1440, height: 900, mobile: false, label: 'reduced-1440' });
+  await runFallback('no-webgl', { width: 390, height: 844, mobile: true, label: 'nowebgl-390' });
 } catch (error) {
-  report.error = String(error);
-  report.exitCode = 2;
+  report.errors.push(`fatal: ${error instanceof Error ? error.stack ?? error.message : String(error)}`);
 } finally {
-  save();
-  await new Promise(resolve => server.httpServer.close(resolve));
+  await new Promise((resolve) => server.httpServer.close(resolve));
 }
-console.log(output, 'exitCode', report.exitCode);
-process.exitCode = report.exitCode;
+
+report.finishedAt = new Date().toISOString();
+report.exitCode = report.errors.length ? 1 : 0;
+save();
+const passed = report.checks.filter((item) => item.status === 'pass').length;
+const failed = report.checks.filter((item) => item.status === 'fail').length;
+console.log(JSON.stringify({ sourceSha: sha, checks: report.checks.length, passed, failed, screenshots: report.screenshots.length, output: path.relative(process.cwd(), output), exitCode: report.exitCode }, null, 2));
+if (report.errors.length) {
+  console.error(report.errors.join('\n'));
+  process.exitCode = 1;
+}

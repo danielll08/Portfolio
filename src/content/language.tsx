@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import type { ReactNode } from 'react';
 import type { LocalizedText } from './types';
 import { uiCopy, type UiCopy } from './ui-copy';
+import { redesignCopy } from './redesign-copy';
 
 export const languages = ['vi', 'en'] as const;
 export type Language = (typeof languages)[number];
@@ -45,6 +46,7 @@ const LanguageContext = createContext<LanguageContextValue | null>(null);
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<Language>(readStoredLanguage);
   const copy = uiCopy[language];
+  const meta = redesignCopy[language].meta;
 
   const setLanguage = useCallback((nextLanguage: Language) => {
     setLanguageState(nextLanguage);
@@ -52,20 +54,20 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.lang = language;
-    document.title = copy.meta.title;
-    setMetaContent('meta[name="description"]', copy.meta.description);
-    setMetaContent('meta[property="og:locale"]', copy.meta.locale);
-    setMetaContent('meta[property="og:title"]', copy.meta.title);
-    setMetaContent('meta[property="og:description"]', copy.meta.description);
-    setMetaContent('meta[property="og:image:alt"]', copy.meta.imageAlt);
-    setMetaContent('meta[name="twitter:title"]', copy.meta.title);
-    setMetaContent('meta[name="twitter:description"]', copy.meta.description);
-    setMetaContent('meta[name="twitter:image:alt"]', copy.meta.imageAlt);
+    document.title = meta.title;
+    setMetaContent('meta[name="description"]', meta.description);
+    setMetaContent('meta[property="og:locale"]', meta.locale);
+    setMetaContent('meta[property="og:title"]', meta.title);
+    setMetaContent('meta[property="og:description"]', meta.description);
+    setMetaContent('meta[property="og:image:alt"]', meta.imageAlt);
+    setMetaContent('meta[name="twitter:title"]', meta.title);
+    setMetaContent('meta[name="twitter:description"]', meta.description);
+    setMetaContent('meta[name="twitter:image:alt"]', meta.imageAlt);
     try {
       window.localStorage.setItem(storageKey, language);
     } catch {
     }
-  }, [copy, language]);
+  }, [language, meta]);
 
   useEffect(() => {
     function syncFromStorage(event: StorageEvent) {

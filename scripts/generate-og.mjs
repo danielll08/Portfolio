@@ -6,94 +6,83 @@ const height = 630;
 const svgPath = '.tmp/og-cover.svg';
 const outPath = 'public/assets/og-cover.jpg';
 
-const systems = [
-  ['01', 'CONTROL DESK'],
-  ['02', 'DUOSYNC'],
-  ['03', 'REEL DESK'],
-  ['04', 'TERN'],
-  ['05', 'LEXINOTE'],
-  ['06', 'PAINTCODE FINDER'],
+const channels = [
+  ['01', 'CONTROL', 0.54, 0.8],
+  ['02', 'DUOSYNC', 0.38, 0.42],
+  ['03', 'REEL', 0.46, 0.68],
+  ['04', 'TERN', 0.34, 0.56],
+  ['05', 'LEXI', 0.5, 0.74],
+  ['06', 'PAINTCODE', 0.58, 0.9],
 ];
 
-const strip = systems.map(([number, name], index) => {
-  const col = index % 3;
-  const row = Math.floor(index / 3);
-  const x = 64 + col * 356;
-  const y = 486 + row * 58;
+const rows = channels.map(([index, name, gate, active], row) => {
+  const y = 188 + row * 56;
   return `
-    <g transform="translate(${x} ${y})">
-      <rect width="330" height="42" fill="#06111f" fill-opacity="0.82" stroke="#55d7ff" stroke-opacity="0.24"/>
-      <text x="16" y="27" fill="#55d7ff" font-family="Noto Sans Mono" font-size="15" font-weight="700" letter-spacing="1.5">${number}</text>
-      <text x="58" y="27" fill="#eef6ff" font-family="Noto Sans Mono" font-size="15" font-weight="700" letter-spacing="1.3">${name}</text>
+    <g transform="translate(508 ${y})">
+      <text x="0" y="7" fill="#8fa5b1" font-family="Noto Sans Mono" font-size="11" font-weight="700" letter-spacing="1.4">${index}</text>
+      <text x="34" y="7" fill="#edf4f7" font-family="Noto Sans Mono" font-size="11" font-weight="700" letter-spacing="1.2">${name}</text>
+      <path d="M160 4H600" stroke="#91c9d8" stroke-opacity="0.26"/>
+      <rect x="${160 + 420 * Number(gate)}" y="-2" width="2" height="12" fill="#91c9d8" fill-opacity="${active}"/>
+      <rect x="${160 + 388 * Number(gate)}" y="0" width="22" height="8" rx="4" fill="#91c9d8" fill-opacity="${active}"/>
+      <rect x="534" y="1" width="42" height="6" rx="3" fill="#91c9d8" fill-opacity="0.72"/>
     </g>`;
-}).join('\n');
-
-const nodes = systems.map(([number], index) => {
-  const points = [[934, 132], [1046, 216], [1002, 354], [850, 410], [770, 296], [812, 164]];
-  const [x, y] = points[index];
-  return `
-    <g transform="translate(${x} ${y})">
-      <circle r="25" fill="#020b17" fill-opacity="0.94" stroke="#55d7ff" stroke-opacity="0.62"/>
-      <circle r="4" fill="#55d7ff"/>
-      <text y="46" text-anchor="middle" fill="#a9bdd0" font-family="Noto Sans Mono" font-size="13" font-weight="700">${number}</text>
-    </g>`;
-}).join('\n');
+}).join('');
 
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
   <defs>
-    <radialGradient id="cyanGlow" cx="72%" cy="32%" r="66%">
-      <stop offset="0" stop-color="#55d7ff" stop-opacity="0.22"/>
-      <stop offset="0.42" stop-color="#7aa7ff" stop-opacity="0.09"/>
-      <stop offset="1" stop-color="#010711" stop-opacity="0"/>
+    <radialGradient id="field" cx="76%" cy="42%" r="68%">
+      <stop offset="0" stop-color="#91c9d8" stop-opacity="0.17"/>
+      <stop offset="0.46" stop-color="#35637c" stop-opacity="0.08"/>
+      <stop offset="1" stop-color="#030a12" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="coreGlow" cx="50%" cy="50%" r="50%">
-      <stop offset="0" stop-color="#d9f4ff"/>
-      <stop offset="0.32" stop-color="#55d7ff"/>
-      <stop offset="1" stop-color="#55d7ff" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="scan" x1="0" x2="1">
-      <stop offset="0" stop-color="#55d7ff" stop-opacity="0"/>
-      <stop offset="0.5" stop-color="#55d7ff" stop-opacity="0.7"/>
-      <stop offset="1" stop-color="#7aa7ff" stop-opacity="0"/>
+    <linearGradient id="sweep" x1="0" x2="1">
+      <stop offset="0" stop-color="#91c9d8" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#91c9d8" stop-opacity="0.62"/>
+      <stop offset="1" stop-color="#91c9d8" stop-opacity="0"/>
     </linearGradient>
-    <pattern id="measure" width="12" height="12" patternUnits="userSpaceOnUse">
-      <path d="M12 0H0v12" fill="none" stroke="#55d7ff" stroke-opacity="0.035"/>
+    <pattern id="grid" width="56" height="56" patternUnits="userSpaceOnUse">
+      <path d="M56 0H0v56" fill="none" stroke="#91c9d8" stroke-opacity="0.055"/>
     </pattern>
   </defs>
 
-  <rect width="1200" height="630" fill="#010711"/>
-  <rect width="1200" height="630" fill="url(#measure)"/>
-  <rect width="1200" height="630" fill="url(#cyanGlow)"/>
-  <rect x="24" y="24" width="1152" height="582" fill="none" stroke="#55d7ff" stroke-opacity="0.2"/>
-  <path d="M24 84H1176M24 546H1176" stroke="#55d7ff" stroke-opacity="0.16"/>
+  <rect width="1200" height="630" fill="#07121e"/>
+  <rect width="1200" height="630" fill="url(#grid)"/>
+  <rect width="1200" height="630" fill="url(#field)"/>
+  <rect x="28" y="28" width="1144" height="574" rx="26" fill="none" stroke="#91c9d8" stroke-opacity="0.16"/>
+  <path d="M88 122H1112" stroke="#91c9d8" stroke-opacity="0.18"/>
+  <path d="M88 532H1112" stroke="#91c9d8" stroke-opacity="0.18"/>
 
-  <g transform="translate(918 270) rotate(-14)">
-    <ellipse rx="250" ry="132" fill="none" stroke="#55d7ff" stroke-opacity="0.34" stroke-width="1.4"/>
-    <ellipse rx="178" ry="91" fill="none" stroke="#7aa7ff" stroke-opacity="0.32" stroke-dasharray="5 7"/>
-    <ellipse rx="105" ry="54" fill="none" stroke="#55d7ff" stroke-opacity="0.26"/>
-    <path d="M0 0L220 -70" stroke="url(#scan)" stroke-width="2"/>
-    <circle r="42" fill="url(#coreGlow)" opacity="0.9"/>
-    <circle r="10" fill="#d9f4ff"/>
+  <g transform="translate(88 86)">
+    <rect x="0" y="-16" width="26" height="26" rx="7" fill="#91c9d8" fill-opacity="0.08" stroke="#91c9d8" stroke-opacity="0.45"/>
+    <path d="M6 -9h13M6 0h17M6 8h11" stroke="#edf4f7" stroke-width="2.2" stroke-linecap="round"/>
+    <circle cx="19" cy="-9" r="2.4" fill="#91c9d8"/>
+    <text x="40" y="2" fill="#91c9d8" font-family="Noto Sans Mono" font-size="15" font-weight="700" letter-spacing="3.4">DANIEL / DEEP SIGNAL</text>
   </g>
-  ${nodes}
+  <text x="1112" y="90" text-anchor="end" fill="#8fa5b1" font-family="Noto Sans Mono" font-size="12" letter-spacing="2.2">PORTFOLIO · 2026</text>
 
-  <text x="64" y="74" fill="#55d7ff" font-family="Noto Sans Mono" font-size="18" font-weight="700" letter-spacing="4">ĐẶNG TUẤN KIỆT / PORTFOLIO</text>
-  <text x="61" y="190" fill="#eef6ff" font-family="Noto Sans" font-size="112" font-weight="700" letter-spacing="-5">DANIEL</text>
-  <text x="64" y="247" fill="#eef6ff" font-family="Noto Sans" font-size="34" font-weight="600">Sáu hệ thống phần mềm vận hành thật.</text>
-  <text x="64" y="292" fill="#a9bdd0" font-family="Noto Sans" font-size="24">AI · automation · học tập · công cụ thật</text>
+  <text x="82" y="306" fill="#edf4f7" font-family="Noto Sans" font-size="138" font-weight="700" letter-spacing="-7">DANIEL<tspan fill="#91c9d8">.</tspan></text>
+  <text x="88" y="370" fill="#edf4f7" font-family="Noto Sans" font-size="29" font-weight="600">Sáu hệ thống phần mềm chạy thật.</text>
+  <text x="88" y="411" fill="#bfd1d9" font-family="Noto Sans" font-size="18">Một bản đồ tín hiệu cho phần mềm chạy thật.</text>
+  <text x="88" y="444" fill="#8fa5b1" font-family="Noto Sans Mono" font-size="12" letter-spacing="1.7">CONTROL DESK · DUOSYNC · REEL DESK · TERN · LEXINOTE · PAINTCODE FINDER</text>
 
-  <g transform="translate(64 340)">
-    <path d="M0 24H458" stroke="#55d7ff" stroke-opacity="0.45"/>
-    <circle cx="0" cy="24" r="6" fill="#55d7ff"/>
-    <circle cx="229" cy="24" r="6" fill="#7aa7ff"/>
-    <circle cx="458" cy="24" r="6" fill="#d9f4ff"/>
-    <text x="0" y="66" fill="#55d7ff" font-family="Noto Sans Mono" font-size="14" font-weight="700" letter-spacing="2">ĐẦU VÀO</text>
-    <text x="176" y="66" fill="#7aa7ff" font-family="Noto Sans Mono" font-size="14" font-weight="700" letter-spacing="2">XỬ LÝ</text>
-    <text x="382" y="66" fill="#d9f4ff" font-family="Noto Sans Mono" font-size="14" font-weight="700" letter-spacing="2">KẾT QUẢ</text>
+  <g transform="translate(88 570)">
+    <rect x="0" y="-13" width="1024" height="28" rx="14" fill="#0d1d2c" fill-opacity="0.72" stroke="#91c9d8" stroke-opacity="0.16"/>
+    <circle cx="20" cy="1" r="3" fill="#91c9d8"/>
+    <text x="32" y="5" fill="#bfd1d9" font-family="Noto Sans Mono" font-size="10" letter-spacing="1.6">06 HỆ THỐNG · 18 BƯỚC MÁY · ĐẦU VÀO → XỬ LÝ → KẾT QUẢ</text>
   </g>
 
-  ${strip}
-  <text x="1132" y="74" text-anchor="end" fill="#6f879e" font-family="Noto Sans Mono" font-size="13" letter-spacing="2">AURORA ORBITAL CINEMA</text>
+  <g transform="translate(496 190)">
+    <rect x="0" y="-36" width="616" height="370" rx="22" fill="#07121e" fill-opacity="0.54" stroke="#91c9d8" stroke-opacity="0.2"/>
+    <rect x="0" y="-36" width="616" height="370" rx="22" fill="url(#field)" fill-opacity="0.6"/>
+    <text x="26" y="2" fill="#8fa5b1" font-family="Noto Sans Mono" font-size="11" letter-spacing="2.2">SIGNAL RACK</text>
+    <text x="590" y="2" text-anchor="end" fill="#8fa5b1" font-family="Noto Sans Mono" font-size="11" letter-spacing="2.2">SCAN 06</text>
+    <path d="M26 20H590" stroke="#edf4f7" stroke-opacity="0.09"/>
+    ${rows}
+    <path d="M264 56V318" stroke="url(#sweep)" stroke-width="1.4"/>
+    <text x="26" y="318" fill="#8fa5b1" font-family="Noto Sans Mono" font-size="10" letter-spacing="1.8">ĐẦU VÀO</text>
+    <text x="286" y="318" fill="#8fa5b1" font-family="Noto Sans Mono" font-size="10" letter-spacing="1.8">XỬ LÝ</text>
+    <text x="536" y="318" text-anchor="end" fill="#91c9d8" font-family="Noto Sans Mono" font-size="10" letter-spacing="1.8">KẾT QUẢ</text>
+  </g>
 </svg>`;
 
 mkdirSync('.tmp', { recursive: true });
