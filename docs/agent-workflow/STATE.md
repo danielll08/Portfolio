@@ -46,6 +46,12 @@
 - Final artifact directory: `.tmp/gh-artifact-51716041357/beauty-deep-signal-final-17986a483d48b24d9c2a3a13a3cd881730cf5093/.tmp/beauty-tester/17986a483d48-deep-signal-final-1798168806050/` (`evidence.json` + 54 PNGs).
 - Build fingerprint: `dist/index.html` `db09355802d1556541886abb5a276770b48509c4f6c10e35e61859575651a0a4`; CSS `index-B-dq4YkS.css` `439bf92fad455ee0ad84d5505b703f82cf0fd97b4397b0926958017da34a9de1`; JS `index-Br25lGnL.js` `a0ef3b3698871157ebb7f7a64b501ddaf63f5e792176c468a49ee604174f560d`; scene `SignalRackBackdrop-BM3x2b9V.js` `daef09de094abf5188b673440f470ff814cc919b00bb50d08a8f3b17c78b2de2`.
 
+## Current status — paused after user criticism
+- 25/12/2026 user verbatim: "thôi tôi nghĩ bạn không nên làm giao diện xấu quá." Recorded at the top of `DESIGN.md` "Đã bị chê".
+- Staging `redesign/phonh-20261215` is not merged; `main` stays `498c06fbd872f248d74202646e277adaac28180c`; live GitHub Pages untouched.
+- Temporary Tailscale gallery server was stopped and its scratch copy removed; final exact-SHA artifact remains under `.tmp/gh-artifact-51716041357/`.
+- Await the user's direction/choice before any further UI changes.
+
 ## Next move
-1. Present final screenshot artifact and staging details to the user in Vietnamese.
-2. On explicit user approval: merge `redesign/phonh-20261215` into `main`, push, confirm GitHub Pages deployment succeeds, verify live URL, and clean up remaining scratch.
+1. Ask the user which direction they want: (A) lighter, cleaner, higher-contrast redesign, (B) rework Deep Signal visuals substantially for more depth/contrast/impact, or (C) abandon Deep Signal and keep the live site / follow a new reference.
+2. Do not merge, deploy or start another redesign wave until the user answers.
